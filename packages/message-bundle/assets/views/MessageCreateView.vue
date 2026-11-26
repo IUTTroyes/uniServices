@@ -14,6 +14,9 @@ import RadioButton from 'primevue/radiobutton';
 import ToggleSwitch from 'primevue/toggleswitch';
 import Tag from 'primevue/tag';
 import Dialog from 'primevue/dialog';
+import { getApplicationMeta } from '@utils/applicationColors';
+
+const portail = getApplicationMeta('auth');
 
 const route = useRoute();
 const router = useRouter();
@@ -687,7 +690,7 @@ const submitMessage = async () => {
         </div>
 
         <div>
-          <ValidatedInput v-model="contenu" name="contenu" label="Contenu du message" type="textarea" :rows="8" placeholder="Rédigez votre message ici. Les destinataires pourront le consulter depuis leur espace UniService..." input-class="w-full font-sans" :rules="[validationRules.required]" />
+          <ValidatedInput v-model="contenu" name="contenu" label="Contenu du message" type="textarea" :rows="8" :placeholder="`Rédigez votre message ici. Les destinataires pourront le consulter depuis leur espace ${portail.name}...`" input-class="w-full font-sans" :rules="[validationRules.required]" />
         </div>
 
         <!-- Pièces jointes -->
