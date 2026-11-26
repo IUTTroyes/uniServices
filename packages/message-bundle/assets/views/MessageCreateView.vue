@@ -687,7 +687,7 @@ const submitMessage = async () => {
         </div>
 
         <div>
-          <ValidatedInput v-model="contenu" name="contenu" label="Contenu du message" type="textarea" :rows="8" placeholder="Rédigez votre message ici. Les destinataires pourront le consulter depuis leur espace uniServices..." input-class="w-full font-sans" :rules="[validationRules.required]" />
+          <ValidatedInput v-model="contenu" name="contenu" label="Contenu du message" type="textarea" :rows="8" placeholder="Rédigez votre message ici. Les destinataires pourront le consulter depuis leur espace UniService..." input-class="w-full font-sans" :rules="[validationRules.required]" />
         </div>
 
         <!-- Pièces jointes -->
