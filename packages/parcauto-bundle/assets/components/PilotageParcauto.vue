@@ -41,6 +41,31 @@ const graphique = computed(() => {
     ],
   };
 });
+const indicateurs = [
+  { champ: 'consommation', titre: 'Consommation', axe: 'Consommation moyenne (L/100 km)', couleur: '#2563eb' },
+  { champ: 'entretien', titre: 'Entretien', axe: 'Dépenses d’entretien enregistrées (€)', couleur: '#0f766e' },
+  { champ: 'coutTotal', titre: 'Coût total', axe: 'Coût de possession estimé (€)', couleur: '#7c3aed' },
+];
+const onglet = ref('consommation');
+const indicateur = computed(() => indicateurs.find(i => i.champ === onglet.value));
+const comparaison = computed(() => {
+  const champ = indicateur.value.champ;
+  return {
+    labels: rapport.value.mois.map(mois => new Date(mois + '-01T12:00:00').toLocaleDateString('fr-FR', { month: 'short', year: 'numeric' })),
+    datasets: rapport.value.vehicules.map((v, index) => {
+      const couleur = ['#2563eb', '#0f766e', '#9333ea', '#c2410c'][index % 4];
+      return {
+        label: v.vehicule + ' · ' + v.immatriculation,
+        data: rapport.value.courbes[v.immatriculation].map(point => point[champ]),
+        borderColor: couleur, backgroundColor: couleur, pointRadius: 4, spanGaps: false,
+      };
+    }),
+  };
+});
+const optionsComparaison = {
+  responsive: true, maintainAspectRatio: false, locale: 'fr-FR',
+  scales: { y: { beginAtZero: true } },
+};
 const optionsGraphique = {
   responsive: true, maintainAspectRatio: false,
   scales: { x: { stacked: true }, y: { stacked: true, beginAtZero: true, ticks: { precision: 0 } } },
@@ -121,8 +146,28 @@ onMounted(charger);
           <Kpi label="Missions terminées" :value="total('missions')" icon="pi pi-calendar" color="violet" />
           <Kpi label="Kilomètres parcourus" :value="total('kilometres')" icon="pi pi-map" color="blue" />
           <Kpi label="Dépenses enregistrées" :value="euros.format(total('depenses'))" icon="pi pi-wallet" color="blue" />
-          <Kpi label="Coût de possession estimé" :value="euros.format(total('coutTotal'))" icon="pi pi-euro" color="emerald" />
+          <Kpi label="Coût de possession estimé" :value="rapport.vehicules.some(v => v.coutTotal == null) ? 'Amortissement inconnu' : euros.format(total('coutTotal'))" icon="pi pi-euro" color="emerald" />
         </div>
+        <section class="mb-5">
+          <h3 class="mb-2 font-semibold">Comparatif des véhicules</h3>
+          <Tabs v-model:value="onglet">
+            <TabList><Tab v-for="i in indicateurs" :key="i.champ" :value="i.champ">{{ i.titre }}</Tab></TabList>
+            <TabPanels>
+              <TabPanel v-for="i in indicateurs" :key="i.champ" :value="i.champ">
+                <template v-if="onglet === i.champ">
+                  <p class="mb-2 font-medium">{{ i.axe }}</p>
+                  <Chart v-if="comparaison.datasets.length" type="line" :data="comparaison" :options="optionsComparaison"
+                         :aria-label="i.axe" class="h-72" />
+                  <p v-if="i.champ === 'consommation'" class="text-sm text-muted-color">Un point nécessite deux pleins avec un kilométrage croissant dans le mois.</p>
+                  <p v-for="serie in comparaison.datasets.filter(s => i.champ === 'coutTotal' && s.data.every(valeur => valeur == null))" :key="serie.label" class="text-sm text-muted-color">
+                    {{ serie.label }} · Amortissement inconnu
+                  </p>
+                  <EmptyState v-if="!rapport.vehicules.length" title="Aucun véhicule à comparer" compact />
+                </template>
+              </TabPanel>
+            </TabPanels>
+          </Tabs>
+        </section>
         <h3 class="mb-2 font-semibold">Réservations par statut · départ prévu sur la période</h3>
         <div class="mb-5 flex flex-wrap gap-2">
           <Tag v-for="(libelle, statut) in statuts" :key="statut" severity="secondary" :value="libelle + ' · ' + (rapport.statuts[statut] ?? 0)" />

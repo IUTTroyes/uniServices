@@ -37,7 +37,7 @@ final readonly class TableauBordParcauto
         $parVehicule = [];
         foreach ($vehicules as $vehicule) {
             $parVehicule[$vehicule->id] = [
-                'secondes' => 0, 'kilometres' => 0, 'missions' => 0, 'depenses' => 0, 'pleins' => [], 'pneus' => [], 'incidents' => [],
+                'secondes' => 0, 'kilometres' => 0, 'missions' => 0, 'depenses' => 0, 'entretien' => 0, 'pleins' => [], 'pneus' => [], 'incidents' => [],
             ];
         }
         foreach ($missions as $mission) {
@@ -54,6 +54,14 @@ final readonly class TableauBordParcauto
             }
         }
 
+        $zone = new \DateTimeZone('Europe/Paris');
+        $periodes = [];
+        $mensuel = [];
+        $courbes = [];
+        for ($du = $debut->setTimezone($zone); $du < $fin; $du = $au) {
+            $au = min($du->modify('first day of next month')->setTime(0, 0), $fin);
+            $periodes[$du->format('Y-m')] = [$du, $au];
+        }
         $debutIncidents = min($fin, SaisieParcauto::maintenant())->modify('-90 days');
         foreach ($journal as $entree) {
             $id = $entree->vehicule->id;
@@ -61,7 +69,17 @@ final readonly class TableauBordParcauto
                 continue;
             }
             if ($entree->date >= $debut) {
+                $mois = $entree->date->setTimezone($zone)->format('Y-m');
+                $mensuel[$id][$mois] ??= ['depenses' => 0, 'entretien' => 0, 'pleins' => []];
+                $mensuel[$id][$mois]['depenses'] += $entree->montantCentimes ?? 0;
+                if ($entree->type === JournalVehicule::CARBURANT) {
+                    $mensuel[$id][$mois]['pleins'][] = $entree;
+                }
                 $parVehicule[$id]['depenses'] += $entree->montantCentimes ?? 0;
+                if (in_array($entree->type, [JournalVehicule::ENTRETIEN, JournalVehicule::PNEUS, JournalVehicule::REMPLACEMENT_PNEUS], true)) {
+                    $mensuel[$id][$mois]['entretien'] += $entree->montantCentimes ?? 0;
+                    $parVehicule[$id]['entretien'] += $entree->montantCentimes ?? 0;
+                }
                 if ($entree->kilometrage !== null && $entree->reservation?->kilometrageRetour !== null
                     && ($entree->kilometrage < $entree->reservation->kilometrageDepart || $entree->kilometrage > $entree->reservation->kilometrageRetour)) {
                     $parVehicule[$id]['incoherences'][] = sprintf('Kilométrage incohérent · journal n° %d, trajet n° %d', $entree->id, $entree->reservation->id);
@@ -95,19 +113,15 @@ final readonly class TableauBordParcauto
             $donnees = $parVehicule[$vehicule->id];
             $distance = $donnees['kilometres'];
             $depenses = $donnees['depenses'] / 100;
-            $amortissement = 0;
-            if ($vehicule->misEnServiceLe !== null && $vehicule->reformePrevueLe !== null && $vehicule->reformePrevueLe > $vehicule->misEnServiceLe) {
-                $perte = max(0, min($fin, $vehicule->reformePrevueLe)->getTimestamp() - max($debut, $vehicule->misEnServiceLe)->getTimestamp());
-                $amortissement = ($vehicule->achatCentimes / 100) * $perte
-                    / ($vehicule->reformePrevueLe->getTimestamp() - $vehicule->misEnServiceLe->getTimestamp());
+            [$litres, $consommation, $cout] = $this->indicateurs($vehicule, $debut, $fin, $depenses, $donnees['pleins']);
+            foreach ($periodes as $mois => [$du, $au]) {
+                $point = $mensuel[$vehicule->id][$mois] ?? [];
+                [, $consoMois, $coutMois] = $this->indicateurs($vehicule, $du, $au, ($point['depenses'] ?? 0) / 100, $point['pleins'] ?? []);
+                $courbes[$vehicule->immatriculation][] = [
+                    'consommation' => $consoMois, 'entretien' => ($point['entretien'] ?? 0) / 100,
+                    'coutTotal' => $coutMois === null ? null : round($coutMois, 2),
+                ];
             }
-            $cout = $depenses + $amortissement;
-            $pleins = $donnees['pleins'];
-            $litres = array_sum(array_column($pleins, 'volumeMillilitres')) / 1000;
-            $premier = $pleins[0] ?? null;
-            $dernier = $pleins[array_key_last($pleins)] ?? null;
-            $distancePleins = ($dernier->kilometrage ?? 0) - ($premier->kilometrage ?? 0);
-            $consommation = $premier !== null && $distancePleins > 0 ? round(100 * ($litres - $premier->volumeMillilitres / 1000) / $distancePleins, 2) : null;
             $reforme = $vehicule->reformePrevueLe;
             if ($distance > 0 && $vehicule->reformeKm !== null) {
                 $secondesRestantes = (int) min(3155760000, $duree * max(0, $vehicule->reformeKm - $vehicule->kilometrage) / $distance);
@@ -151,8 +165,9 @@ final readonly class TableauBordParcauto
                 'litres' => $litres,
                 'consommation' => $consommation,
                 'depenses' => round($depenses, 2),
-                'coutTotal' => round($cout, 2),
-                'coutKm' => $distance > 0 ? round($cout / $distance, 2) : null,
+                'entretien' => $donnees['entretien'] / 100,
+                'coutTotal' => $cout === null ? null : round($cout, 2),
+                'coutKm' => $cout !== null && $distance > 0 ? round($cout / $distance, 2) : null,
                 'reforme' => $reforme?->setTimezone(new \DateTimeZone('Europe/Paris'))->format('Y-m-d'),
                 'alertes' => implode(' · ', $alertes),
                 'dernierDepart' => isset($derniers[$vehicule->id]) ? (new \DateTimeImmutable($derniers[$vehicule->id], new \DateTimeZone('UTC')))->setTimezone(new \DateTimeZone('Europe/Paris'))->format('d/m/Y') : null,
@@ -163,8 +178,25 @@ final readonly class TableauBordParcauto
             ->where('r.debut >= :debut AND r.debut < :fin')->setParameter('debut', $debut)->setParameter('fin', $fin)
             ->groupBy('r.statut')->getQuery()->getArrayResult();
 
-        return ['vehicules' => $lignes, 'activiteMensuelle' => $this->activiteMensuelle($fin),
+        return ['mois' => array_keys($periodes), 'courbes' => $courbes, 'vehicules' => $lignes, 'activiteMensuelle' => $this->activiteMensuelle($fin),
             'statuts' => array_column($statuts, 'nombre', 'statut')];
+    }
+
+    private function indicateurs(Vehicule $vehicule, \DateTimeImmutable $debut, \DateTimeImmutable $fin, float $depenses, array $pleins): array
+    {
+        $amortissement = null;
+        if ($vehicule->misEnServiceLe !== null && $vehicule->reformePrevueLe !== null && $vehicule->reformePrevueLe > $vehicule->misEnServiceLe) {
+            $perte = max(0, min($fin, $vehicule->reformePrevueLe)->getTimestamp() - max($debut, $vehicule->misEnServiceLe)->getTimestamp());
+            $amortissement = ($vehicule->achatCentimes / 100) * $perte
+                / ($vehicule->reformePrevueLe->getTimestamp() - $vehicule->misEnServiceLe->getTimestamp());
+        }
+        $cout = $amortissement === null ? null : $depenses + $amortissement;
+        $litres = array_sum(array_column($pleins, 'volumeMillilitres')) / 1000;
+        $premier = $pleins[0] ?? null;
+        $dernier = $pleins[array_key_last($pleins)] ?? null;
+        $distancePleins = ($dernier->kilometrage ?? 0) - ($premier->kilometrage ?? 0);
+        $consommation = $premier !== null && $distancePleins > 0 ? round(100 * ($litres - $premier->volumeMillilitres / 1000) / $distancePleins, 2) : null;
+        return [$litres, $consommation, $cout];
     }
 
     private function projectionPneus(array $releves, int $kilometrage): ?int

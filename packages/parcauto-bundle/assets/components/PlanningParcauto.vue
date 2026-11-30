@@ -263,8 +263,11 @@ watch(periode, () => {
                 @cell-click="jourSelectionne = jourLocal($event.date)">
           <template #event="{ event }">
             <button type="button" class="reservation" :data-statut="event.mission.statut"
-                    :aria-label="event.title + ' · ' + statuts[event.mission.statut][0] + ' · ' + plage(event.mission)"
+                    :aria-label="(event.mission.proprietaire ? 'Ma réservation · ' : '') + event.title + ' · ' + statuts[event.mission.statut][0] + ' · ' + plage(event.mission)"
                     :title="event.title + ' · ' + plage(event.mission)" @click.stop="detail = event.mission">
+              <span v-if="event.mission.proprietaire" class="inline-flex items-center gap-1 rounded-full bg-surface-0 px-2 font-semibold text-surface-800 dark:bg-surface-800 dark:text-surface-0">
+                <i class="pi pi-user text-xs" aria-hidden="true" /> Ma réservation
+              </span>
               <span class="block truncate font-semibold">{{ event.title }}</span>
               <span class="flex items-center gap-1.5"><span class="pastille" aria-hidden="true" />{{ statuts[event.mission.statut][0] }}</span>
             </button>

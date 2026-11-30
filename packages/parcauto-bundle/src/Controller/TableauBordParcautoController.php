@@ -45,7 +45,7 @@ final class TableauBordParcautoController extends AbstractController
             fwrite($flux, "\xEF\xBB\xBF");
             fputcsv($flux, [
                 'Véhicule', 'Immatriculation', 'Site', 'Énergie', 'Disponible', 'Utilisation (%)', 'Missions',
-                'Distance (km)', 'Carburant (L)', 'Consommation (L/100 km)', 'Dépenses (€)',
+                'Distance (km)', 'Carburant (L)', 'Consommation (L/100 km)', 'Dépenses enregistrées (€)', 'Dépenses d’entretien (€)',
                 'Coût total estimé (€)', 'Coût au km (€)', 'Réforme estimée', 'Alertes', 'Dernier départ',
             ], ';', '"', '');
             foreach ($donnees['vehicules'] as $ligne) {
