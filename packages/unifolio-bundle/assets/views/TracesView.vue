@@ -1,4 +1,5 @@
 <script setup>
+import SupprimerElement from '../components/SupprimerElement.vue';
 import { formatDateFr } from '@helpers/date';
 import { onMounted, reactive, ref, watch } from 'vue';
 import { useRouter } from 'vue-router';
@@ -117,13 +118,7 @@ const formatDate = (iso) => formatDateFr(iso);
     />
 
     <div v-else class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-      <button
-        v-for="trace in traces"
-        :key="trace.uuid"
-        type="button"
-        class="text-left border border-surface-200 rounded-xl overflow-hidden flex flex-col hover:shadow-md transition-shadow cursor-pointer bg-transparent p-0"
-        @click="router.push(`/unifolio/traces/${trace.uuid}`)"
-      >
+      <article v-for="trace in traces" :key="trace.uuid" class="border border-surface-200 rounded-xl overflow-hidden flex flex-col">
         <div class="h-36 bg-surface-100 flex items-center justify-center overflow-hidden">
           <img v-if="trace.vignette" :src="urlFichier(trace.vignette)" alt="" class="w-full h-full object-cover" loading="lazy" />
           <i v-else class="pi pi-images text-4xl text-muted-color" />
@@ -146,8 +141,13 @@ const formatDate = (iso) => formatDateFr(iso);
             <span v-if="trace.competences.length === 0" class="text-xs text-muted-color">Non rattachée</span>
           </div>
           <span class="text-xs text-muted-color">{{ trace.nbMedias }} preuve(s)</span>
+          <div class="flex flex-wrap gap-2">
+            <Button label="Voir" icon="pi pi-eye" size="small" outlined @click="router.push(`/unifolio/traces/${trace.uuid}`)" />
+            <Button v-if="trace.modifiable" label="Éditer" icon="pi pi-pencil" size="small" outlined @click="router.push(`/unifolio/traces/${trace.uuid}/modifier`)" />
+            <SupprimerElement v-if="trace?.statut.value === 'brouillon'" titre="Supprimer la trace" :message="`Supprimer définitivement « ${trace.titre} » et toutes ses preuves ?`" :supprimer="() => traceService.supprimer(trace.uuid)" @supprime="charger" />
+          </div>
         </div>
-      </button>
+      </article>
     </div>
   </Card>
 </template>

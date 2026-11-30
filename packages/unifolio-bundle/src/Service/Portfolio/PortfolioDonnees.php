@@ -2,6 +2,7 @@
 
 namespace UnifolioBundle\Service\Portfolio;
 
+use App\Entity\Etudiant\EtudiantScolarite;
 use App\Entity\Apc\ApcCompetence;
 use App\Entity\Apc\ApcNiveau;
 use UnifolioBundle\Entity\Portfolio;
@@ -34,17 +35,17 @@ class PortfolioDonnees
     }
 
     /** @return array<string, mixed> */
-    public function pour(Portfolio $portfolio): array
+    public function pour(Portfolio $portfolio, ?EtudiantScolarite $scolarite = null): array
     {
         $etudiant = $portfolio->getEtudiant();
-        $traces = \array_slice($this->traces->findBibliotheque($etudiant), 0, self::TRACES_MAX);
+        $traces = \array_slice($this->traces->findBibliotheque($etudiant, ['scolarite' => $scolarite?->getId()]), 0, self::TRACES_MAX);
         $cv = $this->cvs->findOneByEtudiant($etudiant);
 
         return [
             'traces' => array_map($this->trace(...), $traces),
             'progression' => $portfolio->getScolarite() !== null ? $this->progression($portfolio, $traces) : [],
             'cv' => $cv !== null ? $this->cvNormalizer->document($cv) : $this->cvNormalizer->vide(),
-            'parcours' => $this->parcours($portfolio),
+            'parcours' => $this->parcours($portfolio, $scolarite),
         ];
     }
 
@@ -110,9 +111,9 @@ class PortfolioDonnees
     }
 
     /** @return list<array<string, mixed>> */
-    private function parcours(Portfolio $portfolio): array
+    private function parcours(Portfolio $portfolio, ?EtudiantScolarite $scolarite): array
     {
-        $scolarites = array_filter($portfolio->getEtudiant()->getScolarites()->toArray(), fn ($s) => $this->perimetre->isScolariteEligible($s));
+        $scolarites = $scolarite !== null ? [$scolarite] : array_filter($portfolio->getEtudiant()->getScolarites()->toArray(), fn ($s) => $this->perimetre->isScolariteEligible($s));
         usort($scolarites, static fn ($a, $b) => $a->getOrdre() <=> $b->getOrdre());
 
         return array_map(fn ($s) => [

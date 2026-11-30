@@ -9,21 +9,25 @@ const props = defineProps({
 });
 
 const src = computed(() => urlFichier(props.media.fichier?.url));
+const visuel = computed(() => src.value && ['image', 'video'].includes(props.media.type));
 const telechargement = computed(() => urlFichier(props.media.fichier?.url, true));
 const embed = computed(() => (props.media.type === 'embed' ? urlIntegrable(props.media.url) : null));
 </script>
 
 <template>
-  <figure class="flex flex-col gap-2 m-0">
+  <figure
+    class="flex min-w-0 max-w-full flex-col gap-2 m-0"
+    :class="{ 'media-visuel': !compact && visuel, 'w-full': !compact && !visuel }"
+  >
     <img
       v-if="media.type === 'image' && src"
       :src="src"
       :alt="media.legende || media.fichier?.nom || 'Image'"
       class="rounded-lg max-w-full object-contain bg-surface-100"
-      :class="compact ? 'max-h-40' : 'max-h-[32rem]'"
+      :class="compact ? 'max-h-40' : 'self-start h-auto w-auto'"
       loading="lazy"
     />
-    <video v-else-if="media.type === 'video' && src" :src="src" controls preload="metadata" class="rounded-lg max-w-full" :class="compact ? 'max-h-40' : 'max-h-[32rem]'" />
+    <video v-else-if="media.type === 'video' && src" :src="src" controls preload="metadata" class="rounded-lg max-w-full" :class="compact ? 'max-h-40' : 'self-start h-auto w-auto'" />
     <iframe
       v-else-if="media.type === 'pdf' && src && !compact"
       :src="src"
@@ -69,3 +73,20 @@ const embed = computed(() => (props.media.type === 'embed' ? urlIntegrable(props
     </a>
   </figure>
 </template>
+
+<style scoped>
+.media-visuel {
+  width: max-content;
+}
+
+.media-visuel > :is(img, video) {
+  max-height: var(--hauteur-apercu, 24rem);
+}
+
+/* La largeur du média détermine celle de sa légende et du lien de téléchargement. */
+.media-visuel > :is(figcaption, a) {
+  inline-size: 0;
+  min-inline-size: 100%;
+  overflow-wrap: anywhere;
+}
+</style>

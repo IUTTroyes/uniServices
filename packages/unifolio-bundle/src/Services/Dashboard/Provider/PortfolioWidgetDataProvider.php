@@ -118,8 +118,8 @@ class PortfolioWidgetDataProvider implements WidgetDataProviderInterface
         $estReferent = $this->contexte->isSuperAdmin($user) || $this->permissions->hasAnyPermission($user, [UnifolioRoles::REFERENT]);
         $geres = [];
         if ($estReferent) {
-            foreach ($this->campagnes->findOuvertes() as $c) {
-                if ($this->contexte->administre($user, $c->getDiplome()->getDepartement())) {
+            foreach ($this->campagnes->findPourDepartement($this->contexte->departementActif($user), $this->contexte->anneeId()) as $c) {
+                if (!$c->isCloturee() && $c->getOuvertureLe() <= new \DateTimeImmutable()) {
                     $geres[$c->getId()] = $c;
                 }
             }

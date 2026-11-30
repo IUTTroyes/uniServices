@@ -17,6 +17,7 @@ use UnifolioBundle\Service\Trace\UnifolioValidationException;
 class CommentaireService
 {
     public function __construct(
+        private readonly \UnifolioBundle\Service\Campagne\CampagneResolver $campagnes,
         private readonly EntityManagerInterface $em,
         private readonly CommentaireRepository $commentaires,
         private readonly NotificationService $notifications,
@@ -80,7 +81,7 @@ class CommentaireService
 
             return;
         }
-        foreach ($this->affectations->evaluateursDe($auteur) as $evaluateur) {
+        foreach ($this->affectations->evaluateursDe($auteur, $this->campagnes->pourTrace($trace)) as $evaluateur) {
             $this->notifications->notifier(
                 $evaluateur,
                 TypeNotificationEnum::COMMENTAIRE_ETUDIANT->cle(),

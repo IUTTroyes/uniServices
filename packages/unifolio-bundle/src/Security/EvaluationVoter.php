@@ -49,7 +49,7 @@ class EvaluationVoter extends Voter
                 && $subject->isVisibleEtudiant()
                 && $subject->getStatut() !== StatutEvaluationEnum::EN_COURS;
         }
-        if (!$user instanceof Personnel) {
+        if (!$user instanceof Personnel || !$this->contexte->campagne($user, $subject->getCampagne())) {
             return false;
         }
 
@@ -67,6 +67,6 @@ class EvaluationVoter extends Voter
             return true;
         }
 
-        return $subject->getStatut() === StatutEvaluationEnum::RENDUE && $this->acces->estAffecte($user, $subject->getEtudiant());
+        return $subject->getStatut() === StatutEvaluationEnum::RENDUE && $this->acces->estAffecte($user, $subject->getEtudiant(), $subject->getCampagne());
     }
 }

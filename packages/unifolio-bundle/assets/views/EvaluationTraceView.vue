@@ -4,7 +4,7 @@ import { computed, onMounted, ref } from 'vue';
 import { useRoute } from 'vue-router';
 import { HeaderComponent, EmptyState, Card, LoadingBar } from '@components';
 import Tag from 'primevue/tag';
-import MediaPreview from '../components/traces/MediaPreview.vue';
+import TracePreuves from '../components/traces/TracePreuves.vue';
 import EvaluationLot from '../components/evaluation/EvaluationLot.vue';
 import CommentairesThread from '../components/commentaires/CommentairesThread.vue';
 import evaluationService from '../requests/evaluationService';
@@ -63,9 +63,7 @@ const formatDate = (iso) => formatDateFr(iso, 'longue');
         </Card>
 
         <Card bare tag="section" class="p-4 flex flex-col gap-6">
-          <h3 class="text-base font-semibold m-0">Preuves</h3>
-          <p v-if="trace.medias.length === 0" class="text-muted-color m-0">Aucune preuve.</p>
-          <MediaPreview v-for="media in trace.medias" :key="media.id" :media="media" />
+          <TracePreuves :medias="trace.medias" />
         </Card>
 
         <Card bare tag="section" class="p-4 flex flex-col gap-2 text-sm">

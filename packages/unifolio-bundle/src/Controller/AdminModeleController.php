@@ -42,7 +42,7 @@ class AdminModeleController extends AbstractController
     #[Route('', name: 'unifolio_admin_modeles', methods: ['GET'])]
     public function liste(): JsonResponse
     {
-        $modeles = $this->modeles->findVisibles($this->contexte->departement($this->personnel()));
+        $modeles = $this->modeles->findVisibles($this->contexte->departementActif($this->personnel()));
 
         return $this->json(array_map(fn (PortfolioModele $m) => $this->normalizer->resume($m, $this->isGranted(ModeleVoter::MODIFIER, $m)), $modeles));
     }

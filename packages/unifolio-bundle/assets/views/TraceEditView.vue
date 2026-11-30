@@ -1,4 +1,5 @@
 <script setup>
+import SupprimerElement from '../components/SupprimerElement.vue';
 import { showDanger, showSuccess, showWarn } from '@helpers/toast';
 import { computed, onMounted, reactive, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
@@ -189,6 +190,7 @@ const changementAnneeBloque = computed(() => !!trace.value && trace.value.nbRatt
     color="emerald"
   >
     <template #actions>
+      <SupprimerElement v-if="trace?.statut.value === 'brouillon'" titre="Supprimer la trace" :message="`Supprimer définitivement « ${trace.titre} » et toutes ses preuves ?`" :supprimer="() => traceService.supprimer(trace.uuid)" @supprime="router.push('/unifolio/traces')" />
       <Tag v-if="trace" :value="trace.statut.libelle" :severity="trace.statut.badge" />
     </template>
   </HeaderComponent>

@@ -129,8 +129,8 @@ const nonParametrees = computed(() => lignes.value.filter((l) => !l.parametrage)
           <Select :id="`agr-${ligne.id}`" v-model="ligne.form.agregation" :options="donnees.agregations" option-label="libelle" option-value="value" />
         </div>
         <div class="flex flex-col gap-1">
-          <label :for="`annee-${ligne.id}`" class="text-sm font-medium">Applicable à partir de</label>
-          <Select :id="`annee-${ligne.id}`" v-model="ligne.form.applicableDepuis" :options="donnees.anneesUniversitaires" option-label="libelle" option-value="id" />
+          <span class="text-sm font-medium">Applicable à partir de</span>
+          <span>{{ donnees.anneeCourante.libelle }}</span>
         </div>
       </div>
 

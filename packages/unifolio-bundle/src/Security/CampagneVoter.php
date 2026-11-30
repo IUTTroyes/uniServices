@@ -36,10 +36,10 @@ class CampagneVoter extends Voter
         if (!$user instanceof Personnel) {
             return false;
         }
-        if ($this->contexte->isSuperAdmin($user)) {
-            return true;
+        if ($subject instanceof Campagne && !$this->contexte->campagne($user, $subject)) {
+            return false;
         }
-        if (!$this->permissions->hasAnyPermission($user, [UnifolioRoles::REFERENT])) {
+        if (!$this->contexte->isSuperAdmin($user) && !$this->permissions->hasAnyPermission($user, [UnifolioRoles::REFERENT])) {
             $vote?->addReason('Réservé aux référents portfolio.');
 
             return false;

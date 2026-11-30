@@ -23,6 +23,7 @@ class AutoEvaluationVoter extends Voter
     public const SUPPRIMER = 'UNIFOLIO_AUTOEVAL_SUPPRIMER';
 
     public function __construct(
+        private readonly ReferentContexte $contexte,
         private readonly UserEffectivePermissionService $permissions,
     ) {
     }
@@ -54,6 +55,7 @@ class AutoEvaluationVoter extends Voter
         }
 
         return $user instanceof Personnel && $attribute === self::VOIR
+            && $this->contexte->scolarite($user, $subject->getScolarite())
             && ($this->permissions->isSuperAdmin($user) || $this->permissions->hasAnyPermission($user, [UnifolioRoles::REFERENT]));
     }
 }

@@ -161,7 +161,7 @@ const rafraichir = async () => { campagne.value = (await campagneService.lire(ro
         <div v-if="!cloturee" class="flex flex-wrap gap-2">
           <Button label="Enregistrer" icon="pi pi-save" :loading="occupe" @click="enregistrer" />
           <Button label="Clôturer maintenant" icon="pi pi-lock" severity="warn" outlined @click="cloturer" />
-          <Button v-if="campagne.nbEvaluations === 0" icon="pi pi-trash" severity="danger" text aria-label="Supprimer la campagne" @click="supprimer" />
+          <Button v-if="campagne.nbEvaluations === 0" label="Supprimer" icon="pi pi-trash" severity="danger" outlined aria-label="Supprimer la campagne" @click="supprimer" />
         </div>
       </Card>
 

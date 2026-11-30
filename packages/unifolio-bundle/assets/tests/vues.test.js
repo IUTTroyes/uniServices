@@ -349,7 +349,7 @@ describe('rendu des écrans (aucun avertissement Vue)', () => {
   it('liste des campagnes', async () => {
     api.get.mockImplementation(routeur([
       ['/api/unifolio/admin/campagnes', [campagne]],
-      ['/api/unifolio/admin/campagnes/options', { formations: [{ id: 35, libelle: 'MMI', parcours: 'DWeb-DI', departement: 'MMI', annees: [{ id: 67, libelle: 'MMI - DWeb-DI - 2', ordre: 2, anneeUniversitaire: 9 }] }], anneesUniversitaires: [{ id: 9, libelle: '2026-2027' }], anneeCourante: 9 }],
+      ['/api/unifolio/admin/campagnes/options', { annees: [{ id: 67, libelle: 'MMI - DWeb-DI - 2' }], anneeUniversitaire: '2026-2027' }],
     ]));
     const m = await monter(CampagnesView);
     expect(m.avertissements).toEqual([]);
@@ -499,7 +499,7 @@ describe('rendu des écrans (aucun avertissement Vue)', () => {
   it('liste des modèles', async () => {
     api.get.mockImplementation(routeur([
       ['/api/unifolio/admin/modeles', [modele(), modele({ uuid: U(6), libelle: 'National', portee: 'national', modifiable: false })]],
-      ['/api/unifolio/admin/campagnes/options', { formations: [{ id: 35, libelle: 'MMI' }] }],
+      ['/api/unifolio/admin/formations', { formations: [{ id: 35, libelle: 'MMI' }] }],
     ]));
     const m = await monter(ModelesView);
     expect(m.avertissements).toEqual([]);

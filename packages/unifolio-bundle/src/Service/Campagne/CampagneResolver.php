@@ -15,6 +15,13 @@ class CampagneResolver
     ) {
     }
 
+    public function pourTrace(\UnifolioBundle\Entity\Trace $trace): ?Campagne
+    {
+        $scolarite = $trace->getScolarite();
+
+        return $scolarite !== null ? $this->pourScolarite($scolarite) : null;
+    }
+
     /**
      * Campagne qui encadre une année de BUT d'un étudiant : celle visant précisément son année de BUT,
      * à défaut celle de tout le diplôme.

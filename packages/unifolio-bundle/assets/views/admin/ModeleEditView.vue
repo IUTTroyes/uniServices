@@ -1,4 +1,5 @@
 <script setup>
+import SupprimerElement from '../../components/SupprimerElement.vue';
 import { showSuccess } from '@helpers/toast';
 import { computed, onBeforeUnmount, onMounted, provide, reactive, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
@@ -95,6 +96,7 @@ const nbImposes = (p) => p.verrouilles.length + (p.verrouillee ? 1 : 0);
       color="emerald"
     >
       <template #actions>
+        <SupprimerElement v-if="!lectureSeule" titre="Supprimer le modèle" :message="`Supprimer définitivement « ${modele.libelle} » ?`" :supprimer="() => modeleService.supprimer(modele.uuid)" @supprime="router.push('/unifolio/admin/modeles')" />
         <Tag v-if="dirty" value="Modifications non enregistrées" severity="warn" icon="pi pi-pencil" />
         <Button v-if="!lectureSeule" label="Enregistrer" icon="pi pi-save" :disabled="!dirty" :loading="enregistrement" @click="enregistrer" />
       </template>

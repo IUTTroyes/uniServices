@@ -1,4 +1,5 @@
 <script setup>
+import SupprimerElement from '../../components/SupprimerElement.vue';
 import { showDanger } from '@helpers/toast';
 import { onMounted, reactive, ref } from 'vue';
 import { useRouter } from 'vue-router';
@@ -11,7 +12,7 @@ import Select from 'primevue/select';
 import SelectButton from 'primevue/selectbutton';
 import Tag from 'primevue/tag';
 import { modeleService, messagesErreur } from '../../requests/portfolioService';
-import campagneService from '../../requests/campagneService';
+import adminService from '../../requests/adminService';
 
 const router = useRouter();
 const modeles = ref([]);
@@ -23,7 +24,7 @@ const form = reactive({ libelle: '', description: '', portee: 'departement', dip
 
 const charger = async () => {
   try {
-    const [{ data: liste }, { data: options }] = await Promise.all([modeleService.liste(), campagneService.options()]);
+    const [{ data: liste }, { data: options }] = await Promise.all([modeleService.liste(), adminService.formations()]);
     modeles.value = liste;
     formations.value = options.formations;
   } catch (e) {
@@ -103,7 +104,8 @@ const libellePortee = { national: 'National', departement: 'Département', diplo
       </div>
       <div class="flex gap-2 mt-auto">
         <Button :label="m.modifiable ? 'Modifier' : 'Consulter'" :icon="m.modifiable ? 'pi pi-pencil' : 'pi pi-eye'" size="small" outlined @click="router.push(`/unifolio/admin/modeles/${m.uuid}`)" />
-        <Button v-if="!m.modifiable" label="Adapter pour mon département" icon="pi pi-copy" size="small" text @click="adapter(m)" />
+        <SupprimerElement v-if="m.modifiable" titre="Supprimer le modèle" :message="`Supprimer définitivement « ${m.libelle} » ?`" :supprimer="() => modeleService.supprimer(m.uuid)" @supprime="charger" />
+          <Button v-if="!m.modifiable" label="Adapter pour mon département" icon="pi pi-copy" size="small" text @click="adapter(m)" />
       </div>
     </Card>
   </div>

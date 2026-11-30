@@ -63,7 +63,10 @@ class PortfolioController extends AbstractController
     #[Route('/{uuid}/donnees', name: 'unifolio_portfolios_donnees', requirements: ['uuid' => self::UUID], methods: ['GET'])]
     public function donnees(string $uuid): JsonResponse
     {
-        return $this->json($this->donnees->pour($this->portfolio($uuid, PortfolioVoter::VOIR)));
+        $portfolio = $this->portfolio($uuid, PortfolioVoter::VOIR);
+        $scolarite = $this->getUser() instanceof Etudiant ? null : $portfolio->getScolarite();
+
+        return $this->json($this->donnees->pour($portfolio, $scolarite));
     }
 
     /** { titre } */

@@ -50,7 +50,7 @@ class EvaluationManager
         $scolarite = $trace->getScolarite()
             ?? throw UnifolioValidationException::un('Cette trace n\'est rattachée à aucune année de BUT.');
         $campagne = $this->campagneOuverte($scolarite);
-        $this->verifierAffectation($evaluateur, $trace->getEtudiant());
+        $this->verifierAffectation($evaluateur, $trace->getEtudiant(), $campagne);
 
         if (!\in_array($trace->getStatut(), [StatutTraceEnum::DEPOSEE, StatutTraceEnum::EN_EVALUATION, StatutTraceEnum::EVALUEE], true)) {
             throw UnifolioValidationException::un(sprintf('Cette trace n\'est pas en attente d\'évaluation (statut « %s »).', $trace->getStatut()->getLibelle()));
@@ -79,7 +79,7 @@ class EvaluationManager
     {
         $etudiant = $scolarite->getEtudiant() ?? throw UnifolioValidationException::un('Scolarité sans étudiant.');
         $campagne = $this->campagneOuverte($scolarite);
-        $this->verifierAffectation($evaluateur, $etudiant);
+        $this->verifierAffectation($evaluateur, $etudiant, $campagne);
 
         $granularite = $this->autoEvaluationManager->granularitePour($scolarite);
         if (GranulariteEnum::tryFrom($type) !== $granularite) {
@@ -267,9 +267,9 @@ class EvaluationManager
         }
     }
 
-    private function verifierAffectation(Personnel $evaluateur, Etudiant $etudiant): void
+    private function verifierAffectation(Personnel $evaluateur, Etudiant $etudiant, Campagne $campagne): void
     {
-        if (!$this->acces->estAffecte($evaluateur, $etudiant)) {
+        if (!$this->acces->estAffecte($evaluateur, $etudiant, $campagne)) {
             throw new AccessDeniedException('Vous n\'êtes pas chargé(e) d\'évaluer cet étudiant.');
         }
     }

@@ -2,15 +2,12 @@
 
 namespace UnifolioBundle\Security;
 
-use App\Entity\Structure\StructureDepartement;
-use App\Entity\Users\Etudiant;
 use App\Entity\Users\Personnel;
 use App\Security\UserEffectivePermissionService;
 use Symfony\Component\Security\Core\Authentication\Token\TokenInterface;
 use Symfony\Component\Security\Core\Authorization\Voter\Vote;
 use Symfony\Component\Security\Core\Authorization\Voter\Voter;
 use UnifolioBundle\Entity\PortfolioPublication;
-use UnifolioBundle\Service\Perimetre\UnifolioPerimetre;
 
 /** Modération d'une publication : référents et publicateurs du département de l'étudiant, ou super administrateur. */
 class PublicationVoter extends Voter
@@ -20,7 +17,6 @@ class PublicationVoter extends Voter
     public function __construct(
         private readonly UserEffectivePermissionService $permissions,
         private readonly ReferentContexte $contexte,
-        private readonly UnifolioPerimetre $perimetre,
     ) {
     }
 
@@ -36,33 +32,14 @@ class PublicationVoter extends Voter
         if (!$user instanceof Personnel) {
             return false;
         }
-        if ($this->contexte->isSuperAdmin($user)) {
-            return true;
-        }
-        if (!$this->permissions->hasAnyPermission($user, [UnifolioRoles::REFERENT, UnifolioRoles::PUBLICATION])) {
+        if (!$this->contexte->isSuperAdmin($user) && !$this->permissions->hasAnyPermission($user, [UnifolioRoles::REFERENT, UnifolioRoles::PUBLICATION])) {
             return false;
         }
-        foreach ($this->departementsDe($subject->getPortfolio()->getEtudiant()) as $departement) {
-            if ($this->contexte->administre($user, $departement)) {
-                return true;
-            }
-        }
-        $vote?->addReason('Cet étudiant n\'appartient pas à votre département.');
-
-        return false;
-    }
-
-    /** @return list<StructureDepartement> */
-    private function departementsDe(Etudiant $etudiant): array
-    {
-        $departements = [];
-        foreach ($etudiant->getScolarites() as $scolarite) {
-            $d = $this->perimetre->getDiplome($scolarite)?->getDepartement();
-            if ($d !== null) {
-                $departements[spl_object_id($d)] = $d;
-            }
+        $portfolio = $subject->getPortfolio();
+        if ($portfolio->getScolarite() !== null) {
+            return $this->contexte->scolarite($user, $portfolio->getScolarite());
         }
 
-        return array_values($departements);
+        return $portfolio->getEtudiant()->getScolarites()->exists(fn ($key, $scolarite) => $this->contexte->scolarite($user, $scolarite));
     }
 }

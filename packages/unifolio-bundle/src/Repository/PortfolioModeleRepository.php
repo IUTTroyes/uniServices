@@ -32,6 +32,8 @@ class PortfolioModeleRepository extends ServiceEntityRepository
         $qb = $this->createQueryBuilder('m')->orderBy('m.libelle', 'ASC');
         if ($departement !== null) {
             $qb->andWhere('m.departement IS NULL OR m.departement = :departement')->setParameter('departement', $departement);
+        } else {
+            $qb->andWhere('m.departement IS NULL');
         }
 
         return $qb->getQuery()->getResult();

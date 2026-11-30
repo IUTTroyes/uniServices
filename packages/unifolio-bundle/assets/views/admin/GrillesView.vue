@@ -1,4 +1,5 @@
 <script setup>
+import SupprimerElement from '../../components/SupprimerElement.vue';
 import { showDanger, showSuccess } from '@helpers/toast';
 import { computed, onMounted, reactive, ref } from 'vue';
 import { useRouter } from 'vue-router';
@@ -116,6 +117,7 @@ const adapter = async (grille) => {
         </div>
         <div class="flex gap-2 mt-auto">
           <Button :label="g.modifiable ? 'Modifier' : 'Consulter'" :icon="g.modifiable ? 'pi pi-pencil' : 'pi pi-eye'" size="small" outlined @click="router.push(`/unifolio/admin/grilles/${g.uuid}`)" />
+          <SupprimerElement v-if="g.modifiable && !g.versionPubliee" titre="Supprimer la grille" :message="`Supprimer définitivement « ${g.libelle} » ?`" :supprimer="() => adminService.supprimerGrille(g.uuid)" @supprime="charger" />
           <Button v-if="!g.modifiable" label="Adapter pour mon département" icon="pi pi-copy" size="small" text @click="adapter(g)" />
         </div>
       </Card>

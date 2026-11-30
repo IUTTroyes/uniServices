@@ -34,6 +34,7 @@ class AdminGrilleController extends AbstractController
     private const UUID = '[0-9a-fA-F-]{36}';
 
     public function __construct(
+        private readonly \App\AnneeUniversitaire\AnneeUniversitaireContext $anneeContext,
         private readonly EntityManagerInterface $em,
         private readonly GrilleRepository $grilles,
         private readonly ParametrageFormationRepository $parametrages,
@@ -48,7 +49,7 @@ class AdminGrilleController extends AbstractController
     #[Route('/grilles', name: 'unifolio_admin_grilles', methods: ['GET'])]
     public function grilles(): JsonResponse
     {
-        $grilles = $this->grilles->findVisibles($this->contexte->departement($this->personnel()));
+        $grilles = $this->grilles->findVisibles($this->contexte->departementActif($this->personnel()));
 
         return $this->json(array_map(
             fn (Grille $g) => $this->normalizer->resume($g, $this->isGranted(GrilleVoter::MODIFIER, $g)),
@@ -146,20 +147,21 @@ class AdminGrilleController extends AbstractController
     // ---------- Paramétrage des formations ----------
 
     #[Route('/formations', name: 'unifolio_admin_formations', methods: ['GET'])]
+    #[\App\AnneeUniversitaire\ContexteAnnuel('annuel', 'Périmètre du département et de l’année de travail.')]
     public function formations(): JsonResponse
     {
         $anneeCourante = $this->anneeCourante();
-        $departement = $this->contexte->departement($this->personnel());
+        $departement = $this->contexte->departementActif($this->personnel());
 
-        $criteres = $departement !== null ? ['departement' => $departement] : [];
-        $diplomes = array_filter(
-            $this->em->getRepository(StructureDiplome::class)->findBy($criteres, ['libelle' => 'ASC']),
-            fn (StructureDiplome $d) => $d->getTypeDiplome()?->isApc() === true && $this->isGranted(GrilleVoter::PARAMETRER_FORMATION, $d)
-        );
+        $diplomes = $this->em->getRepository(StructureDiplome::class)->createQueryBuilder('d')
+            ->select('DISTINCT d')->join('d.pns', 'pn')->join('d.typeDiplome', 't')
+            ->where('d.departement = :departement AND pn.anneeUniversitaire = :annee AND t.apc = true')
+            ->setParameter('departement', $departement)->setParameter('annee', $anneeCourante)
+            ->orderBy('d.libelle', 'ASC')->getQuery()->getResult();
 
         $formations = [];
         foreach ($diplomes as $diplome) {
-            $enVigueur = $anneeCourante !== null ? $this->parametrages->findApplicable($diplome, $anneeCourante) : null;
+            $enVigueur = $this->parametrages->findApplicable($diplome, $anneeCourante);
             $formations[] = [
                 'id' => $diplome->getId(),
                 'libelle' => $diplome->getLibelle(),
@@ -176,11 +178,7 @@ class AdminGrilleController extends AbstractController
         }
 
         return $this->json([
-            'anneeCourante' => $anneeCourante !== null ? ['id' => $anneeCourante->getId(), 'libelle' => $anneeCourante->getLibelle()] : null,
-            'anneesUniversitaires' => array_map(
-                static fn (StructureAnneeUniversitaire $a) => ['id' => $a->getId(), 'libelle' => $a->getLibelle()],
-                $this->em->getRepository(StructureAnneeUniversitaire::class)->findBy([], ['annee' => 'DESC'])
-            ),
+            'anneeCourante' => ['id' => $anneeCourante->getId(), 'libelle' => $anneeCourante->getLibelle()],
             'granularites' => array_map(static fn (GranulariteEnum $g) => ['value' => $g->value, 'libelle' => $g->getLibelle()], GranulariteEnum::cases()),
             'agregations' => array_map(static fn (AgregationEnum $a) => ['value' => $a->value, 'libelle' => $a->getLibelle()], AgregationEnum::cases()),
             'formations' => $formations,
@@ -189,24 +187,26 @@ class AdminGrilleController extends AbstractController
 
     /** { granularite, agregation?, grille?: uuid|null, applicableDepuis?: id année universitaire (défaut : année en cours) } */
     #[Route('/formations/{id}', name: 'unifolio_admin_formations_parametrer', requirements: ['id' => '\d+'], methods: ['PUT'])]
+    #[\App\AnneeUniversitaire\ContexteAnnuel('annuel', 'Périmètre du département et de l’année de travail.')]
     public function parametrer(int $id, Request $request): JsonResponse
     {
         $diplome = $this->em->find(StructureDiplome::class, $id) ?? throw $this->createNotFoundException('Formation introuvable.');
         $this->denyAccessUnlessGranted(GrilleVoter::PARAMETRER_FORMATION, $diplome);
 
         $d = $this->corps($request);
-        $annee = !empty($d['applicableDepuis'])
-            ? $this->em->find(StructureAnneeUniversitaire::class, (int) $d['applicableDepuis'])
-            : $this->anneeCourante();
-        if ($annee === null) {
-            throw UnifolioValidationException::un('Année universitaire introuvable.');
+        $annee = $this->anneeCourante();
+        if (!$diplome->getPns()->exists(static fn ($key, $pn) => $pn->getAnneeUniversitaire()?->getId() === $annee->getId())
+            || $diplome->getTypeDiplome()?->isApc() !== true) {
+            throw UnifolioValidationException::un('Cette formation ne relève pas de l’année sélectionnée.');
+        }
+        if (isset($d['applicableDepuis']) && (int) $d['applicableDepuis'] !== $annee->getId()) {
+            throw UnifolioValidationException::un('Le paramétrage doit correspondre à l’année sélectionnée.');
+        }
+        if (!empty($d['grille'])) {
+            $this->grille((string) $d['grille'], GrilleVoter::VOIR);
         }
 
         $parametrage = $this->manager->parametrer($diplome, $annee, $d);
-        if ($parametrage->getGrille() !== null) {
-            $this->denyAccessUnlessGranted(GrilleVoter::VOIR, $parametrage->getGrille());
-        }
-
         return $this->json($this->normalizer->parametrage($parametrage));
     }
 
@@ -246,11 +246,9 @@ class AdminGrilleController extends AbstractController
         return $types[0] ?? throw UnifolioValidationException::un('Aucun type de diplôme APC n\'est défini.');
     }
 
-    private function anneeCourante(): ?StructureAnneeUniversitaire
+    private function anneeCourante(): StructureAnneeUniversitaire
     {
-        $repo = $this->em->getRepository(StructureAnneeUniversitaire::class);
-
-        return $repo->findOneBy(['actif' => true]) ?? $repo->findOneBy([], ['annee' => 'DESC']);
+        return $this->em->getReference(StructureAnneeUniversitaire::class, $this->anneeContext->requireId());
     }
 
     private function grille(string $uuid, string $droit): Grille

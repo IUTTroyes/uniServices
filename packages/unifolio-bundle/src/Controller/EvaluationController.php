@@ -37,12 +37,13 @@ use UnifolioBundle\Service\Trace\UnifolioValidationException;
 /** Espace des évaluateurs : file d'évaluation, suivi d'un étudiant, évaluation d'une trace ou d'un bilan. */
 #[Route('/api/unifolio/evaluations')]
 #[IsGranted(UnifolioVoter::CORRIGER)]
-#[\App\AnneeUniversitaire\ContexteAnnuel('transversal', 'Historique, cursus, publications ou ressources explicitement choisis par le métier.')]
+#[\App\AnneeUniversitaire\ContexteAnnuel('annuel', 'Périmètre du département et de l’année de travail.')]
 class EvaluationController extends AbstractController
 {
     private const UUID = '[0-9a-fA-F-]{36}';
 
     public function __construct(
+        private readonly \UnifolioBundle\Security\ReferentContexte $contexte,
         private readonly EntityManagerInterface $em,
         private readonly EvaluationRepository $evaluations,
         private readonly CampagneRepository $campagnes,
@@ -73,6 +74,9 @@ class EvaluationController extends AbstractController
     {
         $campagne = $this->campagnes->findOneByUuid($campagne) ?? throw $this->createNotFoundException('Campagne introuvable.');
         $user = $this->personnel();
+        if (!$this->contexte->campagne($this->personnel(), $campagne)) {
+            throw $this->createNotFoundException();
+        }
         if (!$this->affectations->existe($campagne, $user, $this->em->getReference(\App\Entity\Users\Etudiant::class, $etudiant)) && !$this->isGranted(CampagneVoter::GERER, $campagne)) {
             throw $this->createAccessDeniedException('Vous n\'êtes pas chargé(e) de cet étudiant.');
         }
@@ -297,6 +301,9 @@ class EvaluationController extends AbstractController
     private function porteeBilans(string $campagneUuid, int $etudiantId): array
     {
         $campagne = $this->campagnes->findOneByUuid($campagneUuid) ?? throw $this->createNotFoundException('Campagne introuvable.');
+        if (!$this->contexte->campagne($this->personnel(), $campagne)) {
+            throw $this->createNotFoundException();
+        }
         if (!$this->affectations->existe($campagne, $this->personnel(), $this->em->getReference(\App\Entity\Users\Etudiant::class, $etudiantId)) && !$this->isGranted(CampagneVoter::GERER, $campagne)) {
             throw $this->createAccessDeniedException('Vous n\'êtes pas chargé(e) de cet étudiant.');
         }

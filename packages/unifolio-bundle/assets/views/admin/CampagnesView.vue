@@ -1,7 +1,8 @@
 <script setup>
-import { showDanger } from '@helpers/toast';
+import { useConfirmation } from '@composables/useConfirmation';
+import { showDanger, showSuccess } from '@helpers/toast';
 import { formatDateFr } from '@helpers/date';
-import { computed, onMounted, reactive, ref } from 'vue';
+import { onMounted, reactive, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import { HeaderComponent, EmptyState, Card, LoadingBar } from '@components';
 import Button from 'primevue/button';
@@ -16,12 +17,16 @@ import { messageErreur } from '../../requests/traceService';
 
 const router = useRouter();
 
+const { confirmer } = useConfirmation();
+const consultation = ref(null);
+const consultationVisible = ref(false);
+
 const campagnes = ref([]);
 const options = ref(null);
 const chargement = ref(true);
 const dialogue = ref(false);
 const envoi = ref(false);
-const form = reactive({ diplome: null, anneeUniversitaire: null, anneeFormation: null, libelle: '', ouvertureLe: null, depotLimite: null, evaluationLimite: null, autoEvaluationRequise: false });
+const form = reactive({ anneeFormation: null, libelle: '', ouvertureLe: null, depotLimite: null, evaluationLimite: null, autoEvaluationRequise: false });
 
 const charger = async () => {
   try {
@@ -36,18 +41,14 @@ const charger = async () => {
 };
 onMounted(charger);
 
-const formation = computed(() => options.value?.formations.find((f) => f.id === form.diplome) ?? null);
-const anneesDeBut = computed(() => (formation.value?.annees ?? []).filter((a) => a.anneeUniversitaire === form.anneeUniversitaire));
-
 const ouvrir = () => {
-  Object.assign(form, { diplome: null, anneeUniversitaire: options.value?.anneeCourante ?? null, anneeFormation: null, libelle: '', ouvertureLe: new Date(), depotLimite: null, evaluationLimite: null, autoEvaluationRequise: false });
+  Object.assign(form, { anneeFormation: null, libelle: '', ouvertureLe: new Date(), depotLimite: null, evaluationLimite: null, autoEvaluationRequise: false });
   dialogue.value = true;
 };
 
 const libelleAuto = () => {
-  const annee = options.value?.anneesUniversitaires.find((a) => a.id === form.anneeUniversitaire)?.libelle;
-  const but = anneesDeBut.value.find((a) => a.id === form.anneeFormation)?.libelle;
-  return [formation.value?.parcours ?? formation.value?.libelle, but, annee].filter(Boolean).join(' — ');
+  const annee = options.value?.annees.find((a) => a.id === form.anneeFormation);
+  return [annee?.libelle, options.value?.anneeUniversitaire].filter(Boolean).join(' — ');
 };
 
 const iso = (d) => (d ? d.toISOString() : null);
@@ -70,6 +71,28 @@ const creer = async () => {
   }
 };
 
+const voir = (campagne) => {
+  consultation.value = campagne;
+  consultationVisible.value = true;
+};
+
+const supprimer = (campagne) => confirmer({
+  header: 'Supprimer la campagne',
+  message: `Supprimer la campagne « ${campagne.libelle} » et ses affectations ?`,
+  icon: 'pi pi-trash',
+  libelle: 'Supprimer',
+  danger: true,
+  accept: async () => {
+    try {
+      await campagneService.supprimer(campagne.uuid);
+      campagnes.value = campagnes.value.filter((c) => c.uuid !== campagne.uuid);
+      showSuccess(undefined, 'Campagne supprimée', 3000);
+    } catch (e) {
+      showDanger(messageErreur(e), 'Suppression impossible', 7000);
+    }
+  },
+});
+
 const date = (iso) => formatDateFr(iso, 'moyenne', '—');
 </script>
 
@@ -91,12 +114,7 @@ const date = (iso) => formatDateFr(iso, 'moyenne', '—');
   <EmptyState v-else-if="campagnes.length === 0" icon="pi pi-calendar" color="emerald" title="Aucune campagne" description="Créez une campagne pour qu'une formation puisse faire évaluer ses traces." />
 
   <div v-else class="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-    <Card bare tag="button"
- v-for="c in campagnes"
- :key="c.uuid"
- type="button"
- class="p-4 m-0 text-left flex flex-col gap-3 hover:shadow-md transition-shadow cursor-pointer"
- @click="router.push(`/unifolio/admin/campagnes/${c.uuid}`)">
+    <Card v-for="c in campagnes" :key="c.uuid" bare tag="article" class="p-4 m-0 flex flex-col gap-3">
       <div class="flex items-start justify-between gap-2">
         <span class="font-semibold">{{ c.libelle }}</span>
         <Tag :value="c.phase.libelle" :severity="c.phase.badge" />
@@ -114,24 +132,34 @@ const date = (iso) => formatDateFr(iso, 'moyenne', '—');
         <Tag :value="`${c.nbEvaluations} évaluation(s)`" severity="secondary" />
         <Tag v-if="c.enRetard" value="En retard" severity="danger" />
       </div>
+      <div class="mt-auto flex flex-wrap gap-2">
+        <Button label="Voir" icon="pi pi-eye" size="small" outlined @click="voir(c)" />
+        <Button label="Éditer" icon="pi pi-pencil" size="small" outlined :disabled="c.phase.value === 'cloturee'" @click="router.push(`/unifolio/admin/campagnes/${c.uuid}`)" />
+        <Button label="Supprimer" icon="pi pi-trash" severity="danger" size="small" outlined :disabled="c.phase.value === 'cloturee' || c.nbEvaluations !== 0" @click="supprimer(c)" />
+      </div>
     </Card>
   </div>
+
+  <Dialog v-model:visible="consultationVisible" :header="consultation?.libelle" modal :style="{ width: '32rem' }" :breakpoints="{ '640px': '95vw' }">
+    <dl v-if="consultation" class="grid grid-cols-2 gap-2">
+      <dt>Formation</dt><dd>{{ consultation.diplome.parcours ?? consultation.diplome.libelle }}</dd>
+      <dt>Année universitaire</dt><dd>{{ consultation.anneeUniversitaire.libelle }}</dd>
+      <dt>Année de BUT</dt><dd>{{ consultation.anneeFormation?.libelle ?? 'Toutes les années' }}</dd>
+      <dt>Phase</dt><dd>{{ consultation.phase.libelle }}</dd>
+      <dt>Ouverture</dt><dd>{{ date(consultation.ouvertureLe) }}</dd>
+      <dt>Limite de dépôt</dt><dd>{{ date(consultation.depotLimite) }}</dd>
+      <dt>Limite d’évaluation</dt><dd>{{ date(consultation.evaluationLimite) }}</dd>
+      <dt>Clôture</dt><dd>{{ date(consultation.clotureLe) }}</dd>
+      <dt>Modèle de portfolio</dt><dd>{{ consultation.modele?.libelle ?? 'Structure par défaut' }}</dd>
+      <dt>Auto-évaluation requise</dt><dd>{{ consultation.autoEvaluationRequise ? 'Oui' : 'Non' }}</dd>
+    </dl>
+  </Dialog>
 
   <Dialog v-model:visible="dialogue" header="Nouvelle campagne" modal :style="{ width: '40rem' }" :breakpoints="{ '640px': '95vw' }">
     <div v-if="options" class="flex flex-col gap-4">
       <div class="flex flex-col gap-1">
-        <label for="c-formation" class="font-medium">Formation</label>
-        <Select id="c-formation" v-model="form.diplome" :options="options.formations" option-label="libelle" option-value="id" filter placeholder="Choisir la formation" @change="form.anneeFormation = null" />
-      </div>
-      <div class="grid gap-4 sm:grid-cols-2">
-        <div class="flex flex-col gap-1">
-          <label for="c-annee" class="font-medium">Année universitaire</label>
-          <Select id="c-annee" v-model="form.anneeUniversitaire" :options="options.anneesUniversitaires" option-label="libelle" option-value="id" @change="form.anneeFormation = null" />
-        </div>
-        <div class="flex flex-col gap-1">
-          <label for="c-but" class="font-medium">Année de BUT</label>
-          <Select id="c-but" v-model="form.anneeFormation" :options="anneesDeBut" option-label="libelle" option-value="id" show-clear placeholder="Toutes les années" :disabled="!form.diplome" />
-        </div>
+        <label for="c-but" class="font-medium">Année de BUT</label>
+        <Select input-id="c-but" v-model="form.anneeFormation" :options="options.annees" option-label="libelle" option-value="id" filter placeholder="Choisir une année" empty-message="Aucune année de BUT dans ce périmètre" />
       </div>
       <div class="flex flex-col gap-1">
         <label for="c-libelle" class="font-medium">Libellé</label>
@@ -158,7 +186,7 @@ const date = (iso) => formatDateFr(iso, 'moyenne', '—');
     </div>
     <template #footer>
       <Button label="Annuler" severity="secondary" outlined @click="dialogue = false" />
-      <Button label="Créer" icon="pi pi-check" :loading="envoi" :disabled="!form.diplome || !form.anneeUniversitaire" @click="creer" />
+      <Button label="Créer" icon="pi pi-check" :loading="envoi" :disabled="!form.anneeFormation" @click="creer" />
     </template>
   </Dialog>
 </template>
