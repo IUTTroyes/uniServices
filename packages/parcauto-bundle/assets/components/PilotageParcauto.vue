@@ -51,21 +51,37 @@ const indicateur = computed(() => indicateurs.find(i => i.champ === onglet.value
 const comparaison = computed(() => {
   const champ = indicateur.value.champ;
   return {
-    labels: rapport.value.mois.map(mois => new Date(mois + '-01T12:00:00').toLocaleDateString('fr-FR', { month: 'short', year: 'numeric' })),
+    labels: champ === 'consommation' ? [] : rapport.value.mois.map(mois => new Date(mois + '-01T12:00:00').toLocaleDateString('fr-FR', { month: 'short', year: 'numeric' })),
     datasets: rapport.value.vehicules.map((v, index) => {
       const couleur = ['#2563eb', '#0f766e', '#9333ea', '#c2410c'][index % 4];
       return {
         label: v.vehicule + ' · ' + v.immatriculation,
-        data: rapport.value.courbes[v.immatriculation].map(point => point[champ]),
+        data: champ === 'consommation'
+          ? rapport.value.intervallesPleins[v.immatriculation].map(p => ({ ...p, x: Date.parse(p.fin), y: p.consommation }))
+          : rapport.value.courbes[v.immatriculation].map(point => point[champ]),
         borderColor: couleur, backgroundColor: couleur, pointRadius: 4, spanGaps: false,
       };
     }),
   };
 });
-const optionsComparaison = {
+const datePlein = date => new Date(date).toLocaleDateString('fr-FR', { timeZone: 'Europe/Paris' });
+const optionsComparaison = computed(() => ({
+  ...(onglet.value === 'consommation' && {
+    plugins: { tooltip: { callbacks: {
+      title: items => datePlein(items[0].raw.fin),
+      afterLabel: ({ raw }) => 'Du ' + datePlein(raw.debut) + ' au ' + datePlein(raw.fin) + ' · ' + raw.distance + ' km',
+    } } },
+  }),
   responsive: true, maintainAspectRatio: false, locale: 'fr-FR',
-  scales: { y: { beginAtZero: true } },
-};
+  scales: {
+    y: { beginAtZero: true },
+    x: onglet.value === 'consommation' ? {
+      type: 'linear', min: Date.parse(periodeChargee.value.debut + 'T00:00:00'),
+      max: Date.parse(periodeChargee.value.fin + 'T00:00:00') - 1,
+      ticks: { maxTicksLimit: 8, callback: valeur => datePlein(valeur) },
+    } : { type: 'category' },
+  },
+}));
 const optionsGraphique = {
   responsive: true, maintainAspectRatio: false,
   scales: { x: { stacked: true }, y: { stacked: true, beginAtZero: true, ticks: { precision: 0 } } },
@@ -129,12 +145,12 @@ onMounted(charger);
 </script>
 
 <template>
-  <div class="grid gap-5">
+  <div class="grid w-full min-w-0 grid-cols-1 gap-5 [&>*]:min-w-0">
     <Card title="Tableau de bord du parc" icon="pi pi-chart-bar">
       <template #header-actions>
         <Button label="Exporter en CSV" icon="pi pi-download" severity="secondary" :loading="exportEnCours" :disabled="!exportDisponible" @click="exporter" />
       </template>
-      <form class="mb-4 flex flex-wrap items-end gap-3" @submit.prevent="charger">
+      <form class="mb-4 grid min-w-0 grid-cols-1 gap-3 sm:flex sm:flex-wrap sm:items-end" @submit.prevent="charger">
         <ValidatedInput v-model="periode.debut" name="pilotage-du" label="Du" type="native-date" :rules="obligatoire" />
         <ValidatedInput v-model="periode.fin" name="pilotage-au" label="Au (exclu)" type="native-date" :rules="obligatoire" />
         <Button type="submit" label="Actualiser" :loading="chargement" />
@@ -150,15 +166,15 @@ onMounted(charger);
         </div>
         <section class="mb-5">
           <h3 class="mb-2 font-semibold">Comparatif des véhicules</h3>
-          <Tabs v-model:value="onglet">
+          <Tabs v-model:value="onglet" scrollable>
             <TabList><Tab v-for="i in indicateurs" :key="i.champ" :value="i.champ">{{ i.titre }}</Tab></TabList>
             <TabPanels>
               <TabPanel v-for="i in indicateurs" :key="i.champ" :value="i.champ">
                 <template v-if="onglet === i.champ">
                   <p class="mb-2 font-medium">{{ i.axe }}</p>
                   <Chart v-if="comparaison.datasets.length" type="line" :data="comparaison" :options="optionsComparaison"
-                         :aria-label="i.axe" class="h-72" />
-                  <p v-if="i.champ === 'consommation'" class="text-sm text-muted-color">Un point nécessite deux pleins avec un kilométrage croissant dans le mois.</p>
+                         :aria-label="i.axe" class="relative h-60 w-full min-w-0 sm:h-72" />
+                  <p v-if="i.champ === 'consommation'" class="text-sm text-muted-color">Chaque point indique la consommation depuis le plein précédent. Survolez-le pour voir les dates et la distance.</p>
                   <p v-for="serie in comparaison.datasets.filter(s => i.champ === 'coutTotal' && s.data.every(valeur => valeur == null))" :key="serie.label" class="text-sm text-muted-color">
                     {{ serie.label }} · Amortissement inconnu
                   </p>
@@ -172,7 +188,19 @@ onMounted(charger);
         <div class="mb-5 flex flex-wrap gap-2">
           <Tag v-for="(libelle, statut) in statuts" :key="statut" severity="secondary" :value="libelle + ' · ' + (rapport.statuts[statut] ?? 0)" />
         </div>
-        <DataTable :value="rapport.vehicules" data-key="immatriculation" paginator :rows="10">
+        <div class="grid gap-2 md:hidden">
+          <EmptyState v-if="!rapport.vehicules.length" title="Aucun véhicule dans le rapport" compact />
+          <details v-for="v in rapport.vehicules" :key="v.immatriculation" class="rounded-lg border border-surface-200 p-3 dark:border-surface-700">
+            <summary class="cursor-pointer py-1 font-semibold">{{ v.vehicule }} · {{ v.immatriculation }}</summary>
+            <dl class="mt-2 grid gap-2 text-sm">
+              <div v-for="[champ, label] in colonnes.slice(2)" :key="champ" class="grid grid-cols-2 gap-2">
+                <dt class="text-muted-color">{{ label }}</dt>
+                <dd class="break-words">{{ v[champ] ?? 'Non disponible' }}<template v-if="champ === 'alertes' && !v.alertes">Aucune alerte détectée</template></dd>
+              </div>
+            </dl>
+          </details>
+        </div>
+        <DataTable class="hidden max-w-full md:block" :pt="{ tableContainer: { class: 'max-w-full overflow-x-auto' } }" :value="rapport.vehicules" data-key="immatriculation" paginator :rows="10">
           <template #empty><EmptyState title="Aucun véhicule dans le rapport" icon="pi pi-chart-bar" compact /></template>
           <Column v-for="[champ, label] in colonnes" :key="champ" :field="champ" :header="label" sortable>
             <template #body="{ data }">
@@ -193,10 +221,10 @@ onMounted(charger);
     </Card>
     <Card v-if="rapport" title="Trajets commencés sur 12 mois" icon="pi pi-chart-bar">
       <p class="mb-3">{{ urgences }} en urgence sur {{ departs }} trajet(s) · jusqu’au {{ new Date(periodeChargee.fin + 'T00:00:00').toLocaleDateString('fr-FR') }} exclu</p>
-      <Chart type="bar" :data="graphique" :options="optionsGraphique" class="h-72" aria-label="Départs mensuels classiques et urgents" />
+      <Chart type="bar" :data="graphique" :options="optionsGraphique" class="relative h-60 w-full min-w-0 sm:h-72" aria-label="Départs mensuels classiques et urgents" />
     </Card>
     <Card title="Identifier un conducteur" icon="pi pi-search">
-      <form class="mb-4 flex flex-wrap items-end gap-3" @submit.prevent="rechercher">
+      <form class="mb-4 grid min-w-0 grid-cols-1 gap-3 sm:flex sm:flex-wrap sm:items-end" @submit.prevent="rechercher">
         <ValidatedInput v-model="recherche.vehicule" name="vehicule-infraction" label="Véhicule" type="select"
                         :options="choixVehicules" :rules="obligatoire" filter />
         <ValidatedInput v-model="recherche.date" name="date-infraction" label="Date et heure de l’infraction"

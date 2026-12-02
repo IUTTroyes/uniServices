@@ -58,6 +58,7 @@ final readonly class TableauBordParcauto
         $periodes = [];
         $mensuel = [];
         $courbes = [];
+        $intervallesPleins = [];
         for ($du = $debut->setTimezone($zone); $du < $fin; $du = $au) {
             $au = min($du->modify('first day of next month')->setTime(0, 0), $fin);
             $periodes[$du->format('Y-m')] = [$du, $au];
@@ -70,11 +71,8 @@ final readonly class TableauBordParcauto
             }
             if ($entree->date >= $debut) {
                 $mois = $entree->date->setTimezone($zone)->format('Y-m');
-                $mensuel[$id][$mois] ??= ['depenses' => 0, 'entretien' => 0, 'pleins' => []];
+                $mensuel[$id][$mois] ??= ['depenses' => 0, 'entretien' => 0];
                 $mensuel[$id][$mois]['depenses'] += $entree->montantCentimes ?? 0;
-                if ($entree->type === JournalVehicule::CARBURANT) {
-                    $mensuel[$id][$mois]['pleins'][] = $entree;
-                }
                 $parVehicule[$id]['depenses'] += $entree->montantCentimes ?? 0;
                 if (in_array($entree->type, [JournalVehicule::ENTRETIEN, JournalVehicule::PNEUS, JournalVehicule::REMPLACEMENT_PNEUS], true)) {
                     $mensuel[$id][$mois]['entretien'] += $entree->montantCentimes ?? 0;
@@ -114,11 +112,12 @@ final readonly class TableauBordParcauto
             $distance = $donnees['kilometres'];
             $depenses = $donnees['depenses'] / 100;
             [$litres, $consommation, $cout] = $this->indicateurs($vehicule, $debut, $fin, $depenses, $donnees['pleins']);
+            $intervallesPleins[$vehicule->immatriculation] = $this->intervallesPleins($vehicule, $debut, $donnees['pleins']);
             foreach ($periodes as $mois => [$du, $au]) {
                 $point = $mensuel[$vehicule->id][$mois] ?? [];
-                [, $consoMois, $coutMois] = $this->indicateurs($vehicule, $du, $au, ($point['depenses'] ?? 0) / 100, $point['pleins'] ?? []);
+                [, , $coutMois] = $this->indicateurs($vehicule, $du, $au, ($point['depenses'] ?? 0) / 100, []);
                 $courbes[$vehicule->immatriculation][] = [
-                    'consommation' => $consoMois, 'entretien' => ($point['entretien'] ?? 0) / 100,
+                    'entretien' => ($point['entretien'] ?? 0) / 100,
                     'coutTotal' => $coutMois === null ? null : round($coutMois, 2),
                 ];
             }
@@ -178,8 +177,34 @@ final readonly class TableauBordParcauto
             ->where('r.debut >= :debut AND r.debut < :fin')->setParameter('debut', $debut)->setParameter('fin', $fin)
             ->groupBy('r.statut')->getQuery()->getArrayResult();
 
-        return ['mois' => array_keys($periodes), 'courbes' => $courbes, 'vehicules' => $lignes, 'activiteMensuelle' => $this->activiteMensuelle($fin),
+        return ['intervallesPleins' => $intervallesPleins, 'mois' => array_keys($periodes), 'courbes' => $courbes, 'vehicules' => $lignes, 'activiteMensuelle' => $this->activiteMensuelle($fin),
             'statuts' => array_column($statuts, 'nombre', 'statut')];
+    }
+
+    private function intervallesPleins(Vehicule $vehicule, \DateTimeImmutable $debut, array $pleins): array
+    {
+        if (!$pleins) {
+            return [];
+        }
+
+        $precedent = $this->em->getRepository(JournalVehicule::class)->createQueryBuilder('j')
+            ->where('j.vehicule = :vehicule AND j.type = :type AND j.date < :debut')
+            ->setParameter('vehicule', $vehicule)->setParameter('type', JournalVehicule::CARBURANT)->setParameter('debut', $debut)
+            ->orderBy('j.date', 'DESC')->addOrderBy('j.id', 'DESC')->setMaxResults(1)
+            ->getQuery()->getOneOrNullResult();
+
+        $points = [];
+        foreach ($pleins as $plein) {
+            if ($precedent?->kilometrage !== null && $plein->kilometrage > $precedent->kilometrage && $plein->volumeMillilitres > 0) {
+                $distance = $plein->kilometrage - $precedent->kilometrage;
+                $points[] = [
+                    'debut' => $precedent->date->format(DATE_ATOM), 'fin' => $plein->date->format(DATE_ATOM),
+                    'distance' => $distance, 'consommation' => round($plein->volumeMillilitres / (10 * $distance), 2),
+                ];
+            }
+            $precedent = $plein;
+        }
+        return $points;
     }
 
     private function indicateurs(Vehicule $vehicule, \DateTimeImmutable $debut, \DateTimeImmutable $fin, float $depenses, array $pleins): array

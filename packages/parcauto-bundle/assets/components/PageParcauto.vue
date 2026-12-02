@@ -1,4 +1,5 @@
 <script setup>
+import ContenuParcauto from './ContenuParcauto.vue';
 import { onMounted, ref } from 'vue';
 import { HeaderComponent, ListSkeleton } from '@components';
 import { messageErreur } from './parcautoDates.js';
@@ -28,5 +29,7 @@ onMounted(charger);
   <HeaderComponent :titre="titre" :icon="icon" color="blue" description="Gestion du parc automobile" />
   <Message v-if="erreur" severity="error">{{ erreur }}</Message>
   <ListSkeleton v-if="!parc && chargement" />
-  <slot v-if="parc" :parc="parc" :actualiser="charger" />
+  <ContenuParcauto v-if="parc">
+    <slot :parc="parc" :actualiser="charger" />
+  </ContenuParcauto>
 </template>
