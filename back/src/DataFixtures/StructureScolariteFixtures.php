@@ -4,9 +4,9 @@ namespace App\DataFixtures;
 
 use App\Entity\Etudiant\EtudiantScolarite;
 use App\Entity\Etudiant\EtudiantScolariteSemestre;
+use App\Entity\Structure\StructureSemestre;
 use App\Repository\EtudiantRepository;
 use App\Repository\Structure\StructureAnneeUniversitaireRepository;
-use App\Repository\Structure\StructureSemestreRepository;
 use Doctrine\Bundle\FixturesBundle\Fixture;
 use Doctrine\Common\DataFixtures\OrderedFixtureInterface;
 use Doctrine\Persistence\ObjectManager;
@@ -14,18 +14,15 @@ use Symfony\Component\Uid\Uuid;
 
 class StructureScolariteFixtures extends Fixture implements OrderedFixtureInterface
 {
-    private StructureSemestreRepository $semestreRepository;
     private EtudiantRepository $etudiantRepository;
 
     private StructureAnneeUniversitaireRepository $anneeUniversitaireRepository;
 
     public function __construct(
-        StructureSemestreRepository           $semestreRepository,
         EtudiantRepository                    $etudiantRepository,
         StructureAnneeUniversitaireRepository $anneeUniversitaireRepository
     )
     {
-        $this->semestreRepository = $semestreRepository;
         $this->etudiantRepository = $etudiantRepository;
         $this->anneeUniversitaireRepository = $anneeUniversitaireRepository;
     }
@@ -40,10 +37,8 @@ class StructureScolariteFixtures extends Fixture implements OrderedFixtureInterf
 
     public function load(ObjectManager $manager): void
     {
-        $semestre1 = $this->semestreRepository->findOneBy(['libelle' => 'S1']);
-        $semestre2 = $this->semestreRepository->findOneBy(['libelle' => 'S2']);
-        $semestre3 = $this->semestreRepository->findOneBy(['libelle' => 'S3 - DWeb-DI FC']);
-        $semestre4 = $this->semestreRepository->findOneBy(['libelle' => 'S4 - DWeb-DI FC']);
+        $semestre1 = $this->getReference('semestre-s1-2023', StructureSemestre::class);
+        $semestre2 = $this->getReference('semestre-s2-2024', StructureSemestre::class);
 
         $etu1 = $this->etudiantRepository->findOneBy(['username' => 'etudiant']);
 
@@ -56,6 +51,7 @@ class StructureScolariteFixtures extends Fixture implements OrderedFixtureInterf
             ->setNbAbsences(0)
             ->setPublic(true)
             ->setAnneeUniversitaire($anneeUniversitaire1)
+            ->setDepartement($semestre1->getAnnee()?->getPn()?->getDiplome()?->getDepartement())
             ->setUuid(Uuid::v4())
             ;
 
@@ -69,11 +65,13 @@ class StructureScolariteFixtures extends Fixture implements OrderedFixtureInterf
 
         $scolarite2 = new EtudiantScolarite();
         $scolarite2->setEtudiant($etu1)
-            ->setOrdre(2)
+            ->setOrdre(1)
             ->setNbAbsences(0)
             ->setPublic(true)
             ->setAnneeUniversitaire($anneeUniversitaire2)
+            ->setDepartement($semestre2->getAnnee()?->getPn()?->getDiplome()?->getDepartement())
             ->setUuid(Uuid::v4());
+        $scolarite2->setActif(true);
 
         $scolariteSemestre2 = new EtudiantScolariteSemestre();
         $scolariteSemestre2->setSemestre($semestre2)
