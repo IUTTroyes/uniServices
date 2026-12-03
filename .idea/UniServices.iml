@@ -32,7 +32,7 @@
       <sourceFolder url="file://$MODULE_DIR$/packages/message-bundle/tests" isTestSource="true" />
       <sourceFolder url="file://$MODULE_DIR$/packages/message-bundle/tests" isTestSource="true" packagePrefix="MessageBundle\Tests\" />
       <sourceFolder url="file://$MODULE_DIR$/packages/questionnaire-bundle/tests" isTestSource="true" />
-      <sourceFolder url="file://$MODULE_DIR$/packages/unifolio-bundle/tests" isTestSource="true" />
+      <sourceFolder url="file://$MODULE_DIR$/packages/unifolio-bundle/tests" isTestSource="true" packagePrefix="UnifolioBundle\Tests\" />
       <sourceFolder url="file://$MODULE_DIR$/back/../packages/parcauto-bundle/src" isTestSource="false" packagePrefix="ParcautoBundle\" />
       <sourceFolder url="file://$MODULE_DIR$/packages/parcauto-bundle/src" isTestSource="false" packagePrefix="ParcautoBundle\" />
       <sourceFolder url="file://$MODULE_DIR$/tests" isTestSource="true" />
@@ -338,6 +338,8 @@
       <excludeFolder url="file://$MODULE_DIR$/back/vendor/symfony/polyfill-php85" />
       <excludeFolder url="file://$MODULE_DIR$/back/vendor/symfony/polyfill-php86" />
       <excludeFolder url="file://$MODULE_DIR$/back/vendor/symfony/polyfill-time" />
+      <excludeFolder url="file://$MODULE_DIR$/back/vendor/phpoffice/wmf" />
+      <excludeFolder url="file://$MODULE_DIR$/back/vendor/symfony/ldap" />
     </content>
     <orderEntry type="inheritedJdk" />
     <orderEntry type="sourceFolder" forTests="false" />
