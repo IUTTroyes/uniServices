@@ -11,10 +11,32 @@ use App\Migration\IntranetV3\AbstractMigrator;
 use App\Migration\IntranetV3\Contract\MigratorInterface;
 use App\Migration\IntranetV3\MigrationContext;
 use App\Migration\IntranetV3\MigrationResult;
+use Doctrine\DBAL\Connection;
+use Doctrine\ORM\EntityManagerInterface;
+use IntranetBundle\Commission\Service\CommissionWriteContext;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
 final class ScolariteDetailsMigrator extends AbstractMigrator
 {
     private const MAX_DIAGNOSTIC_SAMPLES = 20;
+
+    public function __construct(
+        #[Autowire(service: 'doctrine.dbal.copy_connection')]
+        Connection $source,
+        EntityManagerInterface $entityManager,
+        private readonly CommissionWriteContext $resultsWriteContext,
+    ) {
+        parent::__construct($source, $entityManager);
+    }
+
+    /**
+     * La reprise V3 renseigne moyenne, rang et décision, réservés en V4 à la
+     * validation en sous-commission : l'écriture est autorisée le temps du flush.
+     */
+    protected function flush(MigrationContext $context): void
+    {
+        $this->resultsWriteContext->run(fn () => parent::flush($context));
+    }
 
     public function getName(): string
     {
@@ -65,6 +87,7 @@ WHERE sc.source_rank = 1
 ORDER BY sc.id
 SQL;
 
+        $libelles = new LibellesMoyennesV3($this->source);
         $etudiantRepository = $this->entityManager->getRepository(Etudiant::class);
         $anneeUniversitaireRepository = $this->entityManager->getRepository(StructureAnneeUniversitaire::class);
         $diplomeRepository = $this->entityManager->getRepository(StructureDiplome::class);
@@ -145,8 +168,8 @@ SQL;
                     'decision' => $this->mapDecision($row['decision']),
                     'codeDecision' => $row['decision'],
                     'rang' => null !== $row['rang'] ? (int) $row['rang'] : null,
-                    'moyennesMatieres' => $this->decodeLegacyArray($row['moyennes_matieres']),
-                    'moyennesUes' => $this->decodeLegacyArray($row['moyennes_ues']),
+                    'moyennesMatieres' => $libelles->enseignements($this->decodeLegacyArray($row['moyennes_matieres'])),
+                    'moyennesUes' => $libelles->ues($this->decodeLegacyArray($row['moyennes_ues'])),
                 ];
                 $scolariteSemestre->setLegacyContext($legacyContext);
                 $scolariteSemestre->setDecision($this->mapDecision($row['decision']));

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Migration\IntranetV3;
 
+use App\Migration\IntranetV3\Scolarite\InscriptionsCourantesV3;
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
@@ -29,14 +30,14 @@ final readonly class MigrationIntegrityChecker
         $rows = [];
         $target = $this->entityManager->getConnection();
 
-        $expectedScolarities = (int) $this->source->fetchOne(<<<'SQL'
+        $expectedScolarities = (int) $this->source->fetchOne(sprintf(<<<'SQL'
 SELECT COUNT(*) FROM (
-    SELECT sc.etudiant_id, sc.annee_universitaire_id
-    FROM scolarite sc
-    WHERE sc.annee_universitaire_id IS NOT NULL
-    GROUP BY sc.etudiant_id, sc.annee_universitaire_id
+    SELECT lignes.etudiant_id, lignes.annee_universitaire_id
+    FROM (%s) lignes
+    WHERE lignes.annee_universitaire_id IS NOT NULL
+    GROUP BY lignes.etudiant_id, lignes.annee_universitaire_id
 ) annual_records
-SQL);
+SQL, InscriptionsCourantesV3::lignesScolariteSql()));
         $actualScolarities = (int) $target->fetchOne('SELECT COUNT(*) FROM etudiant_scolarite');
         $rows[] = $this->row(
             'Scolarités annuelles',
@@ -66,21 +67,22 @@ SQL);
 SELECT COUNT(*)
 FROM note n
 INNER JOIN evaluation e ON e.id = n.evaluation_id
+INNER JOIN annee_universitaire au ON au.id = e.annee_universitaire_id AND au.annee = 2026
 INNER JOIN etudiant etu ON etu.id = n.etudiant_id
 WHERE e.type_matiere IN ('matiere', 'ressource', 'sae')
   AND etu.annee_sortie = 0
 SQL);
         $notesTarget = (int) $target->fetchOne('SELECT COUNT(*) FROM etudiant_note');
         $rows[] = $this->row(
-            'Notes détaillées des étudiants en cours',
+            'Notes 2026–2027 des étudiants en cours',
             $notesEligible,
             $notesTarget,
             $notesEligible > 0 && $notesTarget === 0 ? 'ERROR' : ($notesTarget === $notesEligible ? 'OK' : 'WARNING'),
-            'Les notes des étudiants sortis ne sont pas éligibles. Rapprocher les notes restantes par évaluation et inscription.'
+            'Les notes des années passées et des étudiants sortis ne sont pas éligibles. Rapprocher les notes restantes par évaluation et inscription.'
         );
 
         $previsionnelsV3 = (int) $this->source->fetchOne(<<<'SQL'
-SELECT COUNT(*) FROM previsionnel p
+SELECT COUNT(DISTINCT p.personnel_id, p.type_matiere, p.id_matiere) FROM previsionnel p
 INNER JOIN annee_universitaire au ON au.annee = p.annee
 WHERE au.annee = 2026
 SQL);
@@ -88,11 +90,30 @@ SQL);
             'SELECT COUNT(*) FROM previsionnel p INNER JOIN structure_annee_universitaire au ON au.id = p.annee_universitaire_id WHERE au.annee = 2026'
         );
         $rows[] = $this->row(
-            'Prévisionnels 2026–2027 (brut)',
+            'Affectations prévisionnelles 2026–2027',
             $previsionnelsV3,
             $previsionnelsV4,
             $previsionnelsV3 > 0 && $previsionnelsV4 === 0 ? 'ERROR' : ($previsionnelsV3 === $previsionnelsV4 ? 'OK' : 'WARNING'),
-            'Les clés répétées et enseignements ambigus doivent être détaillés dans le rapport du migrateur.'
+            'Une affectation V4 cumule les lignes V3 d’un enseignant sur un enseignement. Les écarts sont détaillés dans le rapport du migrateur.'
+        );
+
+        $heuresV3 = round((float) $this->source->fetchOne(<<<'SQL'
+SELECT COALESCE(SUM(p.nb_hcm * p.nb_gr_cm + p.nb_htd * p.nb_gr_td + p.nb_htp * p.nb_gr_tp), 0) FROM previsionnel p
+INNER JOIN annee_universitaire au ON au.annee = p.annee
+WHERE au.annee = 2026
+SQL));
+        $heuresV4 = round((float) $target->fetchOne(<<<'SQL'
+SELECT COALESCE(SUM(JSON_VALUE(p.heures, '$.CM') + JSON_VALUE(p.heures, '$.TD') + JSON_VALUE(p.heures, '$.TP')), 0)
+FROM previsionnel p
+INNER JOIN structure_annee_universitaire au ON au.id = p.annee_universitaire_id
+WHERE au.annee = 2026
+SQL));
+        $rows[] = $this->row(
+            'Heures prévisionnelles 2026–2027',
+            (int) $heuresV3,
+            (int) $heuresV4,
+            abs($heuresV3 - $heuresV4) <= 1 ? 'OK' : 'WARNING',
+            'Total heures × groupes de la V3. L’écart correspond aux lignes sans enseignant ou enseignement résolu.'
         );
 
         $orphanGroups = (int) $this->entityManager->createQuery(<<<'DQL'
