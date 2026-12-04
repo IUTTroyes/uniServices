@@ -11,6 +11,7 @@ use App\Migration\IntranetV3\Apc\ApcDiplomeLinkMigrator;
 use App\Migration\IntranetV3\Contract\MigratorInterface;
 use App\Migration\IntranetV3\MigrationContext;
 use App\Migration\IntranetV3\MigrationResult;
+use App\Migration\IntranetV3\Scolarite\InscriptionsCourantesV3;
 
 final class PnMigrator extends AbstractMigrator
 {
@@ -48,7 +49,7 @@ final class PnMigrator extends AbstractMigrator
         // Les maquettes V3 ne sont pas historisées. Reprendre seulement les
         // diplômes ouverts, plus ceux ayant une inscription attestée en 2026-2027,
         // même si leur drapeau "actif" V3 n'est plus à jour.
-        $diplomeOldIds = $this->source->fetchFirstColumn(<<<'SQL'
+        $diplomeOldIds = $this->source->fetchFirstColumn(sprintf(<<<'SQL'
 SELECT DISTINCT a.diplome_id
 FROM annee a
 INNER JOIN diplome d ON d.id = a.diplome_id
@@ -62,9 +63,15 @@ WHERE a.diplome_id IS NOT NULL
           INNER JOIN annee_universitaire au ON au.id = sc.annee_universitaire_id
           WHERE s.annee_id = a.id AND au.annee = 2026
       )
+      OR EXISTS (
+          SELECT 1
+          FROM semestre s
+          INNER JOIN (%s) i ON i.semestre_id = s.id
+          WHERE s.annee_id = a.id
+      )
   )
 ORDER BY a.diplome_id
-SQL);
+SQL, InscriptionsCourantesV3::SQL));
 
         foreach ($diplomeOldIds as $diplomeOldId) {
             try {

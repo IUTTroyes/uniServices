@@ -10,6 +10,7 @@ use App\Entity\Users\Personnel;
 use App\Enum\EtatEvaluationEnum;
 use App\Enum\TypeEnseignementEnum;
 use App\Enum\TypeGroupeEnum;
+use App\Migration\IntranetV3\IdentifiantV3;
 use App\Migration\IntranetV3\AbstractMigrator;
 use App\Migration\IntranetV3\Apc\ApcRessourceMigrator;
 use App\Migration\IntranetV3\Apc\ApcSaeMigrator;
@@ -19,7 +20,6 @@ use App\Migration\IntranetV3\MigrationContext;
 use App\Migration\IntranetV3\MigrationResult;
 use App\Migration\IntranetV3\Structure\AnneeUniversitaireMigrator;
 use App\Migration\IntranetV3\Users\PersonnelMigrator;
-use Symfony\Component\Uid\Uuid;
 
 final class EvaluationMigrator extends AbstractMigrator
 {
@@ -34,9 +34,6 @@ final class EvaluationMigrator extends AbstractMigrator
     public function getDependencies(): array
     {
         return [
-            // Structure teaching migrations are still required for 2026-2027.
-            // Historical evaluations (< 2026) only need the academic year and
-            // personnel; their teaching context is archived in legacyContext.
             MatiereMigrator::class,
             ApcRessourceMigrator::class,
             ApcSaeMigrator::class,
@@ -56,33 +53,17 @@ final class EvaluationMigrator extends AbstractMigrator
             'enseignement' => 0,
         ];
         $sampleCount = 0;
+        // Les années passées ne sont reprises qu'en moyennes, avec les scolarités.
         $excludedHistoricalEvaluations = (int) $this->source->fetchOne(<<<'SQL'
 SELECT COUNT(*)
 FROM evaluation e
 WHERE e.type_matiere IN ('matiere', 'ressource', 'sae')
-  AND e.annee_universitaire_id NOT IN (SELECT au.id FROM annee_universitaire au WHERE au.annee = 2026)
-
-  AND NOT EXISTS (
-      SELECT 1
-      FROM note n
-      INNER JOIN etudiant etu ON etu.id = n.etudiant_id
-      WHERE n.evaluation_id = e.id
-        AND etu.annee_sortie = 0
-  )
-  AND NOT EXISTS (
-      SELECT 1
-      FROM evaluation child
-      INNER JOIN note n ON n.evaluation_id = child.id
-      INNER JOIN etudiant etu ON etu.id = n.etudiant_id
-      WHERE child.parent_id = e.id
-        AND etu.annee_sortie = 0
-  )
+  AND NOT EXISTS (SELECT 1 FROM annee_universitaire au WHERE au.id = e.annee_universitaire_id AND au.annee = 2026)
 SQL);
 
         $sql = <<<'SQL'
 SELECT
     e.id,
-    HEX(e.uuid) AS uuid_hex,
     e.personnel_auteur_id,
     e.annee_universitaire_id,
     e.semestre_id,
@@ -95,34 +76,10 @@ SELECT
     e.modifiable,
     e.coefficient,
     e.commentaire,
-    e.libelle,
-    s.libelle AS semestre_libelle,
-    s.ordre_annee AS semestre_ordre,
-    HEX(parent.uuid) AS parent_uuid_hex
+    e.libelle
 FROM evaluation e
-LEFT JOIN evaluation parent ON parent.id = e.parent_id
-LEFT JOIN semestre s ON s.id = e.semestre_id
+INNER JOIN annee_universitaire au ON au.id = e.annee_universitaire_id AND au.annee = 2026
 WHERE e.type_matiere IN ('matiere', 'ressource', 'sae')
-  AND (
-      e.annee_universitaire_id IN (SELECT au.id FROM annee_universitaire au WHERE au.annee = 2026)
-      OR (
-      EXISTS (
-          SELECT 1
-          FROM note n
-          INNER JOIN etudiant etu ON etu.id = n.etudiant_id
-          WHERE n.evaluation_id = e.id
-            AND etu.annee_sortie = 0
-      )
-      OR EXISTS (
-          SELECT 1
-          FROM evaluation child
-          INNER JOIN note n ON n.evaluation_id = child.id
-          INNER JOIN etudiant etu ON etu.id = n.etudiant_id
-          WHERE child.parent_id = e.id
-            AND etu.annee_sortie = 0
-      )
-      )
-  )
 ORDER BY e.id
 SQL;
 
@@ -137,7 +94,7 @@ SQL;
                     continue;
                 }
 
-                $uuid = $this->resolveUuid($row['uuid_hex'] ?? $row['uuid'] ?? null);
+                $uuid = IdentifiantV3::uuid('evaluation', (int) $row['id']);
                 $anneeUniversitaire = null !== $row['annee_universitaire_id']
                     ? $this->entityManager->getRepository(StructureAnneeUniversitaire::class)
                         ->findOneBy(['oldId' => (int) $row['annee_universitaire_id']])
@@ -156,11 +113,8 @@ SQL;
                     continue;
                 }
 
-                $isNativeV4Year = 2026 === $anneeUniversitaire->getAnnee();
-                $semestre = $isNativeV4Year
-                    ? $this->findSnapshotSemestre((int) $row['semestre_id'], $anneeUniversitaire)
-                    : null;
-                if ($isNativeV4Year && null === $semestre) {
+                $semestre = $this->findSnapshotSemestre((int) $row['semestre_id'], $anneeUniversitaire);
+                if (null === $semestre) {
                     ++$skipped;
                     ++$diagnostics['semestre'];
                     $this->addSample($messages, $sampleCount, sprintf(
@@ -174,10 +128,8 @@ SQL;
                     continue;
                 }
 
-                $enseignement = null !== $semestre
-                    ? $this->findSnapshotEnseignement((int) $row['id_matiere'], $semestre, $enseignementType)
-                    : null;
-                if ($isNativeV4Year && null === $enseignement) {
+                $enseignement = $this->findSnapshotEnseignement((int) $row['id_matiere'], $semestre, $enseignementType);
+                if (null === $enseignement) {
                     ++$skipped;
                     ++$diagnostics['enseignement'];
                     $this->addSample($messages, $sampleCount, sprintf(
@@ -208,18 +160,7 @@ SQL;
                     ->setAnneeUniversitaire($anneeUniversitaire)
                     ->setSemestre($semestre)
                     ->setEnseignement($enseignement)
-                    ->setLegacyContext($isNativeV4Year ? null : [
-                        'source' => 'intranet-v3',
-                        'semestre' => [
-                            'oldId' => (int) $row['semestre_id'],
-                            'libelle' => $row['semestre_libelle'] ?: null,
-                            'ordre' => null !== $row['semestre_ordre'] ? (int) $row['semestre_ordre'] : null,
-                        ],
-                        'enseignement' => [
-                            'oldId' => (int) $row['id_matiere'],
-                            'type' => $row['type_matiere'],
-                        ],
-                    ])
+                    ->setLegacyContext(null)
                     ->setEtat((bool) $row['visible'] ? EtatEvaluationEnum::ETAT_PUBLIEE : EtatEvaluationEnum::ETAT_INITIALISEE);
 
                 if (null !== $row['personnel_auteur_id']) {
@@ -252,38 +193,19 @@ SQL;
         $this->flushAndClear($context);
 
         $parentSql = <<<'SQL'
-SELECT HEX(e.uuid) AS uuid_hex, HEX(parent.uuid) AS parent_uuid_hex
+SELECT e.id, parent.id AS parent_id
 FROM evaluation e
+INNER JOIN annee_universitaire au ON au.id = e.annee_universitaire_id AND au.annee = 2026
 INNER JOIN evaluation parent ON parent.id = e.parent_id
 WHERE e.type_matiere IN ('matiere', 'ressource', 'sae')
-  AND (
-      e.annee_universitaire_id IN (SELECT au.id FROM annee_universitaire au WHERE au.annee = 2026)
-      OR (
-      EXISTS (
-          SELECT 1
-          FROM note n
-          INNER JOIN etudiant etu ON etu.id = n.etudiant_id
-          WHERE n.evaluation_id = e.id
-            AND etu.annee_sortie = 0
-      )
-      OR EXISTS (
-          SELECT 1
-          FROM evaluation child
-          INNER JOIN note n ON n.evaluation_id = child.id
-          INNER JOIN etudiant etu ON etu.id = n.etudiant_id
-          WHERE child.parent_id = e.id
-            AND etu.annee_sortie = 0
-      )
-      )
-  )
 SQL;
 
         foreach ($this->source->executeQuery($parentSql)->iterateAssociative() as $row) {
             try {
                 $evaluation = $this->entityManager->getRepository(ScolEvaluation::class)
-                    ->findOneBy(['uuid' => $this->uuidFromHex($row['uuid_hex'])]);
+                    ->findOneBy(['uuid' => IdentifiantV3::uuid('evaluation', (int) $row['id'])]);
                 $parent = $this->entityManager->getRepository(ScolEvaluation::class)
-                    ->findOneBy(['uuid' => $this->uuidFromHex($row['parent_uuid_hex'])]);
+                    ->findOneBy(['uuid' => IdentifiantV3::uuid('evaluation', (int) $row['parent_id'])]);
 
                 if (null !== $evaluation && null !== $parent) {
                     $evaluation->setParent($parent);
@@ -294,10 +216,6 @@ SQL;
         }
 
         $this->flushAndClear($context);
-
-        $automaticEvaluations = $this->createMissingEvaluations($context);
-        $created += $automaticEvaluations;
-        $messages[] = sprintf('Évaluations automatiquement créées pour les enseignements sans évaluation : %d.', $automaticEvaluations);
 
         if (array_sum($diagnostics) > 0) {
             $messages[] = sprintf(
@@ -311,51 +229,12 @@ SQL;
 
         if ($excludedHistoricalEvaluations > 0) {
             $messages[] = sprintf(
-                'Évaluations historiques sans note d’étudiant en cours volontairement exclues: %d.',
+                'Évaluations antérieures à 2026 non reprises (moyennes conservées avec les scolarités): %d.',
                 $excludedHistoricalEvaluations,
             );
         }
 
         return new MigrationResult($created, $updated, $skipped, $failed, $messages);
-    }
-
-    /** Complète uniquement les contextes enseignement/semestre/année sans aucune évaluation. */
-    private function createMissingEvaluations(MigrationContext $context): int
-    {
-        // DISTINCT évite les doublons lorsqu'un enseignement appartient à plusieurs UE du même semestre.
-        $query = $this->entityManager->createQueryBuilder()
-            ->select('DISTINCT ens.id AS enseignementId', 'ens.nbNotes AS nbNotes', 'sem.id AS semestreId', 'au.id AS anneeId')
-            ->from(ScolEnseignement::class, 'ens')
-            ->innerJoin('ens.enseignementUes', 'ensUe')
-            ->innerJoin('ensUe.ue', 'ue')
-            ->innerJoin('ue.semestre', 'sem')
-            ->innerJoin('sem.annee', 'an')
-            ->innerJoin('an.pn', 'pn')
-            ->innerJoin('pn.anneeUniversitaire', 'au')
-            ->andWhere('ens.nbNotes > 0')
-            ->andWhere('NOT EXISTS (SELECT existing.id FROM '.ScolEvaluation::class.' existing WHERE existing.enseignement = ens AND existing.semestre = sem AND existing.anneeUniversitaire = au)')
-            ->orderBy('ens.id', 'ASC')
-            ->addOrderBy('sem.id', 'ASC')
-            ->addOrderBy('au.id', 'ASC')
-            ->getQuery();
-
-        $created = 0;
-        foreach ($query->toIterable([], \Doctrine\ORM\AbstractQuery::HYDRATE_SCALAR) as $row) {
-            for ($number = 1; $number <= (int) $row['nbNotes']; ++$number) {
-                // Reprendre les références à chaque tour : flushBatch peut détacher les entités.
-                $evaluation = (new ScolEvaluation())
-                    ->setAnneeUniversitaire($this->entityManager->getReference(StructureAnneeUniversitaire::class, (int) $row['anneeId']))
-                    ->setSemestre($this->entityManager->getReference(StructureSemestre::class, (int) $row['semestreId']))
-                    ->setEnseignement($this->entityManager->getReference(ScolEnseignement::class, (int) $row['enseignementId']))
-                    ->setLibelle('Évaluation '.$number)
-                    ->setTypeGroupe(null)
-                    ->setEtat(EtatEvaluationEnum::ETAT_NON_INITIALISEE);
-                $this->entityManager->persist($evaluation);
-                $this->flushBatch($context, ++$created);
-            }
-        }
-        $this->flushAndClear($context);
-        return $created;
     }
 
     private function findSnapshotSemestre(int $oldId, StructureAnneeUniversitaire $anneeUniversitaire): ?StructureSemestre
@@ -419,23 +298,6 @@ SQL;
             'sae' => TypeEnseignementEnum::TYPE_SAE,
             default => null,
         };
-    }
-
-    private function uuidFromHex(?string $hex): Uuid
-    {
-        if (null === $hex || 32 !== strlen($hex)) {
-            return Uuid::v4();
-        }
-
-        $hex = strtolower($hex);
-        return Uuid::fromString(sprintf(
-            '%s-%s-%s-%s-%s',
-            substr($hex, 0, 8),
-            substr($hex, 8, 4),
-            substr($hex, 12, 4),
-            substr($hex, 16, 4),
-            substr($hex, 20, 12),
-        ));
     }
 
     /** @param list<string> $messages */

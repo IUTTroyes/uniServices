@@ -48,7 +48,7 @@ final class GroupeMigrator extends AbstractMigrator
             // explicit Parcour/APC parcours restrictions to prevent cross-track
             // groups (e.g. GEMA FI/ALT) leaking into other diplomas.
             $semesterJoin = $hasJoinTable
-                ? 'LEFT JOIN type_groupe_semestre tgs ON tgs.type_groupe_id = tg.id\nINNER JOIN semestre s ON s.id = COALESCE(tgs.semestre_id, tg.semestre_id)'
+                ? "LEFT JOIN type_groupe_semestre tgs ON tgs.type_groupe_id = tg.id\nINNER JOIN semestre s ON s.id = COALESCE(tgs.semestre_id, tg.semestre_id)"
                 : 'INNER JOIN semestre s ON s.id = tg.semestre_id';
             $commonFrom = <<<'SQL'
 FROM groupe g
@@ -64,9 +64,9 @@ WHERE a.diplome_id = :diplome_id
   ))
 SQL;
             $from = sprintf($commonFrom, $semesterJoin);
-            $groupSql = 'SELECT DISTINCT g.id, g.parent_id, g.libelle, g.code_apogee, g.ordre, g.id_edu_sign, tg.type\n'
-                .$from.'\nORDER BY g.id';
-            $linkSql = 'SELECT DISTINCT g.id AS groupe_id, s.id AS semestre_id\n'.$from;
+            $groupSql = "SELECT DISTINCT g.id, g.parent_id, g.libelle, g.code_apogee, g.ordre, g.id_edu_sign, tg.type\n"
+                .$from."\nORDER BY g.id";
+            $linkSql = "SELECT DISTINCT g.id AS groupe_id, s.id AS semestre_id\n".$from;
 
             $rows = $this->source->fetchAllAssociative($groupSql, ['diplome_id' => $diplomeOldId]);
             $snapshotGroups = [];

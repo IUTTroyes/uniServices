@@ -7,11 +7,11 @@ use App\Entity\Etudiant\EtudiantScolarite;
 use App\Entity\Etudiant\EtudiantScolariteSemestre;
 use App\Entity\Scolarite\ScolEvaluation;
 use App\Entity\Users\Etudiant;
+use App\Migration\IntranetV3\IdentifiantV3;
 use App\Migration\IntranetV3\AbstractMigrator;
 use App\Migration\IntranetV3\Contract\MigratorInterface;
 use App\Migration\IntranetV3\MigrationContext;
 use App\Migration\IntranetV3\MigrationResult;
-use Symfony\Component\Uid\Uuid;
 
 final class NoteMigrator extends AbstractMigrator
 {
@@ -45,6 +45,7 @@ final class NoteMigrator extends AbstractMigrator
 SELECT COUNT(*)
 FROM note n
 INNER JOIN evaluation e ON e.id = n.evaluation_id
+INNER JOIN annee_universitaire au ON au.id = e.annee_universitaire_id AND au.annee = 2026
 INNER JOIN etudiant etu ON etu.id = n.etudiant_id
 WHERE e.type_matiere IN ('matiere', 'ressource', 'sae')
   AND etu.annee_sortie = 0
@@ -53,9 +54,18 @@ SQL);
 SELECT COUNT(*)
 FROM note n
 INNER JOIN evaluation e ON e.id = n.evaluation_id
+INNER JOIN annee_universitaire au ON au.id = e.annee_universitaire_id AND au.annee = 2026
 INNER JOIN etudiant etu ON etu.id = n.etudiant_id
 WHERE e.type_matiere IN ('matiere', 'ressource', 'sae')
   AND etu.annee_sortie <> 0
+SQL);
+        // Les années passées ne sont reprises qu'en moyennes, avec les scolarités.
+        $excludedPastYears = (int) $this->source->fetchOne(<<<'SQL'
+SELECT COUNT(*)
+FROM note n
+INNER JOIN evaluation e ON e.id = n.evaluation_id
+WHERE e.type_matiere IN ('matiere', 'ressource', 'sae')
+  AND NOT EXISTS (SELECT 1 FROM annee_universitaire au WHERE au.id = e.annee_universitaire_id AND au.annee = 2026)
 SQL);
         $sampleCount = 0;
 
@@ -73,11 +83,10 @@ SELECT
     n.evaluation_id,
     n.note,
     n.commentaire,
-    n.absence_justifie,
-    HEX(n.uuid) AS note_uuid_hex,
-    HEX(e.uuid) AS evaluation_uuid_hex
+    n.absence_justifie
 FROM note n
 INNER JOIN evaluation e ON e.id = n.evaluation_id
+INNER JOIN annee_universitaire au ON au.id = e.annee_universitaire_id AND au.annee = 2026
 INNER JOIN etudiant etu ON etu.id = n.etudiant_id
 WHERE e.type_matiere IN ('matiere', 'ressource', 'sae')
   AND etu.annee_sortie = 0
@@ -100,7 +109,7 @@ SQL;
                 $lastId = (int) $row['id'];
             try {
                 $evaluation = $this->entityManager->getRepository(ScolEvaluation::class)
-                    ->findOneBy(['uuid' => $this->uuidFromHex($row['evaluation_uuid_hex'])]);
+                    ->findOneBy(['uuid' => IdentifiantV3::uuid('evaluation', (int) $row['evaluation_id'])]);
 
                 if (null === $evaluation) {
                     ++$skipped;
@@ -153,26 +162,12 @@ SQL;
                     continue;
                 }
 
-                $scolariteSemestre = null;
-                if (null !== $semestre) {
-                    $scolariteSemestre = $this->entityManager->getRepository(EtudiantScolariteSemestre::class)->findOneBy([
+                $scolariteSemestre = null !== $semestre
+                    ? $this->entityManager->getRepository(EtudiantScolariteSemestre::class)->findOneBy([
                         'scolarite' => $scolarite,
                         'semestre' => $semestre,
-                    ]);
-                } else {
-                    $legacySemestreOldId = (int) ($evaluation->getLegacyContext()['semestre']['oldId'] ?? 0);
-                    if ($legacySemestreOldId > 0) {
-                        foreach ($scolarite->getScolariteSemestre() as $candidate) {
-                            // Une inscription historique peut déjà pointer vers un semestre V4.
-                            $candidateOldId = $candidate->getSemestre()?->getOldId()
-                                ?? $candidate->getLegacyContext()['semestre']['oldId'] ?? null;
-                            if ((int) $candidateOldId === $legacySemestreOldId) {
-                                $scolariteSemestre = $candidate;
-                                break;
-                            }
-                        }
-                    }
-                }
+                    ])
+                    : null;
 
                 if (null === $scolariteSemestre) {
                     ++$partial['scolariteSemestre'];
@@ -191,7 +186,7 @@ SQL;
                 $note ??= new EtudiantNote();
 
                 $note
-                    ->setUuid($this->resolveUuid($row['note_uuid_hex'] ?? null))
+                    ->setUuid(IdentifiantV3::uuid('note', (int) $row['id']))
                     ->setEvaluation($evaluation)
                     ->setScolariteSemestre($scolariteSemestre)
                     ->setCommentaire($row['commentaire'] ?: null)
@@ -270,7 +265,7 @@ SQL;
 
         if ($excludedFormerStudents > 0) {
             $messages[] = sprintf(
-                'Notes détaillées historiques volontairement exclues pour les étudiants sortis (annee_sortie != 0): %d.',
+                'Notes 2026 volontairement exclues pour les étudiants sortis (annee_sortie != 0): %d.',
                 $excludedFormerStudents,
             );
         }
@@ -282,24 +277,11 @@ SQL;
             );
         }
 
-        return new MigrationResult($created, $updated, $skipped, $failed, $messages);
-    }
-
-    private function uuidFromHex(?string $hex): Uuid
-    {
-        if (null === $hex || 32 !== strlen($hex)) {
-            return Uuid::v4();
+        if ($excludedPastYears > 0) {
+            $messages[] = sprintf('Notes antérieures à 2026 non reprises (moyennes conservées avec les scolarités): %d.', $excludedPastYears);
         }
 
-        $hex = strtolower($hex);
-        return Uuid::fromString(sprintf(
-            '%s-%s-%s-%s-%s',
-            substr($hex, 0, 8),
-            substr($hex, 8, 4),
-            substr($hex, 12, 4),
-            substr($hex, 16, 4),
-            substr($hex, 20, 12),
-        ));
+        return new MigrationResult($created, $updated, $skipped, $failed, $messages);
     }
 
     /** @param list<string> $messages */
