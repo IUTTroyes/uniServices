@@ -8,7 +8,8 @@ use App\Entity\Structure\StructureDiplome;
 class PermissionResolver
 {
     public function __construct(
-        private readonly PermissionRegistry $registry
+        private readonly PermissionRegistry $registry,
+        private readonly ?\App\Service\Etablissement\EtablissementSettingsService $settings = null,
     ) {}
 
     /**
@@ -68,9 +69,18 @@ class PermissionResolver
         unset($resolved['ROLE_RESP_PARCOURS']);
         return array_keys($resolved);
     }
+    public function resolveForEtablissement(array $roles, array $packages, ?\App\Entity\Etablissement $etablissement): array
+    {
+        if ($etablissement !== null && $this->settings !== null) {
+            if (!$etablissement->isActif()) return [];
+            $packages = array_values(array_filter($packages, fn ($package) => $this->settings->bundleActif($etablissement, $package)));
+        }
+        return $this->resolve($roles, $packages);
+    }
+
     public function resolveForDepartment(StructureDepartementPersonnel $assignment, ?StructureDiplome $diplome = null): array
     {
-        $permissions = $this->resolve($assignment->getPermissions(), $assignment->getPackages());
+        $permissions = $this->resolveForEtablissement($assignment->getPermissions(), $assignment->getPackages(), $assignment->getDepartement()?->getEtablissement());
         if ($diplome !== null
             && $assignment->isResponsableParcoursForDiplome($diplome)
             && in_array('intranet', $assignment->getPackages(), true)

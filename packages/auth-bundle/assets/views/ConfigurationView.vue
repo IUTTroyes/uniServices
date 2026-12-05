@@ -11,6 +11,7 @@ const panelMenuEtablissementItems = computed(() => {
   ];
   if (isSuperAdmin.value) {
     items.push({ label: 'Services de l\'établissement', icon: 'pi pi-sitemap', route: '/auth/configuration/services' });
+    items.push({ label: 'Structures et personnels', icon: 'pi pi-users', route: '/auth/configuration/organisation-personnels' });
   }
   return items;
 });

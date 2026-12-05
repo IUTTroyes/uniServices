@@ -146,7 +146,7 @@ class StageVoter extends Voter
         if ($department === null && ($subject instanceof StagePeriode
                 || $subject instanceof StagePeriodeInterruption
                 || $subject instanceof StagePeriodeSoutenance) && $subject->getId() === null) {
-            $department = $this->effectivePermissionService->getActiveDepartementPersonnel($user)?->getDepartement();
+            $department = $this->effectivePermissionService->getActiveDepartment($user);
         }
 
         return $this->effectivePermissionService->hasAnyPermissionInDepartment($user, ['ROLE_STAGE_MANAGER'], $department);
@@ -187,9 +187,10 @@ class StageVoter extends Voter
         $stage = $this->resolveStage($subject);
 
         if ($user instanceof Etudiant) {
-            return $stage?->getEtudiant() === $user;
+            return StageAccess::memePersonne($stage?->getEtudiant(), $user);
         }
 
+        if ($stage !== null && $this->isAssignedTutor($user, $stage)) return true;
         $department = $this->resolvePeriod($subject)?->getDepartement();
 
         return $this->effectivePermissionService->hasAnyPermissionInDepartment(
@@ -202,10 +203,17 @@ class StageVoter extends Voter
         if ($user instanceof Etudiant) {
             // Les soutenances et la validation restent des opérations de gestion.
             return ($subject instanceof StageEtudiant || $subject instanceof StageAvenant)
-                && $this->resolveStage($subject)?->getEtudiant() === $user;
+                && StageAccess::memePersonne($this->resolveStage($subject)?->getEtudiant(), $user);
         }
 
-        return $this->canManageStage($subject, $user);
+        return ($subject instanceof StageEtudiant && $this->isAssignedTutor($user, $subject)) || $this->canManageStage($subject, $user);
+    }
+
+    private function isAssignedTutor(Personnel $user, StageEtudiant $stage): bool
+    {
+        $institution = $stage->getStagePeriode()?->getDepartement()?->getEtablissement();
+        return StageAccess::memePersonne($stage->getTuteurUniversitaire(), $user)
+            && $institution !== null && $user->appartientAEtablissement($institution);
     }
 
     private function canManageStage(mixed $subject, Personnel|Etudiant $user): bool

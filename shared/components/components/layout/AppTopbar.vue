@@ -10,6 +10,8 @@ import noImage from "@images/photos_etudiants/noimage.png";
 import { PermissionGuard } from "@components";
 import ApplicationBadge from '../Application/ApplicationBadge.vue';
 import NotificationBell from './NotificationBell.vue';
+import DepartementSelect from './DepartementSelect.vue';
+import EtablissementSelect from './EtablissementSelect.vue';
 import { normalizeAppSlug } from '@utils';
 import api from '@helpers/axios';
 
@@ -338,7 +340,8 @@ const selectAnneeUniversitaire = (annee) => {
             </span>
             <span>Messages</span>
           </button>
-          <NotificationBell />
+          <EtablissementSelect v-if="userStore.userType === 'personnels'" />
+      <NotificationBell />
           <div class="layout-config-menu">
             <button type="button" class="layout-topbar-action" @click="toggleDarkMode">
               <i :class="['pi', { 'pi-moon': isDarkTheme, 'pi-sun': !isDarkTheme }]"></i>
@@ -360,7 +363,8 @@ const selectAnneeUniversitaire = (annee) => {
     </div>
   </div>
   <section class="layout-context" aria-label="Contexte de travail">
-    <div class="layout-context-department">
+    <DepartementSelect v-if="userStore.userType === 'personnels'" />
+    <div v-else class="layout-context-department">
       <span class="layout-context-label">Département actif</span>
       <button v-if="canChangeDepartement" type="button" class="layout-context-switch"
         @click="toggleDeptMenu" aria-haspopup="true" aria-controls="dept_menu"

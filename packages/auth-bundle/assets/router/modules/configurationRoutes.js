@@ -11,6 +11,22 @@ import EmailsView from "../../views/configuration/emails/EmailsView.vue";
 import EmailEditView from "../../views/configuration/emails/EmailEditView.vue";
 
 export default [
+  { path: 'organisation', component: () => import('../../views/configuration/OrganisationView.vue'), name: 'organisation', meta: { permission: 'isSuperAdmin' } },
+  {
+    path: 'organisation-personnels',
+    component: () => import('../../views/configuration/OrganisationPersonnelsView.vue'),
+    name: 'organisation-personnels',
+    meta: {
+      permission: 'isSuperAdmin',
+      breadcrumb: [{ label: 'Portail', route: '/portail' }, {
+        label: 'Configuration',
+        route: '/configuration'
+      }, {
+        label: 'Structures et personnels',
+        route: null
+      }]
+    },
+  },
   {
     path: '',
     component: ConfigurationView,

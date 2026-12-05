@@ -62,7 +62,7 @@ class TraceVoter extends Voter
 
         if ($user instanceof Personnel && $attribute === self::VOIR) {
             return $this->contexte->scolarite($user, $subject->getScolarite()) && ($this->permissions->isSuperAdmin($user)
-                || $this->permissions->hasAnyPermission($user, [UnifolioRoles::REFERENT])
+                || $this->permissions->hasAnyPermissionInDepartment($user, [UnifolioRoles::REFERENT], $subject->getScolarite()?->getDepartement())
                 || $this->evaluateurs->peutVoirTrace($user, $subject));
         }
 

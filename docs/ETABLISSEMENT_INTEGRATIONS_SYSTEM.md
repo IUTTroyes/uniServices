@@ -6,7 +6,7 @@ Le système permet de piloter, par établissement, l’activation et la configur
 
 ## Modèle de données
 
-La configuration est stockée dans `Etablissement.settings` (colonne JSON).
+La configuration globale est stockée dans `InstanceConfiguration.settings` et les surcharges partielles dans `Etablissement.settings` (colonnes JSON). `EtablissementSettingsService` fusionne récursivement les objets ; une clé absente hérite, tandis que les listes, `false`, `null` et les chaînes vides explicitement renseignés remplacent la valeur globale. Les valeurs par défaut complètent le résultat.
 
 Structure attendue :
 
@@ -23,7 +23,9 @@ Structure attendue :
       "enabled": false,
       "apiKey": null,
       "apiUrl": null
-    }
+    },
+    "edt": { "apiUrl": null },
+    "maquette": { "apiUrl": null }
   }
 }
 ```
@@ -35,7 +37,7 @@ Structure attendue :
 - `getSettings()` et `setSettings()` passent par une normalisation via `OptionsResolver` :
   - valeurs par défaut garanties (`enabled=false`, `scope=[]`, `apiKey=null`, `apiUrl=null`),
   - types contrôlés (`bool`, `array`, `string|null`).
-- Toute configuration incomplète est automatiquement complétée avec les defaults.
+- Les surcharges sont conservées sans matérialiser les valeurs héritées ; les valeurs par défaut sont appliquées à la lecture des paramètres effectifs.
 
 ## Service d’accès métier
 
@@ -49,8 +51,12 @@ Structure attendue :
   - `isOrebutEnabled()`
   - `getOrebutApiKey()`
   - `getOrebutApiUrl()`
+  - `getEdtApiUrl()`
+  - `getMaquetteApiUrl()`
 
 ## Interface de configuration (Front)
+
+La page super-administrateur `/auth/configuration/organisation` permet de modifier les paramètres globaux ou les surcharges d'un établissement. Les URL `integrations.edt.apiUrl` et `integrations.maquette.apiUrl` disposent de champs dédiés ; le bouton « Hériter » retire la surcharge. Elles sont enregistrées mais ne déclenchent aucun import et ne modifient pas la synchronisation OReOF existante. Les fenêtres d'information décrivent les modèles existants, pas un contrat générique d'import. Les autres paramètres restent modifiables sous forme d'objet JSON : retirer une clé rétablit l'héritage ; `{}` retire toutes les surcharges. Les sections admises sont `integrations`, `stage` (`gratification_minimale`) et `emails` (`couleur`, `expediteur_nom`, `reply_to`, `signature`, `mentions_legales`, `contact_rgpd`). Les clés et types sont validés par le serveur. Les clés API affichées dans cet écran sont sensibles : réserver son accès aux super-administrateurs. Les structures et les habilitations se gèrent sur `/auth/configuration/organisation-personnels`.
 
 ### Intégrations
 

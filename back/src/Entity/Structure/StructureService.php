@@ -39,11 +39,13 @@ use Symfony\Component\Validator\Constraints as Assert;
         ),
         // Gestion de la liste (Configuration du portail) : super administrateur uniquement.
         new Post(
+            processor: \App\State\Processor\Structure\StructureServiceWriteProcessor::class,
             normalizationContext: ['groups' => ['service:light']],
             denormalizationContext: ['groups' => ['service:write']],
             security: "is_granted('SUPER_ADMIN')",
         ),
         new Patch(
+            processor: \App\State\Processor\Structure\StructureServiceWriteProcessor::class,
             normalizationContext: ['groups' => ['service:light']],
             denormalizationContext: ['groups' => ['service:write']],
             security: "is_granted('SUPER_ADMIN')",
@@ -54,10 +56,27 @@ use Symfony\Component\Validator\Constraints as Assert;
         ),
     ]
 )]
-#[UniqueEntity(fields: ['libelle'], message: 'Ce service existe déjà.')]
+#[UniqueEntity(fields: ['libelle', 'etablissement'], message: 'Ce service existe déjà.')]
 
 class StructureService
 {
+    #[ORM\ManyToOne(targetEntity: \App\Entity\Etablissement::class)]
+    #[ORM\JoinColumn(nullable: false, onDelete: 'RESTRICT')]
+    #[\ApiPlatform\Metadata\ApiProperty(securityPostDenormalize: "is_granted('SUPER_ADMIN')")]
+    #[Groups(['service:read', 'service:light', 'service:administration', 'service:write'])]
+    private ?\App\Entity\Etablissement $etablissement = null;
+
+    public function getEtablissement(): ?\App\Entity\Etablissement
+    {
+        return $this->etablissement;
+    }
+
+    public function setEtablissement(\App\Entity\Etablissement $etablissement): static
+    {
+        $this->etablissement = $etablissement;
+        return $this;
+    }
+
     #[ORM\Id]
     #[ORM\GeneratedValue]
     #[ORM\Column]
@@ -88,6 +107,20 @@ class StructureService
     {
         $this->helpdeskCategories = new ArrayCollection();
         $this->personnel = new ArrayCollection();
+    }
+
+    #[Assert\Callback]
+    public function validateRattachements(\Symfony\Component\Validator\Context\ExecutionContextInterface $context): void
+    {
+        if ($this->etablissement === null) {
+            return;
+        }
+        foreach ($this->personnel as $personnel) {
+            if (!$personnel->appartientAEtablissement($this->etablissement)) {
+                $context->buildViolation('Chaque personnel du service doit appartenir à son établissement.')
+                    ->atPath('personnel')->addViolation();
+            }
+        }
     }
 
     public function getId(): ?int

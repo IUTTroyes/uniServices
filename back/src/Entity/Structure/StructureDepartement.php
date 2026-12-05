@@ -64,6 +64,23 @@ class StructureDepartement implements TimestampableInterface
     use OptionTrait;
     use OldIdTrait; //a supprimer après transfert
 
+    #[ORM\ManyToOne(targetEntity: \App\Entity\Etablissement::class)]
+    #[ORM\JoinColumn(nullable: false, onDelete: 'RESTRICT')]
+    #[\ApiPlatform\Metadata\ApiProperty(securityPostDenormalize: "is_granted('SUPER_ADMIN')")]
+    #[Groups(['departement:read', 'departement:light', 'departement:administration', 'departement:write'])]
+    private ?\App\Entity\Etablissement $etablissement = null;
+
+    public function getEtablissement(): ?\App\Entity\Etablissement
+    {
+        return $this->etablissement;
+    }
+
+    public function setEtablissement(\App\Entity\Etablissement $etablissement): static
+    {
+        $this->etablissement = $etablissement;
+        return $this;
+    }
+
     #[ORM\Id]
     #[ORM\GeneratedValue]
     #[ORM\Column]

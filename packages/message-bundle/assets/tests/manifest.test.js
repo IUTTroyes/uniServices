@@ -1,5 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
 import manifest from '../manifest';
+import { getApplicationMeta } from '../../../../shared/utils/applicationColors';
 
 // Mock Vue component imports that manifest pulls in
 vi.mock('@components/components/layout/AppLayout.vue', () => ({
@@ -12,7 +13,7 @@ vi.mock('@images/logo/logo_intranet_iut_troyes.svg', () => ({
 describe('message manifest', () => {
   it('defines the bundle name and branding', () => {
     expect(manifest.name).toBe('message');
-    expect(manifest.primaryColor).toBe('cyan');
+    expect(getApplicationMeta(manifest.name).primaryColor).toBe('cyan');
   });
 
   it('exposes routes with correct paths and permissions', () => {

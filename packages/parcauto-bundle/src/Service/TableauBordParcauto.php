@@ -11,19 +11,25 @@ use ParcautoBundle\Entity\Vehicule;
 
 final readonly class TableauBordParcauto
 {
-    public function __construct(private EntityManagerInterface $em, private PlanningParcauto $planning)
+    public function __construct(private EntityManagerInterface $em, private PlanningParcauto $planning, private PerimetreParcauto $perimetre)
     {
     }
 
     public function calculer(\DateTimeImmutable $debut, \DateTimeImmutable $fin): array
     {
-        $vehicules = $this->em->getRepository(Vehicule::class)->findBy([], ['site' => 'ASC', 'libelle' => 'ASC']);
-        $missions = $this->em->createQueryBuilder()
+        $vehicules = $this->perimetre->vehicules();
+        $missionsQuery = $this->em->createQueryBuilder()
             ->select('r')->from(Reservation::class, 'r')
             ->where('r.departLe < :fin AND (r.retourLe >= :debut OR r.retourLe IS NULL)')
-            ->setParameter('fin', $fin)->setParameter('debut', $debut)
-            ->getQuery()->getResult();
-        $journal = $this->em->createQueryBuilder()
+            ->setParameter('fin', $fin)->setParameter('debut', $debut);
+        $this->perimetre->reservations($missionsQuery);
+        $missions = $missionsQuery->getQuery()->getResult();
+        // Une autorisation de prêt retirée n'efface pas l'historique du demandeur.
+        $parId = [];
+        foreach ($vehicules as $v) $parId[$v->id] = $v;
+        foreach ($missions as $mission) $parId[$mission->vehicule->id] = $mission->vehicule;
+        $vehicules = array_values($parId);
+        $journalQuery = $this->em->createQueryBuilder()
             ->select('j')->from(JournalVehicule::class, 'j')
             ->where('j.date < :fin')
             ->andWhere('j.date >= :debut OR j.type IN (:pneus) OR (j.type = :incident AND j.date >= :debutIncidents)')
@@ -32,7 +38,9 @@ final readonly class TableauBordParcauto
             ->setParameter('incident', JournalVehicule::INCIDENT)
             ->setParameter('debutIncidents', min($fin, SaisieParcauto::maintenant())->modify('-90 days'))
             ->orderBy('j.date', 'ASC')->addOrderBy('j.id', 'ASC')
-            ->getQuery()->getResult();
+            ;
+        $this->perimetre->journal($journalQuery);
+        $journal = $journalQuery->getQuery()->getResult();
 
         $parVehicule = [];
         foreach ($vehicules as $vehicule) {
@@ -100,9 +108,11 @@ final readonly class TableauBordParcauto
         }
 
         $duree = max(1, $fin->getTimestamp() - $debut->getTimestamp());
-        $derniers = $this->em->createQueryBuilder()->select('IDENTITY(r.vehicule) AS vehicule', 'MAX(r.departLe) AS depart')
+        $derniersQuery = $this->em->createQueryBuilder()->select('IDENTITY(r.vehicule) AS vehicule', 'MAX(r.departLe) AS depart')
             ->from(Reservation::class, 'r')->where('r.departLe < :fin')->setParameter('fin', $fin)
-            ->groupBy('r.vehicule')->getQuery()->getArrayResult();
+            ->groupBy('r.vehicule');
+        $this->perimetre->reservations($derniersQuery);
+        $derniers = $derniersQuery->getQuery()->getArrayResult();
         $derniers = array_column($derniers, 'depart', 'vehicule');
         $lignes = [];
         $maintenant = SaisieParcauto::maintenant();
@@ -173,9 +183,11 @@ final readonly class TableauBordParcauto
             ];
         }
 
-        $statuts = $this->em->createQueryBuilder()->select('r.statut', 'COUNT(r.id) AS nombre')->from(Reservation::class, 'r')
+        $statutsQuery = $this->em->createQueryBuilder()->select('r.statut', 'COUNT(r.id) AS nombre')->from(Reservation::class, 'r')
             ->where('r.debut >= :debut AND r.debut < :fin')->setParameter('debut', $debut)->setParameter('fin', $fin)
-            ->groupBy('r.statut')->getQuery()->getArrayResult();
+            ->groupBy('r.statut');
+        $this->perimetre->reservations($statutsQuery);
+        $statuts = $statutsQuery->getQuery()->getArrayResult();
 
         return ['intervallesPleins' => $intervallesPleins, 'mois' => array_keys($periodes), 'courbes' => $courbes, 'vehicules' => $lignes, 'activiteMensuelle' => $this->activiteMensuelle($fin),
             'statuts' => array_column($statuts, 'nombre', 'statut')];
@@ -215,7 +227,7 @@ final readonly class TableauBordParcauto
             $amortissement = ($vehicule->achatCentimes / 100) * $perte
                 / ($vehicule->reformePrevueLe->getTimestamp() - $vehicule->misEnServiceLe->getTimestamp());
         }
-        $cout = $amortissement === null ? null : $depenses + $amortissement;
+        $cout = !$this->perimetre->imputeCouts($vehicule) || $amortissement === null ? null : $depenses + $amortissement;
         $litres = array_sum(array_column($pleins, 'volumeMillilitres')) / 1000;
         $premier = $pleins[0] ?? null;
         $dernier = $pleins[array_key_last($pleins)] ?? null;
@@ -250,10 +262,12 @@ final readonly class TableauBordParcauto
         $plans = $this->planning->echeancesParVehicule();
         $departs = [];
         $priorites = [];
-        $reservations = $this->em->createQueryBuilder()->select('r', 'v')->from(Reservation::class, 'r')
+        $reservationsQuery = $this->em->createQueryBuilder()->select('r', 'v')->from(Reservation::class, 'r')
             ->join('r.vehicule', 'v')->where('r.statut = :validee AND r.fin > :maintenant')
             ->setParameter('validee', Reservation::VALIDEE)->setParameter('maintenant', $maintenant)
-            ->orderBy('r.debut', 'ASC')->addOrderBy('r.id', 'ASC')->getQuery()->getResult();
+            ->orderBy('r.debut', 'ASC')->addOrderBy('r.id', 'ASC');
+        $this->perimetre->reservations($reservationsQuery);
+        $reservations = $reservationsQuery->getQuery()->getResult();
         foreach ($reservations as $r) {
             $v = $r->vehicule;
             $blocage = $this->planning->blocage($v, $r->fin, $v->kilometrage, $plans[$v->id] ?? []);
@@ -271,7 +285,7 @@ final readonly class TableauBordParcauto
         foreach ($plans as $echeances) {
             foreach ($echeances as $plan) {
                 $v = $plan->vehicule;
-                if (!$v->actif) {
+                if (!$v->actif || !$this->perimetre->imputeCouts($v)) {
                     continue;
                 }
                 $entretiens[] = ['id' => $plan->id, 'vehicule' => $v->id, 'libelle' => $plan->libelle,
@@ -294,10 +308,12 @@ final readonly class TableauBordParcauto
             $cle = $debut->modify("+$i months")->format('Y-m');
             $mois[$cle] = ['mois' => $cle, 'classiques' => 0, 'urgences' => 0];
         }
-        $departs = $this->em->createQueryBuilder()->select('r.departLe', 'r.urgence')->from(Reservation::class, 'r')
+        $departsQuery = $this->em->createQueryBuilder()->select('r.departLe', 'r.urgence')->from(Reservation::class, 'r')
             ->where('r.departLe >= :debut AND r.departLe < :fin')
             ->setParameter('debut', $debut->setTimezone(new \DateTimeZone('UTC')))->setParameter('fin', $fin)
-            ->getQuery()->getArrayResult();
+            ;
+        $this->perimetre->reservations($departsQuery);
+        $departs = $departsQuery->getQuery()->getArrayResult();
         foreach ($departs as $r) {
             $cle = $r['departLe']->setTimezone($zone)->format('Y-m');
             ++$mois[$cle][$r['urgence'] ? 'urgences' : 'classiques'];

@@ -41,6 +41,9 @@ final class MergePermissionsTest extends TestCase
         ])));
         $this->a = new StructureDepartement();
         $this->b = new StructureDepartement();
+        $etablissement = new \App\Entity\Etablissement();
+        $this->a->setEtablissement($etablissement);
+        $this->b->setEtablissement($etablissement);
         (new \ReflectionProperty($this->a, 'id'))->setValue($this->a, 1);
         (new \ReflectionProperty($this->b, 'id'))->setValue($this->b, 2);
     }
@@ -86,7 +89,7 @@ final class MergePermissionsTest extends TestCase
     {
         $voter = new FinanceVoter($this->permissions);
         $access = new FinanceAccess($this->permissions, $this->createMock(DepartmentPermissionChecker::class), $voter);
-        $service = (new \App\Entity\Structure\StructureService())->setLibelle('Informatique');
+        $service = ((new \App\Entity\Structure\StructureService())->setEtablissement($this->a->getEtablissement()))->setLibelle('Informatique');
         $demandeur = $this->user(['ROLE_FINANCE_DEMANDEUR']);
         $sansRole = $this->user([], ['intranet']);
         $valideur = $this->user(['ROLE_FINANCE_VALIDEUR']);

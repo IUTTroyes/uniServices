@@ -63,7 +63,7 @@ class EvaluationVoter extends Voter
         }
 
         if ($this->contexte->isSuperAdmin($user)
-            || ($this->permissions->hasAnyPermission($user, [UnifolioRoles::REFERENT]) && $this->contexte->administre($user, $subject->getCampagne()->getDiplome()->getDepartement()))) {
+            || ($this->permissions->hasAnyPermissionInDepartment($user, [UnifolioRoles::REFERENT], $subject->getCampagne()->getDiplome()->getDepartement()) && $this->contexte->administre($user, $subject->getCampagne()->getDiplome()->getDepartement()))) {
             return true;
         }
 

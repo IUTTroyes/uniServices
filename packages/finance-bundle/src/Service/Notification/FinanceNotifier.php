@@ -40,12 +40,12 @@ class FinanceNotifier
         switch ($action) {
             case Action::SOUMETTRE:
                 $texte = sprintf('%s a soumis la demande d\'achat « %s » (%s) : elle attend votre avis.', $demandeur?->getDisplay() ?? 'Un demandeur', $objet, $this->montant($commande));
-                $this->notifierTous($this->destinataires->avecRole($departement, FinanceAccess::ROLE_VALIDEUR), Type::DEMANDE_A_VISER, $texte, $commande, $auteur);
+                $this->notifierTous($this->destinataires->avecRole($departement, FinanceAccess::ROLE_VALIDEUR, $commande), Type::DEMANDE_A_VISER, $texte, $commande, $auteur);
                 break;
             case Action::AVIS_FAVORABLE:
                 $this->notifier($demandeur, Type::AVIS_RENDU, sprintf('Avis favorable sur votre demande d\'achat « %s » : elle passe au service financier.', $objet), $commande, $auteur);
                 $this->notifierTous(
-                    $this->destinataires->avecRole($departement, FinanceAccess::ROLE_GESTIONNAIRE),
+                    $this->destinataires->avecRole($departement, FinanceAccess::ROLE_GESTIONNAIRE, $commande),
                     Type::DEMANDE_A_VERIFIER,
                     sprintf('La demande d\'achat « %s » (%s, %s) a reçu un avis favorable : elle est à vérifier.', $objet, $commande->getImputationLibelle() ?? '—', $this->montant($commande)),
                     $commande,
@@ -68,7 +68,7 @@ class FinanceNotifier
                 break;
             case Action::CONSTATER_SERVICE_FAIT:
                 $this->notifierTous(
-                    $this->destinataires->avecRole($departement, FinanceAccess::ROLE_GESTIONNAIRE),
+                    $this->destinataires->avecRole($departement, FinanceAccess::ROLE_GESTIONNAIRE, $commande),
                     Type::SERVICE_FAIT_A_CERTIFIER,
                     sprintf('%s a constaté la réception de la commande « %s » : le service fait est à certifier.', $auteur->getDisplay(), $objet),
                     $commande,

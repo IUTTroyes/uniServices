@@ -19,13 +19,23 @@ use Symfony\Component\Serializer\Attribute\Groups;
     operations: [
         new GetCollection(),
         new Post(securityPostDenormalize: "is_granted('CAN_EDIT_EDT_PROGRESSION', object)"),
-        new Get(),
-        new Put(security: "is_granted('CAN_EDIT_EDT_PROGRESSION', object)"),
+        new Get(security: "is_granted('CAN_VIEW_EDT_PROGRESSION', object)"),
+        new Put(security: "is_granted('CAN_EDIT_EDT_PROGRESSION', object)", securityPostDenormalize: "is_granted('CAN_EDIT_EDT_PROGRESSION', object)"),
         new Delete(security: "is_granted('CAN_DELETE_EDT_PROGRESSION', object)"),
     ],
 )]
 class EdtProgression
 {
+    #[ORM\OneToOne(mappedBy: 'progression', targetEntity: \IntranetBundle\Entity\Previsionnel\Previsionnel::class)]
+    private ?\IntranetBundle\Entity\Previsionnel\Previsionnel $previsionnel = null;
+
+    public function getPrevisionnel(): ?\IntranetBundle\Entity\Previsionnel\Previsionnel { return $this->previsionnel; }
+    public function setPrevisionnel(?\IntranetBundle\Entity\Previsionnel\Previsionnel $previsionnel): static
+    {
+        $this->previsionnel = $previsionnel;
+        return $this;
+    }
+
     #[ORM\Id]
     #[ORM\GeneratedValue]
     #[ORM\Column]

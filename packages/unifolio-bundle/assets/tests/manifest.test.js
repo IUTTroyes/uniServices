@@ -1,5 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
 import manifest from '../manifest';
+import { getApplicationMeta } from '../../../../shared/utils/applicationColors';
 import { unifolioSections } from '../navigation';
 
 vi.mock('@components/components/layout/AppLayout.vue', () => ({ default: { name: 'AppLayout' } }));
@@ -11,7 +12,7 @@ describe('unifolio manifest', () => {
 
   it('garde le nom et la couleur du bundle', () => {
     expect(manifest.name).toBe('unifolio');
-    expect(manifest.primaryColor).toBe('emerald');
+    expect(getApplicationMeta(manifest.name).primaryColor).toBe('emerald');
     expect(typeof manifest.registerWidgets).toBe('function');
   });
 

@@ -64,6 +64,9 @@
         ></textarea>
       </div>
 
+      <label v-if="security.hasInstancePermission('ROLE_DOCUMENT_MANAGER')" class="flex items-center gap-2">
+        <ToggleSwitch v-model="form.partageInstance" /> Partager avec tous les établissements
+      </label>
       <!-- Tags -->
       <div>
         <label class="block text-sm font-medium text-gray-700 mb-1">Tags (séparés par des virgules)</label>
@@ -108,6 +111,9 @@
 
 <script setup lang="ts">
 import { ref, computed } from 'vue';
+import ToggleSwitch from 'primevue/toggleswitch';
+import { useSecurity } from '@stores/securityStore';
+const security = useSecurity();
 import type { Category } from '@types';
 
 interface Props {
@@ -119,7 +125,7 @@ const props = defineProps<Props>();
 
 const emit = defineEmits<{
   'update:visible': [value: boolean];
-  submit: [docData: { titre: string; description?: string; type: string; categoryId?: string; tags?: string[] }];
+  submit: [docData: { titre: string; description?: string; type: string; categoryId?: string; tags?: string[]; partageInstance?: boolean }];
 }>();
 
 const loading = ref(false);
@@ -129,7 +135,7 @@ const form = ref({
   titre: '',
   description: '',
   type: 'pdf',
-  categoryId: ''
+  categoryId: '', partageInstance: false
 });
 
 const flatCategories = computed(() => {
@@ -159,7 +165,7 @@ const handleSubmit = async () => {
   });
 
   loading.value = false;
-  form.value = { titre: '', description: '', type: 'pdf', categoryId: '' };
+  form.value = { titre: '', description: '', type: 'pdf', categoryId: '', partageInstance: false };
   tagInput.value = '';
   emit('update:visible', false);
 };

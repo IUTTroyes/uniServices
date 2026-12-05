@@ -344,7 +344,7 @@ class StructureVoter extends Voter
         $semesters = $group->getSemestres();
         if ($semesters->isEmpty()) {
             return $group->getId() === null && $this->effectivePermissionService->hasAnyPermissionInDepartment(
-                $user, $roles, $this->effectivePermissionService->getActiveDepartementPersonnel($user)?->getDepartement(),
+                $user, $roles, $this->effectivePermissionService->getActiveDepartment($user),
             );
         }
 

@@ -2,7 +2,6 @@
 
 namespace StageBundle\Controller;
 
-use App\Repository\EtablissementRepository;
 use App\Entity\Users\Personnel;
 use App\Service\Email\EmailService;
 use Doctrine\ORM\EntityManagerInterface;
@@ -37,7 +36,6 @@ class StageEvaluationEntrepriseController extends AbstractController
         private readonly EmailService $emails,
         private readonly StageNotifier $notifier,
         private readonly LoggerInterface $logger,
-        private readonly EtablissementRepository $etablissements,
         #[Autowire('%env(URL_FRONTEND)%')]
         private readonly string $urlFrontend,
     ) {
@@ -93,7 +91,7 @@ class StageEvaluationEntrepriseController extends AbstractController
         $jeton = $evaluation->emettreJeton($destinataire);
         $this->em->flush();
 
-        $etab = $this->etablissements->findPrincipal();
+        $etab = \App\Security\DepartmentScope::fromSubject($stage)?->getEtablissement();
         $user = $this->getUser();
         try {
             $this->emails->send('stage.evaluation_entreprise', $destinataire, [

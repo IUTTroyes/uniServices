@@ -63,6 +63,9 @@ abstract class FinanceApiTestCase extends TestCase
         }
         $this->em = $this->service('doctrine')->getManager();
         $this->em->getConnection()->beginTransaction();
+        // Base de test vide : un établissement unique, comme sur une installation mono-établissement.
+        $this->em->persist((new \App\Entity\Etablissement())->setLibelle('Établissement de test'));
+        $this->em->flush();
     }
 
     protected function tearDown(): void

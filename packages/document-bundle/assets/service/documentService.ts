@@ -183,6 +183,7 @@ export const documentService = {
     departementId?: string;
     tags?: string[];
     author?: string;
+    partageInstance?: boolean;
   }): Promise<Document> {
     const response = await api.post('/api/documents', {
       titre: newDoc.titre,
@@ -196,6 +197,7 @@ export const documentService = {
       tags: newDoc.tags || [],
       isFavorite: false,
       visibility: 'PUBLIC',
+      partageInstance: newDoc.partageInstance ?? false,
       category: newDoc.categoryId ? `/api/document_categories/${newDoc.categoryId}` : null,
       departement: newDoc.departementId ? `/api/structure_departements/${newDoc.departementId}` : null
     }, {

@@ -7,6 +7,10 @@ class CorePermissionProvider implements PermissionProviderInterface
     public function getPermissions(): array
     {
         return [
+            new PermissionDefinition('documents.gestion', 'ROLE_DOCUMENT_MANAGER', 'Gestion des documents', 'documents'),
+            new PermissionDefinition('parcauto.acces', 'ROLE_PARCAUTO_VIEW', 'Accès au parc automobile', 'parcauto', [], true),
+            new PermissionDefinition('parcauto.gestion', 'ROLE_PARCAUTO_MANAGER', 'Gestionnaire du parc automobile', 'parcauto', ['ROLE_PARCAUTO_VIEW']),
+            new PermissionDefinition('parcauto.entretien', 'ROLE_PARCAUTO_ENTRETIEN', 'Entretien du parc automobile', 'parcauto', ['ROLE_PARCAUTO_VIEW']),
             new PermissionDefinition('institution.directeur', 'ROLE_DIRECTEUR_IUT', 'Directeur de l’IUT', 'intranet', []),
             new PermissionDefinition('institution.directeur_adjoint', 'ROLE_DIRECTEUR_ADJOINT_IUT', 'Directeur adjoint de l’IUT', 'intranet', []),
             new PermissionDefinition('institution.chef_services', 'ROLE_CHEF_SERVICES_ADMINISTRATIFS', 'Chef des services administratifs', 'intranet', []),

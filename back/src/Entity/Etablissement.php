@@ -17,9 +17,9 @@ use Symfony\Component\OptionsResolver\OptionsResolver;
 use Symfony\Component\Serializer\Attribute\Groups;
 
 #[ORM\Entity(repositoryClass: EtablissementRepository::class)]
-#[UniqueEntity(fields: ['isMain'], message: 'Il ne peut y avoir qu\'un seul établissement principal.')]
 #[ApiResource(
     operations: [
+        new Get(normalizationContext: ['groups' => ['etablissement:read']], security: "is_granted('ETABLISSEMENT_VIEW', object)"),
         new GetCollection(
             normalizationContext: ['groups' => ['etablissement:read']],
             provider: EtablissementProvider::class,
@@ -107,7 +107,25 @@ class Etablissement
 
     #[ORM\Column(nullable: true)]
     #[Groups(['etablissement:read', 'etablissement:write'])]
+    #[\ApiPlatform\Metadata\ApiProperty(security: "is_granted('SUPER_ADMIN')")]
     private ?array $settings = null;
+
+    #[ORM\Column(options: ['default' => true])]
+    private bool $actif = true;
+
+    #[ORM\Column(options: ['default' => true])]
+    private bool $pedagogique = true;
+
+    #[ORM\Column(type: 'json')]
+    private array $bundles = [];
+
+    public function isActif(): bool { return $this->actif; }
+    public function setActif(bool $actif): static { $this->actif = $actif; return $this; }
+    public function isPedagogique(): bool { return $this->pedagogique; }
+    public function setPedagogique(bool $pedagogique): static { $this->pedagogique = $pedagogique; return $this; }
+    public function getBundles(): array { return $this->bundles; }
+    public function setBundles(array $bundles): static { $this->bundles = $bundles; return $this; }
+    public function getSettingsOverrides(): array { return $this->settings ?? []; }
 
     public function getId(): ?int
     {
@@ -245,7 +263,8 @@ class Etablissement
 
     public function setSettings(?array $settings): static
     {
-        $this->settings = $this->resolveSettings($settings ?? []);
+        $this->resolveSettings($settings ?? []); // Valider sans matérialiser les valeurs héritées.
+        $this->settings = $settings;
 
         return $this;
     }
@@ -270,9 +289,13 @@ class Etablissement
                     'enabled' => false,
                     'apiUrl' => null,
                 ],
+                'edt' => ['apiUrl' => null],
+                'maquette' => ['apiUrl' => null],
             ]);
             $integrationsResolver->setAllowedTypes('edusign', 'array');
             $integrationsResolver->setAllowedTypes('orebut', 'array');
+            $integrationsResolver->setAllowedTypes('edt', 'array');
+            $integrationsResolver->setAllowedTypes('maquette', 'array');
             $resolvedIntegrations = $integrationsResolver->resolve($integrations);
 
             $edusignResolver = new OptionsResolver();
@@ -299,6 +322,11 @@ class Etablissement
 
             $resolvedIntegrations['edusign'] = $edusignResolver->resolve($resolvedIntegrations['edusign']);
             $resolvedIntegrations['orebut'] = $orebutResolver->resolve($resolvedIntegrations['orebut']);
+            $apiUrlResolver = new OptionsResolver();
+            $apiUrlResolver->setDefaults(['apiUrl' => null]);
+            $apiUrlResolver->setAllowedTypes('apiUrl', ['null', 'string']);
+            $resolvedIntegrations['edt'] = $apiUrlResolver->resolve($resolvedIntegrations['edt']);
+            $resolvedIntegrations['maquette'] = $apiUrlResolver->resolve($resolvedIntegrations['maquette']);
 
             return $resolvedIntegrations;
         });
@@ -344,6 +372,8 @@ class Etablissement
                     'enabled' => false,
                     'apiUrl' => null,
                 ],
+                'edt' => ['apiUrl' => null],
+                'maquette' => ['apiUrl' => null],
             ],
             'stage' => [
                 'gratification_minimale' => 4.35,

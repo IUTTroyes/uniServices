@@ -8,7 +8,7 @@ import FormulaireParcauto from './FormulaireParcauto.vue';
 import { enregistrerParcautoService, getSuiviService } from '../service/parcautoService';
 import { dateHeure, jourLocal, messageErreur } from './parcautoDates';
 
-const props = defineProps({ vehicules: Array, equipements: Array, referentiels: Array, gestion: Boolean, entretien: Boolean });
+const props = defineProps({ vehicules: Array, equipements: Array, referentiels: Array, gestion: Boolean, entretien: Boolean, gestionInstance: Boolean, etablissements: Array, etablissementCourant: Number });
 const emit = defineEmits(['actualiser']);
 const route = useRoute();
 const selection = ref(null);
@@ -84,8 +84,12 @@ function ouvrirVehicule(item = null) {
     nombre('consommationReference', 'Consommation de référence (dixièmes de L/100 km)', false, 1),
     { ...actif, lecture: Boolean(item) },
   ];
+  if (props.gestionInstance) {
+    champs.push(liste('etablissement', 'Établissement propriétaire (vide pour le parc mutualisé)', props.etablissements));
+    champs.push({ nom: 'etablissementsAutorises', label: 'Établissements autorisés à réserver', type: 'multiple', options: props.etablissements, placeholder: 'Propriétaire uniquement' });
+  }
   ouvrir(item ? 'Modifier le véhicule' : 'Ajouter un véhicule', item ? `/vehicules/${item.id}` : '/vehicules',
-    champs, item ? { ...item, achatEuros: item.achatCentimes == null ? null : item.achatCentimes / 100 } : { actif: true }, Boolean(item));
+    champs, item ? { ...item, achatEuros: item.achatCentimes == null ? null : item.achatCentimes / 100 } : { actif: true, etablissement: props.etablissementCourant, etablissementsAutorises: [] }, Boolean(item));
 }
 
 function ouvrirEquipement(item = null) {
@@ -158,7 +162,7 @@ async function enregistrer() {
   try {
     const { chemin, modifier, champs } = dialogue.value;
     const visibles = champs.filter((champ) => !champ.visible || champ.visible(formulaire.value));
-    const donnees = Object.fromEntries(visibles.map(({ nom, type }) => [nom, formulaire.value[nom] ?? (type === 'native-date' ? '' : undefined)]));
+    const donnees = Object.fromEntries(visibles.map(({ nom, type }) => [nom, formulaire.value[nom] ?? (type === 'native-date' ? '' : nom === 'etablissement' ? null : undefined)]));
     const { achatEuros, euros, litres, ...payload } = donnees;
     if (achatEuros != null) payload.achatCentimes = enCentimes(achatEuros);
     if (euros != null) payload.montantCentimes = enCentimes(euros);
@@ -192,6 +196,7 @@ async function enregistrer() {
         <Column field="libelle" header="Véhicule" sortable />
         <Column field="immatriculation" header="Immatriculation" />
         <Column field="site" header="Site" sortable />
+        <Column header="Établissement"><template #body="{ data }">{{ data.etablissementLibelle || 'Parc mutualisé' }}</template></Column>
         <Column header="Énergie"><template #body="{ data }">{{ libelle('energie', data.energie) }}</template></Column>
         <Column field="kilometrage" header="Kilométrage" />
         <Column header="État">
@@ -200,8 +205,8 @@ async function enregistrer() {
         <Column v-if="peutEntretenir" header="Actions">
           <template #body="{ data }">
             <div class="flex flex-wrap gap-1">
-              <Button label="Suivi" size="small" severity="secondary" text @click="selection = data.id" />
-              <Button v-if="peutGerer" label="Modifier" size="small" severity="secondary" text @click="ouvrirVehicule(data)" />
+              <Button v-if="data.modifiable" label="Suivi" size="small" severity="secondary" text @click="selection = data.id" />
+              <Button v-if="peutGerer && data.modifiable" label="Modifier" size="small" severity="secondary" text @click="ouvrirVehicule(data)" />
             </div>
           </template>
         </Column>
@@ -247,7 +252,7 @@ async function enregistrer() {
         </div>
       </Card>
     </PermissionGuard>
-    <Card :title="peutEntretenir ? 'Prestataires, cartes, pass et bornes' : 'Bornes de recharge URCA'" icon="pi pi-map-marker">
+    <Card :title="peutEntretenir ? 'Prestataires, cartes, pass et bornes' : 'Bornes de recharge'" icon="pi pi-map-marker">
       <template #header-actions>
         <PermissionGuard v-if="gestion" permission="canManageParcauto">
           <Button label="Ajouter une fiche" icon="pi pi-plus" @click="ouvrirEquipement()" />

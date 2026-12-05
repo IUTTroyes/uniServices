@@ -113,6 +113,7 @@ const handleValidation = (field, result) => {
 </script>
 
 <template>
+  <RouterLink to="/auth/configuration/organisation" class="text-primary">Gérer les établissements et les applications</RouterLink>
   <div class="card">
     <h2 class="text-2xl! mb-0! font-bold">Données de l'Établissement</h2>
     <em>Gestion des données d'identification de l'établissement (la composante, ex. l'IUT) et de son université de rattachement</em>

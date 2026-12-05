@@ -56,6 +56,6 @@ class AutoEvaluationVoter extends Voter
 
         return $user instanceof Personnel && $attribute === self::VOIR
             && $this->contexte->scolarite($user, $subject->getScolarite())
-            && ($this->permissions->isSuperAdmin($user) || $this->permissions->hasAnyPermission($user, [UnifolioRoles::REFERENT]));
+            && ($this->permissions->isSuperAdmin($user) || $this->permissions->hasAnyPermissionInDepartment($user, [UnifolioRoles::REFERENT], $subject->getScolarite()->getDepartement()));
     }
 }

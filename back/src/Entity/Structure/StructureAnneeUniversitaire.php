@@ -155,7 +155,6 @@ class StructureAnneeUniversitaire implements TimestampableInterface
     /**
      * @var Collection<int, StructureDiplome>
      */
-    #[ORM\ManyToMany(targetEntity: StructureDiplome::class, mappedBy: 'legacyAnneesUniversitaires')]
     // Stockage historique conservé sans lecture/écriture métier. La liste publique est calculée via les PN.
     private Collection $legacyDiplomes;
 

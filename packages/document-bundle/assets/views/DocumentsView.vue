@@ -358,7 +358,7 @@ const confirmDeleteDocument = (doc: Document) => {
   });
 };
 
-const handleCreateDocument = async (docData: { titre: string; description?: string; type: string; categoryId?: string; tags?: string[] }) => {
+const handleCreateDocument = async (docData: { titre: string; description?: string; type: string; categoryId?: string; tags?: string[]; partageInstance?: boolean }) => {
   try {
     const security = useSecurity();
     const currentDepartmentId = security.currentDepartment?.id ? String(security.currentDepartment.id) : undefined;

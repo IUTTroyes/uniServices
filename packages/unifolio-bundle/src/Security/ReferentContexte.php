@@ -24,11 +24,13 @@ class ReferentContexte
     /** Département actif du personnel (y compris pour un super administrateur) : portée par défaut des créations. */
     public function departementActif(Personnel $personnel): ?StructureDepartement
     {
-        return $this->permissions->getActiveDepartementPersonnel($personnel)?->getDepartement();
+        return $this->permissions->getActiveDepartment($personnel);
     }
 
     public function administre(Personnel $personnel, ?StructureDepartement $departement): bool
     {
+        if ($departement !== null && ($this->permissions->isSuperAdmin($personnel)
+            || $this->permissions->hasAnyPermissionInDepartment($personnel, [UnifolioRoles::REFERENT, UnifolioRoles::CORRECTEUR, UnifolioRoles::PUBLICATION], $departement))) return true;
         $sien = $this->departementActif($personnel);
 
         return $sien !== null && $departement !== null && $sien->getId() === $departement->getId();

@@ -65,6 +65,8 @@ abstract class StageApiTestCase extends TestCase
         }
     }
 
+    private ?StructureAnneeUniversitaire $anneeTest = null;
+
     protected function setUp(): void
     {
         if (self::$noyau === null) {
@@ -72,6 +74,11 @@ abstract class StageApiTestCase extends TestCase
         }
         $this->em = $this->service('doctrine')->getManager();
         $this->em->getConnection()->beginTransaction();
+        // Base de test vide : un établissement unique, comme sur une installation mono-établissement.
+        $this->em->persist((new \App\Entity\Etablissement())->setLibelle('Établissement de test'));
+        $this->anneeTest = (new StructureAnneeUniversitaire())->setLibelle('2026/2027')->setAnnee(2026)->setActif(true);
+        $this->em->persist($this->anneeTest);
+        $this->em->flush();
     }
 
     protected function tearDown(): void
@@ -103,7 +110,7 @@ abstract class StageApiTestCase extends TestCase
     /** @param array<string, mixed>|null $json */
     protected function requete(string $methode, string $uri, ?UserInterface $user = null, ?array $json = null, array $fichiers = [], ?string $contentType = null): Response
     {
-        $serveur = ['HTTP_ACCEPT' => 'application/json'];
+        $serveur = ['HTTP_ACCEPT' => 'application/json', 'HTTP_X_ANNEE_UNIVERSITAIRE' => (string) $this->anneeTest->getId()];
         if ($json !== null) {
             $serveur['CONTENT_TYPE'] = $contentType ?? ($methode === 'PATCH' ? 'application/merge-patch+json' : 'application/json');
         }
@@ -142,6 +149,12 @@ abstract class StageApiTestCase extends TestCase
     protected function departement(string $libelle = 'Département'): StructureDepartement
     {
         $d = (new StructureDepartement())->setLibelle($this->unique($libelle))->setActif(true);
+        $institution = $this->em->getRepository(\App\Entity\Etablissement::class)->findOneBy(['isMain' => true])
+            ?? $this->em->getRepository(\App\Entity\Etablissement::class)->findOneBy([]);
+        foreach ($this->em->getUnitOfWork()->getScheduledEntityInsertions() as $entity) {
+            if ($entity instanceof \App\Entity\Etablissement) $institution = $entity;
+        }
+        if ($institution !== null) $d->setEtablissement($institution);
         $this->em->persist($d);
 
         return $d;
@@ -156,7 +169,8 @@ abstract class StageApiTestCase extends TestCase
         $annee = (new StructureAnnee())->setLibelle('BUT2')->setOrdre(2)->setActif(true)->setPn($pn);
         $semestre = (new StructureSemestre())->setLibelle('S4')->setOrdreAnnee(2)->setOrdreLmd(4)
             ->setCloture(false)->setAnnee($annee);
-        $au = (new StructureAnneeUniversitaire())->setLibelle('2026/2027')->setAnnee(2026)->setActif(true);
+        $au = $this->anneeTest;
+        $pn->setAnneeUniversitaire($au);
         $periode = (new StagePeriode())->setLibelle($this->unique('Stage BUT2'))->setSemestreProgramme($semestre)->setAnneeUniversitaire($au)
             ->setNbSemaines(10)->setNbJours(50)
             ->setDateDebut(new \DateTime('2027-04-05'))->setDateFin(new \DateTime('2027-06-25'))
@@ -198,6 +212,12 @@ abstract class StageApiTestCase extends TestCase
 
     protected function dossier(StagePeriode $periode, Etudiant $etudiant, EtatStageEnum $etat = EtatStageEnum::AUTORISE, ?Personnel $tuteur = null): StageEtudiant
     {
+        if ($etudiant->getScolarites()->isEmpty()) {
+            $scolarite = (new \App\Entity\Etudiant\EtudiantScolarite())->setEtudiant($etudiant)->setDepartement($periode->getDepartement())->setAnneeUniversitaire($periode->getAnneeUniversitaire());
+            $scolarite->setActif(true);
+            $etudiant->addScolarite($scolarite);
+            $this->em->persist($scolarite);
+        }
         $s = (new StageEtudiant())->setStagePeriode($periode)->setEtudiant($etudiant)->setEtatStage($etat)->setTuteurUniversitaire($tuteur)
             ->setDateDebutStage(new \DateTime('2027-04-05'))->setDateFinStage(new \DateTime('2027-05-28'))->setDureeHebdomadaire(35.0);
         $this->em->persist($s);

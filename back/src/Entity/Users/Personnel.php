@@ -63,11 +63,11 @@ use Symfony\Component\Serializer\Attribute\Groups;
         ),
         // Les affectations et leurs permissions ont des opérations dédiées.
         new Post(
-            denormalizationContext: ['ignored_attributes' => ['departementsPersonnel']],
+            denormalizationContext: ['ignored_attributes' => ['departementsPersonnel', 'etablissementsPersonnel', 'structureServices', 'instancePermissions', 'instancePackages']],
             securityPostDenormalize: "is_granted('CAN_EDIT_PERSONNEL', object)",
         ),
         new Patch(
-            denormalizationContext: ['ignored_attributes' => ['departementsPersonnel']],
+            denormalizationContext: ['ignored_attributes' => ['departementsPersonnel', 'etablissementsPersonnel', 'structureServices', 'instancePermissions', 'instancePackages']],
             security: "is_granted('CAN_EDIT_PERSONNEL', object)",
             securityPostDenormalize: "is_granted('CAN_EDIT_PERSONNEL', object)",
         ),
@@ -264,11 +264,53 @@ class Personnel implements UserInterface, PasswordAuthenticatedUserInterface, Ti
     #[ORM\OneToMany(targetEntity: ScolEvaluationRattrapage::class, mappedBy: 'personnel')]
     private Collection $scolEvaluationRattrapages;
 
+    /** @var Collection<int, \App\Entity\Personnel\PersonnelEtablissement> */
+    #[ORM\OneToMany(mappedBy: 'personnel', targetEntity: \App\Entity\Personnel\PersonnelEtablissement::class)]
+    private Collection $etablissementsPersonnel;
+
+    #[ORM\Column(type: 'json')]
+    private array $instancePermissions = [];
+
+    #[ORM\Column(type: 'json')]
+    private array $instancePackages = [];
+
+    public function getEtablissementsPersonnel(): Collection
+    {
+        return $this->etablissementsPersonnel;
+    }
+
+    public function addEtablissementPersonnel(\App\Entity\Personnel\PersonnelEtablissement $affectation): static
+    {
+        if (!$this->etablissementsPersonnel->contains($affectation)) {
+            $this->etablissementsPersonnel->add($affectation);
+            $affectation->setPersonnel($this);
+        }
+        return $this;
+    }
+
+    public function appartientAEtablissement(\App\Entity\Etablissement $etablissement): bool
+    {
+        foreach ($this->etablissementsPersonnel as $affectation) {
+            $assigned = $affectation->getEtablissement();
+            if ($assigned === $etablissement || ($etablissement->getId() !== null
+                && $assigned?->getId() === $etablissement->getId())) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    public function getInstancePermissions(): array { return $this->instancePermissions; }
+    public function setInstancePermissions(array $permissions): static { $this->instancePermissions = $permissions; return $this; }
+    public function getInstancePackages(): array { return $this->instancePackages; }
+    public function setInstancePackages(array $packages): static { $this->instancePackages = $packages; return $this; }
+
     public function __construct()
     {
         $this->responsableDiplome = new ArrayCollection();
         $this->assistantDiplome = new ArrayCollection();
         $this->departementsPersonnel = new ArrayCollection();
+        $this->etablissementsPersonnel = new ArrayCollection();
         $this->absences = new ArrayCollection();
         $this->evaluations = new ArrayCollection();
         $this->events = new ArrayCollection();

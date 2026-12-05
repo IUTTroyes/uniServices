@@ -53,14 +53,7 @@ export const useUsersStore = defineStore('users', () => {
 
     const applications = computed(() => {
         if (userType.value === 'personnels') {
-            const packages = departementDefaut.value?.departementPersonnel?.packages;
-            if (!Array.isArray(packages)) return [];
-
-            const normalizedPackages = packages
-                .map(normalizePackageSlug)
-                .filter(Boolean);
-
-            return Array.from(new Set(normalizedPackages));
+            return useSecurity().activePackages;
         }
 
         if (!Array.isArray(user.value?.applications)) {
@@ -242,6 +235,12 @@ export const useUsersStore = defineStore('users', () => {
             }
             isLoaded.value = true;
             await useSecurity().loadSecurityContext();
+            if (userType.value === 'personnels') {
+                const security = useSecurity();
+                departements.value = security.departments;
+                departementDefaut.value = security.currentDepartment || {};
+                departementsNotDefaut.value = security.departments.filter(d => d.id !== security.currentDepartment?.id);
+            }
             return user.value;
         } catch (error) {
             console.error('Error fetching user:', error);
@@ -345,7 +344,7 @@ export const useUsersStore = defineStore('users', () => {
     // Le contexte résolu par le serveur est la source des rôles métier.
     const rolesActifs = computed(() => {
         const security = useSecurity();
-        return security.isLoaded && String(security.currentDepartment?.id) === String(departementDefaut.value?.id)
+        return security.isLoaded && String(security.currentDepartment?.id ?? '') === String(departementDefaut.value?.id ?? '')
             ? security.resolvedPermissions : [];
     });
 
@@ -355,7 +354,7 @@ export const useUsersStore = defineStore('users', () => {
         const scope = security.scopedPermissions?.ROLE_RESP_PARCOURS;
         return isPersonnel.value
             && security.isLoaded
-            && String(security.currentDepartment?.id) === String(departementDefaut.value?.id)
+            && String(security.currentDepartment?.id ?? '') === String(departementDefaut.value?.id ?? '')
             && (!isSimulatingRoles.value || temporaryRoles.value.includes('ROLE_RESP_PARCOURS'))
             && Array.isArray(scope?.diplomeIds) && id != null
             && scope.diplomeIds.some(diplomeId => String(id) === String(diplomeId));

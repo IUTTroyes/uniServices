@@ -56,6 +56,11 @@ class TicketVoter extends Voter
             return true;
         }
 
+        if ($subject instanceof HelpdeskTicket) {
+            $e = $subject->getHelpdeskCategorie()?->getService()?->getEtablissement();
+            if (!$user instanceof Personnel || $e === null || (!$user->appartientAEtablissement($e) && !$this->effectivePermissionService->hasAnyInstancePermission($user, ['ROLE_HELPDESK_AGENT', 'ROLE_HELPDESK_ADMIN']))) return false;
+        }
+
         return match($attribute) {
             self::CAN_VIEW_TICKET => $this->canEditTicket($user, $subject),
             self::CAN_CREATE_TICKET => $this->canCreateTicket($user),
@@ -70,10 +75,6 @@ class TicketVoter extends Voter
         return $this->effectivePermissionService->isSuperAdmin($user);
     }
 
-    private function hasAnyRole(Personnel $user, array $roles): bool
-    {
-        return $this->effectivePermissionService->hasAnyPermission($user, $roles);
-    }
 
     private function canCreateTicket(Personnel|Etudiant $user):bool
     {
@@ -85,8 +86,23 @@ class TicketVoter extends Voter
         return $user instanceof Personnel && (
             $subject->getAuteur() === $user
             || $subject->getAssigne() === $user
-            || $this->hasAnyRole($user, ['ROLE_HELPDESK_AGENT', 'ROLE_HELPDESK_ADMIN'])
+            || $this->agentPourTicket($user, $subject)
         );
+    }
+
+    private function agentPourTicket(Personnel $user, HelpdeskTicket $ticket): bool
+    {
+        $e = $ticket->getHelpdeskCategorie()?->getService()?->getEtablissement();
+        if ($e === null) return false;
+        $roles = ['ROLE_HELPDESK_AGENT', 'ROLE_HELPDESK_ADMIN'];
+        if ($this->effectivePermissionService->hasAnyPermissionInService($user, $roles, $ticket->getHelpdeskCategorie()->getService())) return true;
+        if ($this->effectivePermissionService->hasAnyPermissionInEtablissement($user, $roles, $e)) return true;
+        foreach ($user->getDepartementsPersonnel() as $assignment) {
+            $department = $assignment->getDepartement();
+            if ($department?->getEtablissement() === $e
+                && $this->effectivePermissionService->hasAnyPermissionInDepartment($user, $roles, $department)) return true;
+        }
+        return false;
     }
 
     private function canDeleteTicket(Personnel|Etudiant $user,HelpdeskTicket $subject): bool

@@ -128,7 +128,7 @@ class Previsionnel
     #[Assert\NotNull]
     private ?ScolEnseignement $enseignement = null;
 
-    #[ORM\OneToOne(cascade: ['persist', 'remove'], fetch: 'EAGER')]
+    #[ORM\OneToOne(inversedBy: 'previsionnel', cascade: ['persist', 'remove'], fetch: 'EAGER')]
     #[Groups(['previsionnel:read'])]
     private ?EdtProgression $progression = null;
 
@@ -197,7 +197,11 @@ class Previsionnel
 
     public function setProgression(?EdtProgression $progression): static
     {
+        if ($this->progression !== null && $this->progression !== $progression) {
+            $this->progression->setPrevisionnel(null);
+        }
         $this->progression = $progression;
+        $progression?->setPrevisionnel($this);
 
         return $this;
     }

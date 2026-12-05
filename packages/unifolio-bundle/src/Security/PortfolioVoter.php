@@ -49,7 +49,7 @@ class PortfolioVoter extends Voter
 
         if ($user instanceof Personnel && $attribute === self::VOIR) {
             return $this->contexte->scolarite($user, $subject->getScolarite())
-                && ($this->contexte->isSuperAdmin($user) || $this->permissions->hasAnyPermission($user, [UnifolioRoles::REFERENT]));
+                && ($this->contexte->isSuperAdmin($user) || $this->permissions->hasAnyPermissionInDepartment($user, [UnifolioRoles::REFERENT], $subject->getScolarite()?->getDepartement()));
         }
 
         return false;

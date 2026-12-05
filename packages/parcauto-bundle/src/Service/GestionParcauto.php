@@ -16,7 +16,7 @@ use ParcautoBundle\Entity\ValeurReferentiel;
 
 final readonly class GestionParcauto
 {
-    public function __construct(private EntityManagerInterface $em)
+    public function __construct(private EntityManagerInterface $em, private PerimetreParcauto $perimetre)
     {
     }
 
@@ -46,6 +46,7 @@ final readonly class GestionParcauto
 
     public function vehicule(SaisieParcauto $saisie, ?Vehicule $vehicule): Vehicule
     {
+        if ($vehicule !== null) $this->perimetre->exiger($vehicule, true);
         $libelle = $saisie->texte('libelle', 150);
         $site = $saisie->texte('site', 120);
         $energie = $this->codeReferentiel('energie', $saisie->texte('energie', 30));
@@ -59,6 +60,7 @@ final readonly class GestionParcauto
                 $saisie->entier('kilometrage'),
                 $actif,
             );
+            $vehicule->etablissement = $this->perimetre->demandeur();
             $this->em->persist($vehicule);
         } else {
             if ($actif !== $vehicule->actif) {
@@ -76,11 +78,29 @@ final readonly class GestionParcauto
         $vehicule->achatCentimes = $saisie->entier('achatCentimes', 0, true) ?? 0;
         $vehicule->consommationReference = $saisie->entier('consommationReference', 1, true, 1000);
 
+        if ($saisie->contient('etablissement')) {
+            if (!$this->perimetre->global()) throw new \Symfony\Component\Security\Core\Exception\AccessDeniedException('L’affectation du parc relève de la gestion d’instance.');
+            $id = $saisie->entier('etablissement', 1, true);
+            $proprietaire = $id === null ? null : $this->em->find(\App\Entity\Etablissement::class, $id);
+            if ($id !== null && !$proprietaire?->isActif()) throw new \InvalidArgumentException('Établissement propriétaire invalide.');
+            $vehicule->etablissement = $proprietaire;
+        }
+
+        if ($saisie->contient('etablissementsAutorises')) {
+            if (!$this->perimetre->global()) throw new \Symfony\Component\Security\Core\Exception\AccessDeniedException('La mutualisation relève de la gestion d’instance.');
+            $vehicule->etablissementsAutorises->clear();
+            foreach ($saisie->identifiants('etablissementsAutorises') as $id) {
+                $e = $this->em->find(\App\Entity\Etablissement::class, $id);
+                if (!$e?->isActif()) throw new \InvalidArgumentException('Établissement autorisé invalide.');
+                $vehicule->etablissementsAutorises->add($e);
+            }
+        }
         return $vehicule;
     }
 
     public function echeance(Vehicule $vehicule, Personnel $auteur, SaisieParcauto $saisie, ?EcheanceEntretien $plan): EcheanceEntretien
     {
+        $this->perimetre->exiger($vehicule, true);
         $type = $plan !== null ? $plan->type : $this->codeReferentiel('plan', $saisie->texte('type', 30));
         $libelle = $plan !== null ? $plan->libelle : $saisie->texte('libelle', 150);
         $date = $saisie->date('effectueLe', true);
@@ -127,6 +147,7 @@ final readonly class GestionParcauto
 
     public function journal(Vehicule $vehicule, Personnel $auteur, SaisieParcauto $saisie, ?Reservation $mission = null): JournalVehicule
     {
+        $this->perimetre->exiger($vehicule, $mission === null);
         if ($mission !== null && $mission->statut !== Reservation::EN_COURS) {
             throw new \DomainException('La mission doit être en cours pour ajouter une déclaration.');
         }
