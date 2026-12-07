@@ -86,7 +86,7 @@ final class OrganisationController extends AbstractController
     #[Route('/api/organisation/etablissements', methods: ['POST'])]
     #[Route('/api/organisation/etablissements/{id}', methods: ['PUT'], requirements: ['id' => '\d+'])]
     #[IsGranted('SUPER_ADMIN')]
-    public function enregistrer(Request $request, \App\Organisation\EtablissementLifecycle $lifecycle, ?int $id = null): JsonResponse
+    public function enregistrer(Request $request, ?int $id = null): JsonResponse
     {
         $e = $id === null ? new Etablissement() : $this->em->find(Etablissement::class, $id);
         if (!$e) throw $this->createNotFoundException();
@@ -97,9 +97,6 @@ final class OrganisationController extends AbstractController
         }
         foreach (['actif', 'pedagogique'] as $key) {
             if (array_key_exists($key, $data) && !is_bool($data[$key])) throw new BadRequestHttpException('Statut invalide.');
-        }
-        if (($data['actif'] ?? true) === false && $e->isActif() && $id !== null) {
-            if ($lifecycle->possedeDesDonnees($e)) throw new BadRequestHttpException('Cet établissement possède des données ; leur conservation doit être organisée avant désactivation.');
         }
         if (array_key_exists('settings', $data)) {
             $settings = $this->preparerSettings($this->objet($data, 'settings'), $e->getSettingsOverrides());
@@ -112,6 +109,27 @@ final class OrganisationController extends AbstractController
         $this->em->persist($e);
         $this->em->flush();
         return $this->json($this->identite($e), $id === null ? 201 : 200);
+    }
+
+    /** Inventaire préalable à la suppression définitive d'un établissement, et motif de refus éventuel. */
+    #[Route('/api/organisation/etablissements/{id}/suppression', methods: ['GET'], requirements: ['id' => '\d+'])]
+    #[IsGranted('SUPER_ADMIN')]
+    public function inventaireSuppression(int $id, \App\Organisation\SuppressionEtablissement $suppression): JsonResponse
+    {
+        $e = $this->em->find(Etablissement::class, $id) ?? throw $this->createNotFoundException();
+        $user = $this->getUser();
+        $inventaire = $suppression->inventaire($e, $user instanceof Personnel ? $user->getId() : null);
+        $raison = $suppression->raisonRefus($e);
+        if ($raison === null && $inventaire['total'] > \App\Organisation\SuppressionEtablissement::SEUIL_API) {
+            $raison = 'Volume trop important pour une suppression depuis l’interface : utilisez la commande console.';
+        }
+        return $this->json($inventaire + [
+            'libelle' => $e->getLibelle(),
+            'seuil' => \App\Organisation\SuppressionEtablissement::SEUIL_API,
+            'commande' => \App\Organisation\SuppressionEtablissement::COMMANDE.' '.$e->getId(),
+            'autorise' => $raison === null && $this->isGranted('ETABLISSEMENT_SUPPRIMER', $e),
+            'raison' => $raison,
+        ]);
     }
 
     /** Personnels rattachés à un établissement, avec leurs habilitations à ce niveau. */

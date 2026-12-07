@@ -10,7 +10,6 @@ use App\Entity\Structure\StructureDepartement;
 use App\Entity\Structure\StructureDepartementPersonnel;
 use App\Entity\Structure\StructureService;
 use App\Entity\Users\Personnel;
-use App\Organisation\EtablissementLifecycle;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\EntityRepository;
 use PHPUnit\Framework\TestCase;
@@ -55,7 +54,7 @@ final class OrganisationControllerTest extends TestCase
         $controller = new OrganisationController($this->createMock(EntityManagerInterface::class));
         $request = Request::create('/', 'POST', content: json_encode(['libelle' => 'Test', 'actif' => true, 'pedagogique' => true, 'settings' => ['emails' => 'invalide'], 'bundles' => []]));
         $this->expectException(BadRequestHttpException::class);
-        $controller->enregistrer($request, new EtablissementLifecycle($this->createMock(EntityManagerInterface::class)));
+        $controller->enregistrer($request);
     }
 
     public function testSuppressionDepartement(): void

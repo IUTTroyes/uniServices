@@ -3,12 +3,14 @@
 namespace App\Entity;
 
 use ApiPlatform\Metadata\ApiResource;
+use ApiPlatform\Metadata\Delete;
 use ApiPlatform\Metadata\Get;
 use ApiPlatform\Metadata\GetCollection;
 use ApiPlatform\Metadata\Patch;
 use ApiPlatform\Metadata\Post;
 use App\Repository\EtablissementRepository;
 use App\State\Processor\EtablissementProcessor;
+use App\State\Processor\EtablissementSuppressionProcessor;
 use App\State\Provider\EtablissementProvider;
 use App\ValueObject\Adresse;
 use Doctrine\ORM\Mapping as ORM;
@@ -46,8 +48,12 @@ use Symfony\Component\Serializer\Attribute\Groups;
             denormalizationContext: ['groups' => ['etablissement:write']],
             securityPostDenormalize: "is_granted('CAN_EDIT_ETABLISSEMENT', object)",
             processor: EtablissementProcessor::class
-        )
-
+        ),
+        // Suppression définitive : ?confirmation=<libellé exact>. Inventaire préalable : GET /api/organisation/etablissements/{id}/suppression.
+        new Delete(
+            security: "is_granted('ETABLISSEMENT_SUPPRIMER', object)",
+            processor: EtablissementSuppressionProcessor::class
+        ),
     ],
 )]
 class Etablissement
