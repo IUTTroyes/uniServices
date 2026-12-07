@@ -108,6 +108,30 @@ describe('ValidatedInput', () => {
         expect(evenements.validation.at(-1)).toEqual({ isValid: true, errorMessage: null });
     });
 
+    it('type checkbox : case seule, valeur booléenne et validation', async () => {
+        const { el, modele, evenements } = await monter({ name: 'accepte', type: 'checkbox', label: 'J’accepte', rules: [{ validate: v => v === true, message: 'À cocher.' }] }, false);
+        const input = el.querySelector('#accepte');
+        expect(input.type).toBe('checkbox');
+        expect(el.querySelector('label[for="accepte"]').textContent).toContain('J’accepte');
+        expect(el.querySelectorAll('label').length).toBe(1);
+        input.click();
+        await attendre();
+        expect(modele.value).toBe(true);
+        expect(evenements.validation.at(-1)).toEqual({ isValid: true, errorMessage: null });
+    });
+
+    it('type checkbox-group : une case par option, valeur tableau', async () => {
+        const options = [{ label: 'FI', value: 'fi' }, { label: 'FA', value: 'fa' }, { label: 'FC', value: 'fc', disabled: true }];
+        const { el, modele } = await monter({ name: 'regimes', type: 'checkbox-group', label: 'Régimes', options }, ['fi']);
+        const cases = el.querySelectorAll('input[type="checkbox"]');
+        expect(cases.length).toBe(3);
+        expect(cases[0].checked).toBe(true);
+        expect(cases[2].disabled).toBe(true);
+        el.querySelector('#regimes-fa').click();
+        await attendre();
+        expect(modele.value).toEqual(['fi', 'fa']);
+    });
+
     it('type autocomplete : propositions, événement complete et règle de sélection', async () => {
         const regle = { validate: v => !!v?.id, message: 'Sélectionnez un personnel.' };
         const { el, modele, evenements } = await monter({

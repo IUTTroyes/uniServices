@@ -4,6 +4,7 @@ import FormValidator from './FormValidator.vue';
 import InputText from 'primevue/inputtext';
 import Password from 'primevue/password';
 import ToggleSwitch from 'primevue/toggleswitch';
+import Checkbox from 'primevue/checkbox';
 import AutoComplete from 'primevue/autocomplete';
 import AddressAutocomplete from './AddressAutocomplete.vue';
 import { validationRules } from "@components";
@@ -238,7 +239,7 @@ const isRequired = computed(() => {
 
 <template>
   <div class="validated-input" :class="{ 'validated-input--compact': compact }">
-    <label v-if="label && type !== 'toggle'" :for="name" class="q-label">
+    <label v-if="label && !['toggle', 'checkbox'].includes(type)" :for="name" class="q-label">
       {{ label }}
       <span v-if="isRequired" class="text-red-500 ml-0.5" title="Champ obligatoire">*</span>
     </label>
@@ -388,6 +389,46 @@ const isRequired = computed(() => {
             {{ label }}
             <span v-if="isRequired" class="text-red-500 ml-0.5" title="Champ obligatoire">*</span>
           </label>
+        </div>
+
+        <div v-else-if="type === 'checkbox'" class="flex items-center gap-2">
+          <Checkbox
+              :input-id="name"
+              :name="name"
+              :modelValue="!!modelValue"
+              binary
+              :disabled="disabled"
+              :invalid="showError"
+              v-bind="inputAttrs"
+              @update:modelValue="updateModelValue"
+              @change="e => onBlurModelValue(e, handleBlur)"
+          />
+          <label v-if="label" :for="name" class="cursor-pointer">
+            {{ label }}
+            <span v-if="isRequired" class="text-red-500 ml-0.5" title="Champ obligatoire">*</span>
+          </label>
+        </div>
+
+        <div v-else-if="type === 'checkbox-group'" class="flex flex-col gap-2">
+          <div
+              v-for="option in options"
+              :key="option.value"
+              class="flex items-center gap-2"
+          >
+            <Checkbox
+                :inputId="`${name}-${option.value}`"
+                :name="name"
+                :modelValue="Array.isArray(modelValue) ? modelValue : []"
+                :value="option.value"
+                :disabled="disabled || !!option.disabled"
+                :invalid="showError"
+                @update:modelValue="updateModelValue"
+                @change="e => onBlurModelValue(e, handleBlur)"
+            />
+            <label :for="`${name}-${option.value}`" class="cursor-pointer">
+              {{ option.label }}
+            </label>
+          </div>
         </div>
 
         <AutoComplete

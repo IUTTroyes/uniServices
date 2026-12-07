@@ -19,7 +19,7 @@ Avant de concevoir du HTML ou des composants ad-hoc, exploitez les composants pa
    * Ne jamais utiliser `window.confirm`.
 8. **Statuts & Badges** : Utilisez le composant PrimeVue `<Tag :value="..." :severity="..." />` avec les sévérités : `'success' | 'warn' | 'info' | 'danger' | 'secondary' | 'primary'`.
 9. **Icônes polymorphes** : Les composants acceptent indifféremment les composants Heroicons (`@heroicons/vue/24/outline`) et les classes PrimeIcons (`pi pi-...`).
-10. **Formulaires** : Utilisez `ValidatedInput` et `validationRules` pour les champs saisis (types gérés, dont `toggle` et `autocomplete`, et options `input-attrs`, `compact`, `display`, `rows` : voir `shared/components/components/Forms/README.md`).
+10. **Formulaires** : Utilisez `ValidatedInput` et `validationRules` pour les champs saisis (types gérés, dont `toggle`, `autocomplete`, `checkbox` et `checkbox-group`, et options `input-attrs`, `compact`, `display`, `rows` : voir `shared/components/components/Forms/README.md`). Les filtres et recherches de liste restent des composants PrimeVue.
 11. **Droits** : Conditionnez un affichage aux droits avec `PermissionGuard` (rôle du catalogue ou permission composite de `shared/utils/permissions.js`), jamais avec un test de rôle en dur.
 12. **Thème de couleur** : Utilisez les clés de thème : `'blue' | 'emerald' | 'amber' | 'purple' | 'indigo' | 'red' | 'gray' | 'teal' | 'orange'`.
 

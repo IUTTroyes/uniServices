@@ -157,6 +157,8 @@ Le composant `ValidatedInput` supporte les types suivants:
 - **address**: Autocomplétion d'adresses (voir section AddressAutocomplete)
 - **toggle**: Interrupteur (valeur booléenne), libellé affiché à côté
 - **autocomplete**: Recherche avec propositions fournies par `@complete` (objet ou liste d'objets avec `multiple`)
+- **checkbox**: Case à cocher seule (valeur booléenne), libellé affiché à côté
+- **checkbox-group**: Cases à cocher multiples à partir de `options` (`{ label, value, disabled? }`), valeur = tableau des `value` cochées
 
 Exemples:
 
