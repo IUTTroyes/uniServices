@@ -4,11 +4,14 @@ import { describe, it, expect, vi, afterEach } from 'vitest';
 import { createApp, defineComponent, h, nextTick } from 'vue';
 import PrimeVue from 'primevue/config';
 
-const api = vi.hoisted(() => ({ get: vi.fn(), delete: vi.fn() }));
+const requetes = vi.hoisted(() => ({ getEtablissementSuppressionService: vi.fn(), deleteEtablissementService: vi.fn() }));
 const push = vi.hoisted(() => vi.fn());
-vi.mock('@helpers/axios', () => ({ default: api }));
+vi.mock('@requests', () => requetes);
 vi.mock('vue-router', () => ({ useRouter: () => ({ push }) }));
-vi.mock('@components', () => ({ ListSkeleton: defineComponent({ setup: () => () => h('div') }) }));
+vi.mock('@components', () => ({
+    ListSkeleton: defineComponent({ setup: () => () => h('div') }),
+    ErrorState: defineComponent({ props: ['message'], setup: (p) => () => h('div', { 'data-test': 'erreur' }, p.message) }),
+}));
 
 import SuppressionEtablissement from '../views/configuration/etablissements/SuppressionEtablissement.vue';
 
@@ -48,12 +51,12 @@ describe('suppression d’un établissement', () => {
     });
 
     it('n’active la suppression qu’avec le libellé exact', async () => {
-        api.get.mockResolvedValue({ data: inventaire() });
-        api.delete.mockResolvedValue({ status: 204 });
+        requetes.getEtablissementSuppressionService.mockResolvedValue(inventaire());
+        requetes.deleteEtablissementService.mockResolvedValue(undefined);
         const el = await monter({ id: 6, libelle: 'Campus test', actif: false });
         el.querySelector('[data-test="ouvrir-suppression"]').click();
         await attendre();
-        expect(api.get).toHaveBeenCalledWith('/api/organisation/etablissements/6/suppression');
+        expect(requetes.getEtablissementSuppressionService).toHaveBeenCalledWith(6);
         expect(document.body.textContent).toContain('Départements');
         expect(bouton().disabled).toBe(true);
         await saisir('campus test');
@@ -62,16 +65,33 @@ describe('suppression d’un établissement', () => {
         expect(bouton().disabled).toBe(false);
         bouton().click();
         await attendre();
-        expect(api.delete).toHaveBeenCalledWith('/api/etablissements/6', { params: { confirmation: 'Campus test' } });
+        expect(requetes.deleteEtablissementService).toHaveBeenCalledWith(6, 'Campus test');
         expect(push).toHaveBeenCalledWith('/auth/configuration/etablissements');
     });
 
     it('propose la commande console au-delà du seuil, sans bouton de suppression', async () => {
-        api.get.mockResolvedValue({ data: inventaire(25000) });
+        requetes.getEtablissementSuppressionService.mockResolvedValue(inventaire(25000));
         const el = await monter({ id: 6, libelle: 'Campus test', actif: false });
         el.querySelector('[data-test="ouvrir-suppression"]').click();
         await attendre();
         expect(document.querySelector('[data-test="commande-console"]').textContent).toContain('app:etablissement:supprimer 6');
         expect(bouton()).toBeNull();
+    });
+
+    it('signale un inventaire indisponible et ne quitte pas la fiche si la suppression échoue', async () => {
+        requetes.getEtablissementSuppressionService.mockRejectedValueOnce(new Error('500'));
+        const el = await monter({ id: 6, libelle: 'Campus test', actif: false });
+        el.querySelector('[data-test="ouvrir-suppression"]').click();
+        await attendre();
+        expect(document.querySelector('[data-test="erreur"]')).not.toBeNull();
+
+        requetes.getEtablissementSuppressionService.mockResolvedValue(inventaire());
+        requetes.deleteEtablissementService.mockRejectedValue(new Error('409'));
+        el.querySelector('[data-test="ouvrir-suppression"]').click();
+        await attendre();
+        await saisir('Campus test');
+        bouton().click();
+        await attendre();
+        expect(push).not.toHaveBeenCalled();
     });
 });

@@ -52,7 +52,7 @@ Structure attendue :
 ## Interface et API
 
 - Fiche établissement `/auth/configuration/etablissements/{id}` (onglet Intégrations) et configuration commune `/auth/configuration/etablissements/commune`, réservées au super administrateur. Badge « valeur commune » ou « propre à l’établissement », retour à la valeur commune, clé en écriture seule.
-- Écriture unique : `PUT /api/organisation/etablissements/{id}` ou `PUT /api/organisation/instance` avec `{ "settings": … }` (enregistrement partiel : les autres clés de la requête sont facultatives). `settings` ne fait plus partie du groupe d'écriture de la ressource `Etablissement`.
+- Écriture : `PATCH /api/etablissements/{id}` (merge-patch, super administrateur) ou `PUT /api/organisation/instance` avec `{ "settings": … }` (enregistrement partiel : les autres clés sont facultatives). Côté `Etablissement`, la clé `settings` écrite alimente `settingsSaisis` ; `EtablissementProcessor` en prépare les secrets et la valide (`App\Organisation\SaisieConfiguration`) avant de l'enregistrer dans `settings`.
 - L'onglet Paramètres avancés expose les surcharges en JSON pour `stage` et `emails`.
 - Les URL EDT et maquette sont enregistrées mais ne déclenchent aucun import.
 

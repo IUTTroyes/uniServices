@@ -10,13 +10,13 @@ use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\HttpKernel\Exception\ConflictHttpException;
 
 /**
- * Suppression d'un service de l'établissement : refusée (409) tant qu'il est utilisé. La suppression emporterait
- * sinon ses catégories helpdesk (orphanRemoval) et le rattachement de ses personnels ; une référence ailleurs
- * (demande d'achat…) est signalée par la base.
+ * Suppression d'un département ou d'un service : refusée (409) tant qu'il est utilisé. Pour un service, la suppression
+ * emporterait sinon ses catégories helpdesk (orphanRemoval) et le rattachement de ses personnels ; toute autre
+ * référence (diplômes, demandes d'achat…) est signalée par la base. Désactiver la structure reste possible.
  *
- * @implements ProcessorInterface<StructureService, void>
+ * @implements ProcessorInterface<StructureService|\App\Entity\Structure\StructureDepartement, void>
  */
-final class StructureServiceDeleteProcessor implements ProcessorInterface
+final class StructureDeleteProcessor implements ProcessorInterface
 {
     public function __construct(
         #[Autowire(service: 'api_platform.doctrine.orm.state.remove_processor')]
@@ -27,12 +27,12 @@ final class StructureServiceDeleteProcessor implements ProcessorInterface
     public function process(mixed $data, Operation $operation, array $uriVariables = [], array $context = []): mixed
     {
         if ($data instanceof StructureService && (!$data->getHelpdeskCategories()->isEmpty() || !$data->getPersonnel()->isEmpty())) {
-            throw new ConflictHttpException('Ce service a des personnels ou des catégories helpdesk rattachés : il ne peut pas être supprimé.');
+            throw new ConflictHttpException('Ce service a des personnels ou des catégories helpdesk rattachés : il ne peut pas être supprimé. Désactivez-le.');
         }
         try {
-            return $this->remove->process($data, $operation, $uriVariables, $context);
+            $this->remove->process($data, $operation, $uriVariables, $context);
         } catch (ForeignKeyConstraintViolationException) {
-            throw new ConflictHttpException('Ce service est utilisé (demandes d\'achat…) : il ne peut pas être supprimé.');
+            throw new ConflictHttpException('Cette structure est encore utilisée : elle ne peut pas être supprimée. Désactivez-la.');
         }
     }
 }

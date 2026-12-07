@@ -7,8 +7,8 @@ import DataTable from 'primevue/datatable';
 import Column from 'primevue/column';
 import InputText from 'primevue/inputtext';
 import Message from 'primevue/message';
-import { ListSkeleton } from '@components';
-import api from '@helpers/axios';
+import { ListSkeleton, ErrorState } from '@components';
+import { getEtablissementSuppressionService, deleteEtablissementService } from '@requests';
 
 /**
  * Suppression définitive d'un établissement désactivé : inventaire serveur, saisie du libellé exact,
@@ -17,26 +17,26 @@ import api from '@helpers/axios';
 const props = defineProps({ etablissement: { type: Object, required: true } });
 const router = useRouter();
 
-const dialogue = ref(false), chargement = ref(false), suppression = ref(false), erreur = ref('');
+const dialogue = ref(false), chargement = ref(false), suppression = ref(false), hasError = ref(false);
 const inventaire = ref(null), confirmation = ref('');
 const confirme = computed(() => !!inventaire.value && confirmation.value === inventaire.value.libelle);
 const depasse = computed(() => !!inventaire.value && inventaire.value.total > inventaire.value.seuil);
 
 const ouvrir = async () => {
-  dialogue.value = true; chargement.value = true; erreur.value = ''; confirmation.value = ''; inventaire.value = null;
-  try { inventaire.value = (await api.get(`/api/organisation/etablissements/${props.etablissement.id}/suppression`)).data; }
-  catch (e) { erreur.value = e.response?.data?.detail || 'Chargement de l’inventaire impossible.'; }
+  dialogue.value = true; chargement.value = true; hasError.value = false; confirmation.value = ''; inventaire.value = null;
+  try { inventaire.value = await getEtablissementSuppressionService(props.etablissement.id); }
+  catch (error) { console.error('Erreur lors du chargement de l’inventaire :', error); hasError.value = true; }
   finally { chargement.value = false; }
 };
 
 const supprimer = async () => {
   if (!confirme.value) return;
-  suppression.value = true; erreur.value = '';
+  suppression.value = true;
   try {
-    await api.delete(`/api/etablissements/${props.etablissement.id}`, { params: { confirmation: confirmation.value } });
+    await deleteEtablissementService(props.etablissement.id, confirmation.value);
     dialogue.value = false;
     await router.push('/auth/configuration/etablissements');
-  } catch (e) { erreur.value = e.response?.data?.detail || 'Suppression impossible.'; }
+  } catch (error) { console.error('Erreur lors de la suppression de l’établissement :', error); }
   finally { suppression.value = false; }
 };
 </script>
@@ -54,8 +54,8 @@ const supprimer = async () => {
 
     <Dialog v-model:visible="dialogue" modal :header="`Supprimer « ${etablissement.libelle} »`" :style="{ width: '44rem', maxWidth: '95vw' }">
       <div class="flex flex-col gap-4">
-        <Message v-if="erreur" severity="error" :closable="false">{{ erreur }}</Message>
         <ListSkeleton v-if="chargement" />
+        <ErrorState v-else-if="hasError" compact :show-navigation="false" message="Impossible de charger l’inventaire de suppression." />
         <template v-else-if="inventaire">
           <Message severity="warn" :closable="false" icon="pi pi-exclamation-triangle">
             Suppression irréversible. Vérifiez qu’une sauvegarde récente de la base existe avant de continuer.

@@ -1,14 +1,13 @@
 <script setup>
 import { computed, onMounted, ref } from 'vue';
 import { useRoute } from 'vue-router';
-import { HeaderComponent, ListSkeleton } from '@components';
+import { HeaderComponent, ListSkeleton, ErrorState } from '@components';
 import Tabs from 'primevue/tabs';
 import TabList from 'primevue/tablist';
 import Tab from 'primevue/tab';
 import TabPanels from 'primevue/tabpanels';
 import TabPanel from 'primevue/tabpanel';
-import Message from 'primevue/message';
-import api from '@helpers/axios';
+import { getOrganisationAdministrationService, updateConfigurationCommuneService, updateEtablissementService } from '@requests';
 import OngletIdentite from './OngletIdentite.vue';
 import OngletStructures from './OngletStructures.vue';
 import OngletModules from './OngletModules.vue';
@@ -19,7 +18,7 @@ import OngletAvance from './OngletAvance.vue';
 /** Fiche d'un établissement, ou configuration commune (route « commune »). Super administrateur uniquement. */
 const route = useRoute();
 const commune = computed(() => route.params.id === 'commune');
-const organisation = ref(null), chargement = ref(true), enregistrement = ref(false), erreur = ref(''), succes = ref('');
+const organisation = ref(null), chargement = ref(true), enregistrement = ref(false), hasError = ref(false);
 const onglet = ref(commune.value ? 'modules' : 'identite');
 const etablissement = computed(() => commune.value ? null : organisation.value?.etablissements.find(e => String(e.id) === String(route.params.id)) ?? null);
 const onglets = computed(() => [
@@ -31,22 +30,21 @@ const onglets = computed(() => [
 ]);
 
 const charger = async () => {
-  erreur.value = '';
-  try { organisation.value = (await api.get('/api/organisation/administration')).data; }
-  catch (e) { erreur.value = e.response?.data?.detail || 'Chargement impossible.'; }
+  hasError.value = false;
+  try { organisation.value = await getOrganisationAdministrationService(); }
+  catch (error) { console.error('Erreur lors du chargement de la configuration :', error); hasError.value = true; }
   finally { chargement.value = false; }
 };
 onMounted(charger);
 
-/** Enregistrement partiel : seules les clés envoyées sont modifiées par le serveur. */
+/** Enregistrement partiel : seules les clés envoyées sont modifiées par le serveur (Patch de l'établissement). */
 const enregistrer = async (donnees) => {
-  enregistrement.value = true; erreur.value = ''; succes.value = '';
+  enregistrement.value = true;
   try {
-    if (commune.value) await api.put('/api/organisation/instance', donnees);
-    else await api.put(`/api/organisation/etablissements/${etablissement.value.id}`, donnees);
-    succes.value = 'Configuration enregistrée.';
+    if (commune.value) await updateConfigurationCommuneService(donnees);
+    else await updateEtablissementService(etablissement.value.id, donnees, true);
     await charger();
-  } catch (e) { erreur.value = e.response?.data?.detail || 'Enregistrement impossible.'; }
+  } catch (error) { console.error('Erreur lors de l’enregistrement de la configuration :', error); }
   finally { enregistrement.value = false; }
 };
 </script>
@@ -56,10 +54,9 @@ const enregistrer = async (donnees) => {
     :description="commune ? 'Valeurs appliquées à tous les établissements, sauf choix contraire' : 'Configuration de l’établissement'"
     icon="pi pi-building" color="blue" back-url="/auth/configuration/etablissements" />
   <ListSkeleton v-if="chargement" />
-  <Message v-else-if="!organisation || (!commune && !etablissement)" severity="error" :closable="false">{{ erreur || 'Établissement introuvable.' }}</Message>
+  <ErrorState v-else-if="hasError" message="Impossible de charger la configuration des établissements." />
+  <ErrorState v-else-if="!commune && !etablissement" message="Établissement introuvable." />
   <div v-else class="card flex flex-col gap-4">
-    <Message v-if="erreur" severity="error" :closable="false">{{ erreur }}</Message>
-    <Message v-if="succes" severity="success" :closable="false" :life="4000">{{ succes }}</Message>
     <Tabs v-model:value="onglet" lazy>
       <TabList>
         <Tab v-for="o in onglets" :key="o.valeur" :value="o.valeur">{{ o.libelle }}</Tab>

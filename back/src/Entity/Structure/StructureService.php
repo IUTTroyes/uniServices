@@ -8,7 +8,8 @@ use ApiPlatform\Metadata\Get;
 use ApiPlatform\Metadata\GetCollection;
 use ApiPlatform\Metadata\Patch;
 use ApiPlatform\Metadata\Post;
-use App\State\Processor\Structure\StructureServiceDeleteProcessor;
+use App\State\Processor\Structure\StructureDeleteProcessor;
+use App\State\Processor\Structure\StructureWriteProcessor;
 use App\Entity\Users\Personnel;
 use App\Repository\Structure\StructureServiceRepository;
 use Doctrine\Common\Collections\ArrayCollection;
@@ -39,20 +40,20 @@ use Symfony\Component\Validator\Constraints as Assert;
         ),
         // Gestion de la liste (Configuration du portail) : super administrateur uniquement.
         new Post(
-            processor: \App\State\Processor\Structure\StructureServiceWriteProcessor::class,
+            processor: StructureWriteProcessor::class,
             normalizationContext: ['groups' => ['service:light']],
             denormalizationContext: ['groups' => ['service:write']],
             security: "is_granted('SUPER_ADMIN')",
         ),
         new Patch(
-            processor: \App\State\Processor\Structure\StructureServiceWriteProcessor::class,
+            processor: StructureWriteProcessor::class,
             normalizationContext: ['groups' => ['service:light']],
             denormalizationContext: ['groups' => ['service:write']],
             security: "is_granted('SUPER_ADMIN')",
         ),
         new Delete(
             security: "is_granted('SUPER_ADMIN')",
-            processor: StructureServiceDeleteProcessor::class,
+            processor: StructureDeleteProcessor::class,
         ),
     ]
 )]

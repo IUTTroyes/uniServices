@@ -92,6 +92,24 @@ final class StructureMembresController extends AbstractController
         return $this->json($this->membres->membres($structure));
     }
 
+    /** Désigne la direction d'une structure (liste complète des personnels) : configuration de l'établissement. */
+    #[Route('/api/organisation/structures/{type}/{id}/direction', methods: ['PUT'], requirements: ['type' => self::TYPE, 'id' => '\d+'])]
+    #[IsGranted('SUPER_ADMIN')]
+    public function direction(string $type, int $id, Request $request): JsonResponse
+    {
+        $structure = $this->membres->trouver($type, $id);
+        $direction = $request->toArray()['direction'] ?? null;
+        if (!is_array($direction) || !array_is_list($direction) || array_filter($direction, static fn ($v) => !is_int($v) || $v < 1) !== []) {
+            throw new \Symfony\Component\HttpKernel\Exception\BadRequestHttpException('Direction invalide.');
+        }
+        $this->membres->definirDirection($structure, $direction);
+        $this->em->flush();
+        return $this->json(array_map(
+            static fn (Personnel $p) => ['id' => $p->getId(), 'libelle' => trim($p->getNom().' '.$p->getPrenom())],
+            $this->membres->direction($structure),
+        ));
+    }
+
     private function estSuperAdmin(): bool
     {
         $user = $this->getUser();

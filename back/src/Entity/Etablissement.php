@@ -2,6 +2,7 @@
 
 namespace App\Entity;
 
+use ApiPlatform\Metadata\ApiProperty;
 use ApiPlatform\Metadata\ApiResource;
 use ApiPlatform\Metadata\Delete;
 use ApiPlatform\Metadata\Get;
@@ -17,6 +18,8 @@ use Doctrine\ORM\Mapping as ORM;
 use Symfony\Bridge\Doctrine\Validator\Constraints\UniqueEntity;
 use Symfony\Component\OptionsResolver\OptionsResolver;
 use Symfony\Component\Serializer\Attribute\Groups;
+use Symfony\Component\Serializer\Attribute\SerializedName;
+use Symfony\Component\Validator\Constraints as Assert;
 
 #[ORM\Entity(repositoryClass: EtablissementRepository::class)]
 #[ApiResource(
@@ -31,6 +34,7 @@ use Symfony\Component\Serializer\Attribute\Groups;
             inputFormats: [
                 'json' => ['application/merge-patch+json']
             ],
+            normalizationContext: ['groups' => ['etablissement:read']],
             denormalizationContext: ['groups' => ['etablissement:write']],
             securityPostDenormalize: "is_granted('CAN_EDIT_ETABLISSEMENT', object)",
             processor: EtablissementProcessor::class
@@ -45,6 +49,7 @@ use Symfony\Component\Serializer\Attribute\Groups;
             processor: EtablissementProcessor::class
         ),
         new Post(
+            normalizationContext: ['groups' => ['etablissement:read']],
             denormalizationContext: ['groups' => ['etablissement:write']],
             securityPostDenormalize: "is_granted('CAN_EDIT_ETABLISSEMENT', object)",
             processor: EtablissementProcessor::class
@@ -71,6 +76,8 @@ class Etablissement
 
     #[ORM\Column(length: 255)]
     #[Groups(['etablissement:read', 'etablissement:write'])]
+    #[Assert\NotBlank(message: 'Le libellé est obligatoire.', normalizer: 'trim')]
+    #[Assert\Length(max: 255, maxMessage: 'Le libellé ne doit pas dépasser {{ limit }} caractères.')]
     private ?string $libelle = null;
 
     #[ORM\Column(length: 255, nullable: true)]
@@ -111,18 +118,34 @@ class Etablissement
     #[ORM\Column(length: 20, nullable: true)]
     private ?string $telephone = null;
 
-    /** Écriture uniquement par /api/organisation (OrganisationController) ; lecture masquée via getSettingsPublics(). */
+    /** Écriture par la clé « settings » des opérations Post/Patch (settingsSaisis) ; lecture masquée via getSettingsPublics(). */
     #[ORM\Column(nullable: true)]
     private ?array $settings = null;
 
+    /** Réglages reçus par Post/Patch, préparés (secrets) et validés par EtablissementProcessor ; jamais stockés tels quels. */
+    #[Groups(['etablissement:write'])]
+    #[SerializedName('settings')]
+    #[ApiProperty(securityPostDenormalize: "is_granted('SUPER_ADMIN')")]
+    private ?array $settingsSaisis = null;
+
     #[ORM\Column(options: ['default' => true])]
+    #[Groups(['etablissement:read', 'etablissement:write'])]
+    #[ApiProperty(securityPostDenormalize: "is_granted('SUPER_ADMIN')")]
     private bool $actif = true;
 
     #[ORM\Column(options: ['default' => true])]
+    #[Groups(['etablissement:read', 'etablissement:write'])]
+    #[ApiProperty(securityPostDenormalize: "is_granted('SUPER_ADMIN')")]
     private bool $pedagogique = true;
 
+    /** Activation des modules propre à l'établissement ; contrôlée par EtablissementProcessor. */
     #[ORM\Column(type: 'json')]
+    #[Groups(['etablissement:write'])]
+    #[ApiProperty(securityPostDenormalize: "is_granted('SUPER_ADMIN')")]
     private array $bundles = [];
+
+    public function getSettingsSaisis(): ?array { return $this->settingsSaisis; }
+    public function setSettingsSaisis(?array $settings): static { $this->settingsSaisis = $settings; return $this; }
 
     public function isActif(): bool { return $this->actif; }
     public function setActif(bool $actif): static { $this->actif = $actif; return $this; }

@@ -19,13 +19,16 @@ use App\Entity\Traits\OptionTrait;
 use App\Entity\Traits\UuidTrait;
 use App\Filter\DepartementFilter;
 use App\Repository\Structure\StructureDepartementRepository;
-use App\State\Processor\Departement\DepartementUpdateProcessor;
+use App\State\Processor\Structure\StructureDeleteProcessor;
+use App\State\Processor\Structure\StructureWriteProcessor;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
 use Symfony\Component\OptionsResolver\OptionsResolver;
+use Symfony\Bridge\Doctrine\Validator\Constraints\UniqueEntity;
 use Symfony\Component\Serializer\Attribute\Groups;
+use Symfony\Component\Validator\Constraints as Assert;
 
 #[ORM\Entity(repositoryClass: StructureDepartementRepository::class)]
 #[ApiResource(
@@ -43,21 +46,23 @@ use Symfony\Component\Serializer\Attribute\Groups;
         new Post(
             normalizationContext: ['groups' => ['departement:administration']],
             denormalizationContext: ['groups' => ['departement:write']],
-            security: "is_granted('SUPER_ADMIN')"
+            security: "is_granted('SUPER_ADMIN')",
+            processor: StructureWriteProcessor::class
         ),
         new Patch(
             normalizationContext: ['groups' => ['departement:administration']],
             denormalizationContext: ['groups' => ['departement:write']],
             security: "is_granted('CAN_EDIT_DEPARTEMENT', object)", securityPostDenormalize: "is_granted('CAN_EDIT_DEPARTEMENT', object)",
-            processor: DepartementUpdateProcessor::class
+            processor: StructureWriteProcessor::class
         ),
-        new Delete(security: "is_granted('SUPER_ADMIN')"),
+        new Delete(security: "is_granted('SUPER_ADMIN')", processor: StructureDeleteProcessor::class),
     ],
     parameters: [
         'personnel' => new QueryParameter(filter: DepartementFilter::class),
         'actif' => new QueryParameter(filter: DepartementFilter::class),
     ]
 )]
+#[UniqueEntity(fields: ['libelle', 'etablissement'], message: 'Ce département existe déjà.')]
 class StructureDepartement implements TimestampableInterface
 {
     use UuidTrait;
@@ -90,6 +95,8 @@ class StructureDepartement implements TimestampableInterface
 
     #[ORM\Column(length: 255)]
     #[\ApiPlatform\Metadata\ApiProperty(securityPostDenormalize: "is_granted('SUPER_ADMIN')")]
+    #[Assert\NotBlank(message: 'Le libellé est obligatoire.', normalizer: 'trim')]
+    #[Assert\Length(max: 255, maxMessage: 'Le libellé ne doit pas dépasser {{ limit }} caractères.')]
     #[Groups(groups: ['departement:administration', 'departement:read', 'personnel:read', 'etudiant:read', 'departement_personnel:read', 'scolarite:read', 'diplome:detail', 'pn:detail', 'pn:light', 'scolarite:user', 'departement:write', 'stage_periode:read', 'questionnaire:read', 'finance:read'])]
     private ?string $libelle = null;
 

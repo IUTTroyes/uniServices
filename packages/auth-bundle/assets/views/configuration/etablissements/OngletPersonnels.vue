@@ -2,8 +2,8 @@
 import { onMounted, ref } from 'vue';
 import DataTable from 'primevue/datatable';
 import Column from 'primevue/column';
-import Message from 'primevue/message';
-import api from '@helpers/axios';
+import { ErrorState } from '@components';
+import { getEtablissementPersonnelsService } from '@requests';
 import OrganisationAcces from '../OrganisationAcces.vue';
 
 /** Personnels rattachés et habilitations au niveau de l'établissement (ou de l'instance pour la configuration commune). */
@@ -11,12 +11,12 @@ const props = defineProps({
   organisation: { type: Object, required: true },
   etablissement: { type: Object, default: null },
 });
-const rattaches = ref([]), chargement = ref(false), erreur = ref('');
+const rattaches = ref([]), chargement = ref(false), hasError = ref(false);
 const charger = async () => {
   if (!props.etablissement) return;
-  chargement.value = true; erreur.value = '';
-  try { rattaches.value = (await api.get(`/api/organisation/etablissements/${props.etablissement.id}/personnels`)).data; }
-  catch (e) { erreur.value = e.response?.data?.detail || 'Chargement des personnels impossible.'; }
+  chargement.value = true; hasError.value = false;
+  try { rattaches.value = await getEtablissementPersonnelsService(props.etablissement.id); }
+  catch (error) { console.error('Erreur lors du chargement des personnels :', error); hasError.value = true; }
   finally { chargement.value = false; }
 };
 onMounted(charger);
@@ -25,8 +25,8 @@ onMounted(charger);
 <template>
   <div class="flex flex-col gap-4">
     <template v-if="etablissement">
-      <Message v-if="erreur" severity="error" :closable="false">{{ erreur }}</Message>
-      <DataTable :value="rattaches" :loading="chargement" data-key="id" size="small" striped-rows paginator :rows="20">
+      <ErrorState v-if="hasError" compact :show-navigation="false" message="Impossible de charger les personnels rattachés." />
+      <DataTable v-else :value="rattaches" :loading="chargement" data-key="id" size="small" striped-rows paginator :rows="20">
         <template #empty>Aucun personnel rattaché.</template>
         <Column field="libelle" header="Personnel" sortable />
         <Column header="Habilitations d’établissement">

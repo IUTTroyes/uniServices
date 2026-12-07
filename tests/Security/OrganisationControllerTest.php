@@ -2,6 +2,7 @@
 
 namespace App\Tests\Security;
 
+use ApiPlatform\Metadata\Patch;
 use App\Controller\OrganisationController;
 use App\Entity\Etablissement;
 use App\Entity\Personnel\PersonnelEtablissement;
@@ -10,6 +11,10 @@ use App\Entity\Structure\StructureDepartement;
 use App\Entity\Structure\StructureDepartementPersonnel;
 use App\Entity\Structure\StructureService;
 use App\Entity\Users\Personnel;
+use App\Organisation\ModuleCatalog;
+use App\Organisation\SaisieConfiguration;
+use App\Organisation\SecretCipher;
+use App\State\Processor\EtablissementProcessor;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\EntityRepository;
 use PHPUnit\Framework\TestCase;
@@ -49,12 +54,40 @@ final class OrganisationControllerTest extends TestCase
         self::assertFalse($service->getPersonnel()->contains($personnel));
     }
 
+    private function processeur(EntityManagerInterface $em): EtablissementProcessor
+    {
+        return new EtablissementProcessor($em, sys_get_temp_dir(), new SaisieConfiguration(new ModuleCatalog(array_fill_keys(array_keys(ModuleCatalog::MODULES), true)), new SecretCipher()));
+    }
+
     public function testConfigurationEtablissementInvalideRetourneUneErreurClient(): void
     {
-        $controller = new OrganisationController($this->createMock(EntityManagerInterface::class));
-        $request = Request::create('/', 'POST', content: json_encode(['libelle' => 'Test', 'actif' => true, 'pedagogique' => true, 'settings' => ['emails' => 'invalide'], 'bundles' => []]));
-        $this->expectException(BadRequestHttpException::class);
-        $controller->enregistrer($request);
+        $em = $this->createMock(EntityManagerInterface::class);
+        $em->expects(self::never())->method('flush');
+        foreach ([['settings' => ['emails' => 'invalide']], ['settings' => ['option_inconnue' => true]], ['bundles' => ['inconnu' => true]], ['bundles' => ['intranet' => 'oui']]] as $saisie) {
+            $e = (new Etablissement())->setLibelle('Test');
+            if (isset($saisie['settings'])) $e->setSettingsSaisis($saisie['settings']);
+            if (isset($saisie['bundles'])) $e->setBundles($saisie['bundles']);
+            try {
+                $this->processeur($em)->process($e, new Patch());
+                self::fail('La configuration doit être refusée.');
+            } catch (BadRequestHttpException) {
+                self::assertTrue(true);
+            }
+        }
+    }
+
+    public function testEnregistrementEtablissementParLePatch(): void
+    {
+        $em = $this->createMock(EntityManagerInterface::class);
+        $em->expects(self::once())->method('flush');
+        $e = (new Etablissement())->setLibelle(' IUT ')->setBundles(['intranet' => false]);
+        $e->setSettingsSaisis(['emails' => ['couleur' => '#123456']]);
+        $this->processeur($em)->process($e, new Patch());
+        self::assertSame('IUT', $e->getLibelle());
+        self::assertSame('#123456', $e->getSettingsOverrides()['emails']['couleur']);
+        self::assertNull($e->getSettingsSaisis(), 'La saisie brute ne reste pas sur l’entité.');
+        $attributs = (new \ReflectionProperty(Etablissement::class, 'settingsSaisis'))->getAttributes(\Doctrine\ORM\Mapping\Column::class);
+        self::assertSame([], $attributs, 'La saisie brute n’est jamais stockée.');
     }
 
     public function testSuppressionDepartement(): void

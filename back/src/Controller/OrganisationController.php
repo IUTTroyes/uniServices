@@ -9,6 +9,7 @@ use App\Entity\Users\Personnel;
 use App\Organisation\ContexteEtablissement;
 use App\Organisation\IntegrationCatalog;
 use App\Organisation\ModuleCatalog;
+use App\Organisation\SaisieConfiguration;
 use App\Organisation\SecretCipher;
 use App\Service\Etablissement\EtablissementSettingsService;
 use App\Security\PermissionRegistry;
@@ -18,7 +19,6 @@ use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpKernel\Exception\BadRequestHttpException;
 use Symfony\Component\HttpKernel\Exception\ConflictHttpException;
-use Symfony\Component\OptionsResolver\Exception\ExceptionInterface as OptionsException;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 
@@ -31,6 +31,7 @@ final class OrganisationController extends AbstractController
         private readonly ?ModuleCatalog $modules = null,
         private readonly ?SecretCipher $cipher = null,
         private readonly ?EtablissementSettingsService $settings = null,
+        private readonly ?SaisieConfiguration $saisie = null,
     ) {}
 
     #[Route('/api/organisation/contexte', methods: ['GET'])]
@@ -71,44 +72,12 @@ final class OrganisationController extends AbstractController
     {
         $data = $request->toArray();
         $configuration = $this->em->find(InstanceConfiguration::class, 1) ?? new InstanceConfiguration();
-        if (array_key_exists('settings', $data)) {
-            $settings = $this->preparerSettings($this->objet($data, 'settings'), $configuration->getSettings());
-            $this->validerSettings(new Etablissement(), $settings);
-            $configuration->setSettings($settings);
-        }
-        if (array_key_exists('bundles', $data)) $configuration->setBundles($this->bundles($data));
+        $saisie = $this->saisie ?? new SaisieConfiguration($this->catalogue(), $this->cipher ?? new SecretCipher());
+        if (array_key_exists('settings', $data)) $configuration->setSettings($saisie->settings($data['settings'], $configuration->getSettings()));
+        if (array_key_exists('bundles', $data)) $configuration->setBundles($saisie->bundles($data['bundles']));
         $this->em->persist($configuration);
         $this->em->flush();
         return $this->json(['saved' => true]);
-    }
-
-    /** Création (libellé obligatoire) ou modification partielle : seules les clés envoyées sont modifiées. */
-    #[Route('/api/organisation/etablissements', methods: ['POST'])]
-    #[Route('/api/organisation/etablissements/{id}', methods: ['PUT'], requirements: ['id' => '\d+'])]
-    #[IsGranted('SUPER_ADMIN')]
-    public function enregistrer(Request $request, ?int $id = null): JsonResponse
-    {
-        $e = $id === null ? new Etablissement() : $this->em->find(Etablissement::class, $id);
-        if (!$e) throw $this->createNotFoundException();
-        $data = $request->toArray();
-        if (array_diff(array_keys($data), ['id', 'libelle', 'actif', 'pedagogique', 'settings', 'bundles'])) throw new BadRequestHttpException('Champs inconnus.');
-        if ($id === null || array_key_exists('libelle', $data)) {
-            if (!is_string($data['libelle'] ?? null) || trim($data['libelle']) === '' || mb_strlen($data['libelle']) > 255) throw new BadRequestHttpException('Libellé obligatoire (255 caractères maximum).');
-        }
-        foreach (['actif', 'pedagogique'] as $key) {
-            if (array_key_exists($key, $data) && !is_bool($data[$key])) throw new BadRequestHttpException('Statut invalide.');
-        }
-        if (array_key_exists('settings', $data)) {
-            $settings = $this->preparerSettings($this->objet($data, 'settings'), $e->getSettingsOverrides());
-            $this->validerSettings($e, $settings);
-        }
-        if (array_key_exists('bundles', $data)) $e->setBundles($this->bundles($data));
-        if (array_key_exists('libelle', $data)) $e->setLibelle(trim($data['libelle']));
-        if (array_key_exists('actif', $data)) $e->setActif($data['actif']);
-        if (array_key_exists('pedagogique', $data)) $e->setPedagogique($data['pedagogique']);
-        $this->em->persist($e);
-        $this->em->flush();
-        return $this->json($this->identite($e), $id === null ? 201 : 200);
     }
 
     /** Inventaire préalable à la suppression définitive d'un établissement, et motif de refus éventuel. */
@@ -255,22 +224,6 @@ final class OrganisationController extends AbstractController
         return $this->json(['deleted' => true]);
     }
 
-    private function validerSettings(Etablissement $etablissement, array $settings): void
-    {
-        try { $etablissement->setSettings($settings); }
-        catch (OptionsException $e) { throw new BadRequestHttpException('Configuration invalide : '.$e->getMessage(), $e); }
-    }
-
-    /** Secrets : le masque conserve la valeur stockée, une nouvelle valeur est chiffrée. */
-    private function preparerSettings(array $settings, array $stockes): array
-    {
-        try {
-            return IntegrationCatalog::preparerSecrets($settings, $stockes, $this->cipher ?? new SecretCipher());
-        } catch (\TypeError $e) {
-            throw new BadRequestHttpException('Configuration invalide.', $e);
-        }
-    }
-
     private function catalogue(): ModuleCatalog
     {
         return $this->modules ?? new ModuleCatalog(array_fill_keys(array_keys(ModuleCatalog::MODULES), true));
@@ -279,20 +232,5 @@ final class OrganisationController extends AbstractController
     private function identite(Etablissement $e): array
     {
         return ['id' => $e->getId(), 'libelle' => $e->getLibelle(), 'actif' => $e->isActif(), 'pedagogique' => $e->isPedagogique()];
-    }
-
-    private function objet(array $data, string $key): array
-    {
-        if (!is_array($data[$key] ?? null)) throw new BadRequestHttpException('Configuration invalide.');
-        return $data[$key];
-    }
-
-    private function bundles(array $data): array
-    {
-        $bundles = $this->objet($data, 'bundles');
-        foreach ($bundles as $name => $enabled) {
-            if (!is_string($name) || !in_array($name, $this->catalogue()->cles(), true) || !is_bool($enabled)) throw new BadRequestHttpException('Activation de module invalide.');
-        }
-        return $bundles;
     }
 }

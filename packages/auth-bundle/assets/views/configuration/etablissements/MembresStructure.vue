@@ -6,9 +6,12 @@ import Column from 'primevue/column';
 import Dialog from 'primevue/dialog';
 import MultiSelect from 'primevue/multiselect';
 import AutoComplete from 'primevue/autocomplete';
-import Message from 'primevue/message';
 import Tag from 'primevue/tag';
-import api from '@helpers/axios';
+import { ButtonDelete, ErrorState } from '@components';
+import {
+  getMembresStructureService, getCandidatsStructureService, saveMembreStructureService, deleteMembreStructureService,
+  getPermissionsCatalogueService,
+} from '@requests';
 import { rolesAttribuables } from '../organisationSettings';
 
 /**
@@ -20,37 +23,36 @@ const props = defineProps({
   structureId: { type: Number, required: true },
 });
 
-const chargement = ref(true), enregistrement = ref(false), erreur = ref(''), succes = ref('');
+const chargement = ref(true), enregistrement = ref(false), hasError = ref(false);
 const donnees = ref({ membres: [], rolesReserves: [], modules: [], superAdmin: false });
 const catalogue = ref([]);
 const dialogue = ref(false), edite = ref(null), candidat = ref(null), suggestions = ref([]);
 const form = ref({ permissions: [], packages: [] });
 
-const base = computed(() => `/api/organisation/structures/${props.type}/${props.structureId}`);
 const roles = computed(() => rolesAttribuables(catalogue.value, donnees.value.rolesReserves, donnees.value.superAdmin));
 const libelleRole = (role) => catalogue.value.find(r => r.role === role)?.label ?? role;
 const modifiable = (membre) => donnees.value.superAdmin
   || (!membre.direction && !membre.permissions.some(r => donnees.value.rolesReserves.includes(r)));
 
 const charger = async () => {
-  chargement.value = true; erreur.value = '';
-  try { donnees.value = (await api.get(`${base.value}/membres`)).data; }
-  catch (e) { erreur.value = e.response?.data?.detail || 'Chargement des membres impossible.'; }
+  chargement.value = true; hasError.value = false;
+  try { donnees.value = await getMembresStructureService(props.type, props.structureId); }
+  catch (error) { console.error('Erreur lors du chargement des membres :', error); hasError.value = true; }
   finally { chargement.value = false; }
 };
 onMounted(async () => {
   await charger();
-  try { catalogue.value = Object.values((await api.get('/api/security/permissions')).data).flat(); }
-  catch { erreur.value = 'Catalogue des rôles indisponible.'; }
+  try { catalogue.value = await getPermissionsCatalogueService(); }
+  catch (error) { console.error('Erreur lors du chargement du catalogue des rôles :', error); hasError.value = true; }
 });
 watch(() => [props.type, props.structureId], charger);
 
 const rechercher = async (event) => {
-  try { suggestions.value = (await api.get(`${base.value}/candidats`, { params: { recherche: event.query } })).data; }
+  try { suggestions.value = await getCandidatsStructureService(props.type, props.structureId, event.query); }
   catch { suggestions.value = []; }
 };
 const ouvrir = (membre = null) => {
-  edite.value = membre; candidat.value = null; succes.value = ''; erreur.value = '';
+  edite.value = membre; candidat.value = null;
   // Les rôles de direction et réservés ne sont pas éditables ici : le serveur les conserve.
   form.value = {
     permissions: (membre?.permissions ?? []).filter(r => roles.value.some(x => x.role === r)),
@@ -60,29 +62,25 @@ const ouvrir = (membre = null) => {
 };
 const enregistrer = async () => {
   const personnel = edite.value?.personnel ?? candidat.value?.id;
-  if (!personnel) { erreur.value = 'Choisissez un personnel.'; return; }
-  enregistrement.value = true; erreur.value = '';
+  if (!personnel) return;
+  enregistrement.value = true;
   try {
-    donnees.value.membres = (await api.put(`${base.value}/membres/${personnel}`, form.value)).data;
-    succes.value = 'Membre enregistré.'; dialogue.value = false;
-  } catch (e) { erreur.value = e.response?.data?.detail || 'Enregistrement impossible.'; }
+    donnees.value.membres = await saveMembreStructureService(props.type, props.structureId, personnel, form.value);
+    dialogue.value = false;
+  } catch (error) { console.error('Erreur lors de l’enregistrement du membre :', error); }
   finally { enregistrement.value = false; }
 };
 const retirer = async (membre) => {
-  if (!window.confirm(`Retirer ${membre.libelle} de la structure ?`)) return;
-  enregistrement.value = true; erreur.value = ''; succes.value = '';
-  try {
-    donnees.value.membres = (await api.delete(`${base.value}/membres/${membre.personnel}`)).data;
-    succes.value = 'Membre retiré.';
-  } catch (e) { erreur.value = e.response?.data?.detail || 'Retrait impossible.'; }
+  enregistrement.value = true;
+  try { donnees.value.membres = await deleteMembreStructureService(props.type, props.structureId, membre.personnel); }
+  catch (error) { console.error('Erreur lors du retrait du membre :', error); }
   finally { enregistrement.value = false; }
 };
 </script>
 
 <template>
   <div class="flex flex-col gap-3">
-    <Message v-if="erreur" severity="error" :closable="false">{{ erreur }}</Message>
-    <Message v-if="succes" severity="success" :closable="false">{{ succes }}</Message>
+    <ErrorState v-if="hasError" compact :show-navigation="false" message="Impossible de charger les membres de la structure." />
     <div class="flex justify-between items-center gap-3">
       <p class="m-0 text-muted-color">La direction est désignée par le super administrateur. Seuls les personnels rattachés à l’établissement peuvent être ajoutés.</p>
       <Button label="Ajouter un membre" icon="pi pi-user-plus" size="small" :disabled="chargement || enregistrement" @click="ouvrir()" />
@@ -105,7 +103,7 @@ const retirer = async (membre) => {
         <template #body="{ data }">
           <div v-if="modifiable(data)" class="flex gap-2 justify-end">
             <Button icon="pi pi-pencil" text rounded size="small" :aria-label="`Modifier ${data.libelle}`" @click="ouvrir(data)" />
-            <Button v-if="!data.direction" icon="pi pi-times" text rounded size="small" severity="danger" :aria-label="`Retirer ${data.libelle}`" :disabled="enregistrement" @click="retirer(data)" />
+            <ButtonDelete v-if="!data.direction" :tooltip="`Retirer ${data.libelle} de la structure`" @confirm-delete="retirer(data)" />
           </div>
         </template>
       </Column>
@@ -125,7 +123,7 @@ const retirer = async (membre) => {
         <small v-if="edite?.direction">Le rôle de direction est conservé ; il se modifie dans la fiche de l’établissement.</small>
         <div class="flex justify-end gap-2">
           <Button type="button" label="Annuler" severity="secondary" outlined @click="dialogue = false" />
-          <Button type="submit" label="Enregistrer" icon="pi pi-check" :loading="enregistrement" />
+          <Button type="submit" label="Enregistrer" icon="pi pi-check" :loading="enregistrement" :disabled="!edite && !candidat?.id" />
         </div>
       </form>
     </Dialog>

@@ -2,8 +2,7 @@
 import {onMounted, ref} from "vue";
 import {useEtablissementStore} from "@stores";
 import { ValidatedInput, validationRules, ErrorState, ListSkeleton } from "@components";
-import {updateEtablissementService, uploadEtablissementLogoService} from "@requests"
-import api from '@helpers/axios';
+import {getEtablissementByIdService, updateEtablissementService, uploadEtablissementLogoService} from "@requests"
 
 /** Sans identifiant : établissement du contexte. Avec : établissement édité depuis sa fiche (super administrateur). */
 const props = defineProps({
@@ -65,7 +64,7 @@ const nullIfEmpty = (value) => (typeof value === 'string' && value.trim() === ''
 onMounted(async () => {
   try {
     etablissement.value = props.etablissementId
-      ? (await api.get(`/api/etablissements/${props.etablissementId}`)).data
+      ? await getEtablissementByIdService(props.etablissementId)
       : await etablissementStore.etablissement;
     etablissement.value.adresse = ensureAdresseObject(etablissement.value?.adresse);
     etablissement.value.universite = ensureUniversite(etablissement.value?.universite);
