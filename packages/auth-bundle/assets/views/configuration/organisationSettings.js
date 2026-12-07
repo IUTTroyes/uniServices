@@ -20,21 +20,6 @@ export const parseOrganisationSettings = (text) => {
   return settings;
 };
 
-export const setIntegrationUrl = (settings, integration, value) => {
-  const result = cloner(settings);
-  if (value === undefined) {
-    if (result.integrations?.[integration]) {
-      delete result.integrations[integration].apiUrl;
-      if (!Object.keys(result.integrations[integration]).length) delete result.integrations[integration];
-      if (!Object.keys(result.integrations).length) delete result.integrations;
-    }
-    return result;
-  }
-  const modifie = avecIntegration(settings, integration);
-  modifie.integrations[integration].apiUrl = value;
-  return modifie;
-};
-
 /**
  * Modifie ou retire (value === undefined) une surcharge `integrations.<integration>.<champ>`.
  * Les objets devenus vides sont retirés : la valeur commune s'applique de nouveau.

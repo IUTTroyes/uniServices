@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { reactive } from 'vue';
-import { cloner, integrationField, moduleRows, parseOrganisationSettings, rolesAttribuables, setIntegrationUrl, setIntegrationValue } from './organisationSettings';
+import { cloner, integrationField, moduleRows, parseOrganisationSettings, rolesAttribuables, setIntegrationValue } from './organisationSettings';
 
 describe('configuration de l’organisation', () => {
   it('conserve les valeurs explicites et les sections absentes', () => {
@@ -12,15 +12,6 @@ describe('configuration de l’organisation', () => {
     for (const value of ['{', 'null', '[]', '"texte"']) {
       expect(() => parseOrganisationSettings(value)).toThrow();
     }
-  });
-
-  it('modifie ou retire une URL sans modifier les autres surcharges', () => {
-    const initial = { integrations: { edt: { apiUrl: null }, edusign: { enabled: false } }, emails: { signature: '' } };
-    const updated = setIntegrationUrl(initial, 'edt', 'https://example.test/api');
-    expect(updated.integrations.edt.apiUrl).toBe('https://example.test/api');
-    expect(initial.integrations.edt.apiUrl).toBeNull();
-    expect(setIntegrationUrl(updated, 'edt', undefined)).toEqual({ integrations: { edusign: { enabled: false } }, emails: { signature: '' } });
-    expect(setIntegrationUrl({}, 'maquette', '')).toEqual({ integrations: { maquette: { apiUrl: '' } } });
   });
 
   it('surcharge ou rétablit l’héritage d’un champ d’intégration', () => {
@@ -56,7 +47,7 @@ describe('configuration de l’organisation', () => {
   it('accepte une configuration réactive', () => {
     const settings = reactive({ integrations: { edt: { apiUrl: 'https://a.test' } } });
     expect(setIntegrationValue(settings, 'edt', 'apiUrl', undefined)).toEqual({});
-    expect(setIntegrationUrl(settings, 'maquette', 'https://b.test').integrations.maquette.apiUrl).toBe('https://b.test');
+    expect(setIntegrationValue(settings, 'maquette', 'apiUrl', 'https://b.test').integrations.maquette.apiUrl).toBe('https://b.test');
     expect(cloner(settings.integrations)).toEqual({ edt: { apiUrl: 'https://a.test' } });
   });
 
@@ -64,7 +55,6 @@ describe('configuration de l’organisation', () => {
     for (const initial of [[], { integrations: [] }, { integrations: { edusign: [] } }]) {
       const active = setIntegrationValue(initial, 'edusign', 'enabled', true);
       expect(setIntegrationValue(active, 'edusign', 'apiUrl', 'https://e.test').integrations.edusign).toEqual({ enabled: true, apiUrl: 'https://e.test' });
-      expect(setIntegrationUrl(active, 'edusign', 'https://e.test').integrations.edusign).toEqual({ enabled: true, apiUrl: 'https://e.test' });
     }
   });
 });
