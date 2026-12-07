@@ -4,11 +4,10 @@ import Button from 'primevue/button';
 import DataTable from 'primevue/datatable';
 import Column from 'primevue/column';
 import Dialog from 'primevue/dialog';
-import InputText from 'primevue/inputtext';
 import ToggleSwitch from 'primevue/toggleswitch';
 import AutoComplete from 'primevue/autocomplete';
 import Tag from 'primevue/tag';
-import { ButtonDelete, ErrorState } from '@components';
+import { ButtonDelete, ErrorState, ValidatedInput, validationRules } from '@components';
 import {
   getEtablissementStructuresService, searchOrganisationPersonnelsService, updateDirectionStructureService,
   createDepartementService, updateDepartementService, deleteDepartementService,
@@ -16,6 +15,7 @@ import {
 } from '@requests';
 import { showDanger } from '@helpers/toast.js';
 import MembresStructure from './MembresStructure.vue';
+import { regleNonVide } from '../organisationSettings';
 
 /** Départements et services : libellé, statut et direction (configuration de base de l'établissement). */
 const props = defineProps({ etablissement: { type: Object, required: true } });
@@ -30,6 +30,7 @@ const structures = ref({ departements: [], services: [] });
 const chargement = ref(true), enregistrement = ref(false), hasError = ref(false);
 const dialogue = ref(false), type = ref(TYPES[0]), form = ref({}), suggestions = ref([]);
 const membres = ref(null);
+const libelleValide = ref(false);
 
 const charger = async () => {
   chargement.value = true; hasError.value = false;
@@ -51,6 +52,7 @@ const ouvrir = (t, structure = null) => {
 
 /** Structure par son opération API, puis direction par sa route dédiée. */
 const enregistrer = async () => {
+  if (!libelleValide.value) return;
   enregistrement.value = true;
   const donnees = { libelle: form.value.libelle.trim(), actif: form.value.actif };
   try {
@@ -119,8 +121,9 @@ const supprimer = async (t, structure) => {
 
     <Dialog v-model:visible="dialogue" modal :header="form.id ? `Modifier le ${type.singulier}` : `Nouveau ${type.singulier}`" :style="{ width: '34rem', maxWidth: '95vw' }">
       <form class="flex flex-col gap-3" @submit.prevent="enregistrer">
-        <label for="structure-libelle" class="font-medium">Libellé</label>
-        <InputText id="structure-libelle" v-model="form.libelle" required :maxlength="type.max" autocomplete="off" />
+        <ValidatedInput v-model="form.libelle" name="structure-libelle" label="Libellé"
+          :rules="[validationRules.required, regleNonVide, validationRules.maxLength(type.max)]"
+          @validation="r => libelleValide = r.isValid" />
         <label for="structure-direction" class="font-medium">Personnels de direction</label>
         <AutoComplete v-model="form.direction" input-id="structure-direction" multiple :suggestions="suggestions" option-label="libelle"
           placeholder="Rechercher un personnel" @complete="rechercher" />
@@ -129,7 +132,7 @@ const supprimer = async (t, structure) => {
         <label class="flex items-center gap-3"><ToggleSwitch v-model="form.actif" /> {{ type.singulier === 'service' ? 'Service actif' : 'Département actif' }}</label>
         <div class="flex justify-end gap-2">
           <Button type="button" label="Annuler" severity="secondary" outlined @click="dialogue = false" />
-          <Button type="submit" label="Enregistrer" icon="pi pi-check" :loading="enregistrement" :disabled="!form.libelle?.trim()" />
+          <Button type="submit" label="Enregistrer" icon="pi pi-check" :loading="enregistrement" :disabled="!libelleValide" />
         </div>
       </form>
     </Dialog>

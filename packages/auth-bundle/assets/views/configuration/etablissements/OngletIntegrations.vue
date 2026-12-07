@@ -1,13 +1,11 @@
 <script setup>
-import { ref, watch } from 'vue';
+import { computed, ref, watch } from 'vue';
 import Button from 'primevue/button';
-import InputText from 'primevue/inputtext';
 import Password from 'primevue/password';
-import MultiSelect from 'primevue/multiselect';
 import ToggleSwitch from 'primevue/toggleswitch';
 import Message from 'primevue/message';
 import Tag from 'primevue/tag';
-import { Card } from '@components';
+import { Card, ValidatedInput, validationRules } from '@components';
 import { cloner, integrationField, setIntegrationValue } from '../organisationSettings';
 
 /**
@@ -23,9 +21,11 @@ const emit = defineEmits(['enregistrer']);
 
 const settings = ref({});
 const nouveauxSecrets = ref({});
+const invalides = ref({});
 watch(() => props.etablissement ?? props.organisation.instance, (source) => {
   settings.value = cloner(source?.settings);
   nouveauxSecrets.value = {};
+  invalides.value = {};
 }, { immediate: true });
 
 const commun = () => (props.etablissement ? props.organisation.instance?.settings : {});
@@ -39,7 +39,10 @@ const saisirSecret = (integration, nom, valeur) => {
   const origine = (props.etablissement ?? props.organisation.instance)?.settings?.integrations?.[integration] ?? {};
   definir(integration, nom, Object.hasOwn(origine, nom) ? origine[nom] : undefined);
 };
-const enregistrer = () => emit('enregistrer', { settings: settings.value });
+const options = (valeurs) => (valeurs ?? []).map(valeur => ({ label: valeur, value: valeur }));
+const valider = (integration, nom, resultat) => { invalides.value[`${integration}.${nom}`] = !resultat.isValid; };
+const formValide = computed(() => !Object.values(invalides.value).some(Boolean));
+const enregistrer = () => { if (formValide.value) emit('enregistrer', { settings: settings.value }); };
 </script>
 
 <template>
@@ -76,8 +79,11 @@ const enregistrer = () => emit('enregistrer', { settings: settings.value });
             </template>
           </div>
           <ToggleSwitch v-if="def.type === 'booleen'" :input-id="`integration-${cle}-${nom}`" :model-value="!!champ(cle, nom, def).valeur" @update:model-value="definir(cle, nom, $event)" />
-          <MultiSelect v-else-if="def.type === 'choix_multiples'" :input-id="`integration-${cle}-${nom}`" :model-value="champ(cle, nom, def).valeur ?? []" :options="def.options" display="chip" @update:model-value="definir(cle, nom, $event)" />
-          <InputText v-else-if="def.type === 'url'" :id="`integration-${cle}-${nom}`" type="url" :model-value="champ(cle, nom, def).valeur ?? ''" placeholder="https://" @update:model-value="definir(cle, nom, $event)" />
+          <ValidatedInput v-else-if="def.type === 'choix_multiples'" type="multiselect" :name="`integration-${cle}-${nom}`"
+            :model-value="champ(cle, nom, def).valeur ?? []" :options="options(def.options)" @update:model-value="definir(cle, nom, $event)" />
+          <ValidatedInput v-else-if="def.type === 'url'" :name="`integration-${cle}-${nom}`" :rules="[validationRules.url]"
+            :model-value="champ(cle, nom, def).valeur ?? ''" placeholder="https://"
+            @update:model-value="definir(cle, nom, $event)" @validation="r => valider(cle, nom, r)" />
           <template v-else-if="def.type === 'secret'">
             <div class="flex flex-wrap items-center gap-2">
               <Tag v-if="secretDefini(champ(cle, nom, def).valeur) && !nouveauxSecrets[`${cle}.${nom}`]" :value="champ(cle, nom, def).herite ? 'Clé commune définie' : 'Clé définie'" severity="success" />
@@ -93,6 +99,6 @@ const enregistrer = () => emit('enregistrer', { settings: settings.value });
         </div>
       </div>
     </Card>
-    <div><Button label="Enregistrer les intégrations" icon="pi pi-save" :loading="enregistrement" @click="enregistrer" /></div>
+    <div><Button label="Enregistrer les intégrations" icon="pi pi-save" :loading="enregistrement" :disabled="!formValide" @click="enregistrer" /></div>
   </div>
 </template>

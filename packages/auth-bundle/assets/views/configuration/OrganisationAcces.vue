@@ -1,9 +1,6 @@
 <script setup>
 import { computed, onMounted, ref } from 'vue';
-import { ButtonDelete, Card } from '@components';
-import Select from 'primevue/select';
-import MultiSelect from 'primevue/multiselect';
-import InputText from 'primevue/inputtext';
+import { ButtonDelete, Card, ValidatedInput } from '@components';
 import Button from 'primevue/button';
 import {
   searchOrganisationPersonnelsService, getHabilitationsPersonnelService, updateHabilitationsPersonnelService,
@@ -24,12 +21,15 @@ const fixe = computed(() => props.etablissementFixe !== undefined);
 const users = ref([]), person = ref(null), search = ref(''), rows = ref([]), roles = ref([]);
 const form = ref({ etablissement: props.etablissementFixe === 'instance' ? null : (props.etablissementFixe ?? null), service: null, departement: null, permissions: [], packages: [] });
 const saving = ref(false);
-const modules = computed(() => (props.organisation.modules ?? []).map(m => m.cle));
-const institutions = computed(() => [{ id: null, libelle: 'Instance entière' }, ...props.organisation.etablissements]);
-const services = computed(() => (props.organisation.services || []).filter(s => s.etablissement === form.value.etablissement));
-const departments = computed(() => (props.organisation.departements || []).filter(d => d.etablissement === form.value.etablissement));
+/** ValidatedInput attend des options { label, value }. */
+const enOptions = (liste, label = 'libelle', value = 'id') => (liste ?? []).map(o => ({ label: o[label], value: o[value] }));
+const personnels = computed(() => enOptions(users.value));
+const modules = computed(() => (props.organisation.modules ?? []).map(m => ({ label: m.cle, value: m.cle })));
+const institutions = computed(() => enOptions([{ id: null, libelle: 'Instance entière' }, ...props.organisation.etablissements]));
+const services = computed(() => enOptions((props.organisation.services || []).filter(s => s.etablissement === form.value.etablissement)));
+const departments = computed(() => enOptions((props.organisation.departements || []).filter(d => d.etablissement === form.value.etablissement)));
 const existing = computed(() => rows.value.some(r => r.etablissement === form.value.etablissement && r.service === form.value.service && r.departement === form.value.departement));
-const availableRoles = computed(() => roles.value.filter(r => r.role !== 'ROLE_RESP_PARCOURS' && (form.value.etablissement === null || !['SUPER_ADMIN', 'ROLE_SUPER_ADMIN'].includes(r.role))));
+const availableRoles = computed(() => enOptions(roles.value.filter(r => r.role !== 'ROLE_RESP_PARCOURS' && (form.value.etablissement === null || !['SUPER_ADMIN', 'ROLE_SUPER_ADMIN'].includes(r.role))), 'label', 'role'));
 const rechercher = async () => {
   try { users.value = await searchOrganisationPersonnelsService(search.value); }
   catch (error) { console.error('Erreur lors de la recherche de personnels :', error); showDanger('Recherche de personnels impossible.'); }
@@ -44,6 +44,10 @@ const choisir = () => {
   form.value.permissions = [...(row?.permissions || [])];
   form.value.packages = [...(row?.packages || [])];
 };
+const choisirPersonnel = (id) => { person.value = id; if (id) charger(); };
+const choisirEtablissement = (id) => { form.value.etablissement = id; form.value.service = null; form.value.departement = null; choisir(); };
+const choisirService = (id) => { form.value.service = id ?? null; form.value.departement = null; choisir(); };
+const choisirDepartement = (id) => { form.value.departement = id ?? null; form.value.service = null; choisir(); };
 const save = async () => {
   saving.value = true;
   try { await updateHabilitationsPersonnelService(person.value, form.value); await charger(); emit('saved'); }
@@ -69,24 +73,29 @@ onMounted(async () => {
 
 <template>
   <Card title="Rattachements et habilitations" icon="pi pi-users" color="blue">
-    <form class="flex gap-3 mb-4" @submit.prevent="rechercher">
-      <InputText v-model="search" placeholder="Nom ou prénom" aria-label="Rechercher un personnel" />
-      <Button type="submit" label="Rechercher" icon="pi pi-search" />
+    <form class="flex flex-wrap items-end gap-3 mb-4" @submit.prevent="rechercher">
+      <ValidatedInput v-model="search" name="recherche-personnel" label="Rechercher un personnel" placeholder="Nom ou prénom" />
+      <Button type="submit" label="Rechercher" icon="pi pi-search" class="mb-4" />
     </form>
     <div class="flex flex-col gap-3">
-      <Select v-model="person" :options="users" option-label="libelle" option-value="id" placeholder="Personnel" aria-label="Personnel" @change="charger" />
+      <ValidatedInput type="select" name="habilitation-personnel" label="Personnel" :model-value="person" :options="personnels" placeholder="Personnel" filter
+        @update:model-value="choisirPersonnel" />
       <template v-if="person">
         <template v-if="!fixe">
-          <Select v-model="form.etablissement" :options="institutions" option-label="libelle" option-value="id" aria-label="Périmètre d’habilitation"
-            @change="form.service = null; form.departement = null; choisir()" />
+          <ValidatedInput type="select" name="habilitation-perimetre" label="Périmètre d’habilitation" :model-value="form.etablissement" :options="institutions"
+            @update:model-value="choisirEtablissement" />
           <p>Sans département ni service, le rattachement et les droits portent directement sur l’établissement.</p>
         </template>
         <template v-if="!fixe && form.etablissement !== null">
-          <Select v-model="form.service" :options="services" option-label="libelle" option-value="id" show-clear placeholder="Service facultatif" aria-label="Service" @change="form.departement = null; choisir()" />
-          <Select v-model="form.departement" :options="departments" option-label="libelle" option-value="id" show-clear placeholder="Département facultatif" aria-label="Département" @change="form.service = null; choisir()" />
+          <ValidatedInput type="select" name="habilitation-service" label="Service" :model-value="form.service" :options="services" show-clear
+            placeholder="Service facultatif" @update:model-value="choisirService" />
+          <ValidatedInput type="select" name="habilitation-departement" label="Département" :model-value="form.departement" :options="departments" show-clear
+            placeholder="Département facultatif" @update:model-value="choisirDepartement" />
         </template>
-        <MultiSelect v-model="form.packages" :options="modules" placeholder="Applications autorisées" aria-label="Applications autorisées" />
-        <MultiSelect v-model="form.permissions" :options="availableRoles" option-label="label" option-value="role" filter placeholder="Habilitations" aria-label="Habilitations" />
+        <ValidatedInput v-model="form.packages" type="multiselect" name="habilitation-applications" label="Applications autorisées" :options="modules"
+          placeholder="Applications autorisées" />
+        <ValidatedInput v-model="form.permissions" type="multiselect" name="habilitation-roles" label="Habilitations" :options="availableRoles" filter
+          placeholder="Habilitations" />
         <p>Retirez les habilitations pour révoquer les droits dans ce périmètre. Les responsabilités de parcours restent gérées dans l’écran des diplômes.</p>
         <Button label="Enregistrer les habilitations" icon="pi pi-save" :loading="saving" @click="save" />
         <div v-if="form.etablissement !== null && existing">

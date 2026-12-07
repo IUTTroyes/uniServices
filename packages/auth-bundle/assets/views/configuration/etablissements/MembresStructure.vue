@@ -4,10 +4,10 @@ import Button from 'primevue/button';
 import DataTable from 'primevue/datatable';
 import Column from 'primevue/column';
 import Dialog from 'primevue/dialog';
-import MultiSelect from 'primevue/multiselect';
 import AutoComplete from 'primevue/autocomplete';
 import Tag from 'primevue/tag';
-import { ButtonDelete, ErrorState } from '@components';
+import { ButtonDelete, ErrorState, ValidatedInput } from '@components';
+import { hasPermission } from '@utils/permissions';
 import {
   getMembresStructureService, getCandidatsStructureService, saveMembreStructureService, deleteMembreStructureService,
   getPermissionsCatalogueService,
@@ -24,14 +24,18 @@ const props = defineProps({
 });
 
 const chargement = ref(true), enregistrement = ref(false), hasError = ref(false);
-const donnees = ref({ membres: [], rolesReserves: [], modules: [], superAdmin: false });
+const donnees = ref({ membres: [], rolesReserves: [], modules: [] });
 const catalogue = ref([]);
 const dialogue = ref(false), edite = ref(null), candidat = ref(null), suggestions = ref([]);
 const form = ref({ permissions: [], packages: [] });
 
-const roles = computed(() => rolesAttribuables(catalogue.value, donnees.value.rolesReserves, donnees.value.superAdmin));
+// Pilote seulement l'interface : le serveur refuse lui-même les rôles réservés hors super administrateur.
+const superAdmin = computed(() => hasPermission('isSuperAdmin'));
+const roles = computed(() => rolesAttribuables(catalogue.value, donnees.value.rolesReserves, superAdmin.value));
+const optionsRoles = computed(() => roles.value.map(r => ({ label: r.label, value: r.role })));
+const optionsModules = computed(() => donnees.value.modules.map(m => ({ label: m.libelle, value: m.cle })));
 const libelleRole = (role) => catalogue.value.find(r => r.role === role)?.label ?? role;
-const modifiable = (membre) => donnees.value.superAdmin
+const modifiable = (membre) => superAdmin.value
   || (!membre.direction && !membre.permissions.some(r => donnees.value.rolesReserves.includes(r)));
 
 const charger = async () => {
@@ -116,10 +120,10 @@ const retirer = async (membre) => {
           <AutoComplete v-model="candidat" input-id="membre-candidat" :suggestions="suggestions" option-label="libelle" force-selection
             placeholder="Nom ou prénom" @complete="rechercher" />
         </template>
-        <label for="membre-roles" class="font-medium">Rôles dans la structure</label>
-        <MultiSelect v-model="form.permissions" input-id="membre-roles" :options="roles" option-label="label" option-value="role" filter display="chip" placeholder="Aucun rôle" />
-        <label for="membre-modules" class="font-medium">Applications</label>
-        <MultiSelect v-model="form.packages" input-id="membre-modules" :options="donnees.modules" option-label="libelle" option-value="cle" display="chip" placeholder="Aucune application" />
+        <ValidatedInput v-model="form.permissions" type="multiselect" name="membre-roles" label="Rôles dans la structure"
+          :options="optionsRoles" filter placeholder="Aucun rôle" />
+        <ValidatedInput v-model="form.packages" type="multiselect" name="membre-modules" label="Applications"
+          :options="optionsModules" placeholder="Aucune application" />
         <small v-if="edite?.direction">Le rôle de direction est conservé ; il se modifie dans la fiche de l’établissement.</small>
         <div class="flex justify-end gap-2">
           <Button type="button" label="Annuler" severity="secondary" outlined @click="dialogue = false" />

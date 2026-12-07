@@ -1,7 +1,6 @@
 <script setup>
 import { computed, onMounted, ref } from 'vue';
-import { HeaderComponent, ListSkeleton, EmptyState, ErrorState } from '@components';
-import Select from 'primevue/select';
+import { HeaderComponent, ListSkeleton, EmptyState, ErrorState, ValidatedInput } from '@components';
 import { getMesStructuresService } from '@requests';
 import MembresStructure from './MembresStructure.vue';
 
@@ -9,6 +8,7 @@ import MembresStructure from './MembresStructure.vue';
 const structures = ref([]), choix = ref(null), chargement = ref(true), hasError = ref(false);
 const libelle = (s) => `${s.type === 'services' ? 'Service' : 'Département'} ${s.libelle} (${s.etablissement.libelle})`;
 const options = computed(() => structures.value.map(s => ({ ...s, cle: `${s.type}-${s.id}`, nom: libelle(s) })));
+const optionsSelect = computed(() => options.value.map(s => ({ label: s.nom, value: s.cle })));
 const selection = computed(() => options.value.find(s => s.cle === choix.value) ?? null);
 onMounted(async () => {
   try {
@@ -26,7 +26,8 @@ onMounted(async () => {
     <ErrorState v-if="hasError" message="Impossible de charger vos structures." />
     <EmptyState v-else-if="!options.length" title="Aucune structure" description="Vous n’êtes désigné à la direction d’aucun département ou service actif." />
     <template v-else>
-      <Select v-if="options.length > 1" v-model="choix" :options="options" option-label="nom" option-value="cle" aria-label="Structure" class="w-full md:w-1/2" />
+      <ValidatedInput v-if="options.length > 1" v-model="choix" type="select" name="ma-structure" label="Structure" :options="optionsSelect"
+        input-class="w-full md:w-1/2" />
       <h3 v-else class="text-lg font-bold m-0">{{ selection.nom }}</h3>
       <MembresStructure v-if="selection" :key="selection.cle" :type="selection.type" :structure-id="selection.id" />
     </template>

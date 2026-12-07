@@ -12,6 +12,9 @@ const avecIntegration = (settings, integration) => {
   return result;
 };
 
+/** Règles complémentaires de validationRules : `required` accepte une saisie faite d'espaces. */
+export const regleNonVide = { validate: valeur => typeof valeur !== 'string' || valeur.trim() !== '', message: 'Ce champ est obligatoire' };
+
 export const parseOrganisationSettings = (text) => {
   const settings = JSON.parse(text);
   if (settings === null || Array.isArray(settings) || typeof settings !== 'object') {
@@ -67,3 +70,9 @@ export const moduleRows = (modules, commun = {}, local = {}, effectifs = {}) => 
 export const rolesAttribuables = (roles, reserves = [], superAdmin = false) => (roles ?? []).filter(r => r.role !== 'ROLE_RESP_PARCOURS'
   && !['SUPER_ADMIN', 'ROLE_SUPER_ADMIN'].includes(r.role)
   && (superAdmin ? !['ROLE_CHEF_DEPARTEMENT', 'ROLE_CHEF_DEPT', 'ROLE_RESP_SERVICE'].includes(r.role) : !reserves.includes(r.role)));
+
+/** Règle de l'onglet Avancé : le texte doit décrire un objet JSON. */
+export const regleObjetJson = {
+  validate: (texte) => { try { parseOrganisationSettings(texte); return true; } catch { return false; } },
+  message: 'Le JSON est invalide ou ne décrit pas un objet.',
+};

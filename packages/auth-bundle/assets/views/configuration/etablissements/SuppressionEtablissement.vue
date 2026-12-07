@@ -5,9 +5,8 @@ import Button from 'primevue/button';
 import Dialog from 'primevue/dialog';
 import DataTable from 'primevue/datatable';
 import Column from 'primevue/column';
-import InputText from 'primevue/inputtext';
 import Message from 'primevue/message';
-import { ListSkeleton, ErrorState } from '@components';
+import { ListSkeleton, ErrorState, ValidatedInput, validationRules } from '@components';
 import { getEtablissementSuppressionService, deleteEtablissementService } from '@requests';
 
 /**
@@ -18,12 +17,17 @@ const props = defineProps({ etablissement: { type: Object, required: true } });
 const router = useRouter();
 
 const dialogue = ref(false), chargement = ref(false), suppression = ref(false), hasError = ref(false);
-const inventaire = ref(null), confirmation = ref('');
-const confirme = computed(() => !!inventaire.value && confirmation.value === inventaire.value.libelle);
+const inventaire = ref(null), confirmation = ref(''), confirmationValide = ref(false);
+const reglesConfirmation = computed(() => [
+  validationRules.required,
+  validationRules.match(inventaire.value?.libelle, 'Le libellé saisi ne correspond pas exactement.'),
+]);
+// Le contrôle exact est conservé en plus du résultat de validation, qui ne se recalcule qu'à la saisie.
+const confirme = computed(() => confirmationValide.value && !!inventaire.value && confirmation.value === inventaire.value.libelle);
 const depasse = computed(() => !!inventaire.value && inventaire.value.total > inventaire.value.seuil);
 
 const ouvrir = async () => {
-  dialogue.value = true; chargement.value = true; hasError.value = false; confirmation.value = ''; inventaire.value = null;
+  dialogue.value = true; chargement.value = true; hasError.value = false; confirmation.value = ''; confirmationValide.value = false; inventaire.value = null;
   try { inventaire.value = await getEtablissementSuppressionService(props.etablissement.id); }
   catch (error) { console.error('Erreur lors du chargement de l’inventaire :', error); hasError.value = true; }
   finally { chargement.value = false; }
@@ -78,8 +82,9 @@ const supprimer = async () => {
           </Message>
           <Message v-else-if="inventaire.raison" severity="error" :closable="false">{{ inventaire.raison }}</Message>
           <form v-else class="flex flex-col gap-2" @submit.prevent="supprimer">
-            <label for="confirmation-suppression" class="font-medium">Saisissez le libellé exact pour confirmer : <strong>{{ inventaire.libelle }}</strong></label>
-            <InputText id="confirmation-suppression" v-model="confirmation" autocomplete="off" />
+            <p class="m-0">Saisissez le libellé exact pour confirmer : <strong>{{ inventaire.libelle }}</strong></p>
+            <ValidatedInput v-model="confirmation" name="confirmation-suppression" label="Libellé de l’établissement" :rules="reglesConfirmation"
+              @validation="r => confirmationValide = r.isValid" />
             <div class="flex justify-end gap-2">
               <Button type="button" label="Annuler" severity="secondary" outlined @click="dialogue = false" />
               <Button type="submit" label="Supprimer définitivement" icon="pi pi-trash" severity="danger" :disabled="!confirme || !inventaire.autorise" :loading="suppression" data-test="confirmer-suppression" />

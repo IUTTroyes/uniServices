@@ -8,7 +8,9 @@ const requetes = vi.hoisted(() => ({ getEtablissementSuppressionService: vi.fn()
 const push = vi.hoisted(() => vi.fn());
 vi.mock('@requests', () => requetes);
 vi.mock('vue-router', () => ({ useRouter: () => ({ push }) }));
-vi.mock('@components', () => ({
+vi.mock('@components', async () => ({
+    ValidatedInput: (await import('./validatedInputStub.js')).default,
+    validationRules: (await import('@components/utils/formValidation')).validationRules,
     ListSkeleton: defineComponent({ setup: () => () => h('div') }),
     ErrorState: defineComponent({ props: ['message'], setup: (p) => () => h('div', { 'data-test': 'erreur' }, p.message) }),
 }));
@@ -61,6 +63,7 @@ describe('suppression d’un établissement', () => {
         expect(bouton().disabled).toBe(true);
         await saisir('campus test');
         expect(bouton().disabled).toBe(true);
+        expect(document.body.textContent).toContain('Le libellé saisi ne correspond pas exactement.');
         await saisir('Campus test');
         expect(bouton().disabled).toBe(false);
         bouton().click();

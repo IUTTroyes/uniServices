@@ -1,21 +1,23 @@
 <script setup>
 import { onMounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
-import { HeaderComponent, ErrorState } from '@components';
+import { HeaderComponent, ErrorState, ValidatedInput, validationRules } from '@components';
 import Button from 'primevue/button';
 import DataTable from 'primevue/datatable';
 import Column from 'primevue/column';
 import Dialog from 'primevue/dialog';
-import InputText from 'primevue/inputtext';
 import ToggleSwitch from 'primevue/toggleswitch';
 import Tag from 'primevue/tag';
 import { getOrganisationAdministrationService, createEtablissementService } from '@requests';
+import { regleNonVide } from '../organisationSettings';
 
 /** Établissements de l'installation. Super administrateur uniquement. */
 const router = useRouter();
 const organisation = ref({ etablissements: [], modules: [] });
 const chargement = ref(true), hasError = ref(false), dialogue = ref(false), enregistrement = ref(false);
 const form = ref({ libelle: '', pedagogique: true });
+const libelleValide = ref(false);
+const reglesLibelle = [validationRules.required, regleNonVide, validationRules.maxLength(255)];
 
 const charger = async () => {
   chargement.value = true; hasError.value = false;
@@ -29,6 +31,7 @@ const modulesActifs = (e) => Object.values(e.modulesEffectifs ?? {}).filter(Bool
 const integrationsPropres = (e) => Object.keys(e.settings?.integrations ?? {}).length;
 const ouvrir = (id) => router.push(`/auth/configuration/etablissements/${id}`);
 const creer = async () => {
+  if (!libelleValide.value) return;
   enregistrement.value = true;
   try {
     const cree = await createEtablissementService({ libelle: form.value.libelle.trim(), pedagogique: form.value.pedagogique, actif: true });
@@ -71,13 +74,13 @@ const creer = async () => {
 
     <Dialog v-model:visible="dialogue" modal header="Nouvel établissement" :style="{ width: '30rem', maxWidth: '95vw' }">
       <form class="flex flex-col gap-3" @submit.prevent="creer">
-        <label for="etablissement-libelle" class="font-medium">Libellé</label>
-        <InputText id="etablissement-libelle" v-model="form.libelle" required maxlength="255" autocomplete="off" />
+        <ValidatedInput v-model="form.libelle" name="etablissement-libelle" label="Libellé" :rules="reglesLibelle"
+          @validation="r => libelleValide = r.isValid" />
         <label class="flex items-center gap-3"><ToggleSwitch v-model="form.pedagogique" /> Établissement d’enseignement</label>
         <small>Les autres caractéristiques se renseignent dans la fiche, ouverte après la création.</small>
         <div class="flex justify-end gap-2">
           <Button type="button" label="Annuler" severity="secondary" outlined @click="dialogue = false" />
-          <Button type="submit" label="Créer" icon="pi pi-check" :loading="enregistrement" :disabled="!form.libelle.trim()" />
+          <Button type="submit" label="Créer" icon="pi pi-check" :loading="enregistrement" :disabled="!libelleValide" />
         </div>
       </form>
     </Dialog>

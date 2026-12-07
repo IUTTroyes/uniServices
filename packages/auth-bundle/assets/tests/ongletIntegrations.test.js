@@ -5,6 +5,8 @@ import { createApp, h, nextTick, reactive } from 'vue';
 import PrimeVue from 'primevue/config';
 
 vi.mock('@components', async () => ({
+    ValidatedInput: (await import('./validatedInputStub.js')).default,
+    validationRules: (await import('@components/utils/formValidation')).validationRules,
     Card: (await import('@components/components/Card.vue')).default,
 }));
 
@@ -82,6 +84,24 @@ describe('onglet Intégrations', () => {
         expect(el.querySelector('#integration-edusign-enabled').checked).toBe(true);
         await enregistrer(el);
         expect(enregistrements.at(-1).settings.integrations.edusign).toEqual({ enabled: true, apiUrl: 'https://edusign.test' });
+    });
+
+    it('bloque l’enregistrement tant que l’URL est invalide', async () => {
+        const { el, enregistrements } = await monter();
+        await saisir(el, 'integration-edusign-apiUrl', 'edusign');
+        const bouton = [...el.querySelectorAll('button')].find(x => x.textContent.includes('Enregistrer les intégrations'));
+        expect(el.textContent).toContain('Veuillez entrer une URL valide');
+        expect(bouton.disabled).toBe(true);
+        await enregistrer(el);
+        expect(enregistrements).toHaveLength(0);
+        await saisir(el, 'integration-edusign-apiUrl', 'https://edusign.test');
+        expect(bouton.disabled).toBe(false);
+    });
+
+    it('propose les choix multiples au format attendu par ValidatedInput', async () => {
+        const { el } = await monter();
+        expect(JSON.parse(el.querySelector('#integration-edusign-scope').dataset.options))
+            .toEqual([{ label: 'FI', value: 'FI' }, { label: 'FC', value: 'FC' }]);
     });
 
     it('explique comment configurer APP_SETTINGS_KEY et désactive la saisie des clés si elle manque', async () => {

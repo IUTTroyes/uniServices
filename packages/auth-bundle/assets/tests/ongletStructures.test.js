@@ -12,7 +12,9 @@ const requetes = vi.hoisted(() => ({
 const toast = vi.hoisted(() => ({ showDanger: vi.fn() }));
 vi.mock('@requests', () => requetes);
 vi.mock('@helpers/toast.js', () => toast);
-vi.mock('@components', () => ({
+vi.mock('@components', async () => ({
+    ValidatedInput: (await import('./validatedInputStub.js')).default,
+    validationRules: (await import('@components/utils/formValidation')).validationRules,
     ErrorState: defineComponent({ props: ['message'], setup: (p) => () => h('div', { 'data-test': 'erreur' }, p.message) }),
     // La confirmation (ConfirmDialog) est celle du composant partagé : ici, le clic vaut confirmation.
     ButtonDelete: defineComponent({ props: ['tooltip'], emits: ['confirm-delete'], setup: (p, { emit }) => () => h('button', { 'data-test': 'supprimer', 'aria-label': p.tooltip, onClick: () => emit('confirm-delete') }) }),
@@ -74,6 +76,19 @@ describe('onglet Structures', () => {
         await soumettre();
         expect(requetes.updateServiceService).toHaveBeenCalledWith(4, { libelle: 'Scolarité', actif: true });
         expect(requetes.updateDirectionStructureService).toHaveBeenCalledWith('services', 4, [7], false);
+    });
+
+    it('n’envoie pas un libellé vide ou trop long', async () => {
+        requetes.getEtablissementStructuresService.mockResolvedValue(structures());
+        const el = await monter();
+        [...el.querySelectorAll('button')].find(b => b.textContent.includes('Ajouter un service')).click();
+        await attendre();
+        await saisir('#structure-libelle', '   ');
+        await soumettre();
+        await saisir('#structure-libelle', 'x'.repeat(51));
+        await soumettre();
+        expect(document.body.textContent).toContain('50');
+        expect(requetes.createServiceService).not.toHaveBeenCalled();
     });
 
     it('n’enregistre pas la direction si la structure est refusée', async () => {
