@@ -94,8 +94,10 @@ describe('onglet Intégrations', () => {
         expect(bouton.disabled).toBe(true);
         await enregistrer(el);
         expect(enregistrements).toHaveLength(0);
-        await saisir(el, 'integration-edusign-apiUrl', 'https://edusign.test');
+        await saisir(el, 'integration-edusign-apiUrl', 'http://localhost:8000/api');
         expect(bouton.disabled).toBe(false);
+        await enregistrer(el);
+        expect(enregistrements.at(-1).settings.integrations.edusign).toMatchObject({ apiUrl: 'http://localhost:8000/api' });
     });
 
     it('propose les choix multiples au format attendu par ValidatedInput', async () => {

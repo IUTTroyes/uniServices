@@ -1,7 +1,7 @@
 <script setup>
 import { ref, watch } from 'vue';
 import Button from 'primevue/button';
-import ToggleSwitch from 'primevue/toggleswitch';
+import { ValidatedInput } from '@components';
 import Divider from 'primevue/divider';
 import EtablissementView from '../EtablissementView.vue';
 import SuppressionEtablissement from './SuppressionEtablissement.vue';
@@ -20,8 +20,8 @@ watch(() => props.etablissement, (e) => { statut.value = { actif: e.actif, pedag
   <div class="flex flex-col gap-4">
     <form class="flex flex-col gap-3" @submit.prevent="emit('enregistrer', statut)">
       <h3 class="text-lg font-bold m-0">Statut</h3>
-      <label class="flex items-center gap-3"><ToggleSwitch v-model="statut.actif" /> Établissement actif</label>
-      <label class="flex items-center gap-3"><ToggleSwitch v-model="statut.pedagogique" /> Établissement d’enseignement (sinon administratif)</label>
+      <ValidatedInput v-model="statut.actif" type="toggle" name="etablissement-actif" label="Établissement actif" compact />
+      <ValidatedInput v-model="statut.pedagogique" type="toggle" name="etablissement-pedagogique" label="Établissement d’enseignement (sinon administratif)" compact />
       <small>La désactivation coupe l’accès à l’établissement sans rien supprimer et reste réversible ; elle est requise avant une suppression. Un établissement administratif n’a pas accès par défaut aux applications pédagogiques.</small>
       <div><Button type="submit" label="Enregistrer le statut" icon="pi pi-save" :loading="enregistrement" /></div>
     </form>

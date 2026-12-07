@@ -6,7 +6,6 @@ import Button from 'primevue/button';
 import DataTable from 'primevue/datatable';
 import Column from 'primevue/column';
 import Dialog from 'primevue/dialog';
-import ToggleSwitch from 'primevue/toggleswitch';
 import Tag from 'primevue/tag';
 import { getOrganisationAdministrationService, createEtablissementService } from '@requests';
 import { regleNonVide } from '../organisationSettings';
@@ -76,7 +75,7 @@ const creer = async () => {
       <form class="flex flex-col gap-3" @submit.prevent="creer">
         <ValidatedInput v-model="form.libelle" name="etablissement-libelle" label="Libellé" :rules="reglesLibelle"
           @validation="r => libelleValide = r.isValid" />
-        <label class="flex items-center gap-3"><ToggleSwitch v-model="form.pedagogique" /> Établissement d’enseignement</label>
+        <ValidatedInput v-model="form.pedagogique" type="toggle" name="etablissement-pedagogique" label="Établissement d’enseignement" />
         <small>Les autres caractéristiques se renseignent dans la fiche, ouverte après la création.</small>
         <div class="flex justify-end gap-2">
           <Button type="button" label="Annuler" severity="secondary" outlined @click="dialogue = false" />

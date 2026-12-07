@@ -4,8 +4,6 @@ import Button from 'primevue/button';
 import DataTable from 'primevue/datatable';
 import Column from 'primevue/column';
 import Dialog from 'primevue/dialog';
-import ToggleSwitch from 'primevue/toggleswitch';
-import AutoComplete from 'primevue/autocomplete';
 import Tag from 'primevue/tag';
 import { ButtonDelete, ErrorState, ValidatedInput, validationRules } from '@components';
 import {
@@ -124,12 +122,11 @@ const supprimer = async (t, structure) => {
         <ValidatedInput v-model="form.libelle" name="structure-libelle" label="Libellé"
           :rules="[validationRules.required, regleNonVide, validationRules.maxLength(type.max)]"
           @validation="r => libelleValide = r.isValid" />
-        <label for="structure-direction" class="font-medium">Personnels de direction</label>
-        <AutoComplete v-model="form.direction" input-id="structure-direction" multiple :suggestions="suggestions" option-label="libelle"
-          placeholder="Rechercher un personnel" @complete="rechercher" />
+        <ValidatedInput v-model="form.direction" type="autocomplete" name="structure-direction" label="Personnels de direction" multiple
+          :suggestions="suggestions" suggestion-label="libelle" placeholder="Rechercher un personnel" @complete="rechercher" />
         <small>Un personnel non rattaché à l’établissement y est rattaché. Retirer un personnel de la direction conserve son affectation.</small>
         <small>Une structure utilisée (personnels, diplômes, demandes…) ne peut pas être supprimée : désactivez-la.</small>
-        <label class="flex items-center gap-3"><ToggleSwitch v-model="form.actif" /> {{ type.singulier === 'service' ? 'Service actif' : 'Département actif' }}</label>
+        <ValidatedInput v-model="form.actif" type="toggle" name="structure-actif" :label="type.singulier === 'service' ? 'Service actif' : 'Département actif'" />
         <div class="flex justify-end gap-2">
           <Button type="button" label="Annuler" severity="secondary" outlined @click="dialogue = false" />
           <Button type="submit" label="Enregistrer" icon="pi pi-check" :loading="enregistrement" :disabled="!libelleValide" />

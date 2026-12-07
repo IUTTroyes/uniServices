@@ -4,9 +4,8 @@ import Button from 'primevue/button';
 import DataTable from 'primevue/datatable';
 import Column from 'primevue/column';
 import Dialog from 'primevue/dialog';
-import AutoComplete from 'primevue/autocomplete';
 import Tag from 'primevue/tag';
-import { ButtonDelete, ErrorState, ValidatedInput } from '@components';
+import { ButtonDelete, ErrorState, ValidatedInput, validationRules } from '@components';
 import { hasPermission } from '@utils/permissions';
 import {
   getMembresStructureService, getCandidatsStructureService, saveMembreStructureService, deleteMembreStructureService,
@@ -28,6 +27,11 @@ const donnees = ref({ membres: [], rolesReserves: [], modules: [] });
 const catalogue = ref([]);
 const dialogue = ref(false), edite = ref(null), candidat = ref(null), suggestions = ref([]);
 const form = ref({ permissions: [], packages: [] });
+const candidatValide = ref(false);
+const reglesCandidat = [
+  validationRules.required,
+  { validate: valeur => !!valeur?.id, message: 'Sélectionnez un personnel dans la liste.' },
+];
 
 // Pilote seulement l'interface : le serveur refuse lui-même les rôles réservés hors super administrateur.
 const superAdmin = computed(() => hasPermission('isSuperAdmin'));
@@ -65,6 +69,7 @@ const ouvrir = (membre = null) => {
   dialogue.value = true;
 };
 const enregistrer = async () => {
+  if (!edite.value && !candidatValide.value) return;
   const personnel = edite.value?.personnel ?? candidat.value?.id;
   if (!personnel) return;
   enregistrement.value = true;
@@ -116,18 +121,18 @@ const retirer = async (membre) => {
     <Dialog v-model:visible="dialogue" modal :header="edite ? `Membre : ${edite.libelle}` : 'Ajouter un membre'" :style="{ width: '36rem', maxWidth: '95vw' }">
       <form class="flex flex-col gap-3" @submit.prevent="enregistrer">
         <template v-if="!edite">
-          <label for="membre-candidat" class="font-medium">Personnel</label>
-          <AutoComplete v-model="candidat" input-id="membre-candidat" :suggestions="suggestions" option-label="libelle" force-selection
-            placeholder="Nom ou prénom" @complete="rechercher" />
+          <ValidatedInput v-model="candidat" type="autocomplete" name="membre-candidat" label="Personnel" :rules="reglesCandidat"
+            :suggestions="suggestions" suggestion-label="libelle" force-selection placeholder="Nom ou prénom"
+            @complete="rechercher" @validation="r => candidatValide = r.isValid" />
         </template>
-        <ValidatedInput v-model="form.permissions" type="multiselect" name="membre-roles" label="Rôles dans la structure"
+        <ValidatedInput v-model="form.permissions" type="multiselect" display="chip" name="membre-roles" label="Rôles dans la structure"
           :options="optionsRoles" filter placeholder="Aucun rôle" />
-        <ValidatedInput v-model="form.packages" type="multiselect" name="membre-modules" label="Applications"
+        <ValidatedInput v-model="form.packages" type="multiselect" display="chip" name="membre-modules" label="Applications"
           :options="optionsModules" placeholder="Aucune application" />
         <small v-if="edite?.direction">Le rôle de direction est conservé ; il se modifie dans la fiche de l’établissement.</small>
         <div class="flex justify-end gap-2">
           <Button type="button" label="Annuler" severity="secondary" outlined @click="dialogue = false" />
-          <Button type="submit" label="Enregistrer" icon="pi pi-check" :loading="enregistrement" :disabled="!edite && !candidat?.id" />
+          <Button type="submit" label="Enregistrer" icon="pi pi-check" :loading="enregistrement" :disabled="!edite && !candidatValide" />
         </div>
       </form>
     </Dialog>

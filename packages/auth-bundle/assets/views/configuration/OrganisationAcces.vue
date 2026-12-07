@@ -74,8 +74,8 @@ onMounted(async () => {
 <template>
   <Card title="Rattachements et habilitations" icon="pi pi-users" color="blue">
     <form class="flex flex-wrap items-end gap-3 mb-4" @submit.prevent="rechercher">
-      <ValidatedInput v-model="search" name="recherche-personnel" label="Rechercher un personnel" placeholder="Nom ou prénom" />
-      <Button type="submit" label="Rechercher" icon="pi pi-search" class="mb-4" />
+      <ValidatedInput v-model="search" name="recherche-personnel" label="Rechercher un personnel" placeholder="Nom ou prénom" compact />
+      <Button type="submit" label="Rechercher" icon="pi pi-search" />
     </form>
     <div class="flex flex-col gap-3">
       <ValidatedInput type="select" name="habilitation-personnel" label="Personnel" :model-value="person" :options="personnels" placeholder="Personnel" filter

@@ -1,8 +1,6 @@
 <script setup>
 import { computed, ref, watch } from 'vue';
 import Button from 'primevue/button';
-import Password from 'primevue/password';
-import ToggleSwitch from 'primevue/toggleswitch';
 import Message from 'primevue/message';
 import Tag from 'primevue/tag';
 import { Card, ValidatedInput, validationRules } from '@components';
@@ -78,19 +76,20 @@ const enregistrer = () => { if (formValide.value) emit('enregistrer', { settings
               </template>
             </template>
           </div>
-          <ToggleSwitch v-if="def.type === 'booleen'" :input-id="`integration-${cle}-${nom}`" :model-value="!!champ(cle, nom, def).valeur" @update:model-value="definir(cle, nom, $event)" />
-          <ValidatedInput v-else-if="def.type === 'choix_multiples'" type="multiselect" :name="`integration-${cle}-${nom}`"
+          <ValidatedInput v-if="def.type === 'booleen'" type="toggle" :name="`integration-${cle}-${nom}`" :model-value="!!champ(cle, nom, def).valeur"
+            @update:model-value="definir(cle, nom, $event)" />
+          <ValidatedInput v-else-if="def.type === 'choix_multiples'" type="multiselect" display="chip" :name="`integration-${cle}-${nom}`"
             :model-value="champ(cle, nom, def).valeur ?? []" :options="options(def.options)" @update:model-value="definir(cle, nom, $event)" />
-          <ValidatedInput v-else-if="def.type === 'url'" :name="`integration-${cle}-${nom}`" :rules="[validationRules.url]"
+          <ValidatedInput v-else-if="def.type === 'url'" :name="`integration-${cle}-${nom}`" :rules="[validationRules.urlOuLocal]"
             :model-value="champ(cle, nom, def).valeur ?? ''" placeholder="https://"
             @update:model-value="definir(cle, nom, $event)" @validation="r => valider(cle, nom, r)" />
           <template v-else-if="def.type === 'secret'">
             <div class="flex flex-wrap items-center gap-2">
               <Tag v-if="secretDefini(champ(cle, nom, def).valeur) && !nouveauxSecrets[`${cle}.${nom}`]" :value="champ(cle, nom, def).herite ? 'Clé commune définie' : 'Clé définie'" severity="success" />
               <Tag v-else-if="!champ(cle, nom, def).valeur" value="Aucune clé" severity="secondary" />
-              <Password :input-id="`integration-${cle}-${nom}`" :model-value="nouveauxSecrets[`${cle}.${nom}`] ?? ''" :feedback="false" toggle-mask
-                placeholder="Saisir une nouvelle clé" :disabled="!organisation.chiffrementDisponible" autocomplete="new-password"
-                @update:model-value="saisirSecret(cle, nom, $event)" />
+              <ValidatedInput type="password" :name="`integration-${cle}-${nom}`" :model-value="nouveauxSecrets[`${cle}.${nom}`] ?? ''"
+                placeholder="Saisir une nouvelle clé" :disabled="!organisation.chiffrementDisponible" :input-attrs="{ autocomplete: 'new-password' }"
+                input-class="" compact @update:model-value="saisirSecret(cle, nom, $event)" />
               <Button v-if="champ(cle, nom, def).valeur && !champ(cle, nom, def).herite" label="Effacer la clé" size="small" severity="danger" text
                 @click="nouveauxSecrets[`${cle}.${nom}`] = ''; definir(cle, nom, null)" />
             </div>

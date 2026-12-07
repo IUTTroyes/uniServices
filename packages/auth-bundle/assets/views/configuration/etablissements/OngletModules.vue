@@ -1,7 +1,6 @@
 <script setup>
 import { computed, ref, watch } from 'vue';
 import Button from 'primevue/button';
-import ToggleSwitch from 'primevue/toggleswitch';
 import Tag from 'primevue/tag';
 import { ValidatedInput } from '@components';
 import { moduleRows } from '../organisationSettings';
@@ -49,8 +48,9 @@ const definir = (cle, valeur) => {
           <td v-if="etablissement"><Tag :value="ligne.commun ? 'Disponible' : 'Désactivée'" :severity="ligne.commun ? 'secondary' : 'warn'" /></td>
           <td>
             <ValidatedInput v-if="etablissement" type="select" :name="`module-${ligne.cle}`" :model-value="ligne.choix" :options="choix"
-              input-class="w-full md:w-56" :disabled="!ligne.commun" @update:model-value="definir(ligne.cle, $event)" />
-            <ToggleSwitch v-else :input-id="`module-${ligne.cle}`" :model-value="ligne.commun" @update:model-value="definir(ligne.cle, $event ? null : false)" />
+              input-class="w-full md:w-56" compact :disabled="!ligne.commun" @update:model-value="definir(ligne.cle, $event)" />
+            <ValidatedInput v-else type="toggle" :name="`module-${ligne.cle}`" :model-value="ligne.commun" compact
+              @update:model-value="definir(ligne.cle, $event ? null : false)" />
           </td>
           <td v-if="etablissement">
             <Tag v-if="ligne.effectif !== null" :value="ligne.effectif ? 'Active' : 'Inactive'" :severity="ligne.effectif ? 'success' : 'secondary'" />
