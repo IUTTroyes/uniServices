@@ -65,7 +65,7 @@ final class OrganisationStructuresTest extends TestCase
         self::assertContains('SUPER_ADMIN', array_map(fn ($a) => $a->newInstance()->attribute, $attributes));
         $em = $this->createMock(EntityManagerInterface::class);
         $em->expects(self::never())->method('flush');
-        foreach ([['libelle' => '   ', 'etablissement' => 1], ['libelle' => str_repeat('a', 51), 'etablissement' => 1], ['libelle' => 'ok', 'etablissement' => '1'], ['libelle' => 'ok', 'etablissement' => 1, 'actif' => false]] as $data) {
+        foreach ([['libelle' => '   ', 'etablissement' => 1], ['libelle' => str_repeat('a', 51), 'etablissement' => 1], ['libelle' => 'ok', 'etablissement' => '1'], ['libelle' => 'ok', 'etablissement' => 1, 'actif' => 'non'], ['libelle' => 'ok', 'etablissement' => 1, 'direction' => ['1']], ['libelle' => 'ok', 'etablissement' => 1, 'inconnu' => true]] as $data) {
             try {
                 (new OrganisationStructuresController($em))->enregistrer('services', $this->request($data));
                 self::fail('Les données doivent être refusées.');

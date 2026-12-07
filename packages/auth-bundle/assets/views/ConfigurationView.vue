@@ -5,16 +5,11 @@ import { hasPermission } from "@utils/permissions";
 
 const isSuperAdmin = computed(() => hasPermission('SUPER_ADMIN'));
 
-const panelMenuEtablissementItems = computed(() => {
-  const items = [
-    { label: 'Informations générales', icon: 'pi pi-info-circle', route: '/auth/configuration/etablissement' },
-  ];
-  if (isSuperAdmin.value) {
-    items.push({ label: 'Services de l\'établissement', icon: 'pi pi-sitemap', route: '/auth/configuration/services' });
-    items.push({ label: 'Structures et personnels', icon: 'pi pi-users', route: '/auth/configuration/organisation-personnels' });
-  }
-  return items;
-});
+// La configuration des établissements (identité, structures, applications, intégrations) est réservée au super administrateur.
+const panelMenuEtablissementItems = computed(() => isSuperAdmin.value ? [
+  { label: 'Établissements', icon: 'pi pi-building', route: '/auth/configuration/etablissements' },
+  { label: 'Configuration commune', icon: 'pi pi-sliders-h', route: '/auth/configuration/etablissements/commune' },
+] : []);
 
 const panelMenuUserItems = computed(() => {
   const items = [
@@ -34,7 +29,6 @@ const panelMenuUserItems = computed(() => {
 const panelMenuItems = [
   { label: 'Années Universitaires', icon: 'pi pi-clock', route: '/auth/configuration/annees-universitaires' },
   { label: 'Documentation des Composants', icon: 'pi pi-palette', route: '/auth/configuration/styleguide' },
-  { label: 'Intégrations', icon: 'pi pi-link', route: '/auth/configuration/integrations' },
 ]
 
 const panelMenuCommunicationItems = [
@@ -55,13 +49,13 @@ const panelMenuTechnicalItems = computed(() => {
   <div class="h-full">
     <div class="card">
       <div class="card-body flex flex-col gap-10">
-        <Fieldset class="w-full">
+        <Fieldset v-if="panelMenuEtablissementItems.length" class="w-full">
           <template #legend>
             <div class="flex items-center pl-2">
               <i class="pi pi-building bg-primary-400/20 rounded-full p-4 text-primary-500"/>
               <div class="flex flex-col">
-                <span class="font-bold px-2 capitalize">L'établissement</span>
-                <em class="text-muted-color px-2">Gérer les données de l'établissement</em>
+                <span class="font-bold px-2 capitalize">Les établissements</span>
+                <em class="text-muted-color px-2">Caractéristiques, structures, applications et intégrations</em>
               </div>
             </div>
           </template>

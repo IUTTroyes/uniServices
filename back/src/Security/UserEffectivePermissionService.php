@@ -73,16 +73,41 @@ class UserEffectivePermissionService
     public function getScopedPermissions(Personnel|Etudiant $user): array
     {
         if (!$user instanceof Personnel) return [];
+        $scoped = [];
         $assignment = $this->getActiveDepartementPersonnel($user);
-        if ($assignment === null || !$assignment->hasValidResponsableParcoursDiplomes()
-            || !in_array('ROLE_RESP_PARCOURS', $assignment->getPermissions(), true)
-            || !in_array('intranet', $assignment->getPackages(), true)) {
-            return [];
+        if ($assignment !== null && $assignment->hasValidResponsableParcoursDiplomes()
+            && in_array('ROLE_RESP_PARCOURS', $assignment->getPermissions(), true)
+            && in_array('intranet', $assignment->getPackages(), true)) {
+            $scoped['ROLE_RESP_PARCOURS'] = ['diplomeIds' => array_values(array_map(
+                static fn ($diplome) => $diplome->getId(),
+                $assignment->getResponsableParcoursDiplomes()->toArray()
+            ))];
         }
-        return ['ROLE_RESP_PARCOURS' => ['diplomeIds' => array_values(array_map(
-            static fn ($diplome) => $diplome->getId(),
-            $assignment->getResponsableParcoursDiplomes()->toArray()
-        ))]];
+        $services = $this->servicesDiriges($user);
+        if ($services !== []) $scoped['ROLE_RESP_SERVICE'] = ['serviceIds' => $services];
+        return $scoped;
+    }
+
+    /**
+     * Services actifs dont le personnel est responsable (affectation directe portant ROLE_RESP_SERVICE).
+     * Métadonnée de navigation : l'autorisation reste vérifiée par StructureMembresVoter.
+     *
+     * @return list<int>
+     */
+    public function servicesDiriges(Personnel $user): array
+    {
+        $ids = [];
+        foreach ($user->getEtablissementsPersonnel() as $rattachement) {
+            if (!$rattachement->getEtablissement()?->isActif()) continue;
+            foreach ($rattachement->getServices() as $affectation) {
+                $service = $affectation->getService();
+                if ($service?->getId() !== null && $service->isActif() && $affectation->coherent()
+                    && in_array('ROLE_RESP_SERVICE', $affectation->getPermissions(), true)) {
+                    $ids[] = $service->getId();
+                }
+            }
+        }
+        return array_values(array_unique($ids));
     }
 
     public function isTeacher(Personnel|Etudiant $user): bool

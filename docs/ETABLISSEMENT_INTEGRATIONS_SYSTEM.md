@@ -30,49 +30,31 @@ Structure attendue :
 }
 ```
 
-## Validation et normalisation (Back)
+## Catalogue des intégrations (Back)
 
-- Fichier principal : `back/src/Entity/Etablissement.php`
-- Le champ `settings` est exposé dans les groupes API : `etablissement:read`, `etablissement:write`.
-- `getSettings()` et `setSettings()` passent par une normalisation via `OptionsResolver` :
-  - valeurs par défaut garanties (`enabled=false`, `scope=[]`, `apiKey=null`, `apiUrl=null`),
-  - types contrôlés (`bool`, `array`, `string|null`).
-- Les surcharges sont conservées sans matérialiser les valeurs héritées ; les valeurs par défaut sont appliquées à la lecture des paramètres effectifs.
+- Source unique : `back/src/Organisation/IntegrationCatalog.php` (`DEFINITIONS`). Chaque intégration déclare ses champs et leur type : `booleen`, `choix_multiples`, `url`, `secret`.
+- `Etablissement::getSettings()` valide et complète `integrations` avec ce catalogue (types seulement, pour ne pas bloquer la lecture d'une donnée historique). Une clé inconnue est refusée.
+- Le formulaire de la fiche établissement est généré à partir du catalogue renvoyé par `GET /api/organisation/administration`.
+
+## Secrets (clés API)
+
+- Chiffrés avec sodium par `back/src/Organisation/SecretCipher.php`, au format `enc:v1:<base64>`. Clé : variable `APP_SETTINGS_KEY` (32 octets en base64), à définir hors de `.env`.
+- Jamais renvoyés au navigateur : `IntegrationCatalog::masquer()` remplace une valeur définie par `__secret_defini__` (API organisation et sérialisation `settings` de la ressource Etablissement).
+- À l'enregistrement (`IntegrationCatalog::preparerSecrets()`) : le masque conserve la valeur stockée, une nouvelle valeur est chiffrée, une chaîne vide ou `null` efface, une clé absente hérite.
+- Les valeurs historiques en clair restent lisibles par `EtablissementSettingsService`. `php bin/console app:configuration:chiffrer-secrets [--dry-run]` les chiffre.
+- Sans `APP_SETTINGS_KEY`, l'enregistrement d'une nouvelle clé est refusé (400) et l'écran l'indique.
 
 ## Service d’accès métier
 
-- Fichier : `back/src/Service/Etablissement/EtablissementSettingsService.php`
-- Rôle : centraliser l’accès au paramétrage, éviter la lecture directe du JSON dans les règles métier.
-- Méthodes disponibles :
-  - `isEdusignEnabled()`
-  - `getEdusignScope()`
-  - `getEdusignApiKey()`
-  - `getEdusignApiUrl()`
-  - `isOrebutEnabled()`
-  - `getOrebutApiKey()`
-  - `getOrebutApiUrl()`
-  - `getEdtApiUrl()`
-  - `getMaquetteApiUrl()`
+- Fichier : `back/src/Service/Etablissement/EtablissementSettingsService.php` ; il fusionne configuration commune et surcharges et déchiffre les secrets.
+- Méthodes : `isEdusignEnabled()`, `getEdusignScope()`, `getEdusignApiKey()`, `getEdusignApiUrl()`, `isOrebutEnabled()`, `getOrebutApiKey()`, `getOrebutApiUrl()`, `getEdtApiUrl()`, `getMaquetteApiUrl()`, `bundleActif()`.
 
-## Interface de configuration (Front)
+## Interface et API
 
-La page super-administrateur `/auth/configuration/organisation` permet de modifier les paramètres globaux ou les surcharges d'un établissement. Les URL `integrations.edt.apiUrl` et `integrations.maquette.apiUrl` disposent de champs dédiés ; le bouton « Hériter » retire la surcharge. Elles sont enregistrées mais ne déclenchent aucun import et ne modifient pas la synchronisation OReOF existante. Les fenêtres d'information décrivent les modèles existants, pas un contrat générique d'import. Les autres paramètres restent modifiables sous forme d'objet JSON : retirer une clé rétablit l'héritage ; `{}` retire toutes les surcharges. Les sections admises sont `integrations`, `stage` (`gratification_minimale`) et `emails` (`couleur`, `expediteur_nom`, `reply_to`, `signature`, `mentions_legales`, `contact_rgpd`). Les clés et types sont validés par le serveur. Les clés API affichées dans cet écran sont sensibles : réserver son accès aux super-administrateurs. Les structures et les habilitations se gèrent sur `/auth/configuration/organisation-personnels`.
-
-### Intégrations
-
-- Vue dédiée : `packages/auth-bundle/assets/views/configuration/IntegrationsView.vue`
-- Route : `/auth/configuration/integrations`
-- Menu : section établissement dans `ConfigurationView.vue`.
-- Champs gérés :
-  - Edusign : activation, périmètre `FI/FC`, URL API, clé API.
-  - OréBut : activation, URL API, clé API.
-- La vue normalise toujours les données avant sauvegarde pour garantir une structure cohérente.
-
-## API et persistance
-
-- Ressource API : `Etablissement` (Api Platform)
-- Mise à jour : `PATCH /api/etablissements/{id}` (`application/merge-patch+json`)
-- Exécution de la persistance : `back/src/State/Processor/EtablissementProcessor.php`
+- Fiche établissement `/auth/configuration/etablissements/{id}` (onglet Intégrations) et configuration commune `/auth/configuration/etablissements/commune`, réservées au super administrateur. Badge « valeur commune » ou « propre à l’établissement », retour à la valeur commune, clé en écriture seule.
+- Écriture unique : `PUT /api/organisation/etablissements/{id}` ou `PUT /api/organisation/instance` avec `{ "settings": … }` (enregistrement partiel : les autres clés de la requête sont facultatives). `settings` ne fait plus partie du groupe d'écriture de la ressource `Etablissement`.
+- L'onglet Paramètres avancés expose les surcharges en JSON pour `stage` et `emails`.
+- Les URL EDT et maquette sont enregistrées mais ne déclenchent aucun import.
 
 ## Recommandations d’usage
 
@@ -80,5 +62,5 @@ La page super-administrateur `/auth/configuration/organisation` permet de modifi
 - Pour une nouvelle intégration :
   1. ajouter la structure dans les defaults + normalisation,
   2. exposer des getters dédiés dans le service,
-  3. ajouter/adapter la partie UI de la vue Intégrations,
+  3. la déclarer dans `IntegrationCatalog::DEFINITIONS` (le formulaire suit),
   4. documenter la nouvelle clé dans ce document.

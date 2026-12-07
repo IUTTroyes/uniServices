@@ -89,6 +89,11 @@ class StructureService
     #[Assert\Length(max: 50, maxMessage: 'Le libellé ne doit pas dépasser {{ limit }} caractères.')]
     private ?string $libelle = null;
 
+    /** Un service retiré est désactivé plutôt que supprimé, pour conserver son historique. */
+    #[ORM\Column(options: ['default' => true])]
+    #[Groups(['service:read', 'service:light', 'service:write'])]
+    private bool $actif = true;
+
     /**
      * @var Collection<int, HelpdeskCategorie>
      */
@@ -136,6 +141,18 @@ class StructureService
     public function setLibelle(string $libelle): static
     {
         $this->libelle = $libelle;
+
+        return $this;
+    }
+
+    public function isActif(): bool
+    {
+        return $this->actif;
+    }
+
+    public function setActif(bool $actif): static
+    {
+        $this->actif = $actif;
 
         return $this;
     }

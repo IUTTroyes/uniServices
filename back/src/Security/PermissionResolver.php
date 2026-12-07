@@ -22,10 +22,10 @@ class PermissionResolver
      */
     public function resolve(array $assignedRoles, array $activePackages): array
     {
-        $activePackages = array_values(array_unique(array_map(
+        $activePackages = array_values(array_unique(array_merge(array_map(
             static fn (string $package): string => $package === 'stage' ? 'stages' : $package,
             $activePackages
-        )));
+        ), ['auth']))); // Le socle (auth) est toujours actif, comme dans UserPackageResolver.
         // A scoped role must never be granted by a flat role list or inheritance.
         $assignedRoles = array_values(array_diff($assignedRoles, ['ROLE_RESP_PARCOURS']));
         $aliases = ['ROLE_NOTE' => 'ROLE_NOTES_MANAGER', 'ROLE_RESP_NOTES' => 'ROLE_NOTES_MANAGER', 'ROLE_STAGE' => 'ROLE_STAGE_MANAGER'];

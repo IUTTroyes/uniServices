@@ -236,6 +236,17 @@ watch(() => route.path, async (newPath, oldPath) => {
                     <i class="pi pi-arrow-right ml-auto shrink-0 text-muted text-xs" aria-hidden="true" />
                   </a>
                 </div>
+                <PermissionGuard v-else permission="canManageStructureMembers">
+                  <a @click="router.push('/auth/configuration/ma-structure')" class="flex items-center gap-3 p-1.5 border rounded-md transition-colors duration-200 hover:bg-surface-400/20 hover:cursor-pointer">
+                    <span class="flex items-center justify-center shrink-0 w-10 h-10 border rounded-md text-lg bg-surface-100 text-surface-800" aria-hidden="true">
+                      <i class="pi pi-sitemap" />
+                    </span>
+                    <span class="flex flex-col gap-1 min-w-0">
+                      <span class="font-semibold text-sm">Ma structure</span>
+                    </span>
+                    <i class="pi pi-arrow-right ml-auto shrink-0 text-muted text-xs" aria-hidden="true" />
+                  </a>
+                </PermissionGuard>
               </nav>
               <Message v-else severity="info">
                 Aucune application accessible dans le département {{ departementLabel }}. Contactez votre administrateur pour faire vérifier vos accès.

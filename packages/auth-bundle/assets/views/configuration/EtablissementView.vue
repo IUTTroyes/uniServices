@@ -3,6 +3,13 @@ import {onMounted, ref} from "vue";
 import {useEtablissementStore} from "@stores";
 import { ValidatedInput, validationRules, ErrorState, ListSkeleton } from "@components";
 import {updateEtablissementService, uploadEtablissementLogoService} from "@requests"
+import api from '@helpers/axios';
+
+/** Sans identifiant : établissement du contexte. Avec : établissement édité depuis sa fiche (super administrateur). */
+const props = defineProps({
+  etablissementId: { type: Number, default: null },
+  integree: { type: Boolean, default: false },
+});
 
 const etablissementStore = useEtablissementStore()
 const etablissement = ref()
@@ -57,7 +64,9 @@ const nullIfEmpty = (value) => (typeof value === 'string' && value.trim() === ''
 
 onMounted(async () => {
   try {
-    etablissement.value = await etablissementStore.etablissement;
+    etablissement.value = props.etablissementId
+      ? (await api.get(`/api/etablissements/${props.etablissementId}`)).data
+      : await etablissementStore.etablissement;
     etablissement.value.adresse = ensureAdresseObject(etablissement.value?.adresse);
     etablissement.value.universite = ensureUniversite(etablissement.value?.universite);
   } catch (error) {
@@ -113,11 +122,12 @@ const handleValidation = (field, result) => {
 </script>
 
 <template>
-  <RouterLink to="/auth/configuration/organisation" class="text-primary">Gérer les établissements et les applications</RouterLink>
-  <div class="card">
-    <h2 class="text-2xl! mb-0! font-bold">Données de l'Établissement</h2>
-    <em>Gestion des données d'identification de l'établissement (la composante, ex. l'IUT) et de son université de rattachement</em>
-    <Divider/>
+  <div :class="{ card: !integree }">
+    <template v-if="!integree">
+      <h2 class="text-2xl! mb-0! font-bold">Données de l'Établissement</h2>
+      <em>Gestion des données d'identification de l'établissement (la composante, ex. l'IUT) et de son université de rattachement</em>
+      <Divider/>
+    </template>
 
     <ErrorState v-if="hasError"/>
     <template v-else>

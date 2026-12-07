@@ -6,7 +6,16 @@ use App\Entity\Etablissement;
 
 class EtablissementSettingsService
 {
-    public function __construct(private readonly ?\Doctrine\ORM\EntityManagerInterface $em = null) {}
+    public function __construct(
+        private readonly ?\Doctrine\ORM\EntityManagerInterface $em = null,
+        private readonly ?\App\Organisation\SecretCipher $cipher = null,
+    ) {}
+
+    /** Les secrets sont stockés chiffrés ; les valeurs historiques en clair restent lisibles. */
+    private function secret(?string $valeur): ?string
+    {
+        return $this->cipher?->dechiffrer($valeur) ?? (\App\Organisation\SecretCipher::estChiffre($valeur) ? null : $valeur);
+    }
 
     private const EDUSIGN_SCOPES = ['FI', 'FC'];
 
@@ -58,7 +67,7 @@ class EtablissementSettingsService
 
     public function getEdusignApiKey(Etablissement $etablissement): ?string
     {
-        return $this->getSettings($etablissement)['integrations']['edusign']['apiKey'] ?? null;
+        return $this->secret($this->getSettings($etablissement)['integrations']['edusign']['apiKey'] ?? null);
     }
 
     public function getEdusignApiUrl(Etablissement $etablissement): ?string
@@ -73,7 +82,7 @@ class EtablissementSettingsService
 
     public function getOrebutApiKey(Etablissement $etablissement): ?string
     {
-        return $this->getSettings($etablissement)['integrations']['orebut']['apiKey'] ?? null;
+        return $this->secret($this->getSettings($etablissement)['integrations']['orebut']['apiKey'] ?? null);
     }
 
     public function getOrebutApiUrl(Etablissement $etablissement): ?string

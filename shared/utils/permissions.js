@@ -56,6 +56,8 @@ const compositePermissions = {
     'isRespParcours',
     'isDirecteurEtudes'
   ],
+  // Gestion des membres d'une structure : direction du département ou du service (contrôlé aussi par le serveur).
+  canManageStructureMembers: ['isChefDepartement', 'isRespService'],
   canEditAbsences: ['isAbsence'],
   canManageParcauto: ['isChefServicesAdministratifs', 'isSuperAdmin'],
   canMaintainParcauto: ['isChefServiceGeneral', 'isChefServicesAdministratifs', 'isSuperAdmin'],

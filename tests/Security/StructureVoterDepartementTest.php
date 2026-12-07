@@ -55,7 +55,7 @@ final class StructureVoterDepartementTest extends TestCase
 
         self::assertSame(VoterInterface::ACCESS_GRANTED, self::vote($voter, StructureVoter::CAN_EDIT_DEPARTEMENT, $a));
         self::assertSame(VoterInterface::ACCESS_DENIED, self::vote($voter, StructureVoter::CAN_EDIT_DEPARTEMENT, $b));
-        self::assertSame(VoterInterface::ACCESS_DENIED, self::vote($voter, StructureVoter::CAN_DELETE_DEPARTEMENT, $a), 'Supprimer exige ROLE_ADMIN.');
+        self::assertSame(VoterInterface::ACCESS_DENIED, self::vote($voter, StructureVoter::CAN_DELETE_DEPARTEMENT, $a), 'Supprimer : super administrateur seulement.');
         self::assertSame(VoterInterface::ACCESS_DENIED, self::vote($voter, StructureVoter::CAN_EDIT_DEPARTEMENT, self::departement(null)), 'Créer : super administrateur seulement.');
     }
 

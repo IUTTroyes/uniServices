@@ -105,9 +105,8 @@ class Etablissement
     #[ORM\Column(length: 20, nullable: true)]
     private ?string $telephone = null;
 
+    /** Écriture uniquement par /api/organisation (OrganisationController) ; lecture masquée via getSettingsPublics(). */
     #[ORM\Column(nullable: true)]
-    #[Groups(['etablissement:read', 'etablissement:write'])]
-    #[\ApiPlatform\Metadata\ApiProperty(security: "is_granted('SUPER_ADMIN')")]
     private ?array $settings = null;
 
     #[ORM\Column(options: ['default' => true])]
@@ -261,6 +260,15 @@ class Etablissement
         return $this->resolveSettings($this->settings ?? []);
     }
 
+    /** Paramètres exposés par l'API : les secrets sont remplacés par IntegrationCatalog::MASQUE. */
+    #[Groups(['etablissement:read'])]
+    #[\Symfony\Component\Serializer\Attribute\SerializedName('settings')]
+    #[\ApiPlatform\Metadata\ApiProperty(security: "is_granted('SUPER_ADMIN')")]
+    public function getSettingsPublics(): array
+    {
+        return \App\Organisation\IntegrationCatalog::masquer($this->getSettings());
+    }
+
     public function setSettings(?array $settings): static
     {
         $this->resolveSettings($settings ?? []); // Valider sans matérialiser les valeurs héritées.
@@ -276,60 +284,7 @@ class Etablissement
         $resolver = new OptionsResolver();
         $resolver->setDefaults($defaults);
         $resolver->setAllowedTypes('integrations', 'array');
-        $resolver->setNormalizer('integrations', function ($options, array $integrations): array {
-            $integrationsResolver = new OptionsResolver();
-            $integrationsResolver->setDefaults([
-                'edusign' => [
-                    'enabled' => false,
-                    'scope' => [],
-                    'apiKey' => null,
-                    'apiUrl' => null,
-                ],
-                'orebut' => [
-                    'enabled' => false,
-                    'apiUrl' => null,
-                ],
-                'edt' => ['apiUrl' => null],
-                'maquette' => ['apiUrl' => null],
-            ]);
-            $integrationsResolver->setAllowedTypes('edusign', 'array');
-            $integrationsResolver->setAllowedTypes('orebut', 'array');
-            $integrationsResolver->setAllowedTypes('edt', 'array');
-            $integrationsResolver->setAllowedTypes('maquette', 'array');
-            $resolvedIntegrations = $integrationsResolver->resolve($integrations);
-
-            $edusignResolver = new OptionsResolver();
-            $edusignResolver->setDefaults([
-                'enabled' => false,
-                'scope' => [],
-                'apiKey' => null,
-                'apiUrl' => null,
-            ]);
-            $edusignResolver->setAllowedTypes('enabled', 'bool');
-            $edusignResolver->setAllowedTypes('scope', 'array');
-            $edusignResolver->setAllowedTypes('apiKey', ['null', 'string']);
-            $edusignResolver->setAllowedTypes('apiUrl', ['null', 'string']);
-
-            $orebutResolver = new OptionsResolver();
-            $orebutResolver->setDefaults([
-                'enabled' => false,
-                'apiKey' => null,
-                'apiUrl' => null,
-            ]);
-            $orebutResolver->setAllowedTypes('enabled', 'bool');
-            $orebutResolver->setAllowedTypes('apiKey', ['null', 'string']);
-            $orebutResolver->setAllowedTypes('apiUrl', ['null', 'string']);
-
-            $resolvedIntegrations['edusign'] = $edusignResolver->resolve($resolvedIntegrations['edusign']);
-            $resolvedIntegrations['orebut'] = $orebutResolver->resolve($resolvedIntegrations['orebut']);
-            $apiUrlResolver = new OptionsResolver();
-            $apiUrlResolver->setDefaults(['apiUrl' => null]);
-            $apiUrlResolver->setAllowedTypes('apiUrl', ['null', 'string']);
-            $resolvedIntegrations['edt'] = $apiUrlResolver->resolve($resolvedIntegrations['edt']);
-            $resolvedIntegrations['maquette'] = $apiUrlResolver->resolve($resolvedIntegrations['maquette']);
-
-            return $resolvedIntegrations;
-        });
+        $resolver->setNormalizer('integrations', static fn ($options, array $integrations): array => \App\Organisation\IntegrationCatalog::resoudre($integrations));
 
         $resolver->setAllowedTypes('emails', 'array');
         $resolver->setNormalizer('emails', function ($options, array $emails): array {
@@ -361,20 +316,7 @@ class Etablissement
     private function defaultSettings(): array
     {
         return [
-            'integrations' => [
-                'edusign' => [
-                    'enabled' => false,
-                    'scope' => [],
-                    'apiKey' => null,
-                    'apiUrl' => null,
-                ],
-                'orebut' => [
-                    'enabled' => false,
-                    'apiUrl' => null,
-                ],
-                'edt' => ['apiUrl' => null],
-                'maquette' => ['apiUrl' => null],
-            ],
+            'integrations' => \App\Organisation\IntegrationCatalog::valeursParDefaut(),
             'stage' => [
                 'gratification_minimale' => 4.35,
             ],

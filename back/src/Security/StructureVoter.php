@@ -211,12 +211,10 @@ class StructureVoter extends Voter
         ], $subject);
     }
 
+    /** Supprimer une structure relève de la configuration de l'établissement. */
     private function canDeleteDepartement(Personnel|Etudiant $user, mixed $subject): bool
     {
-        return $user instanceof Personnel && $this->effectivePermissionService->hasAnyPermissionForResource($user, [
-            'SUPER_ADMIN',
-            'ROLE_ADMIN'
-        ], $subject);
+        return $this->isSuperAdmin($user);
     }
 
     // ========== Diplôme ==========

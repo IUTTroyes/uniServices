@@ -8,11 +8,20 @@ import Button from 'primevue/button';
 import Message from 'primevue/message';
 import api from '@helpers/axios';
 
-const props = defineProps({ organisation: { type: Object, required: true } });
+/**
+ * `etablissementFixe` : identifiant d'établissement, ou 'instance', pour n'éditer que ce niveau (fiche établissement).
+ * Absent : choix libre du périmètre, y compris service ou département.
+ */
+const props = defineProps({
+  organisation: { type: Object, required: true },
+  etablissementFixe: { type: [Number, String], default: undefined },
+});
+const emit = defineEmits(['saved']);
+const fixe = computed(() => props.etablissementFixe !== undefined);
 const users = ref([]), person = ref(null), search = ref(''), rows = ref([]), roles = ref([]);
-const form = ref({ etablissement: null, service: null, departement: null, permissions: [], packages: [] });
+const form = ref({ etablissement: props.etablissementFixe === 'instance' ? null : (props.etablissementFixe ?? null), service: null, departement: null, permissions: [], packages: [] });
 const error = ref(''), success = ref(''), saving = ref(false);
-const modules = ['intranet', 'finance', 'helpdesk', 'parcauto', 'questionnaire', 'unifolio', 'stages', 'documents', 'message'];
+const modules = computed(() => (props.organisation.modules ?? []).map(m => m.cle));
 const institutions = computed(() => [{ id: null, libelle: 'Instance entière' }, ...props.organisation.etablissements]);
 const services = computed(() => (props.organisation.services || []).filter(s => s.etablissement === form.value.etablissement));
 const departments = computed(() => (props.organisation.departements || []).filter(d => d.etablissement === form.value.etablissement));
@@ -34,7 +43,7 @@ const choisir = () => {
 };
 const save = async () => {
   saving.value = true; error.value = ''; success.value = '';
-  try { await api.put(`/api/organisation/personnels/${person.value}/habilitations`, form.value); if (await charger()) success.value = 'Rattachement et habilitations enregistrés.'; }
+  try { await api.put(`/api/organisation/personnels/${person.value}/habilitations`, form.value); if (await charger()) success.value = 'Rattachement et habilitations enregistrés.'; emit('saved'); }
   catch (e) { error.value = e.response?.data?.detail || 'Enregistrement impossible.'; }
   finally { saving.value = false; }
 };
@@ -45,6 +54,7 @@ const supprimer = async () => {
   try {
     await api.delete(`/api/organisation/personnels/${person.value}/habilitations`, { params: { etablissement, service, departement } });
     if (await charger()) success.value = 'Rattachement ou affectation supprimé.';
+    emit('saved');
   } catch (e) { error.value = e.response?.data?.detail || 'Suppression impossible.'; }
   finally { saving.value = false; }
 };
@@ -66,10 +76,12 @@ onMounted(async () => {
     <div class="flex flex-col gap-3">
       <Select v-model="person" :options="users" option-label="libelle" option-value="id" placeholder="Personnel" aria-label="Personnel" @change="charger" />
       <template v-if="person">
-        <Select v-model="form.etablissement" :options="institutions" option-label="libelle" option-value="id" aria-label="Périmètre d’habilitation"
-          @change="form.service = null; form.departement = null; choisir()" />
-        <p>Sans département ni service, le rattachement et les droits portent directement sur l’établissement.</p>
-        <template v-if="form.etablissement !== null">
+        <template v-if="!fixe">
+          <Select v-model="form.etablissement" :options="institutions" option-label="libelle" option-value="id" aria-label="Périmètre d’habilitation"
+            @change="form.service = null; form.departement = null; choisir()" />
+          <p>Sans département ni service, le rattachement et les droits portent directement sur l’établissement.</p>
+        </template>
+        <template v-if="!fixe && form.etablissement !== null">
           <Select v-model="form.service" :options="services" option-label="libelle" option-value="id" show-clear placeholder="Service facultatif" aria-label="Service" @change="form.departement = null; choisir()" />
           <Select v-model="form.departement" :options="departments" option-label="libelle" option-value="id" show-clear placeholder="Département facultatif" aria-label="Département" @change="form.service = null; choisir()" />
         </template>

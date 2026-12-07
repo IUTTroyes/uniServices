@@ -39,10 +39,11 @@ use Symfony\Component\Serializer\Attribute\Groups;
             normalizationContext: ['groups' => ['departement:administration']],
         ),
         new Get(normalizationContext: ['groups' => ['departement:read']]),
+        // Création, libellé, statut et suppression relèvent de la configuration de l'établissement (super administrateur).
         new Post(
             normalizationContext: ['groups' => ['departement:administration']],
             denormalizationContext: ['groups' => ['departement:write']],
-            securityPostDenormalize: "is_granted('CAN_EDIT_DEPARTEMENT', object)"
+            security: "is_granted('SUPER_ADMIN')"
         ),
         new Patch(
             normalizationContext: ['groups' => ['departement:administration']],
@@ -50,7 +51,7 @@ use Symfony\Component\Serializer\Attribute\Groups;
             security: "is_granted('CAN_EDIT_DEPARTEMENT', object)", securityPostDenormalize: "is_granted('CAN_EDIT_DEPARTEMENT', object)",
             processor: DepartementUpdateProcessor::class
         ),
-        new Delete(security: "is_granted('CAN_DELETE_DEPARTEMENT', object)"),
+        new Delete(security: "is_granted('SUPER_ADMIN')"),
     ],
     parameters: [
         'personnel' => new QueryParameter(filter: DepartementFilter::class),
@@ -88,6 +89,7 @@ class StructureDepartement implements TimestampableInterface
     private ?int $id = null;
 
     #[ORM\Column(length: 255)]
+    #[\ApiPlatform\Metadata\ApiProperty(securityPostDenormalize: "is_granted('SUPER_ADMIN')")]
     #[Groups(groups: ['departement:administration', 'departement:read', 'personnel:read', 'etudiant:read', 'departement_personnel:read', 'scolarite:read', 'diplome:detail', 'pn:detail', 'pn:light', 'scolarite:user', 'departement:write', 'stage_periode:read', 'questionnaire:read', 'finance:read'])]
     private ?string $libelle = null;
 
@@ -112,6 +114,7 @@ class StructureDepartement implements TimestampableInterface
     private ?string $description = null;
 
     #[ORM\Column]
+    #[\ApiPlatform\Metadata\ApiProperty(securityPostDenormalize: "is_granted('SUPER_ADMIN')")]
     #[Groups(groups: ['departement:administration', 'departement:read', 'diplome:detail', 'pn:detail', 'pn:light', 'departement:write'])]
     private ?bool $actif = null;
 
