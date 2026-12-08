@@ -3,12 +3,12 @@
  * Avenants d'un dossier de stage, côté étudiant : liste (en attente / validé) et demande d'un nouvel avenant.
  * Une demande n'est possible que pour une convention signée (avant, l'étudiant modifie directement sa demande).
  */
-import { computed, ref } from 'vue';
+import { computed, ref, watch } from 'vue';
 import { useToast } from 'primevue/usetoast';
 import Button from 'primevue/button';
 import Dialog from 'primevue/dialog';
 import Tag from 'primevue/tag';
-import { EmptyState } from '@components';
+import { EmptyState, ValidatedInput, validationRules } from '@components';
 import { createStageAvenantService } from '@/service/stage_service';
 import { messageErreurApi } from '@/utils/erreurApi';
 import { dateFr } from '@/utils/stage';
@@ -47,8 +47,19 @@ const visible = ref(false);
 const envoi = ref(false);
 const form = ref(formulaireVide());
 
+const formErrors = ref({});
+const handleValidation = (champ, resultat) => {
+  formErrors.value = { ...formErrors.value, [champ]: resultat.isValid ? null : resultat.errorMessage };
+};
+const formValid = computed(() => Object.values(formErrors.value).every(erreur => erreur === null));
+// Le champ e-mail du tuteur n'existe que pour le type TUTEUR : son erreur ne doit pas bloquer les autres types.
+watch(() => form.value.typeModification, (type) => {
+  if (type !== 'TUTEUR') formErrors.value = { ...formErrors.value, 'avenant-tuteur-email': null };
+});
+
 const ouvrir = () => {
   form.value = formulaireVide();
+  formErrors.value = {};
   visible.value = true;
 };
 
@@ -108,65 +119,51 @@ const envoyer = async () => {
     <Dialog v-model:visible="visible" modal header="Demander un avenant" :style="{ width: '36rem' }" :breakpoints="{ '640px': '95vw' }">
       <form class="q-form" @submit.prevent="envoyer">
         <div>
-          <label for="avenant-libelle" class="q-label q-label-required">Objet</label>
-          <input id="avenant-libelle" v-model="form.libelle" required maxlength="150" type="text" placeholder="Ex. : prolongation de deux semaines" class="q-input" />
+          <ValidatedInput v-model="form.libelle" name="avenant-libelle" label="Objet" placeholder="Ex. : prolongation de deux semaines" :input-attrs="{ 'maxlength': '150' }" :rules="[validationRules.required, validationRules.maxLength(150)]" @validation="r => handleValidation('avenant-libelle', r)" />
         </div>
         <div>
-          <label for="avenant-type" class="q-label">Type de modification</label>
-          <select id="avenant-type" v-model="form.typeModification" class="q-input">
-            <option v-for="t in TYPES" :key="t.value" :value="t.value">{{ t.label }}</option>
-          </select>
+          <ValidatedInput v-model="form.typeModification" name="avenant-type" label="Type de modification" type="select" :options="TYPES" />
         </div>
 
         <div v-if="form.typeModification === 'DATES'" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
-            <label for="avenant-debut" class="q-label">Nouvelle date de début</label>
-            <input id="avenant-debut" v-model="form.newDateDebut" type="date" class="q-input" />
+            <ValidatedInput v-model="form.newDateDebut" name="avenant-debut" label="Nouvelle date de début" type="native-date" />
           </div>
           <div>
-            <label for="avenant-fin" class="q-label">Nouvelle date de fin</label>
-            <input id="avenant-fin" v-model="form.newDateFin" type="date" class="q-input" />
+            <ValidatedInput v-model="form.newDateFin" name="avenant-fin" label="Nouvelle date de fin" type="native-date" />
           </div>
         </div>
         <div v-else-if="form.typeModification === 'HORAIRES'">
-          <label for="avenant-heures" class="q-label">Nouvelle durée hebdomadaire (heures)</label>
-          <input id="avenant-heures" v-model="form.newDureeHebdomadaire" type="number" min="1" max="48" step="0.5" class="q-input" />
+          <ValidatedInput v-model="form.newDureeHebdomadaire" name="avenant-heures" label="Nouvelle durée hebdomadaire (heures)" type="number" :minfractiondigits="0" :maxfractiondigits="1" :min="1" :max="48" />
         </div>
         <div v-else-if="form.typeModification === 'GRATIFICATION'">
-          <label for="avenant-gratification" class="q-label">Nouvelle gratification (€ / heure)</label>
-          <input id="avenant-gratification" v-model="form.newGratificationMontant" type="number" min="0" step="0.01" class="q-input" />
+          <ValidatedInput v-model="form.newGratificationMontant" name="avenant-gratification" label="Nouvelle gratification (€ / heure)" type="number" :minfractiondigits="0" :maxfractiondigits="2" :min="0" />
         </div>
         <div v-else-if="form.typeModification === 'TUTEUR'" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
-            <label for="avenant-tuteur-prenom" class="q-label">Prénom</label>
-            <input id="avenant-tuteur-prenom" v-model="form.tuteur.prenom" type="text" class="q-input" />
+            <ValidatedInput v-model="form.tuteur.prenom" name="avenant-tuteur-prenom" label="Prénom" />
           </div>
           <div>
-            <label for="avenant-tuteur-nom" class="q-label">Nom</label>
-            <input id="avenant-tuteur-nom" v-model="form.tuteur.nom" type="text" class="q-input" />
+            <ValidatedInput v-model="form.tuteur.nom" name="avenant-tuteur-nom" label="Nom" />
           </div>
           <div>
-            <label for="avenant-tuteur-fonction" class="q-label">Fonction</label>
-            <input id="avenant-tuteur-fonction" v-model="form.tuteur.fonction" type="text" class="q-input" />
+            <ValidatedInput v-model="form.tuteur.fonction" name="avenant-tuteur-fonction" label="Fonction" />
           </div>
           <div>
-            <label for="avenant-tuteur-email" class="q-label">E-mail</label>
-            <input id="avenant-tuteur-email" v-model="form.tuteur.email" type="email" class="q-input" />
+            <ValidatedInput v-model="form.tuteur.email" name="avenant-tuteur-email" label="E-mail" type="email" :rules="[validationRules.email]" @validation="r => handleValidation('avenant-tuteur-email', r)" />
           </div>
           <div class="sm:col-span-2">
-            <label for="avenant-tuteur-tel" class="q-label">Téléphone</label>
-            <input id="avenant-tuteur-tel" v-model="form.tuteur.telephone" type="tel" class="q-input" />
+            <ValidatedInput v-model="form.tuteur.telephone" name="avenant-tuteur-tel" label="Téléphone" :input-attrs="{ type: 'tel' }" />
           </div>
         </div>
 
         <div>
-          <label for="avenant-texte" class="q-label q-label-required">Motif et détail de la demande</label>
-          <textarea id="avenant-texte" v-model="form.texte" required rows="4" class="q-input"></textarea>
+          <ValidatedInput v-model="form.texte" name="avenant-texte" label="Motif et détail de la demande" type="textarea" :rows="4" :rules="[validationRules.required]" @validation="r => handleValidation('avenant-texte', r)" />
         </div>
 
         <div class="q-actions">
           <Button type="button" label="Annuler" severity="secondary" text @click="visible = false" />
-          <Button type="submit" label="Envoyer la demande" icon="pi pi-send" :loading="envoi" />
+          <Button type="submit" label="Envoyer la demande" icon="pi pi-send" :loading="envoi" :disabled="!formValid" />
         </div>
       </form>
     </Dialog>

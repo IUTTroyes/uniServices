@@ -6,7 +6,7 @@
 import { computed, onMounted, ref } from 'vue';
 import { useRoute } from 'vue-router';
 import Button from 'primevue/button';
-import { Card, HeaderComponent, ListSkeleton } from '@components';
+import { Card, HeaderComponent, ListSkeleton, ValidatedInput, validationRules } from '@components';
 import { getFormulaireEvaluationService, soumettreEvaluationService } from '@/service/stage_service';
 import { messageErreurApi } from '@/utils/erreurApi';
 
@@ -22,7 +22,7 @@ const erreur = ref('');
 const reponses = ref({});       // critereId -> { niveau, commentaire }
 const evaluateurNom = ref('');
 const appreciation = ref('');
-const noteProposee = ref('');
+const noteProposee = ref(null);
 
 const complet = computed(() => formulaire.value?.criteres?.every(c => reponses.value[c.id]?.niveau) && evaluateurNom.value.trim() !== '');
 const description = computed(() => (formulaire.value
@@ -53,7 +53,7 @@ const envoyer = async () => {
       evaluateurNom: evaluateurNom.value,
       reponses: reponses.value,
       appreciation: appreciation.value,
-      noteProposee: noteProposee.value === '' ? null : noteProposee.value
+      noteProposee: noteProposee.value ?? null
     });
     statut.value = 'soumise';
   } catch (e) {
@@ -91,6 +91,7 @@ const envoyer = async () => {
         <Card v-for="(c, i) in formulaire.criteres" :key="c.id" :title="`${i + 1}. ${c.libelle}`" :subtitle="c.description || ''" body-class="space-y-3">
           <fieldset>
             <legend class="sr-only">{{ c.libelle }}</legend>
+            <!-- Exception ValidatedInput : niveaux en cartes de choix (q-choice) avec libellé. -->
             <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
               <label v-for="(libelle, niveau) in formulaire.niveaux" :key="niveau" class="q-choice"
                 :class="{ 'q-choice-active': Number(reponses[c.id].niveau) === Number(niveau) }">
@@ -102,24 +103,22 @@ const envoyer = async () => {
               </label>
             </div>
           </fieldset>
-          <textarea v-model="reponses[c.id].commentaire" rows="2" maxlength="2000" placeholder="Commentaire (facultatif)"
-            :aria-label="`Commentaire : ${c.libelle}`" class="q-input"></textarea>
+          <ValidatedInput v-model="reponses[c.id].commentaire" :name="`critere-commentaire-${c.id}`" type="textarea" :rows="2"
+            placeholder="Commentaire (facultatif)" :rules="[validationRules.maxLength(2000)]"
+            :input-attrs="{ maxlength: 2000, 'aria-label': `Commentaire : ${c.libelle}` }" />
         </Card>
 
         <Card title="Appréciation générale" body-class="q-form">
           <div>
-            <label for="evaluation-appreciation" class="q-label">Appréciation</label>
-            <textarea id="evaluation-appreciation" v-model="appreciation" rows="4" maxlength="5000" class="q-input"></textarea>
+            <ValidatedInput v-model="appreciation" name="evaluation-appreciation" label="Appréciation" type="textarea" :rows="4" :input-attrs="{ 'maxlength': '5000' }" :rules="[validationRules.maxLength(5000)]" />
           </div>
           <div class="grid sm:grid-cols-2 gap-3">
             <div>
-              <label for="evaluation-note" class="q-label">Note proposée sur 20</label>
-              <input id="evaluation-note" v-model="noteProposee" type="number" min="0" max="20" step="0.5" class="q-input" />
+              <ValidatedInput v-model="noteProposee" name="evaluation-note" label="Note proposée sur 20" type="number" :minfractiondigits="0" :maxfractiondigits="1" :min="0" :max="20" />
               <p class="q-hint">Facultatif.</p>
             </div>
             <div>
-              <label for="evaluation-nom" class="q-label q-label-required">Votre nom</label>
-              <input id="evaluation-nom" v-model="evaluateurNom" type="text" required maxlength="150" autocomplete="name" class="q-input" />
+              <ValidatedInput v-model="evaluateurNom" name="evaluation-nom" label="Votre nom" :input-attrs="{ 'maxlength': '150', 'autocomplete': 'name' }" :rules="[validationRules.required, validationRules.maxLength(150)]" />
             </div>
           </div>
         </Card>

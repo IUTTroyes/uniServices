@@ -17,7 +17,6 @@ import {
   CheckIcon
 } from '@heroicons/vue/24/outline';
 import DialogHeader from '../../../components/Form/DialogHeader.vue';
-import FormField from '../../../components/Form/FormField.vue';
 
 const props = defineProps({
   visible: {
@@ -110,6 +109,7 @@ watch(
 );
 
 // Map lists for ValidatedInput type="select" options
+const coResponsableOptions = computed(() => (props.teachers || []).map(t => ({ label: (t.fullName || t).split(' ').slice(1).join(' '), value: t.iri || t })));
 const anneeOptions = computed(() => {
   return props.dbAnneeUnivs.map(a => ({
     label: a.libelle,
@@ -300,16 +300,14 @@ const closeDialog = () => {
               @validation="res => handleValidation('dates', res)"
             />
 
-            <div class="flex items-center gap-2 pt-6">
-              <input
-                type="checkbox"
-                id="datesFlex"
+            <div class="pt-6">
+              <ValidatedInput
                 v-model="localForm.datesFlexibles"
-                class="q-check"
+                name="datesFlex"
+                type="checkbox"
+                label="Autoriser des dates flexibles pour l'étudiant"
+                compact
               />
-              <label for="datesFlex" class="text-xs font-semibold text-slate-700 dark:text-slate-300 cursor-pointer">
-                Autoriser des dates flexibles pour l'étudiant
-              </label>
             </div>
           </div>
 
@@ -323,22 +321,19 @@ const closeDialog = () => {
               :options="teacherOptions"
             />
 
-            <FormField label="Co-responsables">
-              <div class="flex flex-wrap gap-2 p-2.5 border border-slate-200 dark:border-slate-700/80 rounded-xl bg-slate-50/70 dark:bg-slate-900/40 max-h-[120px] overflow-y-auto w-full">
-                <div v-for="t in teachers" :key="t.iri || t" class="flex items-center gap-1.5">
-                  <input
-                    type="checkbox"
-                    :id="'coresp_' + (t.iri || t)"
-                    :value="t.iri || t"
-                    v-model="localForm.coResponsablesIris"
-                    class="q-check !w-3.5 !h-3.5"
-                  />
-                  <label :for="'coresp_' + (t.iri || t)" class="text-xs text-slate-700 dark:text-slate-300 mr-2 cursor-pointer">
-                    {{ (t.fullName || t).split(' ').slice(1).join(' ') }}
-                  </label>
-                </div>
+            <div>
+              <p class="q-label">Co-responsables</p>
+              <div class="p-2.5 border border-slate-200 dark:border-slate-700/80 rounded-xl bg-slate-50/70 dark:bg-slate-900/40 max-h-[120px] overflow-y-auto w-full">
+                <ValidatedInput
+                  v-model="localForm.coResponsablesIris"
+                  name="co-responsables"
+                  type="checkbox-group"
+                  :options="coResponsableOptions"
+                  :input-attrs="{ 'aria-label': 'Co-responsables' }"
+                  compact
+                />
               </div>
-            </FormField>
+            </div>
           </div>
         </div>
 
@@ -369,16 +364,13 @@ const closeDialog = () => {
                 class="flex flex-wrap items-center gap-3 bg-white dark:bg-slate-800 p-3 border border-slate-200 dark:border-slate-700/80 rounded-xl shadow-2xs"
               >
                 <div class="flex flex-col gap-1 w-[130px]">
-                  <label class="text-2xs font-semibold text-slate-500">Date début</label>
-                  <input type="date" v-model="item.dateDebut" class="q-input q-input-sm" />
+                  <ValidatedInput v-model="item.dateDebut" :name="`interruption-dateDebut-${idx}`" label="Date début" type="native-date" compact />
                 </div>
                 <div class="flex flex-col gap-1 w-[130px]">
-                  <label class="text-2xs font-semibold text-slate-500">Date fin</label>
-                  <input type="date" v-model="item.dateFin" class="q-input q-input-sm" />
+                  <ValidatedInput v-model="item.dateFin" :name="`interruption-dateFin-${idx}`" label="Date fin" type="native-date" compact />
                 </div>
                 <div class="flex flex-col gap-1 flex-1 min-w-[200px]">
-                  <label class="text-2xs font-semibold text-slate-500">Motif</label>
-                  <input type="text" v-model="item.motif" placeholder="Ex: Vacances de Noël, etc." class="q-input q-input-sm" />
+                  <ValidatedInput v-model="item.motif" :name="`interruption-motif-${idx}`" label="Motif" placeholder="Ex: Vacances de Noël, etc." compact />
                 </div>
                 <Button
                   type="button"
@@ -425,20 +417,16 @@ const closeDialog = () => {
                 class="grid grid-cols-1 md:grid-cols-4 gap-3 bg-white dark:bg-slate-800 p-4 border border-slate-200 dark:border-slate-700/80 rounded-xl shadow-2xs"
               >
                 <div class="flex flex-col gap-1">
-                  <label class="text-2xs font-semibold text-slate-500">Début soutenances</label>
-                  <input type="date" v-model="item.dateDebut" class="q-input q-input-sm" />
+                  <ValidatedInput v-model="item.dateDebut" :name="`soutenance-dateDebut-${idx}`" label="Début soutenances" type="native-date" compact />
                 </div>
                 <div class="flex flex-col gap-1">
-                  <label class="text-2xs font-semibold text-slate-500">Fin soutenances</label>
-                  <input type="date" v-model="item.dateFin" class="q-input q-input-sm" />
+                  <ValidatedInput v-model="item.dateFin" :name="`soutenance-dateFin-${idx}`" label="Fin soutenances" type="native-date" compact />
                 </div>
                 <div class="flex flex-col gap-1 md:col-span-2">
-                  <label class="text-2xs font-semibold text-slate-500">Rendu du rapport</label>
-                  <input type="date" v-model="item.dateRenduRapport" class="q-input q-input-sm" />
+                  <ValidatedInput v-model="item.dateRenduRapport" :name="`soutenance-dateRenduRapport-${idx}`" label="Rendu du rapport" type="native-date" compact />
                 </div>
                 <div class="flex flex-col gap-1 md:col-span-4">
-                  <label class="text-2xs font-semibold text-slate-500">Modalités d'évaluation (Texte)</label>
-                  <textarea rows="2" v-model="item.modalites" placeholder="Ex: Modalités de présentation, jury..." class="q-input q-input-sm"></textarea>
+                  <ValidatedInput v-model="item.modalites" :name="`soutenance-modalites-${idx}`" label="Modalités d'évaluation (Texte)" type="textarea" :rows="2" placeholder="Ex: Modalités de présentation, jury..." compact />
                 </div>
                 <div class="md:col-span-4 flex justify-end">
                   <Button

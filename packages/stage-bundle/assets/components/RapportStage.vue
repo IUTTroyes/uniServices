@@ -104,6 +104,7 @@ const retirer = async () => {
       <span class="q-hint block">Glissez votre fichier ici ou cliquez pour le choisir (15 Mo au plus).</span>
     </button>
 
+    <!-- Exception ValidatedInput : champ fichier caché, déclenché par le bouton de dépôt. -->
     <input ref="champFichier" type="file" accept=".pdf,application/pdf" class="hidden" aria-label="Choisir le rapport (PDF)" @change="fichierChoisi" />
   </Card>
 </template>

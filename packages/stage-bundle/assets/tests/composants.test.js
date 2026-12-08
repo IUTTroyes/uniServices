@@ -6,6 +6,8 @@ import PrimeVue from 'primevue/config';
 import ToastService from 'primevue/toastservice';
 import Tooltip from 'primevue/tooltip';
 import Skeleton from 'primevue/skeleton';
+import Select from 'primevue/select';
+import Textarea from 'primevue/textarea';
 
 const route = { params: { jeton: 'jeton-de-test-0123456789' }, query: {}, meta: {} };
 vi.mock('vue-router', () => ({ useRoute: () => route, useRouter: () => ({ push: vi.fn() }) }));
@@ -15,6 +17,9 @@ vi.mock('@components', async () => ({
   EmptyState: (await import('@components/components/EmptyState.vue')).default,
   ListSkeleton: (await import('@components/loader/ListSkeleton.vue')).default,
   SimpleSkeleton: (await import('@components/loader/SimpleSkeleton.vue')).default,
+  ValidatedInput: (await import('@components/components/Forms/ValidatedInput.vue')).default,
+  validationRules: (await import('@components/utils/formValidation.js')).validationRules,
+  validateField: (await import('@components/utils/formValidation.js')).validateField,
   HeaderComponent: defineComponent({ props: ['titre', 'description', 'icon', 'color', 'showBack', 'backUrl'], setup: (p) => () => h('header', [h('h1', p.titre), h('p', p.description)]) }),
 }));
 
@@ -51,8 +56,8 @@ const monter = async (composant, props = {}) => {
       onCree: () => { evenements.cree = true; },
     }),
   }));
-  // Comme dans le shell : Skeleton et la directive tooltip sont enregistrés globalement.
-  app.use(PrimeVue).use(ToastService).directive('tooltip', Tooltip).component('Skeleton', Skeleton);
+  // Comme dans le shell : Skeleton, Select, Textarea et la directive tooltip sont enregistrés globalement.
+  app.use(PrimeVue).use(ToastService).directive('tooltip', Tooltip).component('Skeleton', Skeleton).component('Select', Select).component('Textarea', Textarea);
   app.config.warnHandler = (msg) => avertissements.push(msg);
   app.mount(el);
   montages.push({ app, el });

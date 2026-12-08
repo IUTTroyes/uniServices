@@ -7,6 +7,7 @@
 import { computed, onMounted, ref } from 'vue';
 import { useToast } from 'primevue/usetoast';
 import Button from 'primevue/button';
+import InputText from 'primevue/inputtext';
 import { DocumentTextIcon, ArrowDownTrayIcon, TrashIcon, CheckIcon } from '@heroicons/vue/24/outline';
 import { ActionButtonVertical, Card, EmptyState, HeaderComponent, ListSkeleton } from '@components';
 import {
@@ -152,6 +153,7 @@ onMounted(charger);
       <Card class="xl:col-span-7" title="Modèle (HTML)" :icon="DocumentTextIcon" color="teal"
         :badge="modele ? (modifie ? 'Modifié' : 'Utilisé pour les conventions') : 'Gabarit intégré utilisé'"
         :badge-severity="modele ? (modifie ? 'warn' : 'success') : 'secondary'" body-class="space-y-2">
+        <!-- Exception ValidatedInput : zone native nécessaire pour insérer une balise à la position du curseur (ref zoneTexte). -->
         <label for="modele-texte" class="sr-only">Modèle HTML</label>
         <textarea id="modele-texte" ref="zoneTexte" v-model="texte" spellcheck="false"
           placeholder="Collez ou rédigez le document HTML de la convention, ou partez du modèle par défaut."
@@ -162,7 +164,7 @@ onMounted(charger);
       <div class="xl:col-span-5 space-y-6">
         <Card :title="`Balises (${balises.length})`" icon="pi pi-tags" color="teal">
           <template #header-actions>
-            <input v-model="filtreBalise" type="search" placeholder="Filtrer…" aria-label="Filtrer les balises" class="q-input q-input-sm w-36" />
+            <InputText v-model="filtreBalise" type="search" placeholder="Filtrer…" aria-label="Filtrer les balises" size="small" class="w-36" />
           </template>
           <div class="flex flex-wrap gap-1.5 max-h-48 overflow-y-auto">
             <Button v-for="b in balisesFiltrees" :key="b" :label="b" size="small" severity="secondary" outlined class="!font-mono"
