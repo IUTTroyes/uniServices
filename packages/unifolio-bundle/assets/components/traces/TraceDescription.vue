@@ -1,10 +1,10 @@
 <script setup>
+import { computed } from 'vue';
 import { Card, ValidatedInput, validationRules } from '@components';
-import Select from 'primevue/select';
 import { TYPES_ACTIVITE } from './options';
 
 /** Informations d'une trace : titre, année de BUT, date, type d'activité, contexte et démarche. */
-defineProps({
+const props = defineProps({
   scolarites: { type: Array, default: () => [] },
   modifiable: { type: Boolean, default: true },
   /** Les rattachements existants figent l'année de la trace. */
@@ -18,6 +18,7 @@ const typeActivite = defineModel('typeActivite', { default: null });
 const contexte = defineModel('contexte', { type: String, default: '' });
 
 const libelleScolarite = (s) => [s.annee, s.anneeUniversitaire].filter(Boolean).join(' — ');
+const optionsScolarites = computed(() => props.scolarites.map((s) => ({ label: libelleScolarite(s), value: s.id })));
 </script>
 
 <template>
@@ -27,23 +28,24 @@ const libelleScolarite = (s) => [s.annee, s.anneeUniversitaire].filter(Boolean).
       <ValidatedInput v-model="titre" name="trace-titre" label="Titre" :rules="[validationRules.required]" validate-on-blur :disabled="!modifiable" :input-attrs="{ maxlength: 255 }" compact />
     </div>
     <div class="grid gap-4 sm:grid-cols-3">
-      <div class="flex flex-col gap-2">
-        <label for="trace-annee" class="font-medium">Année de BUT</label>
-        <span v-if="scolarites.length === 1 && scolarite" id="trace-annee" class="py-2 font-medium">
+      <div v-if="scolarites.length === 1 && scolarite" class="flex flex-col gap-2">
+        <span class="font-medium">Année de BUT</span>
+        <span id="trace-annee" class="py-2 font-medium">
           {{ libelleScolarite(scolarites[0]) }}
         </span>
-        <Select
-          v-else
-          id="trace-annee"
-          v-model="scolarite"
-          :options="scolarites"
-          :option-label="libelleScolarite"
-          option-value="id"
-          :disabled="!modifiable || changementAnneeBloque"
-          placeholder="Choisir"
-        />
-        <small v-if="changementAnneeBloque" class="text-muted-color">Retirez les rattachements pour changer d'année.</small>
       </div>
+      <ValidatedInput
+        v-else
+        v-model="scolarite"
+        name="trace-annee"
+        label="Année de BUT"
+        type="select"
+        :options="optionsScolarites"
+        :disabled="!modifiable || changementAnneeBloque"
+        placeholder="Choisir"
+        :help-text="changementAnneeBloque ? 'Retirez les rattachements pour changer d’année.' : ''"
+        compact
+      />
       <div class="flex flex-col gap-2">
         <ValidatedInput v-model="dateRealisation" name="trace-date" label="Date de réalisation" type="date" :disabled="!modifiable" :input-attrs="{ showButtonBar: false }" compact />
       </div>

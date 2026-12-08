@@ -463,6 +463,7 @@ const submitMessage = async () => {
               </div>
             </div>
 
+            <!-- Exception ValidatedInput : MultiSelect à objets avec gabarit d'option personnalisé (#option). -->
             <MultiSelect
               v-model="selectedGroupes"
               :options="groupesList"
@@ -591,6 +592,7 @@ const submitMessage = async () => {
               <label class="block text-xs text-surface-600 dark:text-surface-400">
                 Sélectionnez les enseignants destinataires :
               </label>
+              <!-- Exception ValidatedInput : MultiSelect à objets avec gabarit d'option personnalisé (#option). -->
               <MultiSelect
                 v-model="selectedEnseignants"
                 :options="enseignantsList"
@@ -635,6 +637,7 @@ const submitMessage = async () => {
           Optionnel : mettez en copie un ou plusieurs collègues (enseignants, secrétariat, direction, etc.).
         </p>
 
+        <!-- Exception ValidatedInput : MultiSelect à objets avec gabarit d'option personnalisé (#option). -->
         <MultiSelect
           v-model="selectedCopiePersonnels"
           :options="personnelsList"

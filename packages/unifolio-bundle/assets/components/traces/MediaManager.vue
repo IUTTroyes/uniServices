@@ -256,12 +256,14 @@ const reordonner = async () => {
         <template v-if="modifiable">
           <ValidatedInput v-model="media.url" :name="`media-url-${media.id}`" :input-attrs="{ size: 'small', 'aria-label': 'Adresse' }" @change="modifier(media, { url: media.url }, true)" compact />
           <template v-if="['texte', 'code'].includes(media.type)">
-            <InputText
+            <ValidatedInput
               v-if="media.type === 'code'"
               :model-value="media.metadata?.langage ?? ''"
+              :name="`media-langage-${media.id}`"
               placeholder="Langage"
-              size="small"
+              :input-attrs="{ size: 'small', 'aria-label': 'Langage' }"
               @change="(e) => modifier(media, { langage: e.target.value || null }, true)"
+              compact
             />
             <ValidatedInput v-model="media.contenu" :name="`media-contenu-${media.id}`" type="textarea" :rows="4" :input-attrs="{ autoResize: true, 'aria-label': 'Contenu' }" @change="modifier(media, { contenu: media.contenu })" compact />
           </template>

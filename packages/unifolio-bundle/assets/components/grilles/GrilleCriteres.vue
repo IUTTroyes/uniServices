@@ -57,7 +57,7 @@ const libelleType = (v) => TYPES_CRITERE.find((t) => t.value === v)?.label ?? v;
             <i class="pi pi-bars poignee cursor-move text-muted-color" />
             <Tag v-if="c.source === 'declaration_ia'" value="IA" severity="contrast" icon="pi pi-sparkles" />
             <ValidatedInput v-model="c.libelle" :name="`grille-critere-libelle-${i}`" placeholder="Libellé du critère" class="flex-1 min-w-48" @input="emit('modifie')" compact />
-            <Select v-model="c.type" :options="TYPES_CRITERE" option-label="label" option-value="value" class="w-48" @change="emit('modifie')" />
+            <ValidatedInput v-model="c.type" :name="`grille-critere-type-${i}`" type="select" :options="TYPES_CRITERE" :input-attrs="{ 'aria-label': 'Type du critère' }" class="w-48" @update:model-value="emit('modifie')" compact />
             <Button icon="pi pi-trash" severity="danger" text rounded size="small" aria-label="Retirer le critère" @click="retirerCritere(i)" />
           </div>
           <div class="grid gap-3 md:grid-cols-2">

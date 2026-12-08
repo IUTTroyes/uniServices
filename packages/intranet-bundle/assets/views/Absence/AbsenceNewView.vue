@@ -835,22 +835,8 @@ const confirmAbsencesCreation = async () => {
           :style="{ width: '40rem' }"
       >
         <div class="flex flex-col gap-4">
-          <Select
-              v-model="editedEtudiantId"
-              :options="etudiantOptions"
-              option-label="label"
-              option-value="value"
-              placeholder="Sélectionner un étudiant"
-              class="w-full"
-          />
-          <Select
-              v-model="editedEventId"
-              :options="eventOptions"
-              option-label="label"
-              option-value="value"
-              placeholder="Sélectionner un cours"
-              class="w-full"
-          />
+          <ValidatedInput v-model="editedEtudiantId" name="absence-edit-etudiant" type="select" label="Étudiant" :options="etudiantOptions" placeholder="Sélectionner un étudiant" :filter="true" compact />
+          <ValidatedInput v-model="editedEventId" name="absence-edit-cours" type="select" label="Cours" :options="eventOptions" placeholder="Sélectionner un cours" compact />
         </div>
 
         <template #footer>

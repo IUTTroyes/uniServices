@@ -746,6 +746,7 @@ const deleteHrs = async (hrsId) => {
           <SelectButton v-model="size" :options="sizeOptions" optionLabel="label" dataKey="label" />
           <div v-if="isEditing">
             <SimpleSkeleton v-if="isLoadingPersonnels" width="100%" />
+            <!-- Sélecteur de contexte : Select PrimeVue, hors ValidatedInput comme les filtres. -->
             <Select
                 v-model="selectedPersonnel"
                 :options="personnels"
