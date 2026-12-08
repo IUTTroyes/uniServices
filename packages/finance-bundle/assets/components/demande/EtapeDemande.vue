@@ -210,6 +210,7 @@ const pdfASigner = computed(() => !props.nouvelle && ['SOUMIS', 'AVIS_DIRECTION'
                             name="demande-service"
                             type="select"
                             :options="optionsServices"
+                            :filter="true"
                             placeholder="Choisir le service"
                             :rules="[validationRules.required]"
                             :input-attrs="{ 'aria-label': 'Service d\'imputation' }"
