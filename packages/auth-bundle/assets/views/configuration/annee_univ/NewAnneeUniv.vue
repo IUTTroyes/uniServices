@@ -214,20 +214,13 @@ const goBack = () => {
                 help-text="Entrez un commentaire optionnel pour cette année universitaire"
             />
 
-            <div class="mb-4">
-              <label class="block mb-2 font-medium">Définir l'année universitaire comme active après sa création ?</label>
-              <div class="flex gap-4">
-                <div v-for="choice in activeChoice" :key="choice.value" class="flex items-center gap-2">
-                  <RadioButton
-                      v-model="anneeUniv.actif"
-                      :inputId="`actif-${choice.value}`"
-                      name="actif"
-                      :value="choice.value"
-                  />
-                  <label :for="`actif-${choice.value}`">{{ choice.label }}</label>
-                </div>
-              </div>
-            </div>
+            <ValidatedInput
+                v-model="anneeUniv.actif"
+                name="actif"
+                type="radio"
+                label="Définir l'année universitaire comme active après sa création ?"
+                :options="activeChoice"
+            />
           </div>
 
           <Divider></Divider>

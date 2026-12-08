@@ -255,12 +255,8 @@ onMounted(async () => {
       </div>
 
       <!-- Activation / Désactivation -->
-      <div class="flex items-center justify-between p-4 bg-slate-50 dark:bg-slate-800 rounded-lg border border-slate-200 dark:border-slate-700">
-        <div>
-          <div class="font-semibold text-slate-800 dark:text-white">Activer la planification</div>
-          <div class="text-xs text-slate-400 mt-0.5">Si décoché, la tâche sera ignorée par le planificateur.</div>
-        </div>
-        <ToggleSwitch v-model="task.active" />
+      <div class="p-4 bg-slate-50 dark:bg-slate-800 rounded-lg border border-slate-200 dark:border-slate-700">
+        <ValidatedInput v-model="task.active" name="task-active" type="toggle" label="Activer la planification" help-text="Si désactivé, la tâche sera ignorée par le planificateur." compact />
       </div>
 
       <!-- Actions -->
