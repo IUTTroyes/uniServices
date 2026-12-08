@@ -39,6 +39,7 @@ const emit = defineEmits<{ 'update:modelValue': [value: boolean] }>();
       class="shrink-0"
       @update:modelValue="(v: boolean) => emit('update:modelValue', v)"
     />
+    <!-- Exception ValidatedInput : brique de design (carte à bascule) du kit Form, réutilisée par les écrans. -->
     <input
       v-else
       type="checkbox"

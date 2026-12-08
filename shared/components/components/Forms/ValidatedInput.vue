@@ -227,6 +227,13 @@ const onValidation = (result) => {
 const onBlurModelValue = async (event: Event, handleBlurFn: Function) => {
   await nextTick();
   handleBlurFn(event);
+  if (event?.type === 'blur') emit('blur', event);
+};
+
+// La validation du slot (FormValidator) et l'événement blur du composant, pour le parent (@blur).
+const relayBlur = (event: Event, handleBlurFn: Function) => {
+  handleBlurFn(event);
+  emit('blur', event);
 };
 const isRequired = computed(() => {
   if (!props.rules) return false;
@@ -265,7 +272,7 @@ const isRequired = computed(() => {
             :class="[inputClass, { 'p-invalid': showError }]"
             v-bind="inputAttrs"
             @input="updateValue"
-            @blur="handleBlur"
+            @blur="e => relayBlur(e, handleBlur)"
         />
 
         <InputNumber
@@ -299,7 +306,7 @@ const isRequired = computed(() => {
             :disabled="disabled"
             :inputProps="inputAttrs"
             @input="updateValue"
-            @blur="handleBlur"
+            @blur="e => relayBlur(e, handleBlur)"
         />
 
         <Select
@@ -369,7 +376,7 @@ const isRequired = computed(() => {
           :placeholder="placeholder"
           :class="[inputClass, { 'p-invalid': showError }]"
           @input="updateValue"
-          @blur="handleBlur"
+          @blur="e => relayBlur(e, handleBlur)"
           :disabled="disabled"
           :rows="rows"
           v-bind="inputAttrs"
@@ -482,7 +489,7 @@ const isRequired = computed(() => {
             :showError="showError"
             :disabled="disabled"
             @update:modelValue="updateModelValue"
-            @blur="handleBlur"
+            @blur="e => relayBlur(e, handleBlur)"
             class="w-full"
         />
 

@@ -2,8 +2,9 @@
 import { ref, computed } from 'vue';
 import { BoltIcon, DocumentDuplicateIcon } from '@heroicons/vue/24/outline';
 import type { Question } from '@/types/survey';
-import { DialogHeader, FormField, FormSection } from '../Form';
+import { DialogHeader, FormSection } from '../Form';
 
+import { ValidatedInput, validationRules } from '@components';
 interface Props {
   question: Question;
 }
@@ -44,15 +45,14 @@ function confirmDuplicate() {
     </template>
 
     <div class="q-form">
-      <FormField label="Libellé de la nouvelle question" for="dup-question-label" required>
-        <input
-          id="dup-question-label"
-          v-model="newLabel"
-          type="text"
-          class="q-input"
-          placeholder="Intitulé de la question"
-        />
-      </FormField>
+      <ValidatedInput
+        v-model="newLabel"
+        name="dup-question-label"
+        label="Libellé de la nouvelle question"
+        :rules="[validationRules.required]"
+        placeholder="Intitulé de la question"
+        compact
+      />
 
       <!-- Conditional Rules Option (only if question has rules) -->
       <FormSection
@@ -64,6 +64,7 @@ function confirmDuplicate() {
       >
         <div class="space-y-2">
           <label :class="['q-choice', copyRulesMode === 'copy_adapt' && 'q-choice-active']">
+            <!-- Exception ValidatedInput : radios en cartes de choix (q-choice) avec description, design non couvert par ValidatedInput. -->
             <input v-model="copyRulesMode" type="radio" value="copy_adapt" class="q-check mt-0.5" />
             <div>
               <span class="q-choice-title">Copier et adapter les règles (Recommandé)</span>

@@ -3,7 +3,8 @@ import { ref, reactive, watch, computed } from 'vue';
 import type { Survey, SurveySettings } from '@types';
 import Button from 'primevue/button';
 import Dialog from 'primevue/dialog';
-import { DialogHeader, FormSection, FormField, ToggleCard } from '../Form';
+import { DialogHeader, FormSection, ToggleCard } from '../Form';
+import { ValidatedInput } from '@components';
 import {
   AdjustmentsHorizontalIcon,
   CalendarDaysIcon,
@@ -136,28 +137,36 @@ function saveSettings() {
         subtitle="Planifiez la disponibilité et estimez le temps requis"
       >
         <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-          <FormField label="Date et heure d'ouverture" for="opening-date" hint="Laissez vide pour ouverture immédiate">
-            <input id="opening-date" v-model="formState.openingDate" type="datetime-local" class="q-input" />
-          </FormField>
+          <ValidatedInput
+            v-model="formState.openingDate"
+            name="opening-date"
+            label="Date et heure d'ouverture"
+            type="datetime-local"
+            help-text="Laissez vide pour ouverture immédiate"
+            compact
+          />
 
-          <FormField label="Date et heure de fermeture" for="closing-date" hint="Date limite de réponse">
-            <input id="closing-date" v-model="formState.closingDate" type="datetime-local" class="q-input" />
-          </FormField>
+          <ValidatedInput
+            v-model="formState.closingDate"
+            name="closing-date"
+            label="Date et heure de fermeture"
+            type="datetime-local"
+            help-text="Date limite de réponse"
+            compact
+          />
 
-          <FormField label="Temps estimé (minutes)" for="estimated-time" hint="Indiqué aux participants">
-            <div class="relative">
-              <input
-                id="estimated-time"
-                v-model.number="formState.estimatedTime"
-                type="number"
-                min="1"
-                max="300"
-                placeholder="ex: 10"
-                class="q-input pr-12"
-              />
-              <span class="absolute right-3 top-2.5 text-sm text-slate-400 dark:text-slate-500 pointer-events-none">min</span>
-            </div>
-          </FormField>
+          <ValidatedInput
+            v-model="formState.estimatedTime"
+            name="estimated-time"
+            label="Temps estimé (minutes)"
+            type="number"
+            help-text="Indiqué aux participants"
+            placeholder="ex: 10"
+            :min="1"
+            :max="300"
+            :input-attrs="{ suffix: ' min' }"
+            compact
+          />
         </div>
       </FormSection>
 
@@ -183,22 +192,18 @@ function saveSettings() {
           </template>
         </ToggleCard>
 
-        <FormField
+        <ValidatedInput
           v-if="localSettings.anonymous"
+          v-model="localSettings.seuilMinReponses"
+          name="seuil-min-reponses"
           label="Seuil minimal de réponses"
-          for="seuil-min-reponses"
-          hint="En dessous de ce nombre de réponses envoyées, le détail des résultats et les exports restent masqués (0 = aucun seuil). Figé après publication."
-        >
-          <input
-            id="seuil-min-reponses"
-            v-model.number="localSettings.seuilMinReponses"
-            type="number"
-            min="0"
-            max="50"
-            class="q-input"
-            :disabled="estPublie"
-          />
-        </FormField>
+          type="number"
+          help-text="En dessous de ce nombre de réponses envoyées, le détail des résultats et les exports restent masqués (0 = aucun seuil). Figé après publication."
+          :min="0"
+          :max="50"
+          :disabled="estPublie"
+          compact
+        />
 
         <ToggleCard
           v-model="localSettings.modificationReponses"
@@ -255,35 +260,27 @@ function saveSettings() {
         title="Messages d'accompagnement"
         subtitle="Personnalisez les messages d'accueil et de remerciement"
       >
-        <FormField
+        <ValidatedInput
+          v-model="formState.startText"
+          name="start-text"
           label="Message d'introduction & présentation"
-          for="start-text"
-          hint="Affiché au participant sur la première page avant de démarrer l'enquête."
-          hint-position="top"
-        >
-          <textarea
-            id="start-text"
-            v-model="formState.startText"
-            rows="3"
-            class="q-input"
-            placeholder="Ex: Bienvenue dans ce questionnaire d'évaluation. Vos retours nous aident à améliorer constamment nos formations..."
-          />
-        </FormField>
+          type="textarea"
+          help-text="Affiché au participant sur la première page avant de démarrer l'enquête."
+          :rows="3"
+          placeholder="Ex: Bienvenue dans ce questionnaire d'évaluation. Vos retours nous aident à améliorer constamment nos formations..."
+          compact
+        />
 
-        <FormField
+        <ValidatedInput
+          v-model="formState.endText"
+          name="end-text"
           label="Message de conclusion & remerciement"
-          for="end-text"
-          hint="Affiché au participant immédiatement après la soumission finale de ses réponses."
-          hint-position="top"
-        >
-          <textarea
-            id="end-text"
-            v-model="formState.endText"
-            rows="3"
-            class="q-input"
-            placeholder="Ex: Merci d'avoir pris le temps de répondre ! Vos retours ont été enregistrés avec succès."
-          />
-        </FormField>
+          type="textarea"
+          help-text="Affiché au participant immédiatement après la soumission finale de ses réponses."
+          :rows="3"
+          placeholder="Ex: Merci d'avoir pris le temps de répondre ! Vos retours ont été enregistrés avec succès."
+          compact
+        />
       </FormSection>
 
       <!-- Action Buttons -->

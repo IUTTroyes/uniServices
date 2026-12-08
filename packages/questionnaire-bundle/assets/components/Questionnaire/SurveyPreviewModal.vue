@@ -10,7 +10,7 @@ import {
 } from '@heroicons/vue/24/outline';
 import type { Section, Survey } from '@/types/survey';
 import { getPreviewQuestionnaireService, getPreviewSectionService } from '@/service/questionnaire_service';
-import { ListSkeleton } from '@components';
+import { ListSkeleton, ValidatedInput } from '@components';
 import { DialogHeader } from '../Form';
 const { libelleGlobal } = useEtablissement();
 
@@ -353,6 +353,7 @@ const prevSection = async () => {
 
                 <!-- Question Preview (Interactive) -->
                 <div>
+                  <!-- Exception ValidatedInput : choix (q-choice), échelle et matrice sont des rendus de réponse spécifiques ; les réponses texte utilisent ValidatedInput. -->
                   <!-- Single Choice -->
                   <div v-if="question.typeQuestion === 'single_choice'" class="space-y-2">
                     <label
@@ -392,23 +393,25 @@ const prevSection = async () => {
 
                   <!-- Text Short -->
                   <div v-else-if="question.typeQuestion === 'text_short'">
-                    <input
-                      type="text"
-                      :value="answers[question.id || question.uuid] || ''"
-                      @input="setAnswer(question.id || question.uuid, ($event.target as HTMLInputElement).value)"
-                      class="q-input"
+                    <ValidatedInput
+                      :model-value="answers[question.id || question.uuid] || ''"
+                      :name="`apercu-reponse-${question.id || question.uuid}`"
                       placeholder="Votre réponse..."
+                      :input-attrs="{ 'aria-label': question.label }"
+                      @update:model-value="v => setAnswer(question.id || question.uuid, v)"
                     />
                   </div>
 
                   <!-- Text Long -->
                   <div v-else-if="question.typeQuestion === 'text_long'">
-                    <textarea
-                      :value="answers[question.id || question.uuid] || ''"
-                      @input="setAnswer(question.id || question.uuid, ($event.target as HTMLTextAreaElement).value)"
-                      class="q-input"
-                      rows="4"
+                    <ValidatedInput
+                      :model-value="answers[question.id || question.uuid] || ''"
+                      :name="`apercu-reponse-${question.id || question.uuid}`"
+                      type="textarea"
+                      :rows="4"
                       placeholder="Votre réponse..."
+                      :input-attrs="{ 'aria-label': question.label }"
+                      @update:model-value="v => setAnswer(question.id || question.uuid, v)"
                     />
                   </div>
 

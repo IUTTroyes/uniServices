@@ -7,11 +7,11 @@ import Button from 'primevue/button';
 import { VueDraggableNext as draggable } from 'vue-draggable-next';
 import type { Question, QuestionOption } from '@types';
 import { v4 as uuidv4 } from 'uuid';
-import { FormField } from '../Form';
 import ConditionalLogicModal from './ConditionalLogicModal.vue';
 import ButtonDelete from "@components/components/Buttons/ButtonDelete.vue";
 import ButtonDuplicate from "@components/components/Buttons/ButtonDuplicate.vue";
 
+import { ValidatedInput, validationRules } from '@components';
 interface Props {
   question: Question;
   sectionId: string;
@@ -268,15 +268,15 @@ function getConditionalRuleDescription(rule: any): string {
               {{ getQuestionTypeLabel(question.typeQuestion) }}
             </span>
 
-            <label class="inline-flex items-center gap-1.5 text-sm text-slate-600 dark:text-slate-400 cursor-pointer select-none ml-1">
-              <input
-                type="checkbox"
-                :checked="question.required"
-                @change="updateQuestion({ required: !question.required })"
-                class="q-check !w-3.5 !h-3.5"
-              />
-              <span class="font-medium">Obligatoire</span>
-            </label>
+            <ValidatedInput
+              :model-value="question.required"
+              :name="`${question.uuid}-obligatoire`"
+              type="checkbox"
+              label="Obligatoire"
+              compact
+              class="!w-auto ml-1 text-sm"
+              @update:model-value="v => updateQuestion({ required: v })"
+            />
 
             <!-- Badges for Conditional Logic -->
             <Tag v-if="hasConditionalRules" severity="warn" icon="pi pi-bolt" :value="`Déclenche ${conditionalRules.length} règle(s)`" />
@@ -295,25 +295,33 @@ function getConditionalRuleDescription(rule: any): string {
         </div>
 
         <!-- Question Title -->
-        <FormField label="Libellé de la question" :required="question.required" class="mb-3">
-          <input
-            :value="question.label"
-            @change="updateQuestion({ label: ($event.target as HTMLInputElement).value })"
-            class="q-input text-base font-semibold"
-            placeholder="Tapez votre question ici..."
-          />
-        </FormField>
+        <!-- Enregistré à la sortie du champ (et non à chaque frappe). -->
+        <ValidatedInput
+          :model-value="question.label"
+          :name="`${question.uuid}-libelle`"
+          label="Libellé de la question"
+          :rules="[validationRules.required]"
+          input-class="w-full text-base font-semibold"
+          placeholder="Tapez votre question ici..."
+          compact
+          class="mb-3"
+          @blur="(e: Event) => updateQuestion({ label: (e.target as HTMLInputElement).value })"
+        />
 
         <!-- Question Description / Help -->
-        <FormField label="Texte d'aide / Instructions" hint="Précisions affichées sous la question pour orienter le répondant" class="mb-4">
-          <textarea
-            :value="question.help || ''"
-            @change="updateQuestion({ help: ($event.target as HTMLTextAreaElement).value })"
-            class="q-input text-sm"
-            placeholder="Description ou instructions complémentaires (optionnel)"
-            rows="2"
-          />
-        </FormField>
+        <ValidatedInput
+          :model-value="question.help || ''"
+          :name="`${question.uuid}-aide`"
+          label="Texte d'aide / Instructions"
+          type="textarea"
+          :rows="2"
+          help-text="Précisions affichées sous la question pour orienter le répondant"
+          input-class="w-full text-sm"
+          placeholder="Description ou instructions complémentaires (optionnel)"
+          compact
+          class="mb-4"
+          @blur="(e: Event) => updateQuestion({ help: (e.target as HTMLTextAreaElement).value })"
+        />
 
         <!-- Question-specific Options -->
         <div class="space-y-4">
@@ -351,11 +359,16 @@ function getConditionalRuleDescription(rule: any): string {
                     ]"
                   />
                 </div>
-                <input
-                  :value="option.text"
-                  @input="updateOption(optionIndex, { text: ($event.target as HTMLInputElement).value })"
-                  class="flex-1 bg-transparent border-0 text-sm text-slate-900 dark:text-white focus:outline-none px-2 py-1"
+                <!-- Saisie en ligne, sans bordure, dans la liste réordonnable des options. -->
+                <ValidatedInput
+                  :model-value="option.text"
+                  :name="`${question.uuid}-option-${optionIndex}`"
+                  :input-attrs="{ 'aria-label': `Option ${optionIndex + 1}` }"
+                  input-class="w-full bg-transparent border-0 shadow-none text-sm px-2 py-1"
                   placeholder="Texte de l'option"
+                  compact
+                  class="flex-1"
+                  @update:model-value="v => updateOption(optionIndex, { text: v })"
                 />
                 <Button
                   v-if="questionOptions.length > 2"
@@ -375,28 +388,24 @@ function getConditionalRuleDescription(rule: any): string {
           <div v-if="question.typeQuestion === 'scale'" class="p-3.5 rounded-xl bg-slate-50/70 dark:bg-slate-900/40 border border-slate-200 dark:border-slate-700/80 space-y-3">
             <h4 class="q-label !mb-0">Paramètres de l'échelle</h4>
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div>
-                <label class="q-label" :for="`${question.uuid}-min`">Valeur minimale</label>
-                <input
-                  :id="`${question.uuid}-min`"
-                  type="number"
-                  :value="question.opt?.min || 1"
-                  @input="updateValidation({ min: parseInt(($event.target as HTMLInputElement).value) })"
-                  class="q-input q-input-sm"
-                  min="0"
-                />
-              </div>
-              <div>
-                <label class="q-label" :for="`${question.uuid}-max`">Valeur maximale</label>
-                <input
-                  :id="`${question.uuid}-max`"
-                  type="number"
-                  :value="question.opt?.max || 10"
-                  @input="updateValidation({ max: parseInt(($event.target as HTMLInputElement).value) })"
-                  class="q-input q-input-sm"
-                  min="1"
-                />
-              </div>
+              <ValidatedInput
+                :model-value="question.opt?.min || 1"
+                :name="`${question.uuid}-min`"
+                label="Valeur minimale"
+                :input-attrs="{ type: 'number', min: 0 }"
+                input-class="w-full q-input-sm"
+                compact
+                @update:model-value="v => updateValidation({ min: parseInt(v) })"
+              />
+              <ValidatedInput
+                :model-value="question.opt?.max || 10"
+                :name="`${question.uuid}-max`"
+                label="Valeur maximale"
+                :input-attrs="{ type: 'number', min: 1 }"
+                input-class="w-full q-input-sm"
+                compact
+                @update:model-value="v => updateValidation({ max: parseInt(v) })"
+              />
             </div>
           </div>
 
@@ -404,30 +413,26 @@ function getConditionalRuleDescription(rule: any): string {
           <div v-if="['text_short', 'text_long'].includes(question.typeQuestion)" class="p-3.5 rounded-xl bg-slate-50/70 dark:bg-slate-900/40 border border-slate-200 dark:border-slate-700/80 space-y-3">
             <h4 class="q-label !mb-0">Validation de la saisie</h4>
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div>
-                <label class="q-label" :for="`${question.uuid}-min-longueur`">Longueur minimale (caractères)</label>
-                <input
-                  :id="`${question.uuid}-min-longueur`"
-                  type="number"
-                  :value="question.opt?.minLength || ''"
-                  @input="updateValidation({ minLength: parseInt(($event.target as HTMLInputElement).value) || undefined })"
-                  class="q-input q-input-sm"
-                  min="0"
-                  placeholder="0"
-                />
-              </div>
-              <div>
-                <label class="q-label" :for="`${question.uuid}-max-longueur`">Longueur maximale (caractères)</label>
-                <input
-                  :id="`${question.uuid}-max-longueur`"
-                  type="number"
-                  :value="question.opt?.maxLength || ''"
-                  @input="updateValidation({ maxLength: parseInt(($event.target as HTMLInputElement).value) || undefined })"
-                  class="q-input q-input-sm"
-                  min="1"
-                  placeholder="Illimité"
-                />
-              </div>
+              <ValidatedInput
+                :model-value="question.opt?.minLength || ''"
+                :name="`${question.uuid}-min-longueur`"
+                label="Longueur minimale (caractères)"
+                :input-attrs="{ type: 'number', min: 0 }"
+                input-class="w-full q-input-sm"
+                placeholder="0"
+                compact
+                @update:model-value="v => updateValidation({ minLength: parseInt(v) || undefined })"
+              />
+              <ValidatedInput
+                :model-value="question.opt?.maxLength || ''"
+                :name="`${question.uuid}-max-longueur`"
+                label="Longueur maximale (caractères)"
+                :input-attrs="{ type: 'number', min: 1 }"
+                input-class="w-full q-input-sm"
+                placeholder="Illimité"
+                compact
+                @update:model-value="v => updateValidation({ maxLength: parseInt(v) || undefined })"
+              />
             </div>
           </div>
 
@@ -444,11 +449,15 @@ function getConditionalRuleDescription(rule: any): string {
                   :key="rowIndex"
                   class="flex items-center gap-2"
                 >
-                  <input
-                    :value="row"
-                    @input="updateMatrixRow(rowIndex, ($event.target as HTMLInputElement).value)"
-                    class="flex-1 q-input q-input-sm"
+                  <ValidatedInput
+                    :model-value="row"
+                    :name="`${question.uuid}-ligne-${rowIndex}`"
+                    :input-attrs="{ 'aria-label': `Ligne ${rowIndex + 1}` }"
+                    input-class="w-full q-input-sm"
                     placeholder="Ligne"
+                    compact
+                    class="flex-1"
+                    @update:model-value="v => updateMatrixRow(rowIndex, v)"
                   />
                   <Button
                     v-if="matrixRows.length > 1"
@@ -475,11 +484,15 @@ function getConditionalRuleDescription(rule: any): string {
                   :key="colIndex"
                   class="flex items-center gap-2"
                 >
-                  <input
-                    :value="col"
-                    @input="updateMatrixColumn(colIndex, ($event.target as HTMLInputElement).value)"
-                    class="flex-1 q-input q-input-sm"
+                  <ValidatedInput
+                    :model-value="col"
+                    :name="`${question.uuid}-colonne-${colIndex}`"
+                    :input-attrs="{ 'aria-label': `Colonne ${colIndex + 1}` }"
+                    input-class="w-full q-input-sm"
                     placeholder="Colonne"
+                    compact
+                    class="flex-1"
+                    @update:model-value="v => updateMatrixColumn(colIndex, v)"
                   />
                   <Button
                     v-if="matrixColumns.length > 1"

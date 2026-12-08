@@ -11,7 +11,7 @@ const attendre = async () => { for (let i = 0; i < 3; i++) { await nextTick(); a
 /** Monte ValidatedInput comme dans l'application (Textarea et MultiSelect sont enregistrés globalement). */
 const monter = async (props, valeur = null) => {
     const modele = ref(valeur);
-    const evenements = { validation: [], complete: [] };
+    const evenements = { validation: [], complete: [], blur: [] };
     const el = document.createElement('div');
     document.body.appendChild(el);
     const app = createApp({
@@ -21,6 +21,7 @@ const monter = async (props, valeur = null) => {
             'onUpdate:modelValue': (v) => { modele.value = v; },
             onValidation: (r) => evenements.validation.push(r),
             onComplete: (e) => evenements.complete.push(e),
+            onBlur: (e) => evenements.blur.push(e),
         }),
     });
     app.use(PrimeVue);
@@ -64,6 +65,15 @@ describe('ValidatedInput', () => {
         const input = el.querySelector('#champ');
         expect(input.getAttribute('aria-label')).toBe('Recherche');
         expect(input.getAttribute('autocomplete')).toBe('off');
+    });
+
+    it('émet blur vers le parent (texte et zone de texte)', async () => {
+        for (const type of ['text', 'textarea']) {
+            const { el, evenements } = await monter({ name: `champ-${type}`, type });
+            el.querySelector(`#champ-${type}`).dispatchEvent(new Event('blur'));
+            await attendre();
+            expect(evenements.blur, type).toHaveLength(1);
+        }
     });
 
     it('type email : champ texte natif de type email, validé par la règle email', async () => {
