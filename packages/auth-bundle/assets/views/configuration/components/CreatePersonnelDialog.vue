@@ -1,6 +1,6 @@
 <script setup>
 import { computed, reactive, ref, watch } from 'vue'
-import api from '@helpers/axios'
+import { getPersonnelLdapService, createPersonnelService } from '@requests'
 
 const props = defineProps({
   isVisible: Boolean,
@@ -49,7 +49,7 @@ const searchLdap = async () => {
   infoMessage.value = ''
 
   try {
-    const { data } = await api.get(`/api/ldap/personnel/${encodeURIComponent(code)}`)
+    const data = await getPersonnelLdapService(code)
     form.nom = data.nom ?? ''
     form.prenom = data.prenom ?? ''
     form.username = data.login ?? ''
@@ -94,17 +94,10 @@ const submit = async () => {
       mailUniv: form.mailUniv.trim(),
       numeroHarpege: form.numeroHarpege === null || form.numeroHarpege === '' ? null : Number(form.numeroHarpege),
     }
-    const response = await api.post('/api/personnels', payload, {
-      headers: { 'Content-Type': 'application/ld+json' },
-    })
-    emit('created', response.data)
+    emit('created', await createPersonnelService(payload))
     closeDialog()
-  } catch (error) {
-    const data = error?.response?.data
-    const violations = (data?.violations ?? []).map((v) => v.message).filter(Boolean)
-    errorMessage.value = violations.length
-      ? violations.join(' ')
-      : (data?.detail ?? data?.['hydra:description'] ?? 'Impossible de créer le personnel.')
+  } catch {
+    // Erreur (violations comprises) affichée par apiCall.
   } finally {
     isSaving.value = false
   }

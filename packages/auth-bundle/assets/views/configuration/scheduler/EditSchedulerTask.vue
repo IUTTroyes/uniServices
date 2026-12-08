@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref, onMounted, computed } from 'vue';
 import { useRouter, useRoute } from 'vue-router';
-import api from '@helpers/axios';
+import { getSchedulerCommandsService, getSchedulerTaskService, createSchedulerTaskService, updateSchedulerTaskService } from '@/service/schedulerService';
 import { useToast } from 'primevue/usetoast';
 import Toast from 'primevue/toast';
 
@@ -37,8 +37,7 @@ const cronPresets = [
 
 const loadAvailableCommands = async () => {
   try {
-    const response = await api.get('/api/scheduler/available-commands');
-    availableCommands.value = response.data || [];
+    availableCommands.value = await getSchedulerCommandsService();
   } catch (error) {
     toast.add({
       severity: 'error',
@@ -53,8 +52,7 @@ const loadTask = async () => {
   if (!isEdit.value) return;
   loading.value = true;
   try {
-    const response = await api.get(`/api/scheduler_tasks/${route.params.id}`);
-    const data = response.data;
+    const data = await getSchedulerTaskService(route.params.id);
     task.value = {
       name: data.name || '',
       description: data.description || '',
@@ -113,32 +111,17 @@ const saveTask = async () => {
 
   try {
     if (isEdit.value) {
-      await api.patch(
-        `/api/scheduler_tasks/${route.params.id}`, 
-        payload,
-        { headers: { 'Content-Type': 'application/merge-patch+json' } }
-      );
-      toast.add({ severity: 'success', summary: 'Succès', detail: 'Tâche planifiée mise à jour.', life: 3000 });
+      await updateSchedulerTaskService(route.params.id, payload);
     } else {
-      await api.post(
-        '/api/scheduler_tasks', 
-        payload,
-        { headers: { 'Content-Type': 'application/ld+json' } }
-      );
-      toast.add({ severity: 'success', summary: 'Succès', detail: 'Tâche planifiée créée.', life: 3000 });
+      await createSchedulerTaskService(payload);
     }
     
     // Attendre un peu avant redirection
     setTimeout(() => {
       router.push('/auth/configuration/scheduler');
     }, 1000);
-  } catch (error) {
-    toast.add({
-      severity: 'error',
-      summary: 'Erreur',
-      detail: 'Une erreur est survenue lors de l\'enregistrement.',
-      life: 3000
-    });
+  } catch {
+    // Erreur affichée par apiCall.
   } finally {
     saving.value = false;
   }

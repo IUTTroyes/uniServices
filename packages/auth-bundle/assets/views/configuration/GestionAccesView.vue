@@ -1,9 +1,8 @@
 <script setup>
 import { ref, onMounted, computed } from 'vue'
 import { HeaderComponent, ButtonEdit, PhotoUser } from '@components'
-import { getPersonnelsService } from '@requests'
+import { getPersonnelsService, getPermissionsParModuleService, updateDepartementPersonnelAccesService } from '@requests'
 import { useEtablissementStore, useAnneeUnivStore, useUsersStore } from '@stores'
-import api from '@helpers/axios'
 import { hasPermission } from '@utils/permissions'
 import { normalizeIutDirectionRoles } from '@utils/roleCatalog'
 import AccessPersonnelDialog from "./components/AccessPersonnelDialog.vue";
@@ -61,8 +60,7 @@ const getPersonnels = async () => {
 }
 
 const getPermissionCatalog = async () => {
-  const response = await api.get('/api/security/permissions')
-  permissionCatalog.value = response.data ?? {}
+  permissionCatalog.value = await getPermissionsParModuleService()
 }
 
 const openAccessDialog = (personnel) => {
@@ -81,8 +79,9 @@ const saveAccess = async () => {
       selectedPersonnel.value.departements.map(async (department) => {
         if (!department.id) return
 
-        await api.patch(
-          `/api/structure_departement_personnels/${department.id}`,
+        // Un appel par département : pas de toast par appel.
+        await updateDepartementPersonnelAccesService(
+          department.id,
           {
             packages: flattenUnique(department.packages),
             permissions: flattenUnique(department.permissions),
@@ -90,7 +89,7 @@ const saveAccess = async () => {
             defaut: !!department.defaut,
             affectation: !!department.affectation,
           },
-          { headers: { 'Content-Type': 'application/merge-patch+json' } }
+          false
         )
       })
     )

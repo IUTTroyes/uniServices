@@ -2,7 +2,7 @@
 import { EmptyState } from '@components';
 import { ref, onMounted } from 'vue';
 import { useRouter } from 'vue-router';
-import api from '@helpers/axios';
+import { getSchedulerTasksService, updateSchedulerTaskService, deleteSchedulerTaskService } from '@/service/schedulerService';
 import { useToast } from 'primevue/usetoast';
 import { useConfirm } from 'primevue/useconfirm';
 import Toast from 'primevue/toast';
@@ -18,8 +18,7 @@ const loading = ref(true);
 const loadTasks = async () => {
   loading.value = true;
   try {
-    const response = await api.get('/api/scheduler_tasks');
-    tasks.value = response.data['member'] || response.data['hydra:member'] || response.data || [];
+    tasks.value = await getSchedulerTasksService();
   } catch (error) {
     toast.add({
       severity: 'error',
@@ -34,17 +33,15 @@ const loadTasks = async () => {
 
 const toggleActive = async (task: any) => {
   try {
-    await api.patch(`/api/scheduler_tasks/${task.id}`, 
-      { active: task.active },
-      { headers: { 'Content-Type': 'application/merge-patch+json' } }
-    );
+    // Messages propres à l'action (activée / désactivée) : toasts gérés ici, pas par apiCall.
+    await updateSchedulerTaskService(task.id, { active: task.active }, false);
     toast.add({
       severity: 'success',
       summary: 'Succès',
       detail: `La tâche "${task.name}" a été ${task.active ? 'activée' : 'désactivée'}.`,
       life: 3000
     });
-  } catch (error) {
+  } catch {
     // Revert switch state on error
     task.active = !task.active;
     toast.add({
@@ -66,21 +63,10 @@ const deleteTask = (task: any) => {
     acceptClass: 'p-button-danger',
     accept: async () => {
       try {
-        await api.delete(`/api/scheduler_tasks/${task.id}`);
+        await deleteSchedulerTaskService(task.id);
         tasks.value = tasks.value.filter(t => t.id !== task.id);
-        toast.add({
-          severity: 'success',
-          summary: 'Supprimée',
-          detail: 'La tâche planifiée a été supprimée avec succès.',
-          life: 3000
-        });
-      } catch (error) {
-        toast.add({
-          severity: 'error',
-          summary: 'Erreur',
-          detail: 'Impossible de supprimer la tâche planifiée.',
-          life: 3000
-        });
+      } catch {
+        // Erreur affichée par apiCall.
       }
     }
   });

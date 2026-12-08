@@ -26,6 +26,23 @@ const getOrganisationAdministrationService = async (showToast = false) => {
     }
 }
 
+/** Catalogue des permissions, regroupé par module : { module: [permissions…] }. */
+const getPermissionsParModuleService = async (showToast = false) => {
+    try {
+        const response = await apiCall(
+            api.get,
+            ['/api/security/permissions'],
+            'Permissions récupérées avec succès',
+            'Erreur lors de la récupération du catalogue des permissions',
+            showToast
+        );
+        return response ?? {};
+    } catch (error) {
+        console.error('Erreur dans getPermissionsParModuleService:', error);
+        throw error;
+    }
+}
+
 /** Catalogue des permissions, regroupé par module : renvoyé à plat. */
 const getPermissionsCatalogueService = async (showToast = false) => {
     try {
@@ -134,6 +151,7 @@ const deleteHabilitationPersonnelService = async (personnelId, perimetre, showTo
 export {
     getOrganisationAdministrationService,
     getPermissionsCatalogueService,
+    getPermissionsParModuleService,
     searchOrganisationPersonnelsService,
     getHabilitationsPersonnelService,
     updateConfigurationCommuneService,

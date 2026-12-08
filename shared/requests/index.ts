@@ -1,5 +1,6 @@
 export * from './etablissementService.js';
 export * from './organisationService.js';
+export * from './connexionService.js';
 export * from './emailTemplateService.js';
 export * from './addressService.js';
 
