@@ -1,4 +1,5 @@
 import api from '@helpers/axios';
+import { appel } from './client';
 
 const defaultHeaders = {
   'Accept': 'application/ld+json, application/json'
@@ -7,20 +8,16 @@ const defaultHeaders = {
 /**
  * Récupère les documents d'offres de stage issus du document-bundle (GED)
  */
-export const fetchStageOfferDocuments = async () => {
+export const fetchStageOfferDocuments = async (showToast = false) => {
   try {
     const [categoriesResp, docsResp] = await Promise.all([
-      api.get('/api/document_categories', { headers: defaultHeaders }),
-      api.get('/api/documents', { headers: defaultHeaders })
+      appel('fetchStageOfferDocuments', api.get, ['/api/document_categories', { headers: defaultHeaders }], 'Catégories récupérées', 'Erreur lors du chargement des catégories', showToast),
+      appel('fetchStageOfferDocuments', api.get, ['/api/documents', { headers: defaultHeaders }], 'Documents récupérés', 'Erreur lors du chargement des documents', showToast)
     ]);
 
-    const rawCategories = Array.isArray(categoriesResp.data)
-      ? categoriesResp.data
-      : (categoriesResp.data['hydra:member'] || categoriesResp.data['member'] || categoriesResp.data['data'] || []);
-
-    const rawDocs = Array.isArray(docsResp.data)
-      ? docsResp.data
-      : (docsResp.data['hydra:member'] || docsResp.data['member'] || docsResp.data['data'] || []);
+    // apiCall normalise les collections (member) ; une réponse { data: [...] } reste telle quelle.
+    const rawCategories = categoriesResp?.member ?? categoriesResp?.data ?? [];
+    const rawDocs = docsResp?.member ?? docsResp?.data ?? [];
 
     // Identifier les IDs de catégories rattachées au package 'stage' ou contenant 'Offre' / 'Stage'
     const stageCategoryIds = new Set();

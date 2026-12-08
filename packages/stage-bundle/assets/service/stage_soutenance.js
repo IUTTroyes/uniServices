@@ -1,19 +1,38 @@
 import api from '@helpers/axios';
-import { elements } from './client';
+import { appel } from './client';
 
-const getStageSoutenancesService = async (stagePeriodeId) =>
-    elements((await api.get('/api/stage_soutenances', { params: { stagePeriode: stagePeriodeId, pagination: false } })).data);
+// ----------------------------------------------
+// ------------------- GET ----------------------
+// ----------------------------------------------
 
-/** Création ou modification d'un créneau (contrôle des conflits côté serveur). */
-const saveStageSoutenanceService = async (data) => (await api.post('/api/stage_soutenances/save', data)).data;
+const getStageSoutenancesService = async (stagePeriodeId, showToast = false) =>
+    (await appel('getStageSoutenancesService', api.get, ['/api/stage_soutenances', { params: { stagePeriode: stagePeriodeId, pagination: false } }], 'Soutenances récupérées', 'Erreur lors du chargement des soutenances', showToast)).member;
 
 /** Conflits d'un créneau envisagé : { hasConflict, messages }. */
-const checkConflitStageSoutenanceService = async (data) => (await api.post('/api/stage_soutenances/validate-conflict', data)).data;
+const checkConflitStageSoutenanceService = async (data, showToast = false) =>
+    appel('checkConflitStageSoutenanceService', api.post, ['/api/stage_soutenances/validate-conflict', data], 'Créneau vérifié', 'Erreur lors de la vérification du créneau', showToast);
 
-/** Génération d'une série de créneaux sur une journée : { slotsCreated }. */
-const generateStageSoutenancesService = async (data) => (await api.post('/api/stage_soutenances/bulk-generate', data)).data;
+// ----------------------------------------------
+// ------------------- CREATE -------------------
+// ----------------------------------------------
 
-const deleteStageSoutenanceService = async (id) => { await api.delete(`/api/stage_soutenances/${id}`); };
+/** Création ou modification d'un créneau (contrôle des conflits côté serveur). */
+// Toast laissé à l'écran, qui affiche un message propre au contexte.
+const saveStageSoutenanceService = async (data, showToast = false) =>
+    appel('saveStageSoutenanceService', api.post, ['/api/stage_soutenances/save', data], 'Créneau enregistré', "Erreur lors de l'enregistrement du créneau", showToast);
+
+/** Génération d'une série de créneaux sur une journée : { slotsCreated }. Toast laissé à l'écran (nombre de créneaux). */
+const generateStageSoutenancesService = async (data, showToast = false) =>
+    appel('generateStageSoutenancesService', api.post, ['/api/stage_soutenances/bulk-generate', data], 'Créneaux générés', 'Erreur lors de la génération des créneaux', showToast);
+
+// ----------------------------------------------
+// ------------------- DELETE -------------------
+// ----------------------------------------------
+
+// Toast laissé à l'écran, qui affiche un message propre au contexte.
+const deleteStageSoutenanceService = async (id, showToast = false) => {
+    await appel('deleteStageSoutenanceService', api.delete, [`/api/stage_soutenances/${id}`], 'Créneau supprimé', 'Erreur lors de la suppression du créneau', showToast);
+};
 
 export {
     getStageSoutenancesService,

@@ -51,8 +51,8 @@ const ajouter = async () => {
     });
     nouveau.value = { libelle: '', description: '' };
     await charger();
-  } catch (error) {
-    erreur(error, 'Impossible d\'ajouter le critère.');
+  } catch {
+    // Erreur affichée par apiCall.
   }
 };
 
@@ -63,8 +63,8 @@ const enregistrer = async () => {
     await updateCritereEvaluationService(c.id, { libelle: c.libelle.trim(), description: c.description?.trim() || null });
     edition.value = null;
     await charger();
-  } catch (error) {
-    erreur(error, 'Impossible de modifier le critère.');
+  } catch {
+    // Erreur affichée par apiCall.
   }
 };
 
@@ -73,8 +73,8 @@ const supprimer = async (c) => {
   try {
     await deleteCritereEvaluationService(c.id);
     await charger();
-  } catch (error) {
-    erreur(error, 'Impossible de supprimer le critère.');
+  } catch {
+    // Erreur affichée par apiCall.
   }
 };
 
@@ -85,7 +85,7 @@ const deplacer = async (index, sens) => {
   const liste = [...criteres.value];
   [liste[index], liste[cible]] = [liste[cible], liste[index]];
   try {
-    await Promise.all(liste.map((c, i) => (c.ordre !== i ? updateCritereEvaluationService(c.id, { ordre: i }) : null)));
+    await Promise.all(liste.map((c, i) => (c.ordre !== i ? updateCritereEvaluationService(c.id, { ordre: i }, false) : null)));
     await charger();
   } catch (error) {
     erreur(error, 'Impossible de réordonner la grille.');

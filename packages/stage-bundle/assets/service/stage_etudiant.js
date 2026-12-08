@@ -1,5 +1,6 @@
 import api from '@helpers/axios'
 import apiCall from '@helpers/apiCall'
+import { appel } from './client'
 
 const getStageEtudiantsService = async (params = {}, showToast = false) => {
     try {
@@ -67,24 +68,24 @@ const createStageEtudiantService = async (data, showToast = false) => {
 /** URL de téléchargement du rapport (à utiliser dans un lien : le navigateur envoie le cookie de session). */
 const rapportStageUrl = (id) => `/api/stage_etudiants/${id}/rapport`;
 
-const deposerRapportStageService = async (id, file, onProgress = null) => {
+// Toast laissé à l'écran, qui affiche un message propre au contexte.
+const deposerRapportStageService = async (id, file, onProgress = null, showToast = false) => {
     const formData = new FormData();
     formData.append('file', file);
-    const response = await api.post(rapportStageUrl(id), formData, {
+    const options = {
         headers: { 'Content-Type': 'multipart/form-data' },
         onUploadProgress: (event) => {
             if (onProgress && event.total) {
                 onProgress(Math.round((event.loaded * 100) / event.total));
             }
         }
-    });
-    return response.data;
+    };
+    return appel('deposerRapportStageService', api.post, [rapportStageUrl(id), formData, options], 'Rapport déposé', 'Erreur lors du dépôt du rapport', showToast);
 };
 
-const retirerRapportStageService = async (id) => {
-    const response = await api.delete(rapportStageUrl(id));
-    return response.data;
-};
+// Toast laissé à l'écran, qui affiche un message propre au contexte.
+const retirerRapportStageService = async (id, showToast = false) =>
+    appel('retirerRapportStageService', api.delete, [rapportStageUrl(id)], 'Rapport retiré', 'Erreur lors du retrait du rapport', showToast);
 
 export {
     rapportStageUrl,

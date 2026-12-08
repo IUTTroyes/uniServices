@@ -23,7 +23,14 @@ vi.mock('primevue/useconfirm', () => ({ useConfirm: () => ({ require: (options) 
 
 const api = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn(), patch: vi.fn(), delete: vi.fn() }));
 vi.mock('@helpers/axios', () => ({ default: api }));
-vi.mock('@helpers/apiCall', () => ({ default: async (fn, args) => (await fn(...args)).data }));
+// apiCall sans toasts, avec la même normalisation des collections que l'original.
+vi.mock('@helpers/apiCall', async () => {
+    const { normalizeCollectionResponse } = await vi.importActual('@helpers/collectionResponse.js');
+    return { default: async (fn, args) => {
+        const data = (await fn(...args)).data;
+        return Array.isArray(data) || data?.member !== undefined ? normalizeCollectionResponse(data) : data;
+    } };
+});
 
 import RapportStage from '../components/RapportStage.vue';
 import AvenantsEtudiant from '../components/AvenantsEtudiant.vue';

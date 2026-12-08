@@ -1,5 +1,6 @@
 import api from '@helpers/axios'
 import apiCall from '@helpers/apiCall'
+import { appel } from './client'
 
 const getStageTemplatesService = async (showToast = false) => {
     try {
@@ -47,19 +48,23 @@ const createStageTemplateService = async (data, showToast = false) => {
     }
 };
 
-const deleteStageTemplateService = async (id) => { await api.delete(`/api/stage_convention_templates/${id}`); };
+const deleteStageTemplateService = async (id, showToast = false) => {
+    await appel('deleteStageTemplateService', api.delete, [`/api/stage_convention_templates/${id}`], 'Modèle supprimé', 'Erreur lors de la suppression du modèle', showToast);
+};
 
 // ---------- Éditeur du modèle de convention (super administrateur) ----------
 
 /** Modèle livré avec l'application : { code, libelle, texte }. */
-const getModeleConventionDefautService = async () => (await api.get('/api/stage/modele-convention/defaut')).data;
+const getModeleConventionDefautService = async (showToast = false) =>
+    appel('getModeleConventionDefautService', api.get, ['/api/stage/modele-convention/defaut'], 'Modèle par défaut récupéré', 'Erreur lors du chargement du modèle par défaut', showToast);
 
 /** Balises « {objet.champ} » disponibles dans les modèles. */
-const getBalisesModeleConventionService = async () => (await api.get('/api/stage/modele-convention/balises')).data;
+const getBalisesModeleConventionService = async (showToast = false) =>
+    appel('getBalisesModeleConventionService', api.get, ['/api/stage/modele-convention/balises'], 'Balises récupérées', 'Erreur lors du chargement des balises', showToast);
 
 /** Aperçu HTML du modèle rempli avec un vrai dossier : { html, dossier }. */
-const apercuModeleConventionService = async (texte, stageEtudiantId = null) =>
-    (await api.post('/api/stage/modele-convention/apercu', { texte, stageEtudiantId })).data;
+const apercuModeleConventionService = async (texte, stageEtudiantId = null, showToast = false) =>
+    appel('apercuModeleConventionService', api.post, ['/api/stage/modele-convention/apercu', { texte, stageEtudiantId }], 'Aperçu généré', "Erreur lors de la génération de l'aperçu", showToast);
 
 export {
     deleteStageTemplateService,
