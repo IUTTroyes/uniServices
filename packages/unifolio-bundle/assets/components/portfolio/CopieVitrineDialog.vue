@@ -1,11 +1,10 @@
 <script setup>
-import { Alert } from '@components';
+import { Alert, ValidatedInput } from '@components';
 import { showSuccess } from '@helpers/toast';
 import { ref, watch } from 'vue';
 import { useRouter } from 'vue-router';
 import Dialog from 'primevue/dialog';
 import Button from 'primevue/button';
-import Checkbox from 'primevue/checkbox';
 import { portfolioService, messagesErreur } from '../../service/portfolioService';
 
 const props = defineProps({
@@ -51,10 +50,7 @@ const copier = async () => {
       <Alert icon-native v-if="erreurs.length" severity="error" :closable="false">
         <ul class="m-0 pl-4"><li v-for="e in erreurs" :key="e">{{ e }}</li></ul>
       </Alert>
-      <label v-for="p in portfolio.pages" :key="p.uuid" class="flex items-center gap-2 cursor-pointer">
-        <Checkbox v-model="choisies" :value="p.uuid" />
-        <span>{{ p.titre }}</span>
-      </label>
+      <ValidatedInput v-model="choisies" name="copie-pages" type="checkbox-group" :options="portfolio.pages.map(p => ({ label: p.titre, value: p.uuid }))" :input-attrs="{ 'aria-label': 'Pages à copier' }" compact />
     </div>
     <template #footer>
       <Button label="Annuler" severity="secondary" outlined @click="emit('update:visible', false)" />

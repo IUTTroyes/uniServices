@@ -1,10 +1,9 @@
 <script setup>
 import { computed, onMounted, ref } from 'vue';
 import { showDanger, showSuccess } from '@helpers/toast';
-import { EmptyState, Card } from '@components';
+import { EmptyState, Card, ValidatedInput } from '@components';
 import Button from 'primevue/button';
 import InputText from 'primevue/inputtext';
-import Select from 'primevue/select';
 import SelectButton from 'primevue/selectbutton';
 import Checkbox from 'primevue/checkbox';
 import Tag from 'primevue/tag';
@@ -98,11 +97,11 @@ const toutCocher = (coche) => { cochees.value = coche ? etudiants.value.map((e) 
     <div v-if="affectations" class="rounded-lg border border-surface-200 p-3 flex flex-col gap-3">
       <div class="grid gap-3 md:grid-cols-2">
         <div class="flex flex-col gap-1">
-          <label for="a-eval" class="text-sm font-medium">Enseignant</label>
-          <Select id="a-eval" v-model="evaluateur" :options="affectations.candidats" option-label="nom" option-value="id" filter placeholder="Choisir un enseignant" :disabled="cloturee" />
+          <ValidatedInput v-model="evaluateur" name="a-eval" label="Enseignant" type="select" :options="affectations.candidats.map(c => ({ label: c.nom, value: c.id }))" filter placeholder="Choisir un enseignant" :disabled="cloturee" compact />
         </div>
         <div class="flex flex-col gap-1">
           <span class="text-sm font-medium">Étudiants concernés</span>
+          <!-- Exception ValidatedInput : SelectButton (bouton segmenté) ; plus bas, cases de sélection par ligne du tableau. -->
           <SelectButton
             v-model="portee"
             :options="[{ v: 'tous', l: 'Tous' }, { v: 'groupe', l: 'Un groupe' }, { v: 'selection', l: 'Sélection' }]"
@@ -113,13 +112,15 @@ const toutCocher = (coche) => { cochees.value = coche ? etudiants.value.map((e) 
           />
         </div>
       </div>
-      <Select
+      <ValidatedInput
         v-if="portee === 'groupe'"
         v-model="groupe"
-        :options="affectations.groupes"
-        :option-label="(g) => `${g.libelle} (${g.nbEtudiants})`"
-        option-value="id"
+        name="a-groupe"
+        type="select"
+        :options="affectations.groupes.map(g => ({ label: `${g.libelle} (${g.nbEtudiants})`, value: g.id }))"
         placeholder="Choisir le groupe"
+        :input-attrs="{ 'aria-label': 'Groupe' }"
+        compact
       />
       <p v-if="portee === 'selection'" class="text-sm text-muted-color m-0">Cochez les étudiants dans la liste ci‑dessous ({{ cochees.length }} sélectionné(s)).</p>
       <div class="flex flex-wrap gap-2">

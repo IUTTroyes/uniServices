@@ -3,10 +3,8 @@ import { showDanger, showSuccess } from '@helpers/toast';
 import { computed, onMounted, reactive, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { useConfirmation } from '@composables/useConfirmation';
-import { HeaderComponent, EmptyState, Card, Alert, LoadingBar } from '@components';
+import { HeaderComponent, EmptyState, Card, Alert, LoadingBar, ValidatedInput } from '@components';
 import Button from 'primevue/button';
-import InputText from 'primevue/inputtext';
-import Textarea from 'primevue/textarea';
 import Tag from 'primevue/tag';
 import adminService from '../../service/adminService';
 import { messageErreur } from '../../service/traceService';
@@ -157,12 +155,10 @@ const adapter = async () => {
       <div class="xl:col-span-2 flex flex-col gap-4">
         <Card bare tag="section" v-if="enEdition" class="p-4 flex flex-col gap-3">
           <div class="flex flex-col gap-1">
-            <label for="ge-libelle" class="font-medium">Libellé</label>
-            <InputText id="ge-libelle" v-model="meta.libelle" @input="marquer" />
+            <ValidatedInput v-model="meta.libelle" name="ge-libelle" label="Libellé" @input="marquer" compact />
           </div>
           <div class="flex flex-col gap-1">
-            <label for="ge-desc" class="font-medium">Description</label>
-            <Textarea id="ge-desc" v-model="meta.description" rows="2" auto-resize @input="marquer" />
+            <ValidatedInput v-model="meta.description" name="ge-desc" label="Description" type="textarea" :rows="2" :input-attrs="{ autoResize: true }" @input="marquer" compact />
           </div>
         </Card>
 

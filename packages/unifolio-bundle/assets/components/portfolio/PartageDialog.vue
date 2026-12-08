@@ -1,5 +1,5 @@
 <script setup>
-import { Alert, LoadingBar } from '@components';
+import { Alert, LoadingBar, ValidatedInput } from '@components';
 import { showSuccess, showWarn } from '@helpers/toast';
 import { formatDateFr } from '@helpers/date';
 import { computed, reactive, ref, watch } from 'vue';
@@ -7,8 +7,6 @@ import { useConfirmation } from '@composables/useConfirmation';
 import Dialog from 'primevue/dialog';
 import Button from 'primevue/button';
 import InputText from 'primevue/inputtext';
-import Textarea from 'primevue/textarea';
-import ToggleSwitch from 'primevue/toggleswitch';
 import RadioButton from 'primevue/radiobutton';
 import Tag from 'primevue/tag';
 import { portfolioService, messagesErreur } from '../../service/portfolioService';
@@ -166,6 +164,7 @@ const date = (iso) => formatDateFr(iso, 'moyenneHeure', '');
           class="flex items-start gap-3 rounded-lg border p-3 cursor-pointer"
           :class="form.visibilite === v.value ? 'border-emerald-500 bg-emerald-50/50' : 'border-surface-200'"
         >
+          <!-- Exception ValidatedInput : radios en cartes de choix avec description. -->
           <RadioButton v-model="form.visibilite" :value="v.value" name="visibilite" class="mt-1" />
           <span class="flex flex-col">
             <span class="font-medium"><i :class="icones[v.value]" class="mr-1" /> {{ v.libelle }}</span>
@@ -176,19 +175,15 @@ const date = (iso) => formatDateFr(iso, 'moyenneHeure', '');
 
       <div v-if="form.visibilite === 'public'" class="flex flex-col gap-3">
         <div class="flex flex-col gap-1">
-          <label for="pf-slug" class="font-medium">Adresse</label>
-          <InputText id="pf-slug" v-model="form.slug" placeholder="prenom-nom" maxlength="58" />
+          <ValidatedInput v-model="form.slug" name="pf-slug" label="Adresse" placeholder="prenom-nom" :input-attrs="{ maxlength: 58 }" compact />
           <small class="text-muted-color">3 à 58 caractères : lettres minuscules, chiffres, tirets. Laissez vide pour en générer une.</small>
         </div>
-        <label class="flex items-center gap-3 cursor-pointer">
-          <ToggleSwitch v-model="form.indexable" />
-          <span>Autoriser les moteurs de recherche à référencer ce portfolio</span>
-        </label>
+        <ValidatedInput v-model="form.indexable" name="pf-indexable" type="toggle" label="Autoriser les moteurs de recherche à référencer ce portfolio" compact />
       </div>
 
       <div v-if="form.visibilite !== 'prive'" class="flex flex-col gap-1">
         <label for="pf-desc" class="font-medium">Description <span class="text-muted-color font-normal">(aperçu lors d'un partage)</span></label>
-        <Textarea id="pf-desc" v-model="form.description" rows="2" maxlength="300" auto-resize />
+        <ValidatedInput v-model="form.description" name="pf-desc" type="textarea" :rows="2" :input-attrs="{ autoResize: true, maxlength: 300 }" compact />
       </div>
 
       <div class="flex justify-end">

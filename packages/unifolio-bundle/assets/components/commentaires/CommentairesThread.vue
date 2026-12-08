@@ -1,10 +1,9 @@
 <script setup>
+import { ValidatedInput } from '@components';
 import { showWarn } from '@helpers/toast';
 import { formatDateFr } from '@helpers/date';
 import { computed, onMounted, ref, watch } from 'vue';
 import Button from 'primevue/button';
-import Textarea from 'primevue/textarea';
-import Select from 'primevue/select';
 import Tag from 'primevue/tag';
 import { commentaireService } from '../../service/evaluationService';
 import { messageErreur } from '../../service/traceService';
@@ -105,7 +104,7 @@ const date = (iso) => formatDateFr(iso, 'jourMoisHeure', '');
 
       <div class="ml-6">
         <div v-if="reponseA === c.uuid" class="flex flex-col gap-2">
-          <Textarea v-model="reponse" rows="2" auto-resize placeholder="Votre réponse" />
+          <ValidatedInput v-model="reponse" name="commentaires-thread-reponse" type="textarea" :rows="2" placeholder="Votre réponse" :input-attrs="{ autoResize: true }" compact />
           <div class="flex justify-end gap-2">
             <Button label="Annuler" severity="secondary" text size="small" @click="reponseA = null" />
             <Button label="Répondre" icon="pi pi-send" size="small" :disabled="!reponse.trim()" :loading="envoi" @click="repondre(c)" />
@@ -116,17 +115,18 @@ const date = (iso) => formatDateFr(iso, 'jourMoisHeure', '');
     </div>
 
     <div class="flex flex-col gap-2">
-      <Select
+      <ValidatedInput
         v-if="options.length"
         v-model="ancrage"
-        :options="options"
-        option-label="label"
-        option-value="id"
+        name="commentaire-ancrage"
+        type="select"
+        :options="options.map(o => ({ label: o.label, value: o.id }))"
         show-clear
         placeholder="À propos de… (facultatif)"
-        aria-label="Ancrer le commentaire sur un rattachement"
+        :input-attrs="{ 'aria-label': 'Ancrer le commentaire sur un rattachement' }"
+        compact
       />
-      <Textarea v-model="nouveau" rows="3" auto-resize placeholder="Écrire un message" aria-label="Nouveau message" />
+      <ValidatedInput v-model="nouveau" name="commentaires-thread-nouveau" type="textarea" :rows="3" placeholder="Écrire un message" :input-attrs="{ autoResize: true, 'aria-label': 'Nouveau message' }" compact />
       <Button label="Publier" icon="pi pi-send" class="self-end" :disabled="!nouveau.trim()" :loading="envoi" @click="publier" />
     </div>
   </section>

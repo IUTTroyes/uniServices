@@ -4,10 +4,9 @@ import { computed, onBeforeUnmount, onMounted, provide, reactive, ref } from 'vu
 import { useRoute } from 'vue-router';
 import { useConfirmation } from '@composables/useConfirmation';
 import { VueDraggableNext as draggable } from 'vue-draggable-next';
-import { HeaderComponent, EmptyState, Card, Alert, LoadingBar } from '@components';
+import { HeaderComponent, EmptyState, Card, Alert, LoadingBar, ValidatedInput } from '@components';
 import Button from 'primevue/button';
 import Dialog from 'primevue/dialog';
-import InputText from 'primevue/inputtext';
 import Tag from 'primevue/tag';
 import BlocEditor from '../blocs/BlocEditor.vue';
 import BlocRender from '../blocs/BlocRender.vue';
@@ -267,8 +266,7 @@ const reordonner = async () => {
 
     <Dialog v-model:visible="dialogue.ouvert" :header="dialogue.mode === 'ajout' ? 'Nouvelle page' : dialogue.mode === 'portfolio' ? 'Renommer le portfolio' : 'Renommer la page'" modal :style="{ width: '26rem' }">
       <div class="flex flex-col gap-2">
-        <label for="dlg-titre" class="font-medium">Titre</label>
-        <InputText id="dlg-titre" v-model="dialogue.titre" maxlength="255" autofocus @keydown.enter.prevent="validerDialogue" />
+        <ValidatedInput v-model="dialogue.titre" name="dlg-titre" label="Titre" :input-attrs="{ maxlength: 255 }" @keydown.enter.prevent="validerDialogue" compact />
       </div>
       <template #footer>
         <Button label="Annuler" severity="secondary" outlined @click="dialogue.ouvert = false" />

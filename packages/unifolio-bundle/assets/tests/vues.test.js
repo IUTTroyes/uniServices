@@ -7,6 +7,8 @@ import { createPinia } from 'pinia';
 import PrimeVue from 'primevue/config';
 import ToastService from 'primevue/toastservice';
 import ConfirmationService from 'primevue/confirmationservice';
+import Select from 'primevue/select';
+import Textarea from 'primevue/textarea';
 
 const route = { params: {}, query: {}, meta: {} };
 const router = { push: vi.fn(), replace: vi.fn() };
@@ -27,6 +29,9 @@ vi.mock('@components', async () => ({
   Alert: (await import('@components/components/Alert.vue')).default,
   LoadingBar: (await import('@components/components/LoadingBar.vue')).default,
   Kpi: (await import('@components/Kpi.vue')).default,
+  ValidatedInput: (await import('@components/components/Forms/ValidatedInput.vue')).default,
+  validationRules: (await import('@components/utils/formValidation.js')).validationRules,
+  validateField: (await import('@components/utils/formValidation.js')).validateField,
 }));
 
 const api = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn(), put: vi.fn(), patch: vi.fn(), delete: vi.fn() }));
@@ -137,6 +142,8 @@ const monter = async (composant, props = {}) => {
   app.config.warnHandler = (msg, _inst, trace) => avertissements.push(`${msg}\n${trace}`);
   app.config.errorHandler = (err) => avertissements.push(`ERREUR: ${err?.stack ?? err}`);
   app.use(createPinia()).use(PrimeVue).use(ToastService).use(ConfirmationService);
+  // Comme dans le shell : Select et Textarea sont enregistrés globalement (ValidatedInput ne les importe pas).
+  app.component('Select', Select).component('Textarea', Textarea);
   app.mount(conteneur);
   await attendre();
   return { app, conteneur, avertissements, texte: () => document.body.textContent.replace(/\s+/g, ' ') };

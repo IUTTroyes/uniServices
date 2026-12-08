@@ -2,10 +2,9 @@
 import { showDanger, showSuccess } from '@helpers/toast';
 import { formatDateFr } from '@helpers/date';
 import { onMounted, ref } from 'vue';
-import { HeaderComponent, EmptyState, Card, LoadingBar } from '@components';
+import { HeaderComponent, EmptyState, Card, LoadingBar, ValidatedInput } from '@components';
 import Button from 'primevue/button';
 import Dialog from 'primevue/dialog';
-import Textarea from 'primevue/textarea';
 import Tag from 'primevue/tag';
 import { moderationService, messagesErreur } from '../../service/portfolioService';
 
@@ -87,8 +86,7 @@ const date = (iso) => formatDateFr(iso, 'moyenne', '');
   <Dialog :visible="!!cible" header="Retirer cette publication" modal :style="{ width: '32rem' }" :breakpoints="{ '640px': '95vw' }" @update:visible="cible = null">
     <div class="flex flex-col gap-2">
       <p class="m-0 text-sm">« {{ cible?.portfolio.titre }} » ({{ cible?.portfolio.etudiant }}) ne sera plus accessible à ses lecteurs.</p>
-      <label for="mod-motif" class="font-medium">Motif (visible par l'étudiant)</label>
-      <Textarea id="mod-motif" v-model="motif" rows="3" maxlength="1000" auto-resize />
+      <ValidatedInput v-model="motif" name="mod-motif" label="Motif (visible par l'étudiant)" type="textarea" :rows="3" :input-attrs="{ autoResize: true, maxlength: 1000 }" compact />
     </div>
     <template #footer>
       <Button label="Annuler" severity="secondary" outlined @click="cible = null" />

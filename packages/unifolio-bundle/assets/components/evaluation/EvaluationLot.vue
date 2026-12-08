@@ -1,10 +1,8 @@
 <script setup>
-import { Card, Alert, LoadingBar } from '@components';
+import { Card, Alert, LoadingBar, ValidatedInput } from '@components';
 import { showSuccess, showWarn } from '@helpers/toast';
 import { computed, reactive, ref, watch } from 'vue';
 import Button from 'primevue/button';
-import Textarea from 'primevue/textarea';
-import ToggleSwitch from 'primevue/toggleswitch';
 import Tag from 'primevue/tag';
 import EvaluationBloc from './EvaluationBloc.vue';
 import { lotService } from '../../service/evaluationService';
@@ -195,9 +193,7 @@ const traceARevoir = computed(() => lot.value?.traceStatut?.value === 'a_reviser
         </Alert>
 
         <div v-if="lot.peutEvaluer" class="flex flex-wrap items-center gap-2">
-          <label class="flex items-center gap-2 text-sm cursor-pointer mr-auto">
-            <ToggleSwitch v-model="visibleEtudiant" /> Communiquer à l'étudiant
-          </label>
+          <ValidatedInput v-model="visibleEtudiant" name="lot-visible-etudiant" type="toggle" label="Communiquer à l'étudiant" compact />
           <Button v-if="criteresEchelle.length && modifiables.length > 1" :label="remplissageOuvert ? 'Fermer' : 'Remplir d\'un coup'" icon="pi pi-bolt" severity="secondary" text size="small" @click="remplissageOuvert = !remplissageOuvert" />
           <Button v-if="lot.mode === 'trace' && !traceARevoir" label="Demander une révision" icon="pi pi-replay" severity="warn" outlined size="small" @click="revisionOuverte = !revisionOuverte" />
           <Button v-if="nbRendus" label="Tout rouvrir" icon="pi pi-undo" severity="secondary" outlined size="small" :loading="occupe" @click="rouvrirTout" />
@@ -221,8 +217,7 @@ const traceARevoir = computed(() => lot.value?.traceStatut?.value === 'a_reviser
         </div>
 
         <div v-if="revisionOuverte" class="rounded-lg border border-amber-300 bg-amber-50/60 dark:bg-amber-950/20 p-3 flex flex-col gap-2">
-          <label for="lot-motif" class="font-medium">Que doit réviser l'étudiant ?</label>
-          <Textarea id="lot-motif" v-model="motif" rows="3" auto-resize placeholder="Ce message est envoyé à l'étudiant (un seul e-mail) avec la demande." />
+          <ValidatedInput v-model="motif" name="lot-motif" label="Que doit réviser l'étudiant ?" type="textarea" :rows="3" placeholder="Ce message est envoyé à l'étudiant (un seul e-mail) avec la demande." :input-attrs="{ autoResize: true }" compact />
           <div class="flex justify-end gap-2">
             <Button label="Annuler" severity="secondary" text size="small" @click="revisionOuverte = false" />
             <Button label="Envoyer la demande" icon="pi pi-send" severity="warn" size="small" :disabled="!motif.trim()" :loading="occupe" @click="envoyerRevision" />

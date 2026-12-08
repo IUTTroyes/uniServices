@@ -117,6 +117,7 @@ const vide = computed(() => props.competences.length === 0);
           :style="{ borderLeftColor: couleurCompetence(competence.couleur, 0.5) }"
         >
           <label v-if="permis('niveau')" class="flex items-start gap-2 cursor-pointer">
+            <!-- Exception ValidatedInput : arbre de sélection (niveaux, AC, compétences) avec justification par élément. -->
             <Checkbox :model-value="estChoisi('niveau', niveau.id)" binary :disabled="disabled" @update:model-value="basculer('niveau', niveau.id, niveau.libelle)" />
             <span><strong>Niveau {{ niveau.ordre }}</strong> — {{ niveau.libelle }}</span>
           </label>

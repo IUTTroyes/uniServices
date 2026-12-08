@@ -132,6 +132,7 @@ const retirerLogo = async () => {
             @click="form.couleur = p.couleur"
           />
           <label class="flex items-center gap-2 ml-2 text-sm">
+            <!-- Exception ValidatedInput : sélecteur de couleur natif (type color non couvert). -->
             <input v-model="form.couleur" type="color" class="w-9 h-9 p-0 border-0 bg-transparent cursor-pointer" aria-label="Couleur personnalisée" />
             Personnalisée
           </label>
@@ -171,6 +172,7 @@ const retirerLogo = async () => {
         <span class="font-semibold w-full">Logo</span>
         <img v-if="urlLogo" :src="urlLogo" :alt="`Logo : ${portfolio.logo.nom}`" class="rounded border border-surface-200 p-1 bg-white" style="max-height: 3.5rem; max-width: 10rem; object-fit: contain" />
         <span v-else class="text-sm text-muted-color">Aucun logo.</span>
+        <!-- Exception ValidatedInput : champ fichier caché, déclenché par un bouton. -->
         <input ref="champFichier" type="file" accept="image/png,image/jpeg,image/webp" class="hidden" aria-label="Choisir un logo" @change="choisirLogo" />
         <Button :label="portfolio.logo ? 'Remplacer' : 'Ajouter un logo'" icon="pi pi-upload" size="small" severity="secondary" outlined :loading="logoEnCours" @click="champFichier.click()" />
         <Button v-if="portfolio.logo" label="Retirer" icon="pi pi-trash" size="small" severity="danger" text :loading="logoEnCours" @click="retirerLogo" />

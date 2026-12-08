@@ -1,14 +1,9 @@
 <script setup>
 import { computed } from 'vue';
 import { VueDraggableNext as draggable } from 'vue-draggable-next';
-import { Card } from '@components';
+import { Card, ValidatedInput } from '@components';
 import Button from 'primevue/button';
-import InputText from 'primevue/inputtext';
-import InputNumber from 'primevue/inputnumber';
-import Textarea from 'primevue/textarea';
 import Select from 'primevue/select';
-import Checkbox from 'primevue/checkbox';
-import ToggleSwitch from 'primevue/toggleswitch';
 import Tag from 'primevue/tag';
 import { TYPES_CRITERE, CRITERE_IA, nouveauCritere } from './options';
 
@@ -45,9 +40,7 @@ const libelleType = (v) => TYPES_CRITERE.find((t) => t.value === v)?.label ?? v;
     <div class="flex flex-wrap items-center justify-between gap-2">
       <h3 class="text-base font-semibold m-0">Critères</h3>
       <div v-if="enEdition" class="flex items-center gap-4">
-        <label class="flex items-center gap-2 text-sm cursor-pointer">
-          <ToggleSwitch v-model="critereIa" /> Évaluer l'usage de l'IA
-        </label>
+        <ValidatedInput v-model="critereIa" name="grille-critere-ia" type="toggle" label="Évaluer l'usage de l'IA" compact />
         <Button label="Critère" icon="pi pi-plus" size="small" outlined @click="ajouterCritere" />
       </div>
     </div>
@@ -63,26 +56,26 @@ const libelleType = (v) => TYPES_CRITERE.find((t) => t.value === v)?.label ?? v;
           <div class="flex flex-wrap items-center gap-2">
             <i class="pi pi-bars poignee cursor-move text-muted-color" />
             <Tag v-if="c.source === 'declaration_ia'" value="IA" severity="contrast" icon="pi pi-sparkles" />
-            <InputText v-model="c.libelle" placeholder="Libellé du critère" class="flex-1 min-w-48" @input="emit('modifie')" />
+            <ValidatedInput v-model="c.libelle" :name="`grille-critere-libelle-${i}`" placeholder="Libellé du critère" class="flex-1 min-w-48" @input="emit('modifie')" compact />
             <Select v-model="c.type" :options="TYPES_CRITERE" option-label="label" option-value="value" class="w-48" @change="emit('modifie')" />
             <Button icon="pi pi-trash" severity="danger" text rounded size="small" aria-label="Retirer le critère" @click="retirerCritere(i)" />
           </div>
           <div class="grid gap-3 md:grid-cols-2">
-            <Textarea v-model="c.description" rows="2" auto-resize placeholder="Description (vue par l'étudiant si visible)" @input="emit('modifie')" />
-            <Textarea v-model="c.aide" rows="2" auto-resize placeholder="Indicateurs observables (aide à l'évaluateur)" @input="emit('modifie')" />
+            <ValidatedInput v-model="c.description" :name="`grille-critere-description-${i}`" type="textarea" :rows="2" placeholder="Description (vue par l'étudiant si visible)" :input-attrs="{ autoResize: true }" @input="emit('modifie')" compact />
+            <ValidatedInput v-model="c.aide" :name="`grille-critere-aide-${i}`" type="textarea" :rows="2" placeholder="Indicateurs observables (aide à l'évaluateur)" :input-attrs="{ autoResize: true }" @input="emit('modifie')" compact />
           </div>
           <div class="flex flex-wrap items-center gap-4 text-sm">
             <label v-if="c.type !== 'texte'" class="flex items-center gap-2">
-              Poids <InputNumber v-model="c.poids" :min="0" :max="100" :max-fraction-digits="2" input-class="w-16" @input="emit('modifie')" />
+              Poids <ValidatedInput v-model="c.poids" :name="`grille-critere-poids-${i}`" type="number" :min="0" :max="100" @input="emit('modifie')" compact />
               <span v-if="part(c) !== null" class="text-muted-color">({{ part(c) }} %)</span>
             </label>
             <label v-if="c.type === 'note'" class="flex items-center gap-2">
-              Sur <InputNumber v-model="c.noteMax" :min="1" input-class="w-16" @input="emit('modifie')" />
+              Sur <ValidatedInput v-model="c.noteMax" :name="`grille-critere-note-max-${i}`" type="number" :min="1" @input="emit('modifie')" compact />
             </label>
-            <label v-if="c.type !== 'texte'" class="flex items-center gap-2 cursor-pointer"><Checkbox v-model="c.obligatoire" binary @change="emit('modifie')" /> Obligatoire</label>
+            <ValidatedInput v-if="c.type !== 'texte'" v-model="c.obligatoire" :name="`grille-critere-obligatoire-${i}`" type="checkbox" label="Obligatoire" @change="emit('modifie')" compact />
             <span v-else class="text-muted-color">Une appréciation libre est toujours facultative.</span>
-            <label class="flex items-center gap-2 cursor-pointer"><Checkbox v-model="c.visibleEtudiant" binary @change="emit('modifie')" /> Visible par l'étudiant</label>
-            <label class="flex items-center gap-2 cursor-pointer"><Checkbox v-model="c.utiliseAutoEval" binary @change="emit('modifie')" /> Utilisé en auto-évaluation</label>
+            <ValidatedInput v-model="c.visibleEtudiant" :name="`grille-critere-visible-${i}`" type="checkbox" label="Visible par l'étudiant" @change="emit('modifie')" compact />
+            <ValidatedInput v-model="c.utiliseAutoEval" :name="`grille-critere-autoeval-${i}`" type="checkbox" label="Utilisé en auto-évaluation" @change="emit('modifie')" compact />
           </div>
         </template>
         <template v-else>

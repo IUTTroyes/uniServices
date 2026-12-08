@@ -1,9 +1,8 @@
 <script setup>
 import { showDanger, showSuccess } from '@helpers/toast';
 import { computed, onMounted, ref } from 'vue';
-import { HeaderComponent, EmptyState, Card, Alert, LoadingBar } from '@components';
+import { HeaderComponent, EmptyState, Card, Alert, LoadingBar, ValidatedInput } from '@components';
 import Button from 'primevue/button';
-import Select from 'primevue/select';
 import Tag from 'primevue/tag';
 import adminService from '../../service/adminService';
 import { messageErreur } from '../../service/traceService';
@@ -117,16 +116,13 @@ const nonParametrees = computed(() => lignes.value.filter((l) => !l.parametrage)
 
       <div class="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
         <div class="flex flex-col gap-1">
-          <label :for="`gran-${ligne.id}`" class="text-sm font-medium">Rattacher et évaluer par</label>
-          <Select :id="`gran-${ligne.id}`" v-model="ligne.form.granularite" :options="GRANULARITES" option-label="label" option-value="value" placeholder="Choisir" @change="surGranularite(ligne)" />
+          <ValidatedInput v-model="ligne.form.granularite" :name="`gran-${ligne.id}`" label="Rattacher et évaluer par" type="select" :options="GRANULARITES" placeholder="Choisir" compact @update:model-value="surGranularite(ligne)" />
         </div>
         <div class="flex flex-col gap-1">
-          <label :for="`grille-${ligne.id}`" class="text-sm font-medium">Grille</label>
-          <Select :id="`grille-${ligne.id}`" v-model="ligne.form.grille" :options="grillesPour(ligne)" option-label="libelle" option-value="uuid" :disabled="!ligne.form.granularite" />
+          <ValidatedInput v-model="ligne.form.grille" :name="`grille-${ligne.id}`" label="Grille" type="select" :options="grillesPour(ligne).map(g => ({ label: g.libelle, value: g.uuid }))" :disabled="!ligne.form.granularite" compact />
         </div>
         <div class="flex flex-col gap-1">
-          <label :for="`agr-${ligne.id}`" class="text-sm font-medium">Plusieurs traces sur un même élément</label>
-          <Select :id="`agr-${ligne.id}`" v-model="ligne.form.agregation" :options="donnees.agregations" option-label="libelle" option-value="value" />
+          <ValidatedInput v-model="ligne.form.agregation" :name="`agr-${ligne.id}`" label="Plusieurs traces sur un même élément" type="select" :options="donnees.agregations.map(a => ({ label: a.libelle, value: a.value }))" compact />
         </div>
         <div class="flex flex-col gap-1">
           <span class="text-sm font-medium">Applicable à partir de</span>

@@ -1,10 +1,9 @@
 <script setup>
-import { Alert, LoadingBar } from '@components';
+import { Alert, LoadingBar, ValidatedInput } from '@components';
 import { showSuccess, showWarn } from '@helpers/toast';
 import { computed, ref, watch } from 'vue';
 import Drawer from 'primevue/drawer';
 import Button from 'primevue/button';
-import Textarea from 'primevue/textarea';
 import Tag from 'primevue/tag';
 import GrilleSaisie from './GrilleSaisie.vue';
 import RetourEnseignant from '../evaluation/RetourEnseignant.vue';
@@ -126,16 +125,7 @@ const score = computed(() => pourcentage(auto.value?.score));
       />
 
       <div class="flex flex-col gap-2">
-        <label for="autoeval-reflexion" class="font-medium">{{ auto.bilan ? 'Ma réflexion' : 'Ce que cette trace montre de ma progression' }}</label>
-        <Textarea
-          id="autoeval-reflexion"
-          v-model="reflexion"
-          rows="5"
-          auto-resize
-          :disabled="!auto.modifiable"
-          placeholder="Points forts, difficultés rencontrées, ce que je ferais autrement, mes prochains objectifs…"
-          @input="modifie = true"
-        />
+        <ValidatedInput v-model="reflexion" name="autoeval-reflexion" :label="auto.bilan ? 'Ma réflexion' : 'Ce que cette trace montre de ma progression'" type="textarea" :rows="5" placeholder="Points forts, difficultés rencontrées, ce que je ferais autrement, mes prochains objectifs…" :disabled="!auto.modifiable" :input-attrs="{ autoResize: true }" @input="modifie = true" compact />
       </div>
 
       <section v-if="auto.retours?.length" class="flex flex-col gap-2">

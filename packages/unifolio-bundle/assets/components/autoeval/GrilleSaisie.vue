@@ -1,7 +1,6 @@
 <script setup>
+import { ValidatedInput } from '@components';
 import SelectButton from 'primevue/selectbutton';
-import InputNumber from 'primevue/inputnumber';
-import Textarea from 'primevue/textarea';
 import Tag from 'primevue/tag';
 
 /**
@@ -91,24 +90,32 @@ const OUI_NON = [{ label: 'Oui', value: true }, { label: 'Non', value: false }];
       />
 
       <div v-else-if="critere.type === 'note'" class="flex items-center gap-2">
-        <InputNumber
+        <ValidatedInput
           :model-value="reponse(critere).valeur"
+          :name="`note-${critere.id}`"
+          type="number"
           :min="0"
           :max="critere.noteMax"
-          :max-fraction-digits="2"
+          :minfractiondigits="0"
+          :maxfractiondigits="2"
           :disabled="disabled"
           input-class="w-24"
+          :input-attrs="{ 'aria-label': critere.libelle }"
+          compact
           @update:model-value="(v) => majReponse(critere, 'valeur', v)"
         />
         <span class="text-muted-color">/ {{ critere.noteMax }}</span>
       </div>
 
-      <Textarea
+      <ValidatedInput
         v-else-if="critere.type === 'texte'"
         :model-value="reponse(critere).texte ?? ''"
+        :name="`texte-${critere.id}`"
+        type="textarea"
         :rows="compact ? 2 : 3"
-        auto-resize
         :disabled="disabled"
+        :input-attrs="{ autoResize: true, 'aria-label': critere.libelle }"
+        compact
         @update:model-value="(v) => majReponse(critere, 'texte', v)"
       />
     </div>

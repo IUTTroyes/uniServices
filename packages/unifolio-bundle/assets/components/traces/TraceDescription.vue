@@ -1,9 +1,6 @@
 <script setup>
-import { Card } from '@components';
-import InputText from 'primevue/inputtext';
-import Textarea from 'primevue/textarea';
+import { Card, ValidatedInput } from '@components';
 import Select from 'primevue/select';
-import DatePicker from 'primevue/datepicker';
 import { TYPES_ACTIVITE } from './options';
 
 /** Informations d'une trace : titre, année de BUT, date, type d'activité, contexte et démarche. */
@@ -27,8 +24,7 @@ const libelleScolarite = (s) => [s.annee, s.anneeUniversitaire].filter(Boolean).
   <Card bare tag="section" class="p-4 flex flex-col gap-4">
     <h3 class="text-base font-semibold m-0">Description</h3>
     <div class="flex flex-col gap-2">
-      <label for="trace-titre" class="font-medium">Titre *</label>
-      <InputText id="trace-titre" v-model="titre" maxlength="255" :disabled="!modifiable" />
+      <ValidatedInput v-model="titre" name="trace-titre" label="Titre" :disabled="!modifiable" :input-attrs="{ maxlength: 255 }" compact />
     </div>
     <div class="grid gap-4 sm:grid-cols-3">
       <div class="flex flex-col gap-2">
@@ -49,17 +45,14 @@ const libelleScolarite = (s) => [s.annee, s.anneeUniversitaire].filter(Boolean).
         <small v-if="changementAnneeBloque" class="text-muted-color">Retirez les rattachements pour changer d'année.</small>
       </div>
       <div class="flex flex-col gap-2">
-        <label for="trace-date" class="font-medium">Date de réalisation</label>
-        <DatePicker id="trace-date" v-model="dateRealisation" date-format="dd/mm/yy" show-icon :disabled="!modifiable" />
+        <ValidatedInput v-model="dateRealisation" name="trace-date" label="Date de réalisation" type="date" :disabled="!modifiable" :input-attrs="{ showButtonBar: false }" compact />
       </div>
       <div class="flex flex-col gap-2">
-        <label for="trace-type" class="font-medium">Type d'activité</label>
-        <Select id="trace-type" v-model="typeActivite" :options="TYPES_ACTIVITE" option-label="label" option-value="value" show-clear placeholder="Choisir" :disabled="!modifiable" />
+        <ValidatedInput v-model="typeActivite" name="trace-type" label="Type d'activité" type="select" :options="TYPES_ACTIVITE" show-clear placeholder="Choisir" :disabled="!modifiable" compact />
       </div>
     </div>
     <div class="flex flex-col gap-2">
-      <label for="trace-contexte" class="font-medium">Contexte et démarche</label>
-      <Textarea id="trace-contexte" v-model="contexte" rows="6" auto-resize :disabled="!modifiable" placeholder="Situation, objectifs, votre rôle, ce que vous avez appris…" />
+      <ValidatedInput v-model="contexte" name="trace-contexte" label="Contexte et démarche" type="textarea" :rows="6" placeholder="Situation, objectifs, votre rôle, ce que vous avez appris…" :disabled="!modifiable" :input-attrs="{ autoResize: true }" compact />
     </div>
   </Card>
 </template>
