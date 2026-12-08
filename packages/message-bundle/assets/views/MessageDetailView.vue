@@ -3,7 +3,7 @@ import { ref, onMounted } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { HeaderComponent, CardSkeleton, ArticleSkeleton, EmptyState } from '@components';
 import { useMessageStore } from '../stores/messageStore';
-import messageService from '../service/messageService';
+import { getSentMessageStatsService } from '../service/messageService';
 import Button from 'primevue/button';
 import ProgressBar from 'primevue/progressbar';
 import Dialog from 'primevue/dialog';
@@ -36,8 +36,7 @@ onMounted(async () => {
 
 const loadStats = async () => {
   try {
-    const res = await messageService.getSentMessageStats(messageId);
-    stats.value = res.data;
+    stats.value = await getSentMessageStatsService(messageId);
   } catch (e) {
     console.error('Erreur stats message:', e);
   }

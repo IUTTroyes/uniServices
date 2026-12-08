@@ -4,7 +4,7 @@ import { ref, computed, onMounted } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { HeaderComponent, EmptyState, Alert } from '@components';
 import { useMessageStore } from '../stores/messageStore';
-import messageService from '../service/messageService';
+import { getMessageTargetsService, getMessageService } from '../service/messageService';
 import Button from 'primevue/button';
 import InputText from 'primevue/inputtext';
 import Textarea from 'primevue/textarea';
@@ -71,13 +71,13 @@ const errorMessage = ref('');
 
 onMounted(async () => {
   try {
-    const res = await messageService.getTargets(getSemestresAnneeUniversitaire());
-    departement.value = res.data?.departement ?? null;
-    semestresList.value = res.data?.semestres ?? [];
-    groupesList.value = res.data?.groupes ?? [];
-    etudiantsList.value = res.data?.etudiants ?? [];
-    enseignantsList.value = res.data?.enseignants ?? [];
-    personnelsList.value = res.data?.personnels ?? [];
+    const res = await getMessageTargetsService(getSemestresAnneeUniversitaire());
+    departement.value = res?.departement ?? null;
+    semestresList.value = res?.semestres ?? [];
+    groupesList.value = res?.groupes ?? [];
+    etudiantsList.value = res?.etudiants ?? [];
+    enseignantsList.value = res?.enseignants ?? [];
+    personnelsList.value = res?.personnels ?? [];
 
     // Présélection par défaut : premier semestre si disponible
     if (semestresList.value.length > 0 && selectedSemestres.value.length === 0) {
@@ -88,9 +88,9 @@ onMounted(async () => {
     const duplicateId = route.query.duplicate;
     if (duplicateId) {
       try {
-        const dupRes = await messageService.getMessage(duplicateId);
-        if (dupRes.data) {
-          const d = dupRes.data;
+        const dupRes = await getMessageService(duplicateId);
+        if (dupRes) {
+          const d = dupRes;
           sujet.value = d.sujet?.startsWith('Copie : ') ? d.sujet : `Copie : ${d.sujet || ''}`;
           contenu.value = d.contenu || '';
           prioritaire.value = !!d.prioritaire;
@@ -299,8 +299,8 @@ const submitMessage = async () => {
     await messageStore.sendMessage(formData);
     showConfirmDialog.value = false;
     router.push('/message/envoyes');
-  } catch (err) {
-    errorMessage.value = err.response?.data?.message || "Erreur lors de l'envoi du message.";
+  } catch {
+    // Erreur affichée par apiCall.
     showConfirmDialog.value = false;
   } finally {
     isSending.value = false;

@@ -1,5 +1,14 @@
 import { defineStore } from 'pinia';
-import messageService from '../service/messageService';
+import {
+  getInboxService,
+  getUnreadCountService,
+  getMessageService,
+  getSentMessagesService,
+  sendMessageService,
+  toggleReadMessageService,
+  markAllMessagesAsReadService,
+  toggleArchiveMessageService,
+} from '../service/messageService';
 
 export const useMessageStore = defineStore('message', {
   state: () => ({
@@ -20,8 +29,8 @@ export const useMessageStore = defineStore('message', {
   actions: {
     async fetchUnreadCount() {
       try {
-        const response = await messageService.getUnreadCount();
-        this.unreadCount = response.data?.unreadCount ?? 0;
+        const response = await getUnreadCountService();
+        this.unreadCount = response?.unreadCount ?? 0;
         return this.unreadCount;
       } catch (err) {
         console.error('Erreur lors de la récupération des messages non lus:', err);
@@ -38,9 +47,9 @@ export const useMessageStore = defineStore('message', {
           search: this.searchQuery,
           ...params,
         };
-        const response = await messageService.getInbox(mergedParams);
-        this.messages = response.data?.messages ?? [];
-        this.unreadCount = response.data?.unreadCount ?? this.unreadCount;
+        const response = await getInboxService(mergedParams);
+        this.messages = response?.messages ?? [];
+        this.unreadCount = response?.unreadCount ?? this.unreadCount;
       } catch (err) {
         this.error = err.response?.data?.message || 'Erreur lors du chargement des messages';
         console.error(err);
@@ -53,13 +62,13 @@ export const useMessageStore = defineStore('message', {
       this.isLoading = true;
       this.error = null;
       try {
-        const response = await messageService.getMessage(id);
-        this.currentMessage = response.data;
+        const response = await getMessageService(id);
+        this.currentMessage = response;
         // Décrémente le compteur local si le message vient d'être lu
-        if (response.data?.isLu && this.unreadCount > 0) {
+        if (response?.isLu && this.unreadCount > 0) {
           this.unreadCount = Math.max(0, this.unreadCount - 1);
         }
-        return response.data;
+        return response;
       } catch (err) {
         this.error = err.response?.data?.message || 'Erreur lors de la lecture du message';
         throw err;
@@ -70,17 +79,17 @@ export const useMessageStore = defineStore('message', {
 
     async toggleRead(id, isLu) {
       try {
-        const response = await messageService.toggleRead(id, isLu);
-        if (response.data?.success) {
+        const response = await toggleReadMessageService(id, isLu);
+        if (response?.success) {
           const item = this.messages.find(m => m.id === id);
           if (item) {
-            item.isLu = response.data.isLu;
+            item.isLu = response.isLu;
           }
           if (this.currentMessage && this.currentMessage.id === id) {
-            this.currentMessage.isLu = response.data.isLu;
+            this.currentMessage.isLu = response.isLu;
           }
-          if (typeof response.data.unreadCount === 'number') {
-            this.unreadCount = response.data.unreadCount;
+          if (typeof response.unreadCount === 'number') {
+            this.unreadCount = response.unreadCount;
           }
         }
       } catch (err) {
@@ -90,14 +99,14 @@ export const useMessageStore = defineStore('message', {
 
     async markAllAsRead() {
       try {
-        const response = await messageService.markAllAsRead();
-        if (response.data?.success) {
+        const response = await markAllMessagesAsReadService();
+        if (response?.success) {
           this.messages.forEach(m => {
             m.isLu = true;
           });
           this.unreadCount = 0;
         }
-        return response.data;
+        return response;
       } catch (err) {
         console.error('Erreur mark all as read:', err);
         throw err;
@@ -106,14 +115,14 @@ export const useMessageStore = defineStore('message', {
 
     async toggleArchive(id, isArchive) {
       try {
-        const response = await messageService.toggleArchive(id, isArchive);
-        if (response.data?.success) {
+        const response = await toggleArchiveMessageService(id, isArchive);
+        if (response?.success) {
           const item = this.messages.find(m => m.id === id);
           if (item) {
-            item.isArchive = response.data.isArchive;
+            item.isArchive = response.isArchive;
           }
           // Si on est dans la vue boîte de réception normale, on retire le message archivé
-          if (this.activeFilter !== 'archived' && response.data.isArchive) {
+          if (this.activeFilter !== 'archived' && response.isArchive) {
             this.messages = this.messages.filter(m => m.id !== id);
           }
         }
@@ -125,8 +134,8 @@ export const useMessageStore = defineStore('message', {
     async fetchSentMessages() {
       this.isLoading = true;
       try {
-        const response = await messageService.getSentMessages();
-        this.sentMessages = response.data?.messages ?? [];
+        const response = await getSentMessagesService();
+        this.sentMessages = response?.messages ?? [];
       } catch (err) {
         console.error('Erreur fetch sent messages:', err);
       } finally {
@@ -137,8 +146,8 @@ export const useMessageStore = defineStore('message', {
     async sendMessage(payload) {
       this.isLoading = true;
       try {
-        const response = await messageService.sendMessage(payload);
-        return response.data;
+        const response = await sendMessageService(payload);
+        return response;
       } catch (err) {
         this.error = err.response?.data?.message || "Erreur lors de l'envoi du message";
         throw err;

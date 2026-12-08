@@ -1,19 +1,17 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { setActivePinia, createPinia } from 'pinia';
 import { useMessageStore } from '../stores/messageStore';
-import messageService from '../service/messageService';
+import * as service from '../service/messageService';
 
 vi.mock('../service/messageService', () => ({
-  default: {
-    getUnreadCount: vi.fn(),
-    getInbox: vi.fn(),
-    getMessage: vi.fn(),
-    toggleRead: vi.fn(),
-    markAllAsRead: vi.fn(),
-    toggleArchive: vi.fn(),
-    getSentMessages: vi.fn(),
-    sendMessage: vi.fn(),
-  },
+  getUnreadCountService: vi.fn(),
+  getInboxService: vi.fn(),
+  getMessageService: vi.fn(),
+  toggleReadMessageService: vi.fn(),
+  markAllMessagesAsReadService: vi.fn(),
+  toggleArchiveMessageService: vi.fn(),
+  getSentMessagesService: vi.fn(),
+  sendMessageService: vi.fn(),
 }));
 
 describe('useMessageStore', () => {
@@ -36,9 +34,7 @@ describe('useMessageStore', () => {
   });
 
   it('fetchUnreadCount updates unreadCount and hasUnread getter', async () => {
-    messageService.getUnreadCount.mockResolvedValueOnce({
-      data: { unreadCount: 3 },
-    });
+    service.getUnreadCountService.mockResolvedValueOnce({ unreadCount: 3 });
 
     const count = await store.fetchUnreadCount();
 
@@ -52,9 +48,7 @@ describe('useMessageStore', () => {
       { id: 1, sujet: 'Bienvenue', isLu: false, isArchive: false },
       { id: 2, sujet: 'Emploi du temps', isLu: true, isArchive: false },
     ];
-    messageService.getInbox.mockResolvedValueOnce({
-      data: { messages: fakeMessages, unreadCount: 1 },
-    });
+    service.getInboxService.mockResolvedValueOnce({ messages: fakeMessages, unreadCount: 1 });
 
     await store.fetchInbox();
 
@@ -66,7 +60,7 @@ describe('useMessageStore', () => {
   it('fetchMessage stores currentMessage and decrements unreadCount if read', async () => {
     store.unreadCount = 2;
     const msg = { id: 1, sujet: 'Message test', isLu: true };
-    messageService.getMessage.mockResolvedValueOnce({ data: msg });
+    service.getMessageService.mockResolvedValueOnce(msg);
 
     const result = await store.fetchMessage(1);
 
@@ -81,9 +75,7 @@ describe('useMessageStore', () => {
       { id: 2, sujet: 'Msg 2', isLu: false },
     ];
     store.currentMessage = { id: 1, sujet: 'Msg 1', isLu: false };
-    messageService.toggleRead.mockResolvedValueOnce({
-      data: { success: true, isLu: true, unreadCount: 0 },
-    });
+    service.toggleReadMessageService.mockResolvedValueOnce({ success: true, isLu: true, unreadCount: 0 });
 
     await store.toggleRead(1, true);
 
@@ -98,9 +90,7 @@ describe('useMessageStore', () => {
       { id: 2, isLu: false },
     ];
     store.unreadCount = 2;
-    messageService.markAllAsRead.mockResolvedValueOnce({
-      data: { success: true },
-    });
+    service.markAllMessagesAsReadService.mockResolvedValueOnce({ success: true });
 
     await store.markAllAsRead();
 
@@ -114,9 +104,7 @@ describe('useMessageStore', () => {
       { id: 1, isArchive: false },
       { id: 2, isArchive: false },
     ];
-    messageService.toggleArchive.mockResolvedValueOnce({
-      data: { success: true, isArchive: true },
-    });
+    service.toggleArchiveMessageService.mockResolvedValueOnce({ success: true, isArchive: true });
 
     await store.toggleArchive(1, true);
 
@@ -126,9 +114,7 @@ describe('useMessageStore', () => {
 
   it('fetchSentMessages populates sentMessages', async () => {
     const sentList = [{ id: 10, sujet: 'Annonce importante' }];
-    messageService.getSentMessages.mockResolvedValueOnce({
-      data: { messages: sentList },
-    });
+    service.getSentMessagesService.mockResolvedValueOnce({ messages: sentList });
 
     await store.fetchSentMessages();
 
@@ -137,9 +123,7 @@ describe('useMessageStore', () => {
 
   it('sendMessage calls messageService and returns response data', async () => {
     const payload = { sujet: 'Test envoi' };
-    messageService.sendMessage.mockResolvedValueOnce({
-      data: { success: true, id: 99 },
-    });
+    service.sendMessageService.mockResolvedValueOnce({ success: true, id: 99 });
 
     const res = await store.sendMessage(payload);
 
