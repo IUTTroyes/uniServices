@@ -3,7 +3,7 @@ import { ref, onMounted, computed } from 'vue';
 import { useRouter, useRoute } from 'vue-router';
 import { getSchedulerCommandsService, getSchedulerTaskService, createSchedulerTaskService, updateSchedulerTaskService } from '@/service/schedulerService';
 import { useToast } from 'primevue/usetoast';
-import { ListSkeleton } from '@components';
+import { ListSkeleton, ValidatedInput, validationRules } from '@components';
 
 const router = useRouter();
 const route = useRoute();
@@ -24,6 +24,14 @@ const task = ref({
 
 const argumentsText = ref('');
 const availableCommands = ref<any[]>([]);
+const commandOptions = computed(() => availableCommands.value.map(c => ({ label: c.name, value: c.name })));
+const commandDescription = computed(() => availableCommands.value.find(c => c.name === task.value.command)?.description ?? '');
+
+const formErrors = ref<Record<string, string | null>>({});
+const formValid = computed(() => Object.values(formErrors.value).every(error => error === null));
+const handleValidation = (field: string, result: { isValid: boolean; errorMessage: string | null }) => {
+  formErrors.value = { ...formErrors.value, [field]: result.isValid ? null : result.errorMessage };
+};
 
 // Presets pour l'expression Cron
 const cronPresets = [
@@ -80,18 +88,7 @@ const setCronPreset = (expr: string) => {
 };
 
 const saveTask = async () => {
-  if (!task.value.name.trim()) {
-    toast.add({ severity: 'warn', summary: 'Validation', detail: 'Veuillez saisir un nom de tâche.', life: 3000 });
-    return;
-  }
-  if (!task.value.command) {
-    toast.add({ severity: 'warn', summary: 'Validation', detail: 'Veuillez sélectionner une commande.', life: 3000 });
-    return;
-  }
-  if (!task.value.cronExpression.trim()) {
-    toast.add({ severity: 'warn', summary: 'Validation', detail: 'Veuillez saisir une expression Cron.', life: 3000 });
-    return;
-  }
+  if (!formValid.value) return;
 
   saving.value = true;
 
@@ -154,55 +151,65 @@ onMounted(async () => {
     <ListSkeleton v-if="loading" />
 
     <div v-else class="card p-6 bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col gap-6">
-      <!-- Nom de la tâche -->
-      <div class="flex flex-col gap-2">
-        <label for="task-name" class="font-semibold text-slate-700 dark:text-slate-300">Nom de la tâche</label>
-        <InputText id="task-name" v-model="task.name" placeholder="Ex: Relance des Questionnaires de fin d'année" class="w-full" />
-      </div>
+      <ValidatedInput
+        v-model="task.name"
+        name="name"
+        label="Nom de la tâche"
+        placeholder="Ex: Relance des Questionnaires de fin d'année"
+        :rules="[validationRules.required]"
+        compact
+        @validation="result => handleValidation('name', result)"
+      />
 
-      <!-- Description -->
-      <div class="flex flex-col gap-2">
-        <label for="task-description" class="font-semibold text-slate-700 dark:text-slate-300">Description</label>
-        <Textarea id="task-description" v-model="task.description" rows="3" placeholder="Saisissez une courte description de son rôle..." class="w-full" />
-      </div>
+      <ValidatedInput
+        v-model="task.description"
+        name="description"
+        label="Description"
+        type="textarea"
+        :rows="3"
+        placeholder="Saisissez une courte description de son rôle..."
+        compact
+      />
 
       <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-        <!-- Commande Symfony -->
-        <div class="flex flex-col gap-2">
-          <label for="task-command" class="font-semibold text-slate-700 dark:text-slate-300">Commande Symfony</label>
-          <Dropdown 
-            id="task-command" 
-            v-model="task.command" 
-            :options="availableCommands" 
-            optionLabel="name" 
-            optionValue="name" 
-            placeholder="Sélectionnez une commande console" 
-            class="w-full" 
-          >
-            <template #option="slotProps">
-              <div>
-                <div class="font-semibold font-mono text-sm">{{ slotProps.option.name }}</div>
-                <div class="text-xs text-slate-400">{{ slotProps.option.description }}</div>
-              </div>
-            </template>
-          </Dropdown>
-        </div>
+        <ValidatedInput
+          v-model="task.command"
+          name="command"
+          label="Commande Symfony"
+          type="select"
+          :options="commandOptions"
+          :filter="true"
+          placeholder="Sélectionnez une commande console"
+          :help-text="commandDescription"
+          :rules="[validationRules.required]"
+          compact
+          @validation="result => handleValidation('command', result)"
+        />
 
-        <!-- Arguments & Options -->
-        <div class="flex flex-col gap-2">
-          <label for="task-arguments" class="font-semibold text-slate-700 dark:text-slate-300">Arguments & Options</label>
-          <InputText id="task-arguments" v-model="argumentsText" placeholder="Ex: --days=3 -vv" class="w-full font-mono text-sm" />
-          <small class="text-slate-400">Séparez les arguments et options par des espaces simples.</small>
-        </div>
+        <ValidatedInput
+          v-model="argumentsText"
+          name="arguments"
+          label="Arguments & Options"
+          placeholder="Ex: --days=3 -vv"
+          help-text="Séparez les arguments et options par des espaces simples."
+          input-class="w-full font-mono text-sm"
+          compact
+        />
       </div>
 
       <!-- Planification Cron -->
       <div class="flex flex-col gap-2">
-        <label for="task-cron" class="font-semibold text-slate-700 dark:text-slate-300">Expression Cron</label>
-        <div class="flex gap-4">
-          <InputText id="task-cron" v-model="task.cronExpression" placeholder="Ex: 0 2 * * *" class="w-full font-mono" />
-        </div>
-        
+        <ValidatedInput
+          v-model="task.cronExpression"
+          name="cronExpression"
+          label="Expression Cron"
+          placeholder="Ex: 0 2 * * *"
+          input-class="w-full font-mono"
+          :rules="[validationRules.required]"
+          compact
+          @validation="result => handleValidation('cronExpression', result)"
+        />
+
         <!-- Description du codage cron -->
         <div class="flex flex-col gap-1 p-3 bg-slate-50 dark:bg-slate-800 rounded-lg border border-slate-200 dark:border-slate-700">
           <span class="text-xs font-semibold text-slate-500 dark:text-slate-400">Structure d'une expression Cron (5 champs séparés par des espaces) :</span>
@@ -263,7 +270,7 @@ onMounted(async () => {
           :label="saving ? 'Enregistrement...' : 'Enregistrer'" 
           :icon="saving ? 'pi pi-spin pi-spinner' : 'pi pi-check'" 
           severity="primary" 
-          :disabled="saving"
+          :disabled="saving || !formValid"
           @click="saveTask" 
         />
       </div>

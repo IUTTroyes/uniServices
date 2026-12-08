@@ -179,11 +179,15 @@ const goBack = () => {
     <template v-else>
       <PermissionGuard permission="isSuperAdmin" :showFallback="true">
         <form @submit.prevent="updateAnneeUniv()" class="flex flex-col">
-          <div class="mb-6">
-            <label for="debut-semaine-formation" class="block mb-2 font-medium">Lundi de la semaine de formation n°1</label>
-            <input id="debut-semaine-formation" v-model="anneeUniv.dateDebutSemaineFormation" type="date" class="border rounded p-2" />
-            <p class="text-sm text-muted-color mt-2">Date communiquée en interne. Le compteur reste continu jusqu’au 31 août de l’année suivante. Sans date, le calendrier n’est pas configuré.</p>
-          </div>
+          <ValidatedInput
+              v-model="anneeUniv.dateDebutSemaineFormation"
+              name="dateDebutSemaineFormation"
+              label="Lundi de la semaine de formation n°1"
+              type="native-date"
+              help-text="Date communiquée en interne. Le compteur reste continu jusqu’au 31 août de l’année suivante. Sans date, le calendrier n’est pas configuré."
+              input-class="w-full md:w-60"
+              class="mb-6"
+          />
           <div>
             <div class="flex flex-row gap-4 items-center">
               <ValidatedInput

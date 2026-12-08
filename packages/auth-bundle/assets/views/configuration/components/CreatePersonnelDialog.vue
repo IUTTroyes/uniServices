@@ -1,6 +1,7 @@
 <script setup>
 import { computed, reactive, ref, watch } from 'vue'
 import { getPersonnelLdapService, createPersonnelService } from '@requests'
+import { ValidatedInput, validationRules } from '@components'
 
 const props = defineProps({
   isVisible: Boolean,
@@ -30,6 +31,7 @@ watch(() => props.isVisible, (visible) => {
     Object.assign(form, emptyForm())
     errorMessage.value = ''
     infoMessage.value = ''
+    formErrors.value = {}
     step.value = 'recherche'
     fromLdap.value = false
   }
@@ -74,9 +76,11 @@ const searchLdap = async () => {
   }
 }
 
-const isValid = computed(() =>
-  form.nom.trim() && form.prenom.trim() && form.username.trim() && form.mailUniv.trim()
-)
+const formErrors = ref({})
+const handleValidation = (field, result) => {
+  formErrors.value = { ...formErrors.value, [field]: result.isValid ? null : result.errorMessage }
+}
+const isValid = computed(() => Object.values(formErrors.value).every(error => error === null))
 
 const closeDialog = () => emit('update:isVisible', false)
 
@@ -117,10 +121,14 @@ const submit = async () => {
       <p class="m-0 text-sm text-muted-color">
         Saisissez le code RH du personnel : ses informations seront recherchées dans le LDAP.
       </p>
-      <div class="flex flex-col gap-1">
-        <label for="np-harpege-search" class="font-semibold text-sm">Code RH</label>
-        <InputNumber id="np-harpege-search" v-model="form.numeroHarpege" :useGrouping="false" autofocus />
-      </div>
+      <ValidatedInput
+        v-model="form.numeroHarpege"
+        name="numeroHarpegeRecherche"
+        label="Code RH"
+        type="number"
+        :input-attrs="{ useGrouping: false, autofocus: true }"
+        compact
+      />
       <div class="flex justify-between gap-2 mt-2">
         <Button label="Saisie manuelle" severity="secondary" text type="button" @click="manualMode" />
         <div class="flex gap-2">
@@ -134,26 +142,51 @@ const submit = async () => {
       <Message v-if="infoMessage" :severity="fromLdap ? 'success' : 'warn'" :closable="false">{{ infoMessage }}</Message>
       <Message v-if="errorMessage" severity="error" :closable="false">{{ errorMessage }}</Message>
 
-      <div class="flex flex-col gap-1">
-        <label for="np-nom" class="font-semibold text-sm">Nom *</label>
-        <InputText id="np-nom" v-model="form.nom" required />
-      </div>
-      <div class="flex flex-col gap-1">
-        <label for="np-prenom" class="font-semibold text-sm">Prénom *</label>
-        <InputText id="np-prenom" v-model="form.prenom" required />
-      </div>
-      <div class="flex flex-col gap-1">
-        <label for="np-username" class="font-semibold text-sm">Login *</label>
-        <InputText id="np-username" v-model="form.username" required />
-      </div>
-      <div class="flex flex-col gap-1">
-        <label for="np-mail" class="font-semibold text-sm">Mail Univ *</label>
-        <InputText id="np-mail" v-model="form.mailUniv" type="email" required />
-      </div>
-      <div class="flex flex-col gap-1">
-        <label for="np-harpege" class="font-semibold text-sm">Code RH</label>
-        <InputNumber id="np-harpege" v-model="form.numeroHarpege" :useGrouping="false" :disabled="fromLdap" />
-      </div>
+      <ValidatedInput
+        v-model="form.nom"
+        name="nom"
+        label="Nom *"
+        type="text"
+        :rules="[validationRules.required]"
+        compact
+        @validation="result => handleValidation('nom', result)"
+      />
+      <ValidatedInput
+        v-model="form.prenom"
+        name="prenom"
+        label="Prénom *"
+        type="text"
+        :rules="[validationRules.required]"
+        compact
+        @validation="result => handleValidation('prenom', result)"
+      />
+      <ValidatedInput
+        v-model="form.username"
+        name="username"
+        label="Login *"
+        type="text"
+        :rules="[validationRules.required]"
+        compact
+        @validation="result => handleValidation('username', result)"
+      />
+      <ValidatedInput
+        v-model="form.mailUniv"
+        name="mailUniv"
+        label="Mail Univ *"
+        type="email"
+        :rules="[validationRules.required, validationRules.email]"
+        compact
+        @validation="result => handleValidation('mailUniv', result)"
+      />
+      <ValidatedInput
+        v-model="form.numeroHarpege"
+        name="numeroHarpege"
+        label="Code RH"
+        type="number"
+        :input-attrs="{ useGrouping: false }"
+        :disabled="fromLdap"
+        compact
+      />
 
       <div class="flex justify-end gap-2 mt-2">
         <Button label="Retour" severity="secondary" text type="button" @click="step = 'recherche'" />
