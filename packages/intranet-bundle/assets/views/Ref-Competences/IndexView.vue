@@ -1,10 +1,10 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from "vue";
 import { useUsersStore } from '@stores';
-import { getReferentiels } from '@requests';
+import { getReferentiels, createReferentielCompetenceService } from '@requests';
+import { synchronisationCompetencesOreofService } from '@/service/oreofService';
 import { useConfirm } from "primevue/useconfirm";
 import { useToast } from "primevue/usetoast";
-import api from '@helpers/axios';
 import {
   ErrorState,
   ListSkeleton,
@@ -139,27 +139,14 @@ const synchronisationOreof = () => {
           life: 3000
         });
 
-        await api.post('/api/oreof/ref-competences/synchronisation', {
+        await synchronisationCompetencesOreofService({
           departementId: selectedDepartementId.value,
           diplomeId: null
         });
 
-        toast.add({
-          severity: 'success',
-          summary: 'Succès',
-          detail: 'Synchronisation terminée avec succès.',
-          life: 3000
-        });
-
         await loadReferentiels();
-      } catch (error) {
-        console.error('Erreur lors de la synchronisation:', error);
-        toast.add({
-          severity: 'error',
-          summary: 'Erreur',
-          detail: 'Une erreur est survenue lors de la synchronisation.',
-          life: 4000
-        });
+      } catch {
+        // Erreur affichée par apiCall.
       } finally {
         isSyncing.value = false;
       }
@@ -197,30 +184,15 @@ const handleCreateReferentiel = async () => {
       departement: `/api/structure_departements/${selectedDepartementId.value}`
     };
 
-    const res = await api.post('/api/apc_referentiels', payload, {
-      headers: { 'Content-Type': 'application/ld+json' }
-    });
-
-    toast.add({
-      severity: 'success',
-      summary: 'Créé',
-      detail: 'Le référentiel a été créé avec succès.',
-      life: 3000
-    });
+    const cree = await createReferentielCompetenceService(payload);
 
     createDialogVisible.value = false;
     await loadReferentiels();
-    if (res.data) {
-      selectedReferentiel.value = res.data;
+    if (cree) {
+      selectedReferentiel.value = cree;
     }
-  } catch (error) {
-    console.error('Erreur création référentiel:', error);
-    toast.add({
-      severity: 'error',
-      summary: 'Erreur',
-      detail: 'Impossible de créer le référentiel.',
-      life: 4000
-    });
+  } catch {
+    // Erreur affichée par apiCall.
   } finally {
     isCreating.value = false;
   }
