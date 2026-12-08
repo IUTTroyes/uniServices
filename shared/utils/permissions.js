@@ -82,7 +82,9 @@ const compositePermissions = {
   ],
   canViewAllQuestionnaires: ['isQualite', 'isDirection', 'isSuperAdmin'],
   canCoordinateStages: ['isStage', 'isChefDepartement', 'isSuperAdmin'],
-  canViewAllDepartements: ['isSuperAdmin']
+  canViewAllDepartements: ['isSuperAdmin'],
+  // Écart entre heures saisies et maquette du PN : signalé aux gestionnaires de formation.
+  canManagePrevisionnel: ['isDirection', 'isScolarite', 'isAssistant', 'isChefDepartement', 'isDirecteurEtudes']
 };
 
 const roleDeComposite = (roleKey) => ROLE_MAP[roleKey]
