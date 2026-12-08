@@ -30,6 +30,8 @@ vi.mock('primevue/useconfirm', () => ({ useConfirm: () => ({ require: (options) 
 
 const api = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn(), patch: vi.fn(), delete: vi.fn() }));
 vi.mock('@helpers/axios', () => ({ default: api }));
+// Toasts des services (apiCall) : sans effet dans les tests.
+vi.mock('@helpers/toast.js', () => ({ showSuccess: vi.fn(), showDanger: vi.fn(), showInfo: vi.fn(), showWarn: vi.fn() }));
 
 import EtapeVerification from '../components/demande/EtapeVerification.vue';
 import EtapeDemande from '../components/demande/EtapeDemande.vue';

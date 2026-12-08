@@ -158,16 +158,15 @@ async function enregistrer({ silencieux = false } = {}) {
     try {
         if (nouvelle.value) {
             const creee = await createFinanceBonCommandeService(donnees);
-            toast.add({ severity: 'success', summary: 'Demande créée', detail: 'Vous pouvez la compléter puis la soumettre.', life: 3000 });
             await router.replace({ name: 'finance_detail', params: { id: creee.id } });
             return true;
         }
-        await updateFinanceBonCommandeService(route.params.id, donnees);
-        if (!silencieux) toast.add({ severity: 'success', summary: 'Enregistré', detail: 'Modifications enregistrées.', life: 2500 });
+        // Enregistrement silencieux avant une action : pas de toast de succès, l'erreur reste signalée ci-dessous.
+        await updateFinanceBonCommandeService(route.params.id, donnees, !silencieux);
         await charger();
         return true;
     } catch (e) {
-        toast.add({ severity: 'error', summary: 'Enregistrement impossible', detail: messageErreurApi(e), life: 6000 });
+        if (silencieux) toast.add({ severity: 'error', summary: 'Enregistrement impossible', detail: messageErreurApi(e), life: 6000 });
         return false;
     } finally {
         enregistrement.value = false;
@@ -209,10 +208,9 @@ async function supprimer() {
     if (!(await confirmer({ titre: 'Supprimer la demande', message: 'Supprimer définitivement cette demande d\'achat ?', libelle: 'Supprimer', danger: true }))) return;
     try {
         await deleteFinanceBonCommandeService(route.params.id);
-        toast.add({ severity: 'success', summary: 'Demande supprimée', life: 2500 });
         router.push({ name: 'finance_dashboard' });
-    } catch (e) {
-        toast.add({ severity: 'error', summary: 'Suppression impossible', detail: messageErreurApi(e), life: 6000 });
+    } catch {
+        // Erreur affichée par apiCall.
     }
 }
 
@@ -263,10 +261,9 @@ async function enregistrerReception(id, donnees) {
     receptionEnregistree.value = id;
     try {
         await updateFinanceReceptionService(id, donnees);
-        toast.add({ severity: 'success', summary: 'Réception enregistrée', life: 2500 });
         await charger();
-    } catch (e) {
-        toast.add({ severity: 'error', summary: 'Enregistrement impossible', detail: messageErreurApi(e), life: 6000 });
+    } catch {
+        // Erreur affichée par apiCall.
     } finally {
         receptionEnregistree.value = null;
     }

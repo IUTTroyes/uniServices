@@ -2,9 +2,7 @@
 import { ref } from 'vue';
 import AutoComplete from 'primevue/autocomplete';
 import Button from 'primevue/button';
-import { useToast } from 'primevue/usetoast';
 import { searchFinanceFournisseursService, createFinanceFournisseurService } from '@/service/financeService';
-import { messageErreurApi } from '@/utils/finance';
 
 /**
  * Fournisseur d'une demande : choix dans le référentiel (recherche) ; à défaut, le demandeur propose un nom en clair
@@ -20,7 +18,6 @@ const props = defineProps({
 const fournisseur = defineModel({ type: Object, default: null });
 const propose = defineModel('propose', { type: String, default: null });
 
-const toast = useToast();
 const suggestions = ref([]);
 const creation = ref(false);
 const numero = ref('');
@@ -39,9 +36,8 @@ async function ajouterAuReferentiel() {
     creation.value = true;
     try {
         fournisseur.value = await createFinanceFournisseurService({ nomFournisseur: propose.value, numeroFournisseur: numero.value || null });
-        toast.add({ severity: 'success', summary: 'Fournisseur ajouté', detail: libelle(fournisseur.value), life: 3000 });
-    } catch (e) {
-        toast.add({ severity: 'error', summary: 'Ajout impossible', detail: messageErreurApi(e), life: 6000 });
+    } catch {
+        // Erreur affichée par apiCall.
     } finally {
         creation.value = false;
     }

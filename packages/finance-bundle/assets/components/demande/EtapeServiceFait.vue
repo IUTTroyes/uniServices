@@ -98,10 +98,9 @@ async function ajouterBl(r, event) {
     enCours.value = `ajout-${r.id}`;
     try {
         await ajouterBonsLivraisonService(r.id, fichiers);
-        toast.add({ severity: 'success', summary: fichiers.length > 1 ? 'Bons de livraison ajoutés' : 'Bon de livraison ajouté', life: 2500 });
         emit('recharger');
-    } catch (e) {
-        toast.add({ severity: 'error', summary: 'Dépôt impossible', detail: messageErreurApi(e), life: 6000 });
+    } catch {
+        // Erreur affichée par apiCall.
     } finally {
         enCours.value = null;
     }
@@ -111,10 +110,9 @@ async function retirerBl(r, d) {
     enCours.value = `retrait-${d.id}`;
     try {
         await supprimerBonLivraisonService(r.id, d.id);
-        toast.add({ severity: 'success', summary: 'Bon de livraison retiré', detail: d.nomFichier, life: 2500 });
         emit('recharger');
-    } catch (e) {
-        toast.add({ severity: 'error', summary: 'Retrait impossible', detail: messageErreurApi(e), life: 6000 });
+    } catch {
+        // Erreur affichée par apiCall.
     } finally {
         enCours.value = null;
     }

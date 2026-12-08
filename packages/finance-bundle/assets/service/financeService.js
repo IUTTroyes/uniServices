@@ -1,4 +1,5 @@
 import api from '@helpers/axios';
+import apiCall from '@helpers/apiCall';
 
 /** Appels à l'API du package Finances (aucun appel direct dans les vues). */
 
@@ -10,147 +11,71 @@ export const elements = (data) => (Array.isArray(data) ? data : (data?.member ||
 
 const PAR_PAGE = 100;
 const PAGES_MAX = 50;
+const MULTIPART = { headers: { 'Content-Type': 'multipart/form-data' } };
+
+/** Appel commun : apiCall dans un try/catch qui journalise puis relance. */
+async function appel(nom, methode, args, succes, erreur, showToast) {
+    try {
+        return await apiCall(methode, args, succes, erreur, showToast);
+    } catch (error) {
+        console.error(`Erreur dans ${nom}:`, error);
+        throw error;
+    }
+}
 
 /** Tous les éléments d'une collection paginée, dans la limite de PAGES_MAX pages. */
-async function toutesLesPages(url, params = {}) {
+async function toutesLesPages(nom, url, params, erreur, showToast) {
     const liste = [];
     for (let page = 1; page <= PAGES_MAX; page++) {
-        const { data } = await api.get(url, { params: { ...params, page, itemsPerPage: PAR_PAGE } });
-        const lot = elements(data);
+        const reponse = await appel(nom, api.get, [url, { params: { ...params, page, itemsPerPage: PAR_PAGE } }], 'Liste récupérée', erreur, showToast);
+        const lot = reponse.member;
         liste.push(...lot);
-        const total = data?.totalItems ?? data?.['hydra:totalItems'];
+        const total = reponse.raw?.totalItems ?? reponse.raw?.['hydra:totalItems'];
         if (lot.length < PAR_PAGE || (typeof total === 'number' && liste.length >= total)) break;
     }
     return liste;
 }
 
-// ---------- Demandes d'achat ----------
+// ----------------------------------------------
+// ------------------- GET ----------------------
+// ----------------------------------------------
 
 /** Demandes visibles (l'API ne renvoie que celles que l'on a le droit de voir). */
-export async function getFinanceBonsCommandeService(params = {}) {
-    return toutesLesPages('/api/finance_bon_commandes', params);
+export async function getFinanceBonsCommandeService(params = {}, showToast = false) {
+    return toutesLesPages('getFinanceBonsCommandeService', '/api/finance_bon_commandes', params, 'Erreur lors du chargement des demandes d\'achat', showToast);
 }
 
 /** Détail d'une demande, avec `droits` (actions possibles, champs modifiables) calculés par le serveur. */
-export async function getFinanceBonCommandeDetailService(id) {
-    const { data } = await api.get(`/api/finance_bon_commandes/${id}`);
-    return data;
-}
-
-export async function createFinanceBonCommandeService(payload) {
-    const { data } = await api.post('/api/finance_bon_commandes', payload, JSON_LD);
-    return data;
-}
-
-export async function updateFinanceBonCommandeService(id, payload) {
-    const { data } = await api.patch(`/api/finance_bon_commandes/${id}`, payload, MERGE_PATCH);
-    return data;
-}
-
-export async function deleteFinanceBonCommandeService(id) {
-    return api.delete(`/api/finance_bon_commandes/${id}`);
-}
-
-/** Action du circuit (soumettre, avis_favorable, verifier…) ; `donnees` : commentaire, date, réception… */
-export async function transitionFinanceBonCommandeService(id, action, donnees = {}) {
-    const url = `/api/finance_bon_commandes/${id}/transitions/${action}`;
-    // Constatation du service fait : formulaire multipart avec les bons de livraison (PDF).
-    if (Array.isArray(donnees.bonsLivraison)) {
-        const { bonsLivraison, ...champs } = donnees;
-        const formulaire = new FormData();
-        Object.entries(champs).forEach(([cle, valeur]) => {
-            if (valeur !== null && valeur !== undefined) formulaire.append(cle, typeof valeur === 'boolean' ? (valeur ? '1' : '0') : String(valeur));
-        });
-        bonsLivraison.forEach(f => formulaire.append('bonsLivraison[]', f));
-        const { data } = await api.post(url, formulaire, { headers: { 'Content-Type': 'multipart/form-data' } });
-        return data;
-    }
-    const { data } = await api.post(url, donnees);
-    return data;
-}
-
-// ---------- Réceptions ----------
-
-/** Ajoute un ou plusieurs bons de livraison (PDF) à une réception non visée. */
-export async function ajouterBonsLivraisonService(receptionId, fichiers) {
-    const formulaire = new FormData();
-    fichiers.forEach(f => formulaire.append('fichiers[]', f));
-    const { data } = await api.post(`/api/finance_receptions/${receptionId}/bons-livraison`, formulaire, { headers: { 'Content-Type': 'multipart/form-data' } });
-    return data;
+export async function getFinanceBonCommandeDetailService(id, showToast = false) {
+    return appel('getFinanceBonCommandeDetailService', api.get, [`/api/finance_bon_commandes/${id}`], 'Demande récupérée', 'Erreur lors du chargement de la demande', showToast);
 }
 
 /** Bon de livraison sous forme de Blob (PDF). */
-export async function getBonLivraisonBlobService(receptionId, documentId) {
-    const { data } = await api.get(`/api/finance_receptions/${receptionId}/bons-livraison/${documentId}`, { responseType: 'blob' });
+export async function getBonLivraisonBlobService(receptionId, documentId, showToast = false) {
+    const data = await appel('getBonLivraisonBlobService', api.get, [`/api/finance_receptions/${receptionId}/bons-livraison/${documentId}`, { responseType: 'blob' }], 'Bon de livraison récupéré', 'Bon de livraison indisponible', showToast);
     return new Blob([data], { type: 'application/pdf' });
 }
 
-export async function supprimerBonLivraisonService(receptionId, documentId) {
-    return api.delete(`/api/finance_receptions/${receptionId}/bons-livraison/${documentId}`);
-}
-
-/** Visa du service financier sur une réception ; renvoie { certifie, statut, statutLibelle }. */
-export async function viserReceptionService(receptionId, numerosMigo) {
-    const { data } = await api.post(`/api/finance_receptions/${receptionId}/viser`, { numerosMigo });
-    return data;
-}
-
-export async function updateFinanceReceptionService(id, payload) {
-    const { data } = await api.patch(`/api/finance_receptions/${id}`, payload, MERGE_PATCH);
-    return data;
-}
-
-// ---------- Référentiels ----------
-
 /** Fournisseurs du référentiel dont la raison sociale contient `recherche` (20 au plus). */
-export async function searchFinanceFournisseursService(recherche = '') {
-    const { data } = await api.get('/api/finance_fournisseurs', { params: { nomFournisseur: recherche, itemsPerPage: 20 } });
-    return elements(data);
-}
-
-export async function createFinanceFournisseurService(payload) {
-    const { data } = await api.post('/api/finance_fournisseurs', payload, JSON_LD);
-    return data;
+export async function searchFinanceFournisseursService(recherche = '', showToast = false) {
+    const reponse = await appel('searchFinanceFournisseursService', api.get, ['/api/finance_fournisseurs', { params: { nomFournisseur: recherche, itemsPerPage: 20 } }], 'Fournisseurs récupérés', 'Erreur lors de la recherche des fournisseurs', showToast);
+    return reponse.member;
 }
 
 /** Taux de TVA du référentiel (actifs et inactifs, triés). */
-export async function getFinanceTauxTvaService() {
-    return toutesLesPages('/api/finance_taux_tvas');
-}
-
-export async function createFinanceTauxTvaService(payload) {
-    const { data } = await api.post('/api/finance_taux_tvas', payload, JSON_LD);
-    return data;
-}
-
-export async function updateFinanceTauxTvaService(id, payload) {
-    const { data } = await api.patch(`/api/finance_taux_tvas/${id}`, payload, MERGE_PATCH);
-    return data;
-}
-
-export async function deleteFinanceTauxTvaService(id) {
-    return api.delete(`/api/finance_taux_tvas/${id}`);
-}
-
-// ---------- Documents ----------
-
-/** Téléversement du PDF signé d'une demande. */
-export async function uploadFinanceSignedPdfService(id, formData) {
-    const { data } = await api.post(`/api/finance_bon_commandes/${id}/upload-signed-pdf`, formData, {
-        headers: { 'Content-Type': 'multipart/form-data' },
-    });
-    return data;
+export async function getFinanceTauxTvaService(showToast = false) {
+    return toutesLesPages('getFinanceTauxTvaService', '/api/finance_taux_tvas', {}, 'Erreur lors du chargement des taux de TVA', showToast);
 }
 
 /** PDF du formulaire (étape 1 à 5) sous forme de Blob. */
-export async function getFinancePdfBlobService(id, step = 5) {
-    const { data } = await api.get(`/api/finance_bon_commandes/${id}/pdf`, { params: { step }, responseType: 'blob' });
+export async function getFinancePdfBlobService(id, step = 5, showToast = false) {
+    const data = await appel('getFinancePdfBlobService', api.get, [`/api/finance_bon_commandes/${id}/pdf`, { params: { step }, responseType: 'blob' }], 'PDF généré', 'Le document PDF n\'a pas pu être généré.', showToast);
     return new Blob([data], { type: 'application/pdf' });
 }
 
 /** PDF signé déposé, sous forme de Blob. */
-export async function getFinanceSignedPdfBlobService(id) {
-    const { data } = await api.get(`/api/finance_bon_commandes/${id}/download-signed-pdf`, { responseType: 'blob' });
+export async function getFinanceSignedPdfBlobService(id, showToast = false) {
+    const data = await appel('getFinanceSignedPdfBlobService', api.get, [`/api/finance_bon_commandes/${id}/download-signed-pdf`, { responseType: 'blob' }], 'Document récupéré', 'Document indisponible', showToast);
     return new Blob([data], { type: 'application/pdf' });
 }
 
@@ -158,8 +83,10 @@ export async function getFinanceSignedPdfBlobService(id) {
  * Export Excel (HtmlToSpreadsheet) des demandes `ids`, dans cet ordre : le serveur n'exporte que celles que l'on peut voir.
  * Renvoie le Blob et le nom de fichier annoncé par le serveur.
  */
-export async function exportFinanceBonsCommandeExcelService(ids) {
-    const response = await api.post('/api/finance_bon_commandes/export-excel', { ids }, { responseType: 'blob' });
+export async function exportFinanceBonsCommandeExcelService(ids, showToast = false) {
+    // La réponse entière est nécessaire pour lire l'en-tête Content-Disposition.
+    const avecEntetes = (...args) => api.post(...args).then(response => ({ status: response.status, data: response }));
+    const response = await appel('exportFinanceBonsCommandeExcelService', avecEntetes, ['/api/finance_bon_commandes/export-excel', { ids }, { responseType: 'blob' }], 'Export généré', 'Export impossible', showToast);
     const entete = response.headers?.['content-disposition'] || '';
     const trouve = /filename\*?=(?:UTF-8'')?"?([^";]+)"?/i.exec(entete);
     return {
@@ -169,9 +96,94 @@ export async function exportFinanceBonsCommandeExcelService(ids) {
 }
 
 /** Services de l'établissement (liste courte : id, libelle), triés par libellé. */
-export async function getStructureServicesService() {
-    const { data } = await api.get('/api/mini/structure_services', { params: { pagination: false } });
-    return elements(data).slice().sort((a, b) => (a.libelle || '').localeCompare(b.libelle || '', 'fr'));
+export async function getStructureServicesService(showToast = false) {
+    const reponse = await appel('getStructureServicesService', api.get, ['/api/mini/structure_services', { params: { pagination: false } }], 'Services récupérés', 'Erreur lors du chargement des services', showToast);
+    return reponse.member.slice().sort((a, b) => (a.libelle || '').localeCompare(b.libelle || '', 'fr'));
+}
+
+// ----------------------------------------------
+// ------------------- CREATE -------------------
+// ----------------------------------------------
+
+export async function createFinanceBonCommandeService(payload, showToast = true) {
+    return appel('createFinanceBonCommandeService', api.post, ['/api/finance_bon_commandes', payload, JSON_LD], 'Demande créée', 'Création impossible', showToast);
+}
+
+/**
+ * Action du circuit (soumettre, avis_favorable, verifier…) ; `donnees` : commentaire, date, réception…
+ * Toast désactivé par défaut : l'écran affiche le nouveau statut renvoyé par le serveur.
+ */
+export async function transitionFinanceBonCommandeService(id, action, donnees = {}, showToast = false) {
+    const url = `/api/finance_bon_commandes/${id}/transitions/${action}`;
+    let args = [url, donnees];
+    // Constatation du service fait : formulaire multipart avec les bons de livraison (PDF).
+    if (Array.isArray(donnees.bonsLivraison)) {
+        const { bonsLivraison, ...champs } = donnees;
+        const formulaire = new FormData();
+        Object.entries(champs).forEach(([cle, valeur]) => {
+            if (valeur !== null && valeur !== undefined) formulaire.append(cle, typeof valeur === 'boolean' ? (valeur ? '1' : '0') : String(valeur));
+        });
+        bonsLivraison.forEach(f => formulaire.append('bonsLivraison[]', f));
+        args = [url, formulaire, MULTIPART];
+    }
+    return appel('transitionFinanceBonCommandeService', api.post, args, 'Action enregistrée', 'Action impossible', showToast);
+}
+
+/** Ajoute un ou plusieurs bons de livraison (PDF) à une réception non visée. */
+export async function ajouterBonsLivraisonService(receptionId, fichiers, showToast = true) {
+    const formulaire = new FormData();
+    fichiers.forEach(f => formulaire.append('fichiers[]', f));
+    return appel('ajouterBonsLivraisonService', api.post, [`/api/finance_receptions/${receptionId}/bons-livraison`, formulaire, MULTIPART], fichiers.length > 1 ? 'Bons de livraison ajoutés' : 'Bon de livraison ajouté', 'Dépôt impossible', showToast);
+}
+
+/** Visa du service financier sur une réception ; renvoie { certifie, statut, statutLibelle }. Toast laissé à l'écran (résultat variable). */
+export async function viserReceptionService(receptionId, numerosMigo, showToast = false) {
+    return appel('viserReceptionService', api.post, [`/api/finance_receptions/${receptionId}/viser`, { numerosMigo }], 'Réception visée', 'Visa impossible', showToast);
+}
+
+export async function createFinanceFournisseurService(payload, showToast = true) {
+    return appel('createFinanceFournisseurService', api.post, ['/api/finance_fournisseurs', payload, JSON_LD], 'Fournisseur ajouté', 'Ajout impossible', showToast);
+}
+
+export async function createFinanceTauxTvaService(payload, showToast = true) {
+    return appel('createFinanceTauxTvaService', api.post, ['/api/finance_taux_tvas', payload, JSON_LD], 'Taux enregistré', 'Enregistrement impossible', showToast);
+}
+
+/** Téléversement du PDF signé d'une demande. Toast laissé à l'écran (décision ou dépôt). */
+export async function uploadFinanceSignedPdfService(id, formData, showToast = false) {
+    return appel('uploadFinanceSignedPdfService', api.post, [`/api/finance_bon_commandes/${id}/upload-signed-pdf`, formData, MULTIPART], 'Document déposé', 'Dépôt impossible', showToast);
+}
+
+// ----------------------------------------------
+// ------------------- UPDATE -------------------
+// ----------------------------------------------
+
+export async function updateFinanceBonCommandeService(id, payload, showToast = true) {
+    return appel('updateFinanceBonCommandeService', api.patch, [`/api/finance_bon_commandes/${id}`, payload, MERGE_PATCH], 'Modifications enregistrées', 'Enregistrement impossible', showToast);
+}
+
+export async function updateFinanceReceptionService(id, payload, showToast = true) {
+    return appel('updateFinanceReceptionService', api.patch, [`/api/finance_receptions/${id}`, payload, MERGE_PATCH], 'Réception enregistrée', 'Enregistrement impossible', showToast);
+}
+
+export async function updateFinanceTauxTvaService(id, payload, showToast = true) {
+    return appel('updateFinanceTauxTvaService', api.patch, [`/api/finance_taux_tvas/${id}`, payload, MERGE_PATCH], 'Taux enregistré', 'Modification impossible', showToast);
+}
+
+// ----------------------------------------------
+// ------------------- DELETE -------------------
+// ----------------------------------------------
+
+export async function deleteFinanceBonCommandeService(id, showToast = true) {
+    return appel('deleteFinanceBonCommandeService', api.delete, [`/api/finance_bon_commandes/${id}`], 'Demande supprimée', 'Suppression impossible', showToast);
+}
+
+export async function supprimerBonLivraisonService(receptionId, documentId, showToast = true) {
+    return appel('supprimerBonLivraisonService', api.delete, [`/api/finance_receptions/${receptionId}/bons-livraison/${documentId}`], 'Bon de livraison retiré', 'Retrait impossible', showToast);
+}
+
+export async function deleteFinanceTauxTvaService(id, showToast = true) {
+    return appel('deleteFinanceTauxTvaService', api.delete, [`/api/finance_taux_tvas/${id}`], 'Taux supprimé', 'Suppression impossible', showToast);
 }
 
 /** Télécharge un Blob sous le nom donné. */

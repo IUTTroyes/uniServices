@@ -5,7 +5,6 @@ import Column from 'primevue/column';
 import Button from 'primevue/button';
 import Tag from 'primevue/tag';
 import Dialog from 'primevue/dialog';
-import { useToast } from 'primevue/usetoast';
 import { HeaderComponent, Card, EmptyState, ListSkeleton, ErrorState } from '@components';
 import { useConfirmation } from '@composables/useConfirmation';
 import {
@@ -20,7 +19,6 @@ import { messageErreurApi } from '@/utils/finance';
  * Configuration du package : taux de TVA proposés à la saisie d'une demande (gérés par le service financier).
  * Une demande recopie le taux choisi : modifier, désactiver ou supprimer un taux ne change pas les demandes existantes.
  */
-const toast = useToast();
 const { confirmer } = useConfirmation();
 
 const chargement = ref(true);
@@ -61,11 +59,10 @@ async function enregistrer() {
     try {
         if (edition.value) await updateFinanceTauxTvaService(edition.value.id, donnees);
         else await createFinanceTauxTvaService(donnees);
-        toast.add({ severity: 'success', summary: 'Taux enregistré', life: 2500 });
         dialogue.value = false;
         await charger();
-    } catch (e) {
-        toast.add({ severity: 'error', summary: 'Enregistrement impossible', detail: messageErreurApi(e), life: 6000 });
+    } catch {
+        // Erreur affichée par apiCall.
     } finally {
         enregistrement.value = false;
     }
@@ -75,8 +72,8 @@ async function basculer(t) {
     try {
         await updateFinanceTauxTvaService(t.id, { actif: !t.actif });
         await charger();
-    } catch (e) {
-        toast.add({ severity: 'error', summary: 'Modification impossible', detail: messageErreurApi(e), life: 6000 });
+    } catch {
+        // Erreur affichée par apiCall.
     }
 }
 
@@ -89,10 +86,9 @@ async function supprimer(t) {
     }))) return;
     try {
         await deleteFinanceTauxTvaService(t.id);
-        toast.add({ severity: 'success', summary: 'Taux supprimé', life: 2500 });
         await charger();
-    } catch (e) {
-        toast.add({ severity: 'error', summary: 'Suppression impossible', detail: messageErreurApi(e), life: 6000 });
+    } catch {
+        // Erreur affichée par apiCall.
     }
 }
 
