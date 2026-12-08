@@ -278,6 +278,7 @@ const save = async () => {
           <i class="pi pi-graduation-cap text-primary" />
           Sélectionner la promotion / année concernée :
         </label>
+        <!-- Exception ValidatedInput : Select avec slot d'option (effectifs) ; cartes d'applications sélectionnables plus bas. -->
         <Select
           v-model="targetAnneeId"
           :options="props.anneesList"

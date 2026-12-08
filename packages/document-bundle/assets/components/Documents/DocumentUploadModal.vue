@@ -10,74 +10,32 @@
     <form @submit.prevent="handleSubmit" class="space-y-4 pt-2">
       <!-- Title -->
       <div>
-        <label class="block text-sm font-medium text-gray-700 mb-1">Titre du document *</label>
-        <input
-          v-model="form.titre"
-          type="text"
-          required
-          placeholder="ex: Guide de rentrée 2024-2025"
-          class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary-500"
-        />
+        <ValidatedInput v-model="form.titre" name="document-titre" label="Titre du document" placeholder="ex: Guide de rentrée 2024-2025" :rules="[validationRules.required]" @validation="r => handleValidation('document-titre', r)" />
       </div>
 
       <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
         <!-- Type -->
         <div>
-          <label class="block text-sm font-medium text-gray-700 mb-1">Type de fichier</label>
-          <select
-            v-model="form.type"
-            class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary-500 bg-white"
-          >
-            <option value="pdf">📄 PDF</option>
-            <option value="word">📝 Document Word</option>
-            <option value="excel">📊 Tableur Excel</option>
-            <option value="powerpoint">📊 Présentation PowerPoint</option>
-            <option value="image">🖼️ Image</option>
-            <option value="archive">📦 Archive ZIP</option>
-            <option value="text">📄 Texte</option>
-          </select>
+          <ValidatedInput v-model="form.type" name="document-type" label="Type de fichier" type="select" :options="[{ label: '📄 PDF', value: 'pdf' }, { label: '📝 Document Word', value: 'word' }, { label: '📊 Tableur Excel', value: 'excel' }, { label: '📊 Présentation PowerPoint', value: 'powerpoint' }, { label: '🖼️ Image', value: 'image' }, { label: '📦 Archive ZIP', value: 'archive' }, { label: '📄 Texte', value: 'text' }]" />
         </div>
 
         <!-- Category -->
         <div>
-          <label class="block text-sm font-medium text-gray-700 mb-1">Catégorie</label>
-          <select
-            v-model="form.categoryId"
-            class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary-500 bg-white"
-          >
-            <option value="">-- Sans catégorie --</option>
-            <option v-for="cat in flatCategories" :key="cat.id" :value="cat.id">
-              {{ cat.name }}
-            </option>
-          </select>
+          <ValidatedInput v-model="form.categoryId" name="document-category" label="Catégorie" type="select" :options="optionsCategories" placeholder="-- Sans catégorie --" show-clear filter />
         </div>
       </div>
 
       <!-- Description -->
       <div>
-        <label class="block text-sm font-medium text-gray-700 mb-1">Description</label>
-        <textarea
-          v-model="form.description"
-          rows="3"
-          placeholder="Brève description du contenu..."
-          class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary-500"
-        ></textarea>
+        <ValidatedInput v-model="form.description" name="document-description" label="Description" type="textarea" :rows="3" placeholder="Brève description du contenu..." />
       </div>
 
       <PermissionGuard permission="instance:ROLE_DOCUMENT_MANAGER">
-        <label class="flex items-center gap-2">
-          <ToggleSwitch v-model="form.partageInstance" /> Partager avec tous les établissements
-        </label>
+        <ValidatedInput v-model="form.partageInstance" name="document-partage-instance" type="toggle" label="Partager avec tous les établissements" compact />
       </PermissionGuard>
       <!-- Tags -->
       <div>
-        <label class="block text-sm font-medium text-gray-700 mb-1">Tags (séparés par des virgules)</label>
-        <input
-          v-model="tagInput"
-          type="text"
-          placeholder="important, RH, stage"
-          class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary-500"
-        />
+        <ValidatedInput v-model="tagInput" name="document-tag-input" label="Tags (séparés par des virgules)" placeholder="important, RH, stage" />
       </div>
 
       <!-- Drag and Drop Dropzone Mock -->
@@ -100,7 +58,7 @@
         </button>
         <button
           type="submit"
-          :disabled="loading"
+          :disabled="loading || !formValid"
           class="px-4 py-2 text-sm font-medium text-white bg-primary-600 rounded-md hover:bg-primary-700 disabled:opacity-50 flex items-center space-x-2"
         >
           <span v-if="loading" class="animate-spin">⏳</span>
@@ -113,8 +71,7 @@
 
 <script setup lang="ts">
 import { ref, computed } from 'vue';
-import ToggleSwitch from 'primevue/toggleswitch';
-import { PermissionGuard } from '@components';
+import { PermissionGuard, ValidatedInput, validationRules } from '@components';
 import type { Category } from '@types';
 
 interface Props {
@@ -151,8 +108,16 @@ const flatCategories = computed(() => {
   return result;
 });
 
+const optionsCategories = computed(() => flatCategories.value.map(c => ({ label: c.name, value: c.id })));
+
+const formErrors = ref<Record<string, string | null>>({});
+const formValid = computed(() => Object.values(formErrors.value).every(error => error === null));
+const handleValidation = (field: string, result: { isValid: boolean; errorMessage?: string }) => {
+  formErrors.value = { ...formErrors.value, [field]: result.isValid ? null : (result.errorMessage ?? null) };
+};
+
 const handleSubmit = async () => {
-  if (!form.value.titre.trim()) return;
+  if (!formValid.value || !form.value.titre.trim()) return;
 
   loading.value = true;
   const tags = tagInput.value

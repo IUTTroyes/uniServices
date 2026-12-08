@@ -88,6 +88,7 @@ const save = () => {
             </div>
 
             <div class="mb-4">
+              <!-- Exception ValidatedInput : matrice de droits (cases calculées par département, package et rôle). -->
               <p class="font-semibold mb-2">Packages actifs</p>
               <div class="flex flex-wrap gap-3">
                 <div v-for="pkg in packageNames" :key="`${department.id ?? department.departementId}-${pkg}`" class="package-item">

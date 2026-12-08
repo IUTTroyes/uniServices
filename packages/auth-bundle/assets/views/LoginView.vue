@@ -178,10 +178,7 @@ onMounted(async () => {
               @validation="result => handleValidation('password', result)"
           />
           <div class="flex flex-col justify-between gap-4">
-            <div class="flex items-center">
-              <Checkbox v-model="checked" id="rememberme1" binary class="mr-2"></Checkbox>
-              <label for="rememberme1">Se souvenir de moi</label>
-            </div>
+            <ValidatedInput v-model="checked" name="rememberme1" type="checkbox" label="Se souvenir de moi" compact />
             <div class="flex justify-end items-center">
               <router-link to="/reset-password" class="font-medium underline ml-2 text-right cursor-pointer text-surface-700 dark:text-surface-200">Mot de passe oublié ?</router-link>
             </div>

@@ -2,7 +2,7 @@
 import { getSemestresAnneeUniversitaire } from '@requests';
 import { ref, computed, onMounted } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { HeaderComponent, EmptyState, Alert } from '@components';
+import { HeaderComponent, EmptyState, Alert, ValidatedInput, validationRules } from '@components';
 import { useMessageStore } from '../stores/messageStore';
 import { getMessageTargetsService, getMessageService } from '../service/messageService';
 import Button from 'primevue/button';
@@ -392,6 +392,7 @@ const submitMessage = async () => {
               </div>
             </div>
 
+            <!-- Exception ValidatedInput (destinataires) : MultiSelect à valeurs objets et slots d'option personnalisés. -->
             <MultiSelect
               v-model="selectedSemestres"
               :options="semestresList"
@@ -560,6 +561,7 @@ const submitMessage = async () => {
             </label>
 
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <!-- Exception ValidatedInput : radios en cartes de choix avec description. -->
               <div
                 v-for="opt in enseignantsTypeOptions"
                 :key="opt.value"
@@ -673,30 +675,11 @@ const submitMessage = async () => {
       <!-- 3. OBJET & CONTENU DU MESSAGE -->
       <div class="space-y-4">
         <div>
-          <label for="sujet" class="block text-sm font-semibold mb-1 text-surface-900 dark:text-surface-50">
-            Objet / Sujet du message <span class="text-red-500">*</span>
-          </label>
-          <InputText
-            id="sujet"
-            v-model="sujet"
-            placeholder="Ex : Consignes pour le projet S2, Report de la séance de TD, Examen..."
-            class="w-full"
-            required
-          />
+          <ValidatedInput v-model="sujet" name="sujet" label="Objet / Sujet du message" placeholder="Ex : Consignes pour le projet S2, Report de la séance de TD, Examen..." :rules="[validationRules.required]" />
         </div>
 
         <div>
-          <label for="contenu" class="block text-sm font-semibold mb-1 text-surface-900 dark:text-surface-50">
-            Contenu du message <span class="text-red-500">*</span>
-          </label>
-          <Textarea
-            id="contenu"
-            v-model="contenu"
-            rows="8"
-            placeholder="Rédigez votre message ici. Les destinataires pourront le consulter depuis leur espace uniServices..."
-            class="w-full font-sans"
-            required
-          />
+          <ValidatedInput v-model="contenu" name="contenu" label="Contenu du message" type="textarea" :rows="8" placeholder="Rédigez votre message ici. Les destinataires pourront le consulter depuis leur espace uniServices..." input-class="w-full font-sans" :rules="[validationRules.required]" />
         </div>
 
         <!-- Pièces jointes -->
@@ -704,6 +687,7 @@ const submitMessage = async () => {
           <label class="block text-sm font-semibold mb-1 text-surface-900 dark:text-surface-50">
             Pièces jointes (documents attachés)
           </label>
+          <!-- Exception ValidatedInput : champ fichier caché, déclenché par la zone de dépôt. -->
           <input
             ref="fileInputRef"
             type="file"
@@ -751,6 +735,7 @@ const submitMessage = async () => {
         </div>
       </div>
 
+      <!-- Exception ValidatedInput : interrupteurs en lignes descriptives (titre + explication), comme ToggleCard. -->
       <!-- 4. OPTIONS D'ENVOI -->
       <div class="pt-3 border-t border-surface-200 dark:border-surface-800 space-y-3">
         <div class="flex items-center justify-between p-3 rounded-lg bg-surface-50 dark:bg-surface-900/50 border border-surface-200/60 dark:border-surface-800">

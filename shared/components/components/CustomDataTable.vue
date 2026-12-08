@@ -303,6 +303,7 @@ function getNestedValue(obj, path) {
         <template v-else-if="col.type === 'date'">
           {{ getNestedValue(slotProps.data, col.field) ? new Date(getNestedValue(slotProps.data, col.field)).toLocaleDateString() : '' }}
         </template>
+        <!-- Exception ValidatedInput : édition en ligne générique dans les cellules du tableau. -->
         <ToggleSwitch v-else-if="col.type === 'boolean'" v-model="slotProps.data[col.field]" @change="col.handler(slotProps.data)" />
         <template v-else>
           {{ getNestedValue(slotProps.data, col.field) }}

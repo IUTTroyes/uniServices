@@ -120,6 +120,7 @@ const save = () => {
       <Fieldset v-if="institutionRoles.length" legend="Fonctions de direction de l’IUT">
         <p class="text-sm text-muted-color mt-0">Chaque fonction sélectionnée est activée sur tous les départements auxquels cette personne est rattachée.</p>
         <div v-for="role in institutionRoles" :key="role.role" class="flex items-center gap-2">
+          <!-- Exception ValidatedInput : matrice de droits (cases calculées par rôle et département). -->
           <Checkbox :input-id="`institution-${role.role}`" :binary="true" :disabled="departments.length === 0"
                     :model-value="hasInstitutionRole(role.role)"
                     :indeterminate="hasPartialInstitutionRole(role.role)"
