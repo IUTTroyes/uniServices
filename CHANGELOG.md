@@ -1,5 +1,69 @@
 # Changelog
 
+## [0.13.0](https://github.com/IUTTroyes/uniServices/compare/v0.12.0...v0.13.0) (2026-12-08)
+
+
+### ✨ Fonctionnalités
+
+* **absence:** archive legacy attendance without fabricated EDT events ([aac70ce](https://github.com/IUTTroyes/uniServices/commit/aac70ce91c2d21ce41653712110cea778e18e24b))
+* **absence:** make event optional for imported V3 absences ([9878f73](https://github.com/IUTTroyes/uniServices/commit/9878f7338129de6fbac8aa906dc2a38539508abc))
+* **auth:** aide à la compréhension des rôles et accès utilisateurs ([be271c9](https://github.com/IUTTroyes/uniServices/commit/be271c9c6cf9a251c84a20ac057eda2fbc763eec))
+* **fixtures:** refactor structure fixtures for improved organization and clarity ([cfdfab6](https://github.com/IUTTroyes/uniServices/commit/cfdfab6e669b2a7b00630bdea2e6504a749ba6bb))
+* **migration:** add source-to-target integrity checks ([c88b6c7](https://github.com/IUTTroyes/uniServices/commit/c88b6c7f5cd0014fd6d1fb4e42f256358dd09a73))
+* **migration:** expose read-only --check integrity report on core command ([c25a5b1](https://github.com/IUTTroyes/uniServices/commit/c25a5b1548cc1d3a347b998daf7551d557f88588))
+* **migration:** reject duplicate annual scolarities before unique index ([3702e72](https://github.com/IUTTroyes/uniServices/commit/3702e72b42f0cd1d5e0a372094ed22f37daf11bf))
+* **migration:** reject inconsistent active academic year across Core and Stage ([b9f96ce](https://github.com/IUTTroyes/uniServices/commit/b9f96ce973daafa9249b8e8897a2a77b88acdadd))
+* **parcauto:** add ContenuParcauto component for improved layout and responsiveness in vehicle management views ([ed8591f](https://github.com/IUTTroyes/uniServices/commit/ed8591fd8fd3c679e10da1ebb090e67a8384b1c1))
+* **parcauto:** add referential values management and update vehicle handling ([24bd6c9](https://github.com/IUTTroyes/uniServices/commit/24bd6c9408e221b1260c42cba36731d2220e7745))
+* **parcauto:** add urgency handling for vehicle reservations and update permissions ([83ca18a](https://github.com/IUTTroyes/uniServices/commit/83ca18a9a4ec336a943a439d4105417c567d324c))
+* **parcauto:** add urgency handling for vehicle reservations and update permissions ([4f5a785](https://github.com/IUTTroyes/uniServices/commit/4f5a78505d68cdc5bb0d392a1e4b9e1827bc0f5c))
+* **parcauto:** enhance reservation management with additional fields for mission type, motive, and destinations ([4da6e2e](https://github.com/IUTTroyes/uniServices/commit/4da6e2ef6ccab2a1c333658726e4e02839be532b))
+* **parcauto:** enhance vehicle reservation details with owner indication and improve cost estimation metrics ([34e1790](https://github.com/IUTTroyes/uniServices/commit/34e17907a46dada131fe7f27a971080ca004bf88))
+* **parcauto:** enhance vehicle reservation management with new pass handling and status updates ([a3ddcf0](https://github.com/IUTTroyes/uniServices/commit/a3ddcf046dee38724579cc8b084d9abffabf42dc))
+* **parcauto:** implement equipment handling for vehicle reservations and enhance UI for equipment selection ([ecb74bf](https://github.com/IUTTroyes/uniServices/commit/ecb74bf9ab7fe00f5d4e0ba7ba7abb47705383e6))
+* **parcauto:** improve department handling in queries and enhance voter logic for permissions ([66a5c0d](https://github.com/IUTTroyes/uniServices/commit/66a5c0d49b82fd7523520ca9cf08f7e73dd5533a))
+
+
+### 🐛 Corrections
+
+* **absence:** display archived V3 attendance without EDT events ([3dd2670](https://github.com/IUTTroyes/uniServices/commit/3dd267054167135a0a8360bc90b2e185e3892f1e))
+* **core:** avoid unresolved lookup for pending semester registrations ([fb21068](https://github.com/IUTTroyes/uniServices/commit/fb21068639d8482ff154dd3dfa622bade9ccaf70))
+* **core:** check V3 active year before initialising the target ([38000ea](https://github.com/IUTTroyes/uniServices/commit/38000eaef34e12733af152ff59f2981485a9c8f6))
+* **core:** reuse ORM target connection for migration integrity checker ([6e9f6fd](https://github.com/IUTTroyes/uniServices/commit/6e9f6fd44fa331da4b923bcd33934d6ff62bdb9d))
+* **intranet:** resolve zero PN hours using positive local IUT volumes ([5764bdf](https://github.com/IUTTroyes/uniServices/commit/5764bdfb9cf0b0540539ccba5966ee34f828630b))
+* **intranet:** use verified PN/IUT fallback in semester forecast ([dd80eda](https://github.com/IUTTroyes/uniServices/commit/dd80eda0541b735ed3b15fa200c10db34d872991))
+* **migration:** correct active-year evaluation predicate grouping ([f5e7510](https://github.com/IUTTroyes/uniServices/commit/f5e751020fd76f3bc6d7455d2e01536ecf148685))
+* **migration:** deduplicate source semester records before annual absence aggregation ([3de8b9b](https://github.com/IUTTroyes/uniServices/commit/3de8b9b3c1b813a1888a6f04dbe922f2f3f99512))
+* **migration:** enforce annual student-year scolarity uniqueness in Doctrine mapping ([300ce8e](https://github.com/IUTTroyes/uniServices/commit/300ce8ee5e875953fdc50c7acd275ce9dd171664))
+* **migration:** fiabilise la reprise V3 et ajoute son rapprochement ([cdf5a6b](https://github.com/IUTTroyes/uniServices/commit/cdf5a6bee9377e180490236e12d95909a0bc7817))
+* **migration:** link justificatifs to absences without EDT and preserve original justification date ([939c92d](https://github.com/IUTTroyes/uniServices/commit/939c92dc31254e9c451f39720a5580d356db63c7))
+* **migration:** normalize calendar dates and exclude week zero ([97148a0](https://github.com/IUTTroyes/uniServices/commit/97148a05527274e4e94f3d405fdbfccc07080d34))
+* **migration:** preserve all active-year evaluations including those without grades ([3aa0716](https://github.com/IUTTroyes/uniServices/commit/3aa07169b9c1860927b54099239ea8d26e1f1d24))
+* **migration:** preserve canonical decisions and semester results from V3 ([beac810](https://github.com/IUTTroyes/uniServices/commit/beac81057e4b3b6b1b33ea860b2a88ad382193a2))
+* **migration:** preserve legacy note UUIDs during import ([619f363](https://github.com/IUTTroyes/uniServices/commit/619f363c40cc396d38f59eeffebf34b54368f453))
+* **migration:** preserve V3 per-semester publication and protect private results ([7ed74aa](https://github.com/IUTTroyes/uniServices/commit/7ed74aa345226b6cf05a856006180664cf22c848))
+* **migration:** prevent silent overwrites of duplicate V3 teaching assignments ([d0655dc](https://github.com/IUTTroyes/uniServices/commit/d0655dc1443f48b909a0e8ff4620b7ddde9f338f))
+* **migration:** remove invalid legacy diploma association ([ce55a17](https://github.com/IUTTroyes/uniServices/commit/ce55a1753eabf94b36692d885979a54f3f7d8da8))
+* **migration:** resolve note semester using mapped scolarity association ([e566726](https://github.com/IUTTroyes/uniServices/commit/e566726d6e9457abfbef3ca6f958aaf4406080cb))
+* **migration:** respect group parcours and legacy direct semesters ([aeb9e47](https://github.com/IUTTroyes/uniServices/commit/aeb9e47a76ef79382c4d943a432ddefed75be4f0))
+* **migration:** retain 2026 absences when V3 EDT is missing ([1a75219](https://github.com/IUTTroyes/uniServices/commit/1a75219387426fecb7340752df52bfb38e434b85))
+* **migration:** reuse pending annual scolarities and preserve semester averages ([21a273e](https://github.com/IUTTroyes/uniServices/commit/21a273e1e301c95338f6c8ea7658b5997d5f97cb))
+* **migration:** select open 2026 programs using active diplomas and enrolments ([0c72f72](https://github.com/IUTTroyes/uniServices/commit/0c72f72a6190749a1e00aa7f0dc2c577e4766932))
+* **migration:** validate source academic year before writes ([2cc3ceb](https://github.com/IUTTroyes/uniServices/commit/2cc3cebd98acc2169862853dbda14648e91210fd))
+* **migration:** validate source academic year before writes ([a80d4df](https://github.com/IUTTroyes/uniServices/commit/a80d4dfa674dd66d0f526a038e00fc3a146234c1))
+
+
+### ♻️ Refactoring
+
+* **migration:** remove redundant null-safe diploma accesses ([4b9e735](https://github.com/IUTTroyes/uniServices/commit/4b9e735f2bdc83c5032ee93bd71608773d39271a))
+* **migration:** use validated non-null calendar reference ([c168ff1](https://github.com/IUTTroyes/uniServices/commit/c168ff11ac32df6bf212a61cde4d797e1e383ddc))
+
+
+### 📚 Documentation
+
+* **core:** document V3 migration verification and remaining decisions ([37500fe](https://github.com/IUTTroyes/uniServices/commit/37500fe07c117a03909aa7d01f92bf339db21e68))
+* **core:** report skipped note rows accurately ([288adc8](https://github.com/IUTTroyes/uniServices/commit/288adc83b85898080d09990ef3c30c6333f8a47e))
+
 ## [0.12.0](https://github.com/IUTTroyes/uniServices/compare/v0.11.0...v0.12.0) (2026-11-20)
 
 
