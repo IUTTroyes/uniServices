@@ -142,7 +142,7 @@ const monter = async (composant, props = {}) => {
   app.config.warnHandler = (msg, _inst, trace) => avertissements.push(`${msg}\n${trace}`);
   app.config.errorHandler = (err) => avertissements.push(`ERREUR: ${err?.stack ?? err}`);
   app.use(createPinia()).use(PrimeVue).use(ToastService).use(ConfirmationService);
-  // Comme dans le shell : Select et Textarea sont enregistrés globalement (ValidatedInput ne les importe pas).
+  // Comme dans le shell : Select et Textarea sont enregistrés globalement (vues utilisant <Select> sans import).
   app.component('Select', Select).component('Textarea', Textarea);
   app.mount(conteneur);
   await attendre();

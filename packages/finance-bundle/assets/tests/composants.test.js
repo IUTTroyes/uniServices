@@ -61,7 +61,7 @@ const monter = async (composant, props = {}, ecouteurs = {}) => {
     const el = document.createElement('div');
     document.body.appendChild(el);
     const app = createApp(defineComponent({ setup: () => () => h(composant, { ...props, ...ecouteurs }) }));
-    // Select et Textarea sont enregistrés globalement dans l'application (ValidatedInput ne les importe pas).
+    // Select et Textarea sont enregistrés globalement dans l'application (vues utilisant <Select> sans import).
     app.use(PrimeVue).use(ToastService).directive('tooltip', Tooltip).component('Skeleton', Skeleton).component('Select', Select).component('Textarea', Textarea);
     app.config.warnHandler = (msg) => avertissements.push(msg);
     app.mount(el);
@@ -78,6 +78,8 @@ const ouvrirListe = async (el, id) => {
     await attendre();
     return [...document.querySelectorAll('.p-select-option')];
 };
+/** Sélectionne une option de Select PrimeVue : la sélection se fait au mousedown (le clic est stoppé). */
+const selectionner = async (option) => { option.dispatchEvent(new MouseEvent('mousedown', { bubbles: true })); await attendre(); };
 
 const TAUX = [
     { id: 1, taux: '20.00', libelle: 'Taux normal (20 %)', actif: true, parDefaut: true },
@@ -241,8 +243,7 @@ describe('EtapeDemande : imputation département ou service', () => {
 
         await choisir(el, 'service');
         expect(form.departement).toBeNull();
-        (await ouvrirListe(el, 'demande-service')).find(o => o.textContent.includes('Informatique')).click();
-        await attendre();
+        await selectionner((await ouvrirListe(el, 'demande-service')).find(o => o.textContent.includes('Informatique')));
         expect(form.service).toBe(7);
         expect(el.textContent).toContain('validée par le service financier');
 
@@ -374,8 +375,7 @@ describe('FinanceDashboardView', () => {
         expect(el.textContent).toContain('Demandes: 2');
         expect(el.textContent).toContain('Montant engagé (TTC): 2');
 
-        (await ouvrirListe(el, 'finance-perimetre')).find(o => o.textContent.includes('Mes demandes')).click();
-        await attendre();
+        await selectionner((await ouvrirListe(el, 'finance-perimetre')).find(o => o.textContent.includes('Mes demandes')));
         expect(el.textContent).toContain('Demandes: 1');
         expect(el.textContent).not.toContain('Ordinateurs');
     });
