@@ -19,11 +19,22 @@ const enregistrer = () => { if (valide.value) emit('enregistrer', { settings: pa
 </script>
 
 <template>
-  <div class="flex flex-col gap-3">
-    <p class="m-0">Sections admises : <code>integrations</code>, <code>stage</code> (gratification_minimale) et <code>emails</code>. {{ etablissement ? 'Une clé absente hérite de la configuration commune ; une valeur explicite, y compris null, false ou une liste vide, la remplace.' : '' }}</p>
-    <p class="m-0">Les clés API apparaissent sous la forme <code>{{ organisation.masqueSecret }}</code> : laisser cette valeur conserve la clé enregistrée.</p>
-    <ValidatedInput v-model="texte" type="textarea" name="parametres-avances" label="Paramètres (JSON)" :rules="regles"
-      input-class="w-full font-mono" :rows="16" :input-attrs="{ spellcheck: 'false' }" @validation="r => valide = r.isValid" />
-    <div><Button label="Enregistrer les paramètres" icon="pi pi-save" :loading="enregistrement" :disabled="!valide" @click="enregistrer" /></div>
+  <div class="card">
+    <div class="card-header">
+      <div>
+        <p class="top-card-header">Configuration avancée</p>
+        <div class="flex flex-col items-start">
+          <p class="uppercase text-xs font-bold mb-0! text-muted-color">{{ etablissement?.libelle ?? 'Configuration commune' }}</p>
+          <h2 class="mt-0!">Paramètres avancés</h2>
+        </div>
+      </div>
+    </div>
+    <div class="card-body flex flex-col gap-4">
+      <p class="m-0">Sections admises : <code>integrations</code>, <code>stage</code> (gratification_minimale) et <code>emails</code>. {{ etablissement ? 'Une clé absente hérite de la configuration commune ; une valeur explicite, y compris null, false ou une liste vide, la remplace.' : '' }}</p>
+      <p class="m-0">Les clés API apparaissent sous la forme <code>{{ organisation.masqueSecret }}</code> : laisser cette valeur conserve la clé enregistrée.</p>
+      <ValidatedInput v-model="texte" type="textarea" name="parametres-avances" label="Paramètres (JSON)" :rules="regles"
+        input-class="w-full font-mono" :rows="16" :input-attrs="{ spellcheck: 'false' }" @validation="r => valide = r.isValid" />
+      <div><Button label="Enregistrer les paramètres" icon="pi pi-save" :loading="enregistrement" :disabled="!valide" @click="enregistrer" /></div>
+    </div>
   </div>
 </template>

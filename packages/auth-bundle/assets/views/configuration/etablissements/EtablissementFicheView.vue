@@ -56,12 +56,12 @@ const enregistrer = async (donnees) => {
   <ListSkeleton v-if="chargement" />
   <ErrorState v-else-if="hasError" message="Impossible de charger la configuration des établissements." />
   <ErrorState v-else-if="!commune && !etablissement" message="Établissement introuvable." />
-  <div v-else class="card flex flex-col gap-4">
+  <div v-else class="flex flex-col gap-4">
     <Tabs v-model:value="onglet" lazy>
-      <TabList>
+      <TabList class="bg-transparent!">
         <Tab v-for="o in onglets" :key="o.valeur" :value="o.valeur">{{ o.libelle }}</Tab>
       </TabList>
-      <TabPanels>
+      <TabPanels class="bg-transparent!">
         <TabPanel v-if="!commune" value="identite"><OngletIdentite :etablissement="etablissement" :enregistrement="enregistrement" @enregistrer="enregistrer" /></TabPanel>
         <TabPanel v-if="!commune" value="structures"><OngletStructures :etablissement="etablissement" /></TabPanel>
         <TabPanel value="modules"><OngletModules :organisation="organisation" :etablissement="etablissement" :enregistrement="enregistrement" @enregistrer="enregistrer" /></TabPanel>

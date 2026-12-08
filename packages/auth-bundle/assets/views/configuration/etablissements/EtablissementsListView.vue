@@ -45,31 +45,35 @@ const creer = async () => {
   <HeaderComponent titre="Établissements" description="Caractéristiques, structures, applications et intégrations de chaque établissement" icon="pi pi-building" color="blue" back-url="/auth/configuration" />
   <ErrorState v-if="hasError" message="Impossible de charger les établissements." />
   <div v-else class="card flex flex-col gap-4">
-    <div class="flex flex-wrap gap-2 justify-end">
-      <Button label="Configuration commune" icon="pi pi-sliders-h" severity="secondary" outlined @click="ouvrir('commune')" />
-      <Button label="Créer un établissement" icon="pi pi-plus" @click="form = { libelle: '', pedagogique: true }; dialogue = true" />
+    <div class="card-header">
+      <div class="flex flex-wrap gap-2 justify-end">
+        <Button label="Configuration commune" icon="pi pi-sliders-h" severity="secondary" outlined @click="ouvrir('commune')" />
+        <Button label="Créer un établissement" icon="pi pi-plus" @click="form = { libelle: '', pedagogique: true }; dialogue = true" />
+      </div>
     </div>
-    <DataTable :value="organisation.etablissements" :loading="chargement" data-key="id" striped-rows row-hover class="cursor-pointer" @row-click="ouvrir($event.data.id)">
-      <template #empty>Aucun établissement.</template>
-      <Column field="libelle" header="Établissement" sortable />
-      <Column header="Type">
-        <template #body="{ data }">{{ data.pedagogique ? 'Enseignement' : 'Administratif' }}</template>
-      </Column>
-      <Column header="Statut">
-        <template #body="{ data }"><Tag :value="data.actif ? 'Actif' : 'Inactif'" :severity="data.actif ? 'success' : 'secondary'" /></template>
-      </Column>
-      <Column field="departements" header="Départements" />
-      <Column field="services" header="Services" />
-      <Column header="Applications actives">
-        <template #body="{ data }">{{ modulesActifs(data) }} / {{ organisation.modules.length }}</template>
-      </Column>
-      <Column header="Intégrations propres">
-        <template #body="{ data }">{{ integrationsPropres(data) }}</template>
-      </Column>
-      <Column header="" class="w-16">
-        <template #body="{ data }"><Button icon="pi pi-arrow-right" text rounded :aria-label="`Ouvrir ${data.libelle}`" @click.stop="ouvrir(data.id)" /></template>
-      </Column>
-    </DataTable>
+    <div class="card-body">
+      <DataTable :value="organisation.etablissements" :loading="chargement" data-key="id" striped-rows row-hover class="cursor-pointer" @row-click="ouvrir($event.data.id)">
+        <template #empty>Aucun établissement.</template>
+        <Column field="libelle" header="Établissement" sortable />
+        <Column header="Type">
+          <template #body="{ data }">{{ data.pedagogique ? 'Enseignement' : 'Administratif' }}</template>
+        </Column>
+        <Column header="Statut">
+          <template #body="{ data }"><Tag :value="data.actif ? 'Actif' : 'Inactif'" :severity="data.actif ? 'success' : 'secondary'" /></template>
+        </Column>
+        <Column field="departements" header="Départements" />
+        <Column field="services" header="Services" />
+        <Column header="Applications actives">
+          <template #body="{ data }">{{ modulesActifs(data) }} / {{ organisation.modules.length }}</template>
+        </Column>
+        <Column header="Intégrations propres">
+          <template #body="{ data }">{{ integrationsPropres(data) }}</template>
+        </Column>
+        <Column header="" class="w-16">
+          <template #body="{ data }"><Button icon="pi pi-arrow-right" text rounded :aria-label="`Ouvrir ${data.libelle}`" @click.stop="ouvrir(data.id)" /></template>
+        </Column>
+      </DataTable>
+    </div>
 
     <Dialog v-model:visible="dialogue" modal header="Nouvel établissement" :style="{ width: '30rem', maxWidth: '95vw' }">
       <form class="flex flex-col gap-3" @submit.prevent="creer">

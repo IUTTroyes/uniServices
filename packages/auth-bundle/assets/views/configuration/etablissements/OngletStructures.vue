@@ -4,6 +4,7 @@ import Button from 'primevue/button';
 import DataTable from 'primevue/datatable';
 import Column from 'primevue/column';
 import Dialog from 'primevue/dialog';
+import Message from 'primevue/message';
 import Tag from 'primevue/tag';
 import { ButtonDelete, ErrorState, ValidatedInput, validationRules } from '@components';
 import {
@@ -88,33 +89,38 @@ const supprimer = async (t, structure) => {
 
 <template>
   <div class="flex flex-col gap-6">
-    <p class="m-0">L’établissement définit ses structures et leur direction. La direction configure ensuite sa structure en détail et gère ses membres.</p>
-    <section v-for="t in TYPES" :key="t.cle" class="flex flex-col gap-2">
-      <div class="flex justify-between items-center">
-        <h3 class="text-lg font-bold m-0">{{ t.titre }}</h3>
+    <Message severity="info" :closable="false" icon="pi pi-info-circle">
+      L’établissement définit ses structures et leur direction. La direction configure ensuite sa structure en détail et gère ses membres.
+    </Message>
+    <section v-for="t in TYPES" :key="t.cle" class="card">
+      <div class="card-header flex flex-wrap justify-between items-center gap-2">
+        <h2 class="m-0!">{{ t.titre }}</h2>
         <Button :label="`Ajouter un ${t.singulier}`" icon="pi pi-plus" size="small" outlined :disabled="chargement" @click="ouvrir(t)" />
       </div>
-      <ErrorState v-if="hasError" compact :show-navigation="false" message="Impossible de charger les structures." />
-      <DataTable v-else :value="structures[t.cle]" :loading="chargement" data-key="id" size="small" striped-rows>
-        <template #empty>Aucun {{ t.singulier }}.</template>
-        <Column field="libelle" header="Libellé" />
-        <Column header="Direction">
-          <template #body="{ data }">{{ data.direction.map(p => p.libelle).join(', ') || 'Non désignée' }}</template>
-        </Column>
-        <Column field="membres" header="Membres" class="w-24" />
-        <Column header="Statut" class="w-28">
-          <template #body="{ data }"><Tag :value="data.actif ? 'Actif' : 'Inactif'" :severity="data.actif ? 'success' : 'secondary'" /></template>
-        </Column>
-        <Column header="" class="w-40 text-right">
-          <template #body="{ data }">
-            <div class="flex gap-2 justify-end">
-              <Button icon="pi pi-pencil" text rounded size="small" :aria-label="`Modifier ${data.libelle}`" @click="ouvrir(t, data)" />
-              <Button icon="pi pi-users" text rounded size="small" :aria-label="`Membres de ${data.libelle}`" @click="membres = { type: t.cle, id: data.id, libelle: data.libelle }" />
-              <ButtonDelete :tooltip="`Supprimer ${data.libelle}`" @confirm-delete="supprimer(t, data)" />
-            </div>
-          </template>
-        </Column>
-      </DataTable>
+      <div class="card-body">
+        <ErrorState v-if="hasError" compact :show-navigation="false" message="Impossible de charger les structures." />
+        <DataTable v-else :value="structures[t.cle]" :loading="chargement" data-key="id" size="small" striped-rows
+          paginator :rows="10">
+          <template #empty>Aucun {{ t.singulier }}.</template>
+          <Column field="libelle" header="Libellé" />
+          <Column header="Direction">
+            <template #body="{ data }">{{ data.direction.map(p => p.libelle).join(', ') || 'Non désignée' }}</template>
+          </Column>
+          <Column field="membres" header="Membres" class="w-24" />
+          <Column header="Statut" class="w-28">
+            <template #body="{ data }"><Tag :value="data.actif ? 'Actif' : 'Inactif'" :severity="data.actif ? 'success' : 'secondary'" /></template>
+          </Column>
+          <Column header="" class="w-40 text-right">
+            <template #body="{ data }">
+              <div class="flex gap-2 justify-end">
+                <Button icon="pi pi-pencil" text rounded size="small" :aria-label="`Modifier ${data.libelle}`" @click="ouvrir(t, data)" />
+                <Button icon="pi pi-users" text rounded size="small" :aria-label="`Membres de ${data.libelle}`" @click="membres = { type: t.cle, id: data.id, libelle: data.libelle }" />
+                <ButtonDelete :tooltip="`Supprimer ${data.libelle}`" @confirm-delete="supprimer(t, data)" />
+              </div>
+            </template>
+          </Column>
+        </DataTable>
+      </div>
     </section>
 
     <Dialog v-model:visible="dialogue" modal :header="form.id ? `Modifier le ${type.singulier}` : `Nouveau ${type.singulier}`" :style="{ width: '34rem', maxWidth: '95vw' }">

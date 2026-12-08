@@ -22,14 +22,18 @@ onMounted(async () => {
 <template>
   <HeaderComponent titre="Ma structure" description="Membres, rôles et applications de la structure que vous dirigez" icon="pi pi-sitemap" color="blue" />
   <ListSkeleton v-if="chargement" />
-  <div v-else class="card flex flex-col gap-4">
-    <ErrorState v-if="hasError" message="Impossible de charger vos structures." />
-    <EmptyState v-else-if="!options.length" title="Aucune structure" description="Vous n’êtes désigné à la direction d’aucun département ou service actif." />
-    <template v-else>
-      <ValidatedInput v-if="options.length > 1" v-model="choix" type="select" name="ma-structure" label="Structure" :options="optionsSelect"
-        input-class="w-full md:w-1/2" />
-      <h3 v-else class="text-lg font-bold m-0">{{ selection.nom }}</h3>
-      <MembresStructure v-if="selection" :key="selection.cle" :type="selection.type" :structure-id="selection.id" />
-    </template>
+  <div v-else class="card">
+    <div v-if="selection && !hasError" class="card-header">
+      <h2 class="m-0!">{{ selection.nom }}</h2>
+    </div>
+    <div class="card-body flex flex-col gap-4">
+      <ErrorState v-if="hasError" message="Impossible de charger vos structures." />
+      <EmptyState v-else-if="!options.length" title="Aucune structure" description="Vous n’êtes désigné à la direction d’aucun département ou service actif." />
+      <template v-else>
+        <ValidatedInput v-if="options.length > 1" v-model="choix" type="select" name="ma-structure" label="Structure" :options="optionsSelect"
+          input-class="w-full md:w-1/2" />
+        <MembresStructure v-if="selection" :key="selection.cle" :type="selection.type" :structure-id="selection.id" />
+      </template>
+    </div>
   </div>
 </template>
