@@ -1,6 +1,6 @@
 <script setup>
 import { computed, ref, watch, onMounted } from 'vue';
-import { validateField, validationRules } from '@components';
+import { validateField, validationRules } from '../../utils/formValidation';
 import Message from 'primevue/message';
 
 const props = defineProps({

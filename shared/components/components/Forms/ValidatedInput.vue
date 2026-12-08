@@ -7,7 +7,7 @@ import ToggleSwitch from 'primevue/toggleswitch';
 import Checkbox from 'primevue/checkbox';
 import AutoComplete from 'primevue/autocomplete';
 import AddressAutocomplete from './AddressAutocomplete.vue';
-import { validationRules } from "@components";
+import { validationRules } from '../../utils/formValidation';
 
 const props = defineProps({
   modelValue: {
