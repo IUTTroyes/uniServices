@@ -6,6 +6,10 @@ import { loginService, getLoginBrandingService } from '@requests';
 import { tools } from '@config/uniServices.js';
 import {ValidatedInput, validationRules} from "@components";
 import {resolveLogoEtablissementUrl} from "@helpers";
+import { useRouter } from 'vue-router';
+import { getEtatInstallationService } from '@/service/installationService';
+
+const router = useRouter();
 
 const username = ref('');
 const password = ref('');
@@ -84,6 +88,10 @@ const handleValidation = (field, result) => {
 };
 
 onMounted(async () => {
+  // Instance vierge (aucun compte) : la connexion est impossible, on propose l'assistant d'installation.
+  getEtatInstallationService()
+      .then(etat => { if (etat?.disponible) router.replace('/auth/installation'); })
+      .catch(() => {});
   try {
     // Client sans intercepteur d'authentification : un échec conserve le logo local.
     const data = await getLoginBrandingService();

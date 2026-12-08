@@ -15,6 +15,11 @@ framework:
             policy: 'fixed_window'
             limit: 3
             interval: '1 hour'
+        # Assistant d'installation : essais de jeton INSTALL_TOKEN refusés, par adresse IP.
+        installation:
+            policy: 'fixed_window'
+            limit: 5
+            interval: '15 minutes'
 
 when@test:
     framework:
