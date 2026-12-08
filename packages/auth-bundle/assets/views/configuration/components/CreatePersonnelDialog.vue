@@ -145,7 +145,7 @@ const submit = async () => {
       <ValidatedInput
         v-model="form.nom"
         name="nom"
-        label="Nom *"
+        label="Nom"
         type="text"
         :rules="[validationRules.required]"
         compact
@@ -154,7 +154,7 @@ const submit = async () => {
       <ValidatedInput
         v-model="form.prenom"
         name="prenom"
-        label="Prénom *"
+        label="Prénom"
         type="text"
         :rules="[validationRules.required]"
         compact
@@ -163,7 +163,7 @@ const submit = async () => {
       <ValidatedInput
         v-model="form.username"
         name="username"
-        label="Login *"
+        label="Login"
         type="text"
         :rules="[validationRules.required]"
         compact
@@ -172,7 +172,7 @@ const submit = async () => {
       <ValidatedInput
         v-model="form.mailUniv"
         name="mailUniv"
-        label="Mail Univ *"
+        label="Mail Univ"
         type="email"
         :rules="[validationRules.required, validationRules.email]"
         compact

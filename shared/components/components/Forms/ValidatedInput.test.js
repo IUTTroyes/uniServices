@@ -66,6 +66,17 @@ describe('ValidatedInput', () => {
         expect(input.getAttribute('autocomplete')).toBe('off');
     });
 
+    it('type email : champ texte natif de type email, validé par la règle email', async () => {
+        const { el, modele, evenements } = await monter({ name: 'mail', type: 'email', rules: [validationRules.email] });
+        const input = el.querySelector('#mail');
+        expect(input.getAttribute('type')).toBe('email');
+        input.value = 'pas-un-mail';
+        input.dispatchEvent(new Event('input'));
+        await attendre();
+        expect(modele.value).toBe('pas-un-mail');
+        expect(evenements.validation.at(-1).isValid).toBe(false);
+    });
+
     it('désactive un mot de passe et transmet ses attributs', async () => {
         const { el } = await monter({ name: 'secret', type: 'password', disabled: true, inputAttrs: { autocomplete: 'new-password' } });
         const input = el.querySelector('#secret');

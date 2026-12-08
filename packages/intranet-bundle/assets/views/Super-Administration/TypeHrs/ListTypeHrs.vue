@@ -261,7 +261,7 @@ const deleteItem = async (item) => {
       <ValidatedInput
         v-model="formTypeHrs.type"
         name="type"
-        label="Catégorie *"
+        label="Catégorie"
         type="select"
         :options="typeOptions"
         placeholder="Sélectionner une catégorie"
@@ -273,7 +273,7 @@ const deleteItem = async (item) => {
       <ValidatedInput
         v-model="formTypeHrs.libelle"
         name="libelle"
-        label="Libellé *"
+        label="Libellé"
         placeholder="Ex: Responsabilité de diplôme, Suivi stage..."
         :rules="[validationRules.required]"
         :input-attrs="{ autofocus: true }"

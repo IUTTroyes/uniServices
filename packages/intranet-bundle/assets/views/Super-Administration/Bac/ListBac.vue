@@ -208,7 +208,7 @@ const deleteBac = async (bac) => {
       <ValidatedInput
         v-model="formBac.libelle"
         name="libelle"
-        label="Libellé court *"
+        label="Libellé court"
         placeholder="Ex: Général, STI2D, STMG..."
         :rules="[validationRules.required]"
         :input-attrs="{ autofocus: true }"

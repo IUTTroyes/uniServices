@@ -302,7 +302,7 @@ const deleteDepartement = async (dept) => {
       <ValidatedInput
         v-model="formDepartement.libelle"
         name="libelle"
-        label="Libellé *"
+        label="Libellé"
         placeholder="Ex: Informatique, MMI, GEII, TC..."
         :rules="[validationRules.required]"
         :input-attrs="{ autofocus: true }"

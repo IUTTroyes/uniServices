@@ -253,7 +253,7 @@ const isRequired = computed(() => {
     >
       <template #default="{ handleBlur, showError }">
         <InputText
-            v-if="['text', 'native-date', 'datetime-local'].includes(type)"
+            v-if="['text', 'email', 'native-date', 'datetime-local'].includes(type)"
             :id="name"
             :name="name"
             :value="modelValue"

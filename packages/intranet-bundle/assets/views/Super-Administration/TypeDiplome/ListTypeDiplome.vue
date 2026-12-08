@@ -239,7 +239,7 @@ const deleteTypeDiplome = async (type) => {
       <ValidatedInput
         v-model="formType.sigle"
         name="sigle"
-        label="Sigle *"
+        label="Sigle"
         placeholder="Ex: BUT, LP, DUT, MASTER..."
         input-class="w-full uppercase font-mono font-bold"
         :rules="[validationRules.required]"
@@ -250,7 +250,7 @@ const deleteTypeDiplome = async (type) => {
       <ValidatedInput
         v-model="formType.libelle"
         name="libelle"
-        label="Libellé *"
+        label="Libellé"
         placeholder="Ex: Bachelor Universitaire de Technologie"
         :rules="[validationRules.required]"
         compact
