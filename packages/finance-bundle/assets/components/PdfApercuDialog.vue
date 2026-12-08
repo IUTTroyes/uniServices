@@ -3,7 +3,7 @@ import { ref, watch, onBeforeUnmount } from 'vue';
 import Dialog from 'primevue/dialog';
 import Button from 'primevue/button';
 import { useToast } from 'primevue/usetoast';
-import { ListSkeleton, EmptyState } from '@components';
+import { ListSkeleton, EmptyState, ValidatedInput } from '@components';
 import { getFinancePdfBlobService, telechargerBlob } from '@/service/financeService';
 import { messageErreurApi } from '@/utils/finance';
 
@@ -69,12 +69,7 @@ onBeforeUnmount(liberer);
     <Dialog v-model:visible="visible" header="Aperçu du formulaire de demande d'achat" modal class="w-full max-w-5xl">
         <div class="flex flex-col gap-3">
             <div class="flex flex-wrap items-end justify-between gap-3">
-                <div v-if="choixEtape" class="flex flex-col gap-1">
-                    <label for="pdf-etape" class="q-label">Étape à afficher</label>
-                    <select id="pdf-etape" v-model.number="etape" class="q-input">
-                        <option v-for="e in ETAPES" :key="e.value" :value="e.value">{{ e.label }}</option>
-                    </select>
-                </div>
+                <ValidatedInput v-if="choixEtape" v-model="etape" name="pdf-etape" label="Étape à afficher" type="select" :options="ETAPES" compact class="!w-auto min-w-64" />
                 <Button label="Télécharger ce PDF" icon="pi pi-download" severity="secondary" outlined :disabled="!blob" @click="telecharger" />
             </div>
             <ListSkeleton v-if="chargement" />

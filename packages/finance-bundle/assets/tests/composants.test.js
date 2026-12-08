@@ -326,9 +326,9 @@ describe('EtapeFacture : dates saisies dans l\'étape', () => {
         const el = await monterFacture('FACTURE_RECUE', [ACTIONS.rejeter_facture, ACTIONS.payer], { onEnvoyer: envoyer });
         expect(bouton(el, 'Rejeter la facture')).toBeTruthy();
         await saisir(el.querySelector('#facture-paiement-saisie'), '2026-11-05');
-        const finale = el.querySelector('#facture-finale-saisie');
-        finale.checked = false;
-        finale.dispatchEvent(new Event('change'));
+        // Case PrimeVue : l'événement change bascule la valeur (cochée par défaut).
+        el.querySelector('#facture-finale-saisie').dispatchEvent(new Event('change'));
+        await attendre();
         bouton(el, 'Enregistrer le paiement').click();
         await attendre();
         expect(envoyer).toHaveBeenCalledWith(ACTIONS.payer, { date: '2026-11-05', factureFinale: false });
@@ -374,9 +374,7 @@ describe('FinanceDashboardView', () => {
         expect(el.textContent).toContain('Demandes: 2');
         expect(el.textContent).toContain('Montant engagé (TTC): 2');
 
-        const perimetre = el.querySelector('select[aria-label="Périmètre"]');
-        perimetre.value = 'miennes';
-        perimetre.dispatchEvent(new Event('change'));
+        (await ouvrirListe(el, 'finance-perimetre')).find(o => o.textContent.includes('Mes demandes')).click();
         await attendre();
         expect(el.textContent).toContain('Demandes: 1');
         expect(el.textContent).not.toContain('Ordinateurs');
@@ -567,16 +565,15 @@ describe('Document signé : décision sans ressaisie', () => {
     });
 });
 
-describe('Mise en page des cases à cocher', () => {
-    it('q-check est sur la case (16 px), jamais sur son libellé', async () => {
+describe('Cases à cocher de la vérification', () => {
+    it('une case ValidatedInput par contrôle, libellé à côté, valeur booléenne', async () => {
         const form = reactive({ fournisseur: null, fournisseurPropose: null, numeroBonCommande: '', centreFinancier: '', colisAttendu: '', commandeSurMarche: false, dateLivraisonRenseignee: false, pjSurSifac: false });
         const el = await monter(EtapeVerification, { form, commande: commande(), modifiable: () => true, atteinte: true });
         const cases = [...el.querySelectorAll('input[type="checkbox"]')];
         expect(cases).toHaveLength(3);
-        for (const c of cases) {
-            expect(c.className).toContain('q-check');
-            expect(c.closest('label').className).not.toContain('q-check');
-            expect(c.closest('label').className).toContain('flex');
-        }
+        expect(el.querySelector('label[for="verif-pjSurSifac"]').textContent).toContain('Pièces jointes rattachées dans SIFAC');
+        el.querySelector('#verif-pjSurSifac').dispatchEvent(new Event('change'));
+        await attendre();
+        expect(form.pjSurSifac).toBe(true);
     });
 });

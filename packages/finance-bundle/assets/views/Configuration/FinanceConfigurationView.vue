@@ -5,7 +5,7 @@ import Column from 'primevue/column';
 import Button from 'primevue/button';
 import Tag from 'primevue/tag';
 import Dialog from 'primevue/dialog';
-import { HeaderComponent, Card, EmptyState, ListSkeleton, ErrorState } from '@components';
+import { HeaderComponent, Card, EmptyState, ListSkeleton, ErrorState, ValidatedInput, validationRules } from '@components';
 import { useConfirmation } from '@composables/useConfirmation';
 import {
     getFinanceTauxTvaService,
@@ -29,7 +29,7 @@ const enregistrement = ref(false);
 const edition = ref(null); // taux en cours de modification (null : création)
 const form = ref({ taux: null, libelle: '', actif: true, parDefaut: false });
 
-const valide = computed(() => form.value.taux !== null && form.value.taux !== '' && form.value.libelle.trim() !== '');
+const valide = computed(() => form.value.taux !== null && form.value.taux !== '' && String(form.value.libelle).trim() !== '');
 const formatTaux = (t) => `${Number(t).toLocaleString('fr-FR', { minimumFractionDigits: 0, maximumFractionDigits: 2 })} %`;
 
 async function charger() {
@@ -142,22 +142,10 @@ onMounted(charger);
 
         <Dialog v-model:visible="dialogue" :header="edition ? 'Modifier le taux' : 'Nouveau taux de TVA'" modal class="w-full max-w-md">
             <form id="form-taux" class="q-form" @submit.prevent="enregistrer">
-                <div class="flex flex-col gap-1">
-                    <label for="taux-valeur" class="q-label q-label-required">Taux (%)</label>
-                    <input id="taux-valeur" v-model.number="form.taux" type="number" min="0" max="100" step="0.01" required class="q-input" />
-                </div>
-                <div class="flex flex-col gap-1">
-                    <label for="taux-libelle" class="q-label q-label-required">Libellé</label>
-                    <input id="taux-libelle" v-model="form.libelle" type="text" maxlength="100" required class="q-input" placeholder="Ex. : Taux normal (20 %)" />
-                </div>
-                <label for="taux-actif" class="flex items-center gap-2 text-sm">
-                    <input id="taux-actif" v-model="form.actif" type="checkbox" class="q-check" />
-                    <span>Proposé à la saisie</span>
-                </label>
-                <label for="taux-defaut" class="flex items-center gap-2 text-sm">
-                    <input id="taux-defaut" v-model="form.parDefaut" type="checkbox" class="q-check" />
-                    <span>Taux par défaut d'une nouvelle demande</span>
-                </label>
+                <ValidatedInput v-model="form.taux" name="taux-valeur" label="Taux (%)" :input-attrs="{ type: 'number', min: 0, max: 100, step: '0.01', inputmode: 'decimal' }" :rules="[validationRules.required]" compact />
+                <ValidatedInput v-model="form.libelle" name="taux-libelle" label="Libellé" placeholder="Ex. : Taux normal (20 %)" :input-attrs="{ maxlength: 100 }" :rules="[validationRules.required, validationRules.maxLength(100)]" compact />
+                <ValidatedInput v-model="form.actif" name="taux-actif" type="checkbox" label="Proposé à la saisie" compact />
+                <ValidatedInput v-model="form.parDefaut" name="taux-defaut" type="checkbox" label="Taux par défaut d'une nouvelle demande" compact />
             </form>
             <template #footer>
                 <Button label="Annuler" severity="secondary" outlined @click="dialogue = false" />
