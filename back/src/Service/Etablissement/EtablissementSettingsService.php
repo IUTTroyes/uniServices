@@ -19,6 +19,9 @@ class EtablissementSettingsService
 
     private const EDUSIGN_SCOPES = ['FI', 'FC'];
 
+    /** Applications fermées par défaut à un établissement administratif (sans choix explicite de sa part). */
+    public const MODULES_PEDAGOGIQUES = ['intranet', 'unifolio', 'stage', 'questionnaire'];
+
     public function getSettings(Etablissement $etablissement): array
     {
         $global = $this->em?->find(\App\Entity\InstanceConfiguration::class, 1)?->getSettings() ?? [];
@@ -45,7 +48,7 @@ class EtablissementSettingsService
         $global = $this->em?->find(\App\Entity\InstanceConfiguration::class, 1)?->getBundles() ?? [];
         if (($global[$bundle] ?? true) === false) return false;
         return $etablissement->getBundles()[$bundle]
-            ?? ($etablissement->isPedagogique() || !in_array($bundle, ['intranet', 'unifolio', 'stage', 'questionnaire'], true));
+            ?? ($etablissement->isPedagogique() || !in_array($bundle, self::MODULES_PEDAGOGIQUES, true));
     }
 
     public function gratificationMinimale(Etablissement $etablissement): float

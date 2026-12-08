@@ -4,6 +4,11 @@ controllers:
         namespace: App\Controller
     type: attribute
 
+# Seul l'assistant d'installation est routé : AuthBundle\Controller\AuthController double App\Controller\AuthController.
+auth_installation_controller:
+    resource: '../../packages/auth-bundle/src/Controller/InstallationController.php'
+    type: attribute
+
 intranet_controllers:
     resource:
         path: '../../packages/intranet-bundle/src/Controller/'

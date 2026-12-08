@@ -39,6 +39,13 @@ export default {
       meta: { public: true }
     },
     {
+      // Première installation : le serveur ne l'accepte que sur une instance sans utilisateur, avec le jeton INSTALL_TOKEN.
+      path: '/auth/installation',
+      name: 'installation',
+      component: () => import('./views/installation/InstallationView.vue'),
+      meta: { public: true, title: 'Installation' }
+    },
+    {
       path: '/auth/reset-password',
       name: 'reset-password',
       component: ResetPasswordView,
