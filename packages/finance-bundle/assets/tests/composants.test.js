@@ -6,6 +6,8 @@ import PrimeVue from 'primevue/config';
 import ToastService from 'primevue/toastservice';
 import Tooltip from 'primevue/tooltip';
 import Skeleton from 'primevue/skeleton';
+import Select from 'primevue/select';
+import Textarea from 'primevue/textarea';
 
 const route = { params: { id: '42' }, query: {}, meta: {} };
 const router = { push: vi.fn(), replace: vi.fn() };
@@ -13,6 +15,9 @@ vi.mock('vue-router', () => ({ useRoute: () => route, useRouter: () => router })
 
 vi.mock('@components', async () => ({
     Card: (await import('@components/components/Card.vue')).default,
+    ValidatedInput: (await import('@components/components/Forms/ValidatedInput.vue')).default,
+    validationRules: (await import('@components/utils/formValidation.js')).validationRules,
+    validateField: (await import('@components/utils/formValidation.js')).validateField,
     Kpi: defineComponent({ props: ['label', 'value'], setup: (p) => () => h('div', { class: 'kpi' }, `${p.label}: ${p.value}`) }),
     ActionButtonVertical: defineComponent({ props: ['label'], emits: ['click'], setup: (p, { emit }) => () => h('button', { onClick: () => emit('click') }, p.label) }),
     EmptyState: (await import('@components/components/EmptyState.vue')).default,
@@ -56,7 +61,8 @@ const monter = async (composant, props = {}, ecouteurs = {}) => {
     const el = document.createElement('div');
     document.body.appendChild(el);
     const app = createApp(defineComponent({ setup: () => () => h(composant, { ...props, ...ecouteurs }) }));
-    app.use(PrimeVue).use(ToastService).directive('tooltip', Tooltip).component('Skeleton', Skeleton);
+    // Select et Textarea sont enregistrés globalement dans l'application (ValidatedInput ne les importe pas).
+    app.use(PrimeVue).use(ToastService).directive('tooltip', Tooltip).component('Skeleton', Skeleton).component('Select', Select).component('Textarea', Textarea);
     app.config.warnHandler = (msg) => avertissements.push(msg);
     app.mount(el);
     montages.push({ app, el });
@@ -66,6 +72,12 @@ const monter = async (composant, props = {}, ecouteurs = {}) => {
 const attendre = async () => { for (let i = 0; i < 6; i++) { await nextTick(); await new Promise(r => setTimeout(r, 0)); } };
 const bouton = (el, texte) => [...el.querySelectorAll('button')].find(b => b.textContent.includes(texte));
 const saisir = async (champ, valeur) => { champ.value = valeur; champ.dispatchEvent(new Event('input')); await attendre(); };
+/** Ouvre la liste PrimeVue (Select de ValidatedInput) dont le champ porte cet id et renvoie ses options, rendues dans body. */
+const ouvrirListe = async (el, id) => {
+    el.querySelector(`#${id}`).closest('.p-select').click();
+    await attendre();
+    return [...document.querySelectorAll('.p-select-option')];
+};
 
 const TAUX = [
     { id: 1, taux: '20.00', libelle: 'Taux normal (20 %)', actif: true, parDefaut: true },
@@ -129,7 +141,7 @@ describe('EtapeDemande : montants HT / TTC', () => {
     it('ne propose pas les taux désactivés', async () => {
         const form = reactive({ prestation: 'Fournitures', objetDemande: '', montantHt: null, montantTtc: null, tauxTva: '20.00', departement: 1, fournisseur: null, fournisseurPropose: null });
         const el = await monterEtape(form);
-        const options = [...el.querySelectorAll('#demande-taux option')].map(o => o.textContent);
+        const options = (await ouvrirListe(el, 'demande-taux')).map(o => o.textContent.trim());
         expect(options).toContain('Taux réduit (5,5 %)');
         expect(options).not.toContain('Ancien taux (19,6 %)');
     });
@@ -229,9 +241,7 @@ describe('EtapeDemande : imputation département ou service', () => {
 
         await choisir(el, 'service');
         expect(form.departement).toBeNull();
-        const select = el.querySelector('#demande-service');
-        select.value = '7';
-        select.dispatchEvent(new Event('change'));
+        (await ouvrirListe(el, 'demande-service')).find(o => o.textContent.includes('Informatique')).click();
         await attendre();
         expect(form.service).toBe(7);
         expect(el.textContent).toContain('validée par le service financier');
