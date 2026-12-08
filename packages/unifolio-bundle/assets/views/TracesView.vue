@@ -8,7 +8,7 @@ import Button from 'primevue/button';
 import InputText from 'primevue/inputtext';
 import Select from 'primevue/select';
 import Tag from 'primevue/tag';
-import traceService, { messageErreur, urlFichier } from '../requests/traceService';
+import traceService, { messageErreur, urlFichier } from '../service/traceService';
 import { useTraceReferenceStore } from '../stores/traceReferenceStore';
 import { STATUTS, couleurCompetence, texteSurCompetence } from '../components/traces/options';
 
@@ -25,7 +25,7 @@ const charger = async () => {
   chargement.value = true;
   erreur.value = null;
   try {
-    const { data } = await traceService.lister(filtres);
+    const data = await traceService.lister(filtres);
     traces.value = data;
   } catch (e) {
     erreur.value = messageErreur(e, 'Impossible de charger vos traces.');

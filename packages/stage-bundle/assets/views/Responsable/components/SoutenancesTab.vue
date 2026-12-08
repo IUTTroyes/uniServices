@@ -1,10 +1,11 @@
 <script setup>
 import Button from 'primevue/button';
-import { getStagePeriodeService, updateStagePeriodeService, getStageSoutenancesService, saveStageSoutenanceService, checkConflitStageSoutenanceService, generateStageSoutenancesService, deleteStageSoutenanceService } from '@/requests/stage_service';
+import { getStagePeriodeService, updateStagePeriodeService, getStageSoutenancesService, saveStageSoutenanceService, checkConflitStageSoutenanceService, generateStageSoutenancesService, deleteStageSoutenanceService } from '@/service/stage_service';
 import { useConfirmation } from '@composables/useConfirmation';
 import { idDepuisRelation } from '@/utils/stage';
 import { computed, ref, onMounted, watch } from 'vue';
 import { useToast } from 'primevue/usetoast';
+import { ValidatedInput } from '@components';
 
 const props = defineProps({
   periodStudents: {
@@ -211,6 +212,16 @@ const getAvailableStudentsForSlot = (activeSlot) => {
   });
 };
 
+// Options des listes (ValidatedInput type="select") : la valeur null représente un créneau libre / aucun assesseur.
+const optionsEtudiantsCreneau = (slot) => [
+  { label: '-- Créneau libre (Libre) --', value: null },
+  ...getAvailableStudentsForSlot(slot).map(std => ({ label: std.studentName, value: std.id }))
+];
+const optionsJury = computed(() => [
+  { label: 'Aucun assesseur (Candide)', value: null },
+  ...(props.teachers || []).map(t => ({ label: `${t.prenom} ${t.nom}`, value: t.id }))
+]);
+
 // Check conflict for a specific slot on change
 async function checkConflictForSlot(slot) {
   if (!slot.dateSoutenance) return;
@@ -322,17 +333,16 @@ const getSoutenanceEnd = (startStr, durationMin) => {
       <!-- Duration Config -->
       <div class="bg-slate-50 dark:bg-slate-900/40 p-3 rounded-2xl border border-slate-150 dark:border-slate-800/80 flex items-center gap-3">
         <div class="flex flex-col">
-          <label class="text-[9px] font-black uppercase text-slate-400">Durée par soutenance</label>
-          <div class="flex items-center gap-1.5 mt-0.5">
-            <input 
-              v-model.number="defaultDuration"
-              type="number"
-              min="10"
-              max="180"
-              class="w-16 p-1 text-xs font-bold border border-slate-200 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-950 text-slate-800 dark:text-slate-200"
-            />
-            <span class="text-slate-500 font-semibold">min</span>
-          </div>
+          <ValidatedInput
+            v-model="defaultDuration"
+            name="duree-soutenance"
+            label="Durée par soutenance (min)"
+            type="number"
+            :min="10"
+            :max="180"
+            input-class="w-24"
+            compact
+          />
         </div>
         <Button label="Enregistrer" icon="pi pi-check" size="small" :loading="isUpdatingDuration" @click="updatePeriodDuration" />
       </div>
@@ -362,65 +372,32 @@ const getSoutenanceEnd = (startStr, durationMin) => {
       <div class="grid grid-cols-2 md:grid-cols-6 gap-3">
         <!-- Date -->
         <div class="flex flex-col gap-1">
-          <label class="text-[10px] font-bold text-slate-400">Date des examens</label>
-          <input 
-            v-model="bulkDate"
-            type="date"
-            class="p-2 border border-slate-200 dark:border-slate-700 rounded-xl bg-slate-50 dark:bg-slate-950 text-slate-800 dark:text-slate-200"
-          />
+          <ValidatedInput v-model="bulkDate" name="generateur-bulk-date" label="Date des examens" type="native-date" />
         </div>
 
         <!-- Start Time -->
         <div class="flex flex-col gap-1">
-          <label class="text-[10px] font-bold text-slate-400">Heure de début</label>
-          <input 
-            v-model="bulkStartTime"
-            type="time"
-            class="p-2 border border-slate-200 dark:border-slate-700 rounded-xl bg-slate-50 dark:bg-slate-950 text-slate-800 dark:text-slate-200"
-          />
+          <ValidatedInput v-model="bulkStartTime" name="generateur-bulk-start-time" label="Heure de début" :input-attrs="{ type: 'time' }" />
         </div>
 
         <!-- End Time -->
         <div class="flex flex-col gap-1">
-          <label class="text-[10px] font-bold text-slate-400">Heure de fin</label>
-          <input 
-            v-model="bulkEndTime"
-            type="time"
-            class="p-2 border border-slate-200 dark:border-slate-700 rounded-xl bg-slate-50 dark:bg-slate-950 text-slate-800 dark:text-slate-200"
-          />
+          <ValidatedInput v-model="bulkEndTime" name="generateur-bulk-end-time" label="Heure de fin" :input-attrs="{ type: 'time' }" />
         </div>
 
         <!-- Duration -->
         <div class="flex flex-col gap-1">
-          <label class="text-[10px] font-bold text-slate-400">Durée (minutes)</label>
-          <input 
-            v-model.number="bulkDuree"
-            type="number"
-            min="10"
-            class="p-2 border border-slate-200 dark:border-slate-700 rounded-xl bg-slate-50 dark:bg-slate-950 text-slate-800 dark:text-slate-200"
-          />
+          <ValidatedInput v-model="bulkDuree" name="generateur-bulk-duree" label="Durée (minutes)" type="number" :min="10" />
         </div>
 
         <!-- Pause -->
         <div class="flex flex-col gap-1">
-          <label class="text-[10px] font-bold text-slate-400">Pause entre créneaux</label>
-          <input 
-            v-model.number="bulkPause"
-            type="number"
-            min="0"
-            class="p-2 border border-slate-200 dark:border-slate-700 rounded-xl bg-slate-50 dark:bg-slate-950 text-slate-800 dark:text-slate-200"
-          />
+          <ValidatedInput v-model="bulkPause" name="generateur-bulk-pause" label="Pause entre créneaux" type="number" :min="0" />
         </div>
 
         <!-- Salle -->
         <div class="flex flex-col gap-1">
-          <label class="text-[10px] font-bold text-slate-400">Salle par défaut</label>
-          <input 
-            v-model="bulkSalle"
-            type="text"
-            placeholder="Ex: Salle B05"
-            class="p-2 border border-slate-200 dark:border-slate-700 rounded-xl bg-slate-50 dark:bg-slate-950 text-slate-800 dark:text-slate-200"
-          />
+          <ValidatedInput v-model="bulkSalle" name="generateur-bulk-salle" label="Salle par défaut" placeholder="Ex: Salle B05" />
         </div>
       </div>
 
@@ -498,31 +475,28 @@ const getSoutenanceEnd = (startStr, durationMin) => {
 
               <!-- Salle -->
               <td class="p-4">
-                <input 
+                <ValidatedInput
                   v-model="s.salle"
-                  type="text"
-                  @change="onSlotFieldChange(s)"
+                  :name="`creneau-salle-${s.id}`"
                   placeholder="Ex: B05"
-                  class="w-full p-2 border border-slate-200 dark:border-slate-700 rounded-xl bg-slate-50 dark:bg-slate-950 text-xs text-slate-800 dark:text-slate-200 focus:outline-violet-500 font-bold"
+                  :input-attrs="{ 'aria-label': 'Salle' }"
+                  compact
+                  @change="onSlotFieldChange(s)"
                 />
               </td>
 
               <!-- Student Dropdown -->
               <td class="p-4">
-                <select 
+                <ValidatedInput
                   v-model="s.stageEtudiantId"
-                  @change="onSlotFieldChange(s)"
-                  class="w-full p-2 border border-slate-200 dark:border-slate-700 rounded-xl bg-slate-50 dark:bg-slate-950 text-xs text-slate-800 dark:text-slate-200 focus:outline-violet-500 font-semibold"
-                >
-                  <option :value="null">-- Créneau libre (Libre) --</option>
-                  <option 
-                    v-for="std in getAvailableStudentsForSlot(s)" 
-                    :key="std.id" 
-                    :value="std.id"
-                  >
-                    {{ std.studentName }}
-                  </option>
-                </select>
+                  :name="`creneau-etudiant-${s.id}`"
+                  type="select"
+                  :options="optionsEtudiantsCreneau(s)"
+                  filter
+                  :input-attrs="{ 'aria-label': 'Étudiant' }"
+                  compact
+                  @update:model-value="onSlotFieldChange(s)"
+                />
                 <div v-if="s.stageEtudiantId && getStudentDetails(s.stageEtudiantId)" class="text-[10px] text-slate-400 font-medium mt-1 pl-1">
                   {{ getStudentDetails(s.stageEtudiantId).company }}
                 </div>
@@ -541,20 +515,16 @@ const getSoutenanceEnd = (startStr, durationMin) => {
 
               <!-- Assesseur / Candide Dropdown -->
               <td class="p-4">
-                <select 
+                <ValidatedInput
                   v-model="s.enseignantJuryId"
-                  @change="onSlotFieldChange(s)"
-                  class="w-full p-2 border border-slate-200 dark:border-slate-700 rounded-xl bg-slate-50 dark:bg-slate-950 text-xs text-slate-800 dark:text-slate-200 focus:outline-violet-500"
-                >
-                  <option :value="null">Aucun assesseur (Candide)</option>
-                  <option 
-                    v-for="t in teachers" 
-                    :key="t.id" 
-                    :value="t.id"
-                  >
-                    {{ t.prenom }} {{ t.nom }}
-                  </option>
-                </select>
+                  :name="`creneau-jury-${s.id}`"
+                  type="select"
+                  :options="optionsJury"
+                  filter
+                  :input-attrs="{ 'aria-label': 'Assesseur' }"
+                  compact
+                  @update:model-value="onSlotFieldChange(s)"
+                />
               </td>
 
               <!-- Conflict Status Badge -->

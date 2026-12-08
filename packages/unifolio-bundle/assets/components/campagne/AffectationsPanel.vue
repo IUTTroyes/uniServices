@@ -1,15 +1,14 @@
 <script setup>
 import { computed, onMounted, ref } from 'vue';
-import { showDanger, showSuccess } from '@helpers/toast';
-import { EmptyState, Card } from '@components';
+import { showDanger } from '@helpers/toast';
+import { EmptyState, Card, ValidatedInput } from '@components';
 import Button from 'primevue/button';
 import InputText from 'primevue/inputtext';
-import Select from 'primevue/select';
 import SelectButton from 'primevue/selectbutton';
 import Checkbox from 'primevue/checkbox';
 import Tag from 'primevue/tag';
-import campagneService from '../../requests/campagneService';
-import { messageErreur } from '../../requests/traceService';
+import campagneService from '../../service/campagneService';
+import { messageErreur } from '../../service/traceService';
 
 /**
  * Affectation des évaluateurs d'une campagne : par étudiants cochés, par groupe ou pour toute la campagne.
@@ -30,7 +29,7 @@ const filtre = ref('');
 const occupe = ref(false);
 
 const chargerAffectations = async () => {
-  const { data } = await campagneService.affectations(props.campagne.uuid);
+  const data = await campagneService.affectations(props.campagne.uuid);
   affectations.value = data;
 };
 onMounted(async () => {
@@ -55,16 +54,16 @@ const donneesAction = () => ({
   ...(portee.value === 'selection' ? { etudiants: cochees.value } : {}),
 });
 
-const appliquer = async (appel, succes, echec) => {
+// Toasts de succès et d'erreur : affichés par le service (apiCall).
+const appliquer = async (appel) => {
   occupe.value = true;
   try {
-    const { data } = await appel();
-    showSuccess(undefined, succes(data), 3000);
+    await appel();
     cochees.value = [];
     await chargerAffectations();
     emit('change');
-  } catch (e) {
-    showDanger(messageErreur(e), echec, 8000);
+  } catch {
+    // erreur déjà signalée par le service
   } finally {
     occupe.value = false;
   }
@@ -72,8 +71,6 @@ const appliquer = async (appel, succes, echec) => {
 
 const affecter = () => appliquer(
   () => campagneService.affecter(props.campagne.uuid, donneesAction()),
-  (data) => `${data.crees} affectation(s) créée(s)`,
-  'Affectation impossible',
 );
 
 const retirer = () => appliquer(
@@ -81,8 +78,6 @@ const retirer = () => appliquer(
     evaluateur: evaluateur.value,
     ...(portee.value === 'selection' ? { etudiants: cochees.value } : {}),
   }),
-  (data) => `${data.retirees} affectation(s) retirée(s)`,
-  'Retrait impossible',
 );
 
 const toutCocher = (coche) => { cochees.value = coche ? etudiants.value.map((e) => e.id) : []; };
@@ -98,11 +93,11 @@ const toutCocher = (coche) => { cochees.value = coche ? etudiants.value.map((e) 
     <div v-if="affectations" class="rounded-lg border border-surface-200 p-3 flex flex-col gap-3">
       <div class="grid gap-3 md:grid-cols-2">
         <div class="flex flex-col gap-1">
-          <label for="a-eval" class="text-sm font-medium">Enseignant</label>
-          <Select id="a-eval" v-model="evaluateur" :options="affectations.candidats" option-label="nom" option-value="id" filter placeholder="Choisir un enseignant" :disabled="cloturee" />
+          <ValidatedInput v-model="evaluateur" name="a-eval" label="Enseignant" type="select" :options="affectations.candidats.map(c => ({ label: c.nom, value: c.id }))" filter placeholder="Choisir un enseignant" :disabled="cloturee" compact />
         </div>
         <div class="flex flex-col gap-1">
           <span class="text-sm font-medium">Étudiants concernés</span>
+          <!-- Exception ValidatedInput : SelectButton (bouton segmenté) ; plus bas, cases de sélection par ligne du tableau. -->
           <SelectButton
             v-model="portee"
             :options="[{ v: 'tous', l: 'Tous' }, { v: 'groupe', l: 'Un groupe' }, { v: 'selection', l: 'Sélection' }]"
@@ -113,13 +108,15 @@ const toutCocher = (coche) => { cochees.value = coche ? etudiants.value.map((e) 
           />
         </div>
       </div>
-      <Select
+      <ValidatedInput
         v-if="portee === 'groupe'"
         v-model="groupe"
-        :options="affectations.groupes"
-        :option-label="(g) => `${g.libelle} (${g.nbEtudiants})`"
-        option-value="id"
+        name="a-groupe"
+        type="select"
+        :options="affectations.groupes.map(g => ({ label: `${g.libelle} (${g.nbEtudiants})`, value: g.id }))"
         placeholder="Choisir le groupe"
+        :input-attrs="{ 'aria-label': 'Groupe' }"
+        compact
       />
       <p v-if="portee === 'selection'" class="text-sm text-muted-color m-0">Cochez les étudiants dans la liste ci‑dessous ({{ cochees.length }} sélectionné(s)).</p>
       <div class="flex flex-wrap gap-2">
@@ -136,6 +133,7 @@ const toutCocher = (coche) => { cochees.value = coche ? etudiants.value.map((e) 
         <table class="w-full text-left border-collapse text-sm">
           <thead>
             <tr class="text-muted-color text-xs border-b border-surface-200">
+              <!-- Exception ValidatedInput : sélection de lignes du tableau. -->
               <th class="p-2 w-10"><Checkbox binary :model-value="cochees.length > 0 && cochees.length === etudiants.length" aria-label="Tout cocher" @update:model-value="toutCocher" /></th>
               <th class="font-medium p-2">Étudiant</th>
               <th class="font-medium p-2">Année</th>

@@ -3,8 +3,18 @@ import { nextTick, computed } from 'vue';
 import FormValidator from './FormValidator.vue';
 import InputText from 'primevue/inputtext';
 import Password from 'primevue/password';
+import ToggleSwitch from 'primevue/toggleswitch';
+import Checkbox from 'primevue/checkbox';
+import AutoComplete from 'primevue/autocomplete';
+import InputNumber from 'primevue/inputnumber';
+import Select from 'primevue/select';
+import MultiSelect from 'primevue/multiselect';
+import DatePicker from 'primevue/datepicker';
+import Textarea from 'primevue/textarea';
+import RadioButton from 'primevue/radiobutton';
+import FileUpload from 'primevue/fileupload';
 import AddressAutocomplete from './AddressAutocomplete.vue';
-import { validationRules } from "@components";
+import { validationRules } from '../../utils/formValidation';
 
 const props = defineProps({
   modelValue: {
@@ -155,6 +165,40 @@ const props = defineProps({
     type: String,
     default: 'fr'
   },
+  // Attributs transmis au champ lui-même (aria-label, autocomplete, spellcheck…) ; les attributs
+  // non déclarés restent sur le conteneur, comme auparavant (class, écouteurs natifs).
+  inputAttrs: {
+    type: Object,
+    default: () => ({})
+  },
+  // Affichage des valeurs d'une liste multiple : 'comma' (défaut PrimeVue) ou 'chip'.
+  display: {
+    type: String,
+    default: 'comma'
+  },
+  rows: {
+    type: [Number, String],
+    default: undefined
+  },
+  // Supprime la marge basse du conteneur (champ dans un tableau, une ligne de formulaire…).
+  compact: {
+    type: Boolean,
+    default: false
+  },
+  // Type autocomplete : propositions, propriété affichée et sélection imposée.
+  suggestions: {
+    type: Array,
+    default: () => []
+  },
+  // Propriété affichée ou fonction (suggestion) => libellé, comme optionLabel de PrimeVue.
+  suggestionLabel: {
+    type: [String, Function],
+    default: undefined
+  },
+  forceSelection: {
+    type: Boolean,
+    default: false
+  },
 
 });
 
@@ -162,6 +206,7 @@ const emit = defineEmits<{
   (e: 'update:modelValue', value: any): void;
   (e: 'blur', event?: Event): void;
   (e: 'validation', result: any): void;
+  (e: 'complete', event: any): void;
 }>();
 
 const updateValue = (eventOrValue: any) => {
@@ -189,6 +234,13 @@ const onValidation = (result) => {
 const onBlurModelValue = async (event: Event, handleBlurFn: Function) => {
   await nextTick();
   handleBlurFn(event);
+  if (event?.type === 'blur') emit('blur', event);
+};
+
+// La validation du slot (FormValidator) et l'événement blur du composant, pour le parent (@blur).
+const relayBlur = (event: Event, handleBlurFn: Function) => {
+  handleBlurFn(event);
+  emit('blur', event);
 };
 const isRequired = computed(() => {
   if (!props.rules) return false;
@@ -201,8 +253,8 @@ const isRequired = computed(() => {
 </script>
 
 <template>
-  <div class="validated-input">
-    <label v-if="label" :for="name" class="q-label">
+  <div class="validated-input" :class="{ 'validated-input--compact': compact }">
+    <label v-if="label && !['toggle', 'checkbox'].includes(type)" :for="name" class="q-label">
       {{ label }}
       <span v-if="isRequired" class="text-red-500 ml-0.5" title="Champ obligatoire">*</span>
     </label>
@@ -216,7 +268,7 @@ const isRequired = computed(() => {
     >
       <template #default="{ handleBlur, showError }">
         <InputText
-            v-if="['text', 'native-date', 'datetime-local'].includes(type)"
+            v-if="['text', 'email', 'native-date', 'datetime-local'].includes(type)"
             :id="name"
             :name="name"
             :value="modelValue"
@@ -225,8 +277,9 @@ const isRequired = computed(() => {
             :step="step"
             :disabled="disabled"
             :class="[inputClass, { 'p-invalid': showError }]"
+            v-bind="inputAttrs"
             @input="updateValue"
-            @blur="handleBlur"
+            @blur="e => relayBlur(e, handleBlur)"
         />
 
         <InputNumber
@@ -245,6 +298,7 @@ const isRequired = computed(() => {
             :max-fraction-digits="maxfractiondigits"
             :invalid="showError"
             :disabled="disabled"
+            v-bind="inputAttrs"
         />
 
         <Password
@@ -256,8 +310,10 @@ const isRequired = computed(() => {
             :feedback="feedback"
             :toggleMask="toggleMask"
             :modelValue="modelValue"
+            :disabled="disabled"
+            :inputProps="inputAttrs"
             @input="updateValue"
-            @blur="handleBlur"
+            @blur="e => relayBlur(e, handleBlur)"
         />
 
         <Select
@@ -277,6 +333,7 @@ const isRequired = computed(() => {
             @blur="e => onBlurModelValue(e, handleBlur)"
             :filter="filter"
             :disabled="disabled"
+            v-bind="inputAttrs"
         />
 
         <MultiSelect
@@ -290,9 +347,12 @@ const isRequired = computed(() => {
             :class="[inputClass, { 'p-invalid': showError }]"
             optionLabel="label"
             optionValue="value"
+            :display="display"
+            :disabled="disabled"
             @update:modelValue="updateModelValue"
             @blur="e => onBlurModelValue(e, handleBlur)"
             :filter="filter"
+            v-bind="inputAttrs"
         />
 
         <DatePicker
@@ -312,6 +372,7 @@ const isRequired = computed(() => {
           :minDate="minDate"
           :maxDate="maxDate"
           :disabled="disabled"
+          v-bind="inputAttrs"
         />
 
         <Textarea
@@ -322,8 +383,87 @@ const isRequired = computed(() => {
           :placeholder="placeholder"
           :class="[inputClass, { 'p-invalid': showError }]"
           @input="updateValue"
-          @blur="handleBlur"
+          @blur="e => relayBlur(e, handleBlur)"
           :disabled="disabled"
+          :rows="rows"
+          v-bind="inputAttrs"
+        />
+
+        <div v-else-if="type === 'toggle'" class="flex items-center gap-3">
+          <ToggleSwitch
+              :input-id="name"
+              :name="name"
+              :modelValue="!!modelValue"
+              :disabled="disabled"
+              :invalid="showError"
+              v-bind="inputAttrs"
+              @update:modelValue="updateModelValue"
+              @blur="e => onBlurModelValue(e, handleBlur)"
+          />
+          <label v-if="label" :for="name" class="cursor-pointer">
+            {{ label }}
+            <span v-if="isRequired" class="text-red-500 ml-0.5" title="Champ obligatoire">*</span>
+          </label>
+        </div>
+
+        <div v-else-if="type === 'checkbox'" class="flex items-center gap-2">
+          <Checkbox
+              :input-id="name"
+              :name="name"
+              :modelValue="!!modelValue"
+              binary
+              :disabled="disabled"
+              :invalid="showError"
+              v-bind="inputAttrs"
+              @update:modelValue="updateModelValue"
+              @change="e => onBlurModelValue(e, handleBlur)"
+          />
+          <label v-if="label" :for="name" class="cursor-pointer">
+            {{ label }}
+            <span v-if="isRequired" class="text-red-500 ml-0.5" title="Champ obligatoire">*</span>
+          </label>
+        </div>
+
+        <div v-else-if="type === 'checkbox-group'" class="flex flex-col gap-2">
+          <div
+              v-for="option in options"
+              :key="option.value"
+              class="flex items-center gap-2"
+          >
+            <Checkbox
+                :inputId="`${name}-${option.value}`"
+                :name="name"
+                :modelValue="Array.isArray(modelValue) ? modelValue : []"
+                :value="option.value"
+                :disabled="disabled || !!option.disabled"
+                :invalid="showError"
+                @update:modelValue="updateModelValue"
+                @change="e => onBlurModelValue(e, handleBlur)"
+            />
+            <label :for="`${name}-${option.value}`" class="cursor-pointer">
+              {{ option.label }}
+            </label>
+          </div>
+        </div>
+
+        <AutoComplete
+            v-else-if="type === 'autocomplete'"
+            :input-id="name"
+            :name="name"
+            :modelValue="modelValue"
+            :suggestions="suggestions"
+            :optionLabel="suggestionLabel"
+            :multiple="multiple"
+            :forceSelection="forceSelection"
+            :placeholder="placeholder"
+            :disabled="disabled"
+            :invalid="showError"
+            :class="inputClass"
+            :inputClass="inputClass"
+            v-bind="inputAttrs"
+            @update:modelValue="updateModelValue"
+            @complete="e => emit('complete', e)"
+            @blur="e => onBlurModelValue(e, handleBlur)"
         />
 
         <div v-else-if="type === 'radio'">
@@ -356,7 +496,7 @@ const isRequired = computed(() => {
             :showError="showError"
             :disabled="disabled"
             @update:modelValue="updateModelValue"
-            @blur="handleBlur"
+            @blur="e => relayBlur(e, handleBlur)"
             class="w-full"
         />
 
@@ -389,5 +529,9 @@ const isRequired = computed(() => {
 <style scoped>
 .validated-input {
   margin-bottom: 1rem;
+}
+
+.validated-input--compact {
+  margin-bottom: 0;
 }
 </style>

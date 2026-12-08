@@ -141,6 +141,7 @@ const localValue = computed({
         class="text-primary shrink-0"
       />
 
+      <!-- Exception ValidatedInput : composant générique d'option de configuration à enregistrement immédiat. -->
       <!-- Type Switch -->
       <ToggleSwitch
         v-if="type === 'switch'"

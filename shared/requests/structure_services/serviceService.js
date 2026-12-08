@@ -21,34 +21,61 @@ const getServicesService =async (params,scope='',showToast=false)=>{
     }
 }
 
-/** Liste courte (id, libelle) de tous les services, triée par libellé. */
-const getServicesListeService = async () => {
-    const response = await api.get('/api/mini/structure_services', { params: { pagination: false } });
-    const data = response.data;
-    const liste = Array.isArray(data) ? data : (data?.member || data?.['hydra:member'] || []);
-    return liste.slice().sort((a, b) => (a.libelle || '').localeCompare(b.libelle || '', 'fr'));
-}
-
 // ----------------------------------------------
 // ------------------- CREATE -------------------
-// (réservé au super administrateur)
+// (super administrateur ; `etablissement` : IRI /api/etablissements/{id})
 // ----------------------------------------------
-const createServiceService = async (libelle) => {
-    const response = await api.post('/api/structure_services', { libelle }, { headers: { 'Content-Type': 'application/ld+json' } });
-    return response.data;
+const createServiceService = async (data, showToast = true) => {
+    try {
+        return await apiCall(
+            api.post,
+            ['/api/structure_services', data, { headers: { 'Content-Type': 'application/ld+json' } }],
+            'Service créé avec succès',
+            'Erreur lors de la création du service',
+            showToast
+        );
+    } catch (error) {
+        console.error('Erreur dans createServiceService:', error);
+        throw error;
+    }
 }
 
 // ----------------------------------------------
 // ------------------- UPDATE -------------------
 // ----------------------------------------------
-const updateServiceService = async (id, libelle) => {
-    const response = await api.patch(`/api/structure_services/${id}`, { libelle }, { headers: { 'Content-Type': 'application/merge-patch+json' } });
-    return response.data;
+const updateServiceService = async (serviceId, data, showToast = true) => {
+    try {
+        return await apiCall(
+            api.patch,
+            [`/api/structure_services/${serviceId}`, data, { headers: { 'Content-Type': 'application/merge-patch+json' } }],
+            'Service mis à jour avec succès',
+            'Erreur lors de la mise à jour du service',
+            showToast
+        );
+    } catch (error) {
+        console.error('Erreur dans updateServiceService:', error);
+        throw error;
+    }
 }
 
 // ----------------------------------------------
 // ------------------- DELETE -------------------
+// (refusée tant que le service est utilisé : le désactiver)
 // ----------------------------------------------
-const deleteServiceService = async (id) => api.delete(`/api/structure_services/${id}`);
+const deleteServiceService = async (serviceId, showToast = true) => {
+    try {
+        return await apiCall(
+            api.delete,
+            [`/api/structure_services/${serviceId}`],
+            'Service supprimé avec succès',
+            'Erreur lors de la suppression du service',
+            showToast
+        );
+    } catch (error) {
+        console.error('Erreur dans deleteServiceService:', error);
+        throw error;
+    }
+}
 
-export {getServicesService, getServicesListeService, createServiceService, updateServiceService, deleteServiceService}
+export { getServicesService, createServiceService, updateServiceService, deleteServiceService };
+

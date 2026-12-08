@@ -10,6 +10,11 @@ const props = defineProps({
     type: String,
     required: false,
     default: ''
+  },
+  'message': {
+    type: String,
+    required: false,
+    default: 'Êtes-vous sûr de vouloir supprimer cet élément ?'
   }
 })
 
@@ -19,7 +24,7 @@ const confirm = useConfirm()
 
 const showConfirmDialog = () => {
   confirm.require({
-    message: 'Êtes-vous sûr de vouloir supprimer cet élément ?',
+    message: props.message,
     header: 'Confirmation de suppression',
     icon: 'pi pi-exclamation-triangle',
     rejectProps: {

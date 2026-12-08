@@ -9,9 +9,9 @@ import { HeaderComponent, Card, Kpi, SimpleSkeleton, EmptyState } from '@compone
 import BlocHelp from '@components/components/BlocHelp.vue';
 
 // Import Services for real API platform requests
-import { getStagePeriodesService, getStageEtudiantsService } from '@/requests/stage_service';
+import { getStagePeriodesService, getStageEtudiantsService } from '@/service/stage_service';
 import RapportStage from '@/components/RapportStage.vue';
-import { fetchStageOfferDocuments } from '@/requests/stage_documents';
+import { fetchStageOfferDocuments } from '@/service/stage_documents';
 import AvenantsEtudiant from '@/components/AvenantsEtudiant.vue';
 import { useUsersStore } from '@stores';
 

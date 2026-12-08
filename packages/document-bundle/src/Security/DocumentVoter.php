@@ -12,13 +12,15 @@ use Symfony\Component\Security\Core\Authorization\Voter\Voter;
 
 final class DocumentVoter extends Voter
 {
+    public const VIEW = 'CAN_VIEW_DOCUMENT';
+
     public const MANAGE = 'CAN_MANAGE_DOCUMENT';
 
-    public function __construct(private readonly UserEffectivePermissionService $permissions) {}
+    public function __construct(private readonly UserEffectivePermissionService $permissions, private readonly ?\App\Organisation\ContexteEtablissement $contexte = null) {}
 
     public function supportsAttribute(string $attribute): bool
     {
-        return $attribute === self::MANAGE;
+        return in_array($attribute, [self::MANAGE, self::VIEW], true);
     }
 
     protected function supports(string $attribute, mixed $subject): bool
@@ -30,6 +32,12 @@ final class DocumentVoter extends Voter
     protected function voteOnAttribute(string $attribute, mixed $subject, TokenInterface $token, ?Vote $vote = null): bool
     {
         $user = $token->getUser();
+        if ($attribute === self::VIEW) {
+            if (!$user instanceof Personnel && !$user instanceof \App\Entity\Users\Etudiant) return false;
+            if (!$subject->isPartageInstance() && $subject->getEtablissement() !== $this->contexte?->courant()) return false;
+            return !$subject instanceof Document || !in_array($subject->getVisibility(), ['PERSONNEL', 'ETUDIANT'], true)
+                || ($subject->getVisibility() === 'PERSONNEL' ? $user instanceof Personnel : $user instanceof \App\Entity\Users\Etudiant);
+        }
         if (!$user instanceof Personnel) {
             return false;
         }
@@ -38,16 +46,11 @@ final class DocumentVoter extends Voter
             return true;
         }
 
-        // Un document ou une catégorie sans département appartient au référentiel institutionnel.
-        $roles = ['ROLE_ADMIN', 'ROLE_CHEF_DEPT'];
-        if (!$this->permissions->hasAnyPermissionInDepartment($user, $roles, $subject->getDepartement())) {
-            return false;
-        }
-
-        $category = $subject instanceof Document ? $subject->getCategory() : $subject->getParent();
-
-        // Un rattachement à une catégorie d’un autre département exige aussi ses droits.
-        return $category?->getDepartement() === null
-            || $this->permissions->hasAnyPermissionInDepartment($user, $roles, $category->getDepartement());
+        $global = $this->permissions->hasAnyInstancePermission($user, ['ROLE_DOCUMENT_MANAGER', 'ROLE_ADMIN']);
+        if ($subject->isPartageInstance()) return $global;
+        $etablissement = $subject->getEtablissement() ?? $subject->getDepartement()?->getEtablissement() ?? $this->contexte?->courant();
+        if ($etablissement === null) return false;
+        if ($global || $this->permissions->hasAnyPermissionInEtablissement($user, ['ROLE_DOCUMENT_MANAGER', 'ROLE_ADMIN'], $etablissement)) return true;
+        return $subject->getDepartement() !== null && $this->permissions->hasAnyPermissionInDepartment($user, ['ROLE_ADMIN', 'ROLE_CHEF_DEPT'], $subject->getDepartement());
     }
 }

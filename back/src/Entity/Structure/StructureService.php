@@ -8,7 +8,8 @@ use ApiPlatform\Metadata\Get;
 use ApiPlatform\Metadata\GetCollection;
 use ApiPlatform\Metadata\Patch;
 use ApiPlatform\Metadata\Post;
-use App\State\Processor\Structure\StructureServiceDeleteProcessor;
+use App\State\Processor\Structure\StructureDeleteProcessor;
+use App\State\Processor\Structure\StructureWriteProcessor;
 use App\Entity\Users\Personnel;
 use App\Repository\Structure\StructureServiceRepository;
 use Doctrine\Common\Collections\ArrayCollection;
@@ -39,25 +40,44 @@ use Symfony\Component\Validator\Constraints as Assert;
         ),
         // Gestion de la liste (Configuration du portail) : super administrateur uniquement.
         new Post(
+            processor: StructureWriteProcessor::class,
             normalizationContext: ['groups' => ['service:light']],
             denormalizationContext: ['groups' => ['service:write']],
             security: "is_granted('SUPER_ADMIN')",
         ),
         new Patch(
+            processor: StructureWriteProcessor::class,
             normalizationContext: ['groups' => ['service:light']],
             denormalizationContext: ['groups' => ['service:write']],
             security: "is_granted('SUPER_ADMIN')",
         ),
         new Delete(
             security: "is_granted('SUPER_ADMIN')",
-            processor: StructureServiceDeleteProcessor::class,
+            processor: StructureDeleteProcessor::class,
         ),
     ]
 )]
-#[UniqueEntity(fields: ['libelle'], message: 'Ce service existe déjà.')]
+#[UniqueEntity(fields: ['libelle', 'etablissement'], message: 'Ce service existe déjà.')]
 
 class StructureService
 {
+    #[ORM\ManyToOne(targetEntity: \App\Entity\Etablissement::class)]
+    #[ORM\JoinColumn(nullable: false, onDelete: 'RESTRICT')]
+    #[\ApiPlatform\Metadata\ApiProperty(securityPostDenormalize: "is_granted('SUPER_ADMIN')")]
+    #[Groups(['service:read', 'service:light', 'service:administration', 'service:write'])]
+    private ?\App\Entity\Etablissement $etablissement = null;
+
+    public function getEtablissement(): ?\App\Entity\Etablissement
+    {
+        return $this->etablissement;
+    }
+
+    public function setEtablissement(\App\Entity\Etablissement $etablissement): static
+    {
+        $this->etablissement = $etablissement;
+        return $this;
+    }
+
     #[ORM\Id]
     #[ORM\GeneratedValue]
     #[ORM\Column]
@@ -69,6 +89,11 @@ class StructureService
     #[Assert\NotBlank(message: 'Le libellé est obligatoire.')]
     #[Assert\Length(max: 50, maxMessage: 'Le libellé ne doit pas dépasser {{ limit }} caractères.')]
     private ?string $libelle = null;
+
+    /** Un service retiré est désactivé plutôt que supprimé, pour conserver son historique. */
+    #[ORM\Column(options: ['default' => true])]
+    #[Groups(['service:read', 'service:light', 'service:write'])]
+    private bool $actif = true;
 
     /**
      * @var Collection<int, HelpdeskCategorie>
@@ -90,6 +115,20 @@ class StructureService
         $this->personnel = new ArrayCollection();
     }
 
+    #[Assert\Callback]
+    public function validateRattachements(\Symfony\Component\Validator\Context\ExecutionContextInterface $context): void
+    {
+        if ($this->etablissement === null) {
+            return;
+        }
+        foreach ($this->personnel as $personnel) {
+            if (!$personnel->appartientAEtablissement($this->etablissement)) {
+                $context->buildViolation('Chaque personnel du service doit appartenir à son établissement.')
+                    ->atPath('personnel')->addViolation();
+            }
+        }
+    }
+
     public function getId(): ?int
     {
         return $this->id;
@@ -103,6 +142,18 @@ class StructureService
     public function setLibelle(string $libelle): static
     {
         $this->libelle = $libelle;
+
+        return $this;
+    }
+
+    public function isActif(): bool
+    {
+        return $this->actif;
+    }
+
+    public function setActif(bool $actif): static
+    {
+        $this->actif = $actif;
 
         return $this;
     }

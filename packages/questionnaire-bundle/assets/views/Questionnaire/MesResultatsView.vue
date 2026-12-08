@@ -2,10 +2,10 @@
 import { computed, onMounted, ref } from 'vue';
 import { useRoute } from 'vue-router';
 import Button from 'primevue/button';
-import { Card, EmptyState, HeaderComponent, ListSkeleton } from '@components';
+import { Card, EmptyState, HeaderComponent, ListSkeleton, ValidatedInput, validationRules } from '@components';
 import { showDanger } from '@helpers/toast.js';
 import ResultatsSection from '@/components/Resultats/ResultatsSection.vue';
-import { exportExcelService, exportPdfService, getAnalyticsService, getRetoursService, saveRetourService } from '@/requests/questionnaire_service';
+import { exportExcelService, exportPdfService, getAnalyticsService, getRetoursService, saveRetourService } from '@/service/questionnaire_service';
 
 /**
  * Restitution web des résultats pour un collègue destinataire : seulement les sections qui le concernent (le serveur
@@ -131,10 +131,8 @@ onMounted(charger);
         @submit.prevent="enregistrerRetour(section.sectionInstanceId)"
       >
         <h4 class="text-base font-medium">Mon retour</h4>
-        <label class="q-label" :for="`commentaire-${section.sectionInstanceId}`">Commentaire</label>
-        <textarea :id="`commentaire-${section.sectionInstanceId}`" v-model="retours[section.sectionInstanceId].commentaire" rows="3" maxlength="10000" class="q-input" />
-        <label class="q-label" :for="`plan-${section.sectionInstanceId}`">Plan d'action</label>
-        <textarea :id="`plan-${section.sectionInstanceId}`" v-model="retours[section.sectionInstanceId].planAction" rows="3" maxlength="10000" class="q-input" />
+        <ValidatedInput v-model="retours[section.sectionInstanceId].commentaire" :name="`commentaire-${section.sectionInstanceId}`" label="Commentaire" type="textarea" :rows="3" :input-attrs="{ maxlength: 10000 }" :rules="[validationRules.maxLength(10000)]" compact />
+        <ValidatedInput v-model="retours[section.sectionInstanceId].planAction" :name="`plan-${section.sectionInstanceId}`" label="Plan d'action" type="textarea" :rows="3" :input-attrs="{ maxlength: 10000 }" :rules="[validationRules.maxLength(10000)]" compact />
         <div class="q-actions">
           <Button type="submit" label="Enregistrer mon retour" icon="pi pi-save" :loading="enregistrement === section.sectionInstanceId" />
         </div>

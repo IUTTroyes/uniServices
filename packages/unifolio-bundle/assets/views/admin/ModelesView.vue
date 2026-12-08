@@ -3,16 +3,13 @@ import SupprimerElement from '../../components/SupprimerElement.vue';
 import { showDanger } from '@helpers/toast';
 import { onMounted, reactive, ref } from 'vue';
 import { useRouter } from 'vue-router';
-import { HeaderComponent, EmptyState, Card, LoadingBar } from '@components';
+import { HeaderComponent, EmptyState, Card, LoadingBar, ValidatedInput } from '@components';
 import Button from 'primevue/button';
 import Dialog from 'primevue/dialog';
-import InputText from 'primevue/inputtext';
-import Textarea from 'primevue/textarea';
-import Select from 'primevue/select';
 import SelectButton from 'primevue/selectbutton';
 import Tag from 'primevue/tag';
-import { modeleService, messagesErreur } from '../../requests/portfolioService';
-import adminService from '../../requests/adminService';
+import { modeleService, messagesErreur } from '../../service/portfolioService';
+import adminService from '../../service/adminService';
 
 const router = useRouter();
 const modeles = ref([]);
@@ -24,7 +21,7 @@ const form = reactive({ libelle: '', description: '', portee: 'departement', dip
 
 const charger = async () => {
   try {
-    const [{ data: liste }, { data: options }] = await Promise.all([modeleService.liste(), adminService.formations()]);
+    const [liste, options] = await Promise.all([modeleService.liste(), adminService.formations()]);
     modeles.value = liste;
     formations.value = options.formations;
   } catch (e) {
@@ -43,11 +40,11 @@ const ouvrir = () => {
 const creer = async () => {
   envoi.value = true;
   try {
-    const { data } = await modeleService.creer(form);
+    const data = await modeleService.creer(form);
     dialogue.value = false;
     router.push(`/unifolio/admin/modeles/${data.uuid}`);
-  } catch (e) {
-    showDanger(messagesErreur(e).join(' '), 'Création impossible', 7000);
+  } catch {
+    // erreur déjà signalée par le service (apiCall)
   } finally {
     envoi.value = false;
   }
@@ -55,10 +52,10 @@ const creer = async () => {
 
 const adapter = async (m) => {
   try {
-    const { data } = await modeleService.dupliquer(m.uuid, { portee: 'departement', libelle: `${m.libelle} (département)` });
+    const data = await modeleService.dupliquer(m.uuid, { portee: 'departement', libelle: `${m.libelle} (département)` });
     router.push(`/unifolio/admin/modeles/${data.uuid}`);
-  } catch (e) {
-    showDanger(messagesErreur(e).join(' '), 'Copie impossible', 7000);
+  } catch {
+    // erreur déjà signalée par le service (apiCall)
   }
 };
 
@@ -113,17 +110,16 @@ const libellePortee = { national: 'National', departement: 'Département', diplo
   <Dialog v-model:visible="dialogue" header="Nouveau modèle" modal :style="{ width: '34rem' }" :breakpoints="{ '640px': '95vw' }">
     <div class="flex flex-col gap-4">
       <div class="flex flex-col gap-1">
-        <label for="m-libelle" class="font-medium">Libellé</label>
-        <InputText id="m-libelle" v-model="form.libelle" />
+        <ValidatedInput v-model="form.libelle" name="m-libelle" label="Libellé" compact />
       </div>
       <div class="flex flex-col gap-1">
         <span class="font-medium">S'applique à</span>
+        <!-- Exception ValidatedInput : SelectButton (bouton segmenté), non couvert par ValidatedInput. -->
         <SelectButton v-model="form.portee" :options="[{ v: 'departement', l: 'Mon département' }, { v: 'diplome', l: 'Une formation' }]" option-label="l" option-value="v" :allow-empty="false" />
-        <Select v-if="form.portee === 'diplome'" v-model="form.diplome" :options="formations" option-label="libelle" option-value="id" filter placeholder="Choisir la formation" class="mt-2" />
+        <ValidatedInput v-if="form.portee === 'diplome'" v-model="form.diplome" name="m-diplome" type="select" :options="formations.map(f => ({ label: f.libelle, value: f.id }))" filter placeholder="Choisir la formation" :input-attrs="{ 'aria-label': 'Formation' }" class="mt-2" compact />
       </div>
       <div class="flex flex-col gap-1">
-        <label for="m-desc" class="font-medium">Description</label>
-        <Textarea id="m-desc" v-model="form.description" rows="3" auto-resize />
+        <ValidatedInput v-model="form.description" name="m-desc" label="Description" type="textarea" :rows="3" :input-attrs="{ autoResize: true }" compact />
       </div>
     </div>
     <template #footer>

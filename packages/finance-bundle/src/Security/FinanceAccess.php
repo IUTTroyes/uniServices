@@ -67,17 +67,17 @@ class FinanceAccess
         return $this->voter->allows(FinanceVoter::REFERENTIEL_GERER, null, $user);
     }
 
-    /** Service financier : gestionnaire dans au moins un département, compétent pour toutes les demandes. */
+    /** Service financier : gestionnaire compétent dans l’établissement de la demande. */
     public function estGestionnaire(mixed $user, FinanceBonCommande $commande): bool
     {
-        return $this->estGestionnaireQuelquePart($user);
+        return $this->estSuperAdmin($user) || ($user instanceof Personnel && $this->voter->rolePourCommande($user, self::ROLE_GESTIONNAIRE, $commande));
     }
 
     /** Avis de l'étape 1 : valideur du département ; pour un service, le service financier. */
     public function estValideur(mixed $user, FinanceBonCommande $commande): bool
     {
         if (self::imputeeAUnService($commande)) {
-            return $this->estGestionnaireQuelquePart($user);
+            return $this->estGestionnaire($user, $commande);
         }
 
         return $this->aRole($user, $commande->getDepartement(), self::ROLE_VALIDEUR);
@@ -165,6 +165,27 @@ class FinanceAccess
     public function departementsVisibles(Personnel $user): array
     {
         return $this->departementsAvecRole($user, self::ROLE_VALIDEUR);
+    }
+
+    public function estGestionnaireInstance(mixed $user): bool
+    {
+        return $this->estSuperAdmin($user) || ($user instanceof Personnel
+            && $this->permissions->hasAnyInstancePermission($user, [self::ROLE_GESTIONNAIRE]));
+    }
+
+    public function etablissementsGeres(Personnel $user): array
+    {
+        return $this->permissions->etablissementIdsAvecRoles($user, [self::ROLE_GESTIONNAIRE], true);
+    }
+
+    public function etablissementsValides(Personnel $user): array
+    {
+        return $this->permissions->etablissementIdsAvecRoles($user, [self::ROLE_VALIDEUR]);
+    }
+
+    public function estValideurInstance(Personnel $user): bool
+    {
+        return $this->permissions->hasAnyInstancePermission($user, [self::ROLE_VALIDEUR]);
     }
 
     /** Même personnel (instanceof plutôt que ::class : une entité chargée paresseusement est un proxy Doctrine). */

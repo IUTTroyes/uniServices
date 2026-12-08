@@ -2,8 +2,9 @@
 import { ref, computed } from 'vue';
 import { BoltIcon, DocumentDuplicateIcon, QueueListIcon } from '@heroicons/vue/24/outline';
 import type { Section } from '@/types/survey';
-import { DialogHeader, FormField, ToggleCard } from '../Form';
+import { DialogHeader, ToggleCard } from '../Form';
 
+import { ValidatedInput, validationRules } from '@components';
 interface Props {
   section: Section;
 }
@@ -48,15 +49,14 @@ function confirmDuplicate() {
     </template>
 
     <div class="q-form">
-      <FormField label="Nom de la nouvelle section" for="dup-section-title" required>
-        <input
-          id="dup-section-title"
-          v-model="newTitle"
-          type="text"
-          class="q-input"
-          placeholder="Titre de la section"
-        />
-      </FormField>
+      <ValidatedInput
+        v-model="newTitle"
+        name="dup-section-title"
+        label="Nom de la nouvelle section"
+        :rules="[validationRules.required]"
+        placeholder="Titre de la section"
+        compact
+      />
 
       <div class="space-y-3">
         <ToggleCard

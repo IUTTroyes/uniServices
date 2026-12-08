@@ -278,6 +278,7 @@ const save = async () => {
           <i class="pi pi-graduation-cap text-primary" />
           Sélectionner la promotion / année concernée :
         </label>
+        <!-- Exception ValidatedInput : Select avec slot d'option (effectifs) ; cartes d'applications sélectionnables plus bas. -->
         <Select
           v-model="targetAnneeId"
           :options="props.anneesList"
@@ -374,6 +375,7 @@ const save = async () => {
         >
           <!-- Checkbox -->
           <div class="pt-0.5" @click.stop>
+            <!-- Exception ValidatedInput : sélection dans une liste de cartes. -->
             <Checkbox
               :modelValue="isAppSelected(tool.slug)"
               :binary="true"

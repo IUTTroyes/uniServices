@@ -1,13 +1,10 @@
 <script setup>
-import { showSuccess } from '@helpers/toast';
 import { onMounted, reactive, ref } from 'vue';
-import { HeaderComponent, EmptyState, Card, Alert, LoadingBar } from '@components';
+import { HeaderComponent, EmptyState, Card, Alert, LoadingBar, ValidatedInput } from '@components';
 import Button from 'primevue/button';
-import InputText from 'primevue/inputtext';
-import Textarea from 'primevue/textarea';
 import ChampTags from '../components/portfolio/ChampTags.vue';
 import { useChargement } from '../composables/useChargement';
-import { cvService, messagesErreur } from '../requests/portfolioService';
+import { cvService, messagesErreur } from '../service/portfolioService';
 
 const cv = reactive({ poste: '', description: '', langues: [], softSkills: [], hardSkills: [], reseaux: [], experiences: [], formations: [] });
 const enregistrement = ref(false);
@@ -41,9 +38,8 @@ const enregistrer = async () => {
   enregistrement.value = true;
   erreurs.value = [];
   try {
-    const { data } = await cvService.enregistrer(cv);
+    const data = await cvService.enregistrer(cv);
     verser(data);
-    showSuccess(undefined, 'CV enregistré', 3000);
   } catch (e) {
     erreurs.value = messagesErreur(e);
   } finally {
@@ -80,12 +76,10 @@ const formationVide = { diplome: '', etablissement: '', dateDebut: '', dateFin: 
     <Card bare tag="section" class="p-4 flex flex-col gap-3">
       <h3 class="text-base font-semibold m-0">Présentation</h3>
       <div class="flex flex-col gap-1">
-        <label for="cv-poste" class="font-medium">Poste ou domaine recherché</label>
-        <InputText id="cv-poste" v-model="cv.poste" maxlength="255" @input="modifie" />
+        <ValidatedInput v-model="cv.poste" name="cv-poste" label="Poste ou domaine recherché" :input-attrs="{ maxlength: 255 }" @input="modifie" compact />
       </div>
       <div class="flex flex-col gap-1">
-        <label for="cv-desc" class="font-medium">Présentation</label>
-        <Textarea id="cv-desc" v-model="cv.description" rows="4" auto-resize maxlength="3000" @input="modifie" />
+        <ValidatedInput v-model="cv.description" name="cv-desc" label="Présentation" type="textarea" :rows="4" :input-attrs="{ autoResize: true, maxlength: 3000 }" @input="modifie" compact />
       </div>
     </Card>
 
@@ -97,12 +91,12 @@ const formationVide = { diplome: '', etablissement: '', dateDebut: '', dateFin: 
       <p v-if="!cv.experiences.length" class="m-0 text-sm text-muted-color">Stages, alternance, jobs, projets associatifs…</p>
       <div v-for="(e, i) in cv.experiences" :key="i" class="rounded-lg border border-surface-200 p-3 flex flex-col gap-2">
         <div class="grid gap-2 sm:grid-cols-2">
-          <InputText v-model="e.poste" placeholder="Poste *" maxlength="255" :aria-label="`Poste de l'expérience ${i + 1}`" @input="modifie" />
-          <InputText v-model="e.entreprise" placeholder="Entreprise" maxlength="255" :aria-label="`Entreprise de l'expérience ${i + 1}`" @input="modifie" />
-          <label class="text-sm flex flex-col gap-1">Début <InputText v-model="e.dateDebut" type="date" @input="modifie" /></label>
-          <label class="text-sm flex flex-col gap-1">Fin <InputText v-model="e.dateFin" type="date" @input="modifie" /></label>
+          <ValidatedInput v-model="e.poste" :name="`cv-poste-${i}`" placeholder="Poste *" :input-attrs="{ maxlength: 255, 'aria-label': `Poste de l'expérience ${i + 1}` }" @input="modifie" compact />
+          <ValidatedInput v-model="e.entreprise" :name="`cv-entreprise-${i}`" placeholder="Entreprise" :input-attrs="{ maxlength: 255, 'aria-label': `Entreprise de l'expérience ${i + 1}` }" @input="modifie" compact />
+          <ValidatedInput v-model="e.dateDebut" :name="`cv-experience-debut-${i}`" label="Début" type="native-date" @input="modifie" compact />
+          <ValidatedInput v-model="e.dateFin" :name="`cv-experience-fin-${i}`" label="Fin" type="native-date" @input="modifie" compact />
         </div>
-        <Textarea v-model="e.description" rows="2" auto-resize placeholder="Missions, résultats…" maxlength="2000" :aria-label="`Description de l'expérience ${i + 1}`" @input="modifie" />
+        <ValidatedInput v-model="e.description" :name="`cv-description-${i}`" type="textarea" :rows="2" placeholder="Missions, résultats…" :input-attrs="{ autoResize: true, maxlength: 2000, 'aria-label': `Description de l'expérience ${i + 1}` }" @input="modifie" compact />
         <div class="flex justify-end">
           <Button icon="pi pi-arrow-up" size="small" text rounded severity="secondary" :disabled="i === 0" aria-label="Monter" @click="deplacer('experiences', i, -1)" />
           <Button icon="pi pi-arrow-down" size="small" text rounded severity="secondary" :disabled="i === cv.experiences.length - 1" aria-label="Descendre" @click="deplacer('experiences', i, 1)" />
@@ -118,10 +112,10 @@ const formationVide = { diplome: '', etablissement: '', dateDebut: '', dateFin: 
       </div>
       <div v-for="(f, i) in cv.formations" :key="i" class="rounded-lg border border-surface-200 p-3 flex flex-col gap-2">
         <div class="grid gap-2 sm:grid-cols-2">
-          <InputText v-model="f.diplome" placeholder="Diplôme ou formation *" maxlength="255" :aria-label="`Intitulé de la formation ${i + 1}`" @input="modifie" />
-          <InputText v-model="f.etablissement" placeholder="Établissement" maxlength="255" :aria-label="`Établissement de la formation ${i + 1}`" @input="modifie" />
-          <label class="text-sm flex flex-col gap-1">Début <InputText v-model="f.dateDebut" type="date" @input="modifie" /></label>
-          <label class="text-sm flex flex-col gap-1">Fin <InputText v-model="f.dateFin" type="date" @input="modifie" /></label>
+          <ValidatedInput v-model="f.diplome" :name="`cv-diplome-${i}`" placeholder="Diplôme ou formation *" :input-attrs="{ maxlength: 255, 'aria-label': `Intitulé de la formation ${i + 1}` }" @input="modifie" compact />
+          <ValidatedInput v-model="f.etablissement" :name="`cv-etablissement-${i}`" placeholder="Établissement" :input-attrs="{ maxlength: 255, 'aria-label': `Établissement de la formation ${i + 1}` }" @input="modifie" compact />
+          <ValidatedInput v-model="f.dateDebut" :name="`cv-formation-debut-${i}`" label="Début" type="native-date" @input="modifie" compact />
+          <ValidatedInput v-model="f.dateFin" :name="`cv-formation-fin-${i}`" label="Fin" type="native-date" @input="modifie" compact />
         </div>
         <div class="flex justify-end">
           <Button icon="pi pi-arrow-up" size="small" text rounded severity="secondary" :disabled="i === 0" aria-label="Monter" @click="deplacer('formations', i, -1)" />
@@ -149,8 +143,8 @@ const formationVide = { diplome: '', etablissement: '', dateDebut: '', dateFin: 
           <Button label="Ajouter" icon="pi pi-plus" size="small" text @click="ajouter('langues', { langue: '', niveau: '' })" />
         </div>
         <div v-for="(l, i) in cv.langues" :key="i" class="flex gap-1">
-          <InputText v-model="l.langue" placeholder="Langue" size="small" class="flex-1" :aria-label="`Langue ${i + 1}`" @input="modifie" />
-          <InputText v-model="l.niveau" placeholder="Niveau (B2…)" size="small" class="w-28" :aria-label="`Niveau de la langue ${i + 1}`" @input="modifie" />
+          <ValidatedInput v-model="l.langue" :name="`cv-langue-${i}`" placeholder="Langue" class="flex-1" :input-attrs="{ size: 'small', 'aria-label': `Langue ${i + 1}` }" @input="modifie" compact />
+          <ValidatedInput v-model="l.niveau" :name="`cv-niveau-${i}`" placeholder="Niveau (B2…)" class="w-28" :input-attrs="{ size: 'small', 'aria-label': `Niveau de la langue ${i + 1}` }" @input="modifie" compact />
           <Button icon="pi pi-times" size="small" text severity="danger" aria-label="Retirer la langue" @click="retirer('langues', i)" />
         </div>
       </div>
@@ -160,8 +154,8 @@ const formationVide = { diplome: '', etablissement: '', dateDebut: '', dateFin: 
           <Button label="Ajouter" icon="pi pi-plus" size="small" text @click="ajouter('reseaux', { type: 'site', url: '' })" />
         </div>
         <div v-for="(r, i) in cv.reseaux" :key="i" class="flex gap-1">
-          <InputText v-model="r.type" placeholder="linkedin, github…" size="small" class="w-32" :aria-label="`Type du lien ${i + 1}`" @input="modifie" />
-          <InputText v-model="r.url" placeholder="https://…" size="small" class="flex-1" type="url" :aria-label="`Adresse du lien ${i + 1}`" @input="modifie" />
+          <ValidatedInput v-model="r.type" :name="`cv-type-${i}`" placeholder="linkedin, github…" class="w-32" :input-attrs="{ size: 'small', 'aria-label': `Type du lien ${i + 1}` }" @input="modifie" compact />
+          <ValidatedInput v-model="r.url" :name="`cv-url-${i}`" placeholder="https://…" class="flex-1" :input-attrs="{ type: 'url', size: 'small', 'aria-label': `Adresse du lien ${i + 1}` }" @input="modifie" compact />
           <Button icon="pi pi-times" size="small" text severity="danger" aria-label="Retirer le lien" @click="retirer('reseaux', i)" />
         </div>
       </div>

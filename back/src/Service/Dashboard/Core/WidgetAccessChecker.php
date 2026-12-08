@@ -2,23 +2,26 @@
 
 namespace App\Service\Dashboard\Core;
 
+use App\Domain\Dashboard\DashboardEspace;
 use App\Domain\Dashboard\WidgetDefinition;
 use App\Entity\Users\Etudiant;
 use App\Entity\Users\Personnel;
 use App\Security\UserEffectivePermissionService;
 
-/** One authorization rule shared by catalog, preferences and data endpoints. */
+/** One authorization rule shared by catalog, layouts and data endpoints. */
 final class WidgetAccessChecker
 {
-    public function __construct(private readonly UserEffectivePermissionService $permissions) {}
+    public function __construct(
+        private readonly UserEffectivePermissionService $permissions,
+        private readonly DashboardEspaceResolver $espaces,
+    ) {}
 
-    public function isGranted(?WidgetDefinition $widget, Personnel|Etudiant $user): bool
+    /** Without an explicit space, the space shown by default on the Portal is used. */
+    public function isGranted(?WidgetDefinition $widget, Personnel|Etudiant $user, ?DashboardEspace $espace = null): bool
     {
         if ($widget === null || !$widget->isAllowedForUser($user)) return false;
-        $packages = $user instanceof Personnel
-            ? ($this->permissions->getActiveDepartementPersonnel($user)?->getPackages() ?? [])
-            : ($user->getApplications() ?? ['intranet']);
-        $packages = array_map(self::normalizePackage(...), $packages);
+        $espace ??= $this->espaces->actif($user);
+        $packages = array_map(self::normalizePackage(...), $espace->packages);
         // The portal remains available without a business application.
         if (self::normalizePackage($widget->getBundle()) !== 'auth'
             && !in_array(self::normalizePackage($widget->getBundle()), $packages, true)) return false;

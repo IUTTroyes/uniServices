@@ -16,10 +16,10 @@ import {
   updatePreviService,
   deletePreviService,
   deletePersonnelEnseignantHrsService,
+  createPersonnelEnseignantHrsService,
+  updatePersonnelEnseignantHrsService,
 } from "@requests";
 import PrevisionnelTable from "@/components/Previsionnel/PrevisionnelTable.vue";
-import api from '@helpers/axios';
-import apiCall from '@helpers/apiCall';
 import { getSelectedAnneeUniversitaireId } from '@helpers/contexteAnnuel.js';
 import { construireHeures } from '@/service/utils/previsionnelHeures.js';
 
@@ -661,9 +661,7 @@ const addHrs = async (personnelId) => {
   }
 
   try {
-    await apiCall(
-        api.post,
-        ['/api/personnel_enseignant_hrs', {
+    await createPersonnelEnseignantHrsService({
           personnel: `/api/personnels/${personnelId}`,
           anneeUniversitaire: `/api/structure_annee_universitaires/${anneeUnivId}`,
           enseignantTypeHrs: `/api/personnel_enseignant_type_hrs/${selectedTypeHrs.value.id}`,
@@ -671,11 +669,7 @@ const addHrs = async (personnelId) => {
           semestre: selectedSemestreHrs.value ? `/api/structure_semestres/${selectedSemestreHrs.value.id}` : null,
           diplome: selectedDiplomeHrs.value ? `/api/structure_diplomes/${selectedDiplomeHrs.value.id}` : null,
           nbHeuresTd: parseFloat(nbHeuresHrs.value) || 0,
-        }, { headers: { 'Content-Type': 'application/ld+json' } }],
-        'HRS ajoutée avec succès',
-        'Erreur lors de la création de la HRS',
-        true
-    );
+        });
 
     selectedTypeHrs.value = null;
     libelleHrs.value = null;
@@ -683,8 +677,8 @@ const addHrs = async (personnelId) => {
     selectedDiplomeHrs.value = null;
     nbHeuresHrs.value = 0;
     await getEnseignantHrs(personnelId);
-  } catch (error) {
-    toast.add({ severity: 'error', summary: 'Erreur', detail: 'Erreur lors de l\'ajout de la HRS.' });
+  } catch {
+    // Erreur affichée par apiCall.
   }
 };
 
@@ -693,23 +687,17 @@ const saveHrs = async (hrsId) => {
   if (!hrs) return;
 
   try {
-    await apiCall(
-        api.patch,
-        [`/api/personnel_enseignant_hrs/${hrsId}`, {
+    await updatePersonnelEnseignantHrsService(hrsId, {
           enseignantTypeHrs: hrs.enseignantTypeHrs?.id ? `/api/personnel_enseignant_type_hrs/${hrs.enseignantTypeHrs.id}` : null,
           libelle: hrs.libelle,
           semestre: hrs.semestre?.id ? `/api/structure_semestres/${hrs.semestre.id}` : null,
           diplome: hrs.diplome?.id ? `/api/structure_diplomes/${hrs.diplome.id}` : null,
           nbHeuresTd: parseFloat(hrs.nbHeuresTd) || 0,
-        }, { headers: { 'Content-Type': 'application/merge-patch+json' } }],
-        'HRS mise à jour',
-        'Erreur lors de la mise à jour de la HRS',
-        true
-    );
+        });
 
     await getEnseignantHrs(selectedPersonnel.value?.id);
-  } catch (error) {
-    toast.add({ severity: 'error', summary: 'Erreur', detail: 'Erreur lors de la sauvegarde de la HRS.' });
+  } catch {
+    // Erreur affichée par apiCall.
   }
 };
 
@@ -718,9 +706,7 @@ const duplicateHrs = async (hrsId) => {
   if (!hrs || !selectedPersonnel.value?.id) return;
 
   try {
-    await apiCall(
-        api.post,
-        ['/api/personnel_enseignant_hrs', {
+    await createPersonnelEnseignantHrsService({
           personnel: `/api/personnels/${selectedPersonnel.value.id}`,
           anneeUniversitaire: `/api/structure_annee_universitaires/${anneeUnivId}`,
           enseignantTypeHrs: hrs.enseignantTypeHrs?.id ? `/api/personnel_enseignant_type_hrs/${hrs.enseignantTypeHrs.id}` : null,
@@ -728,15 +714,11 @@ const duplicateHrs = async (hrsId) => {
           semestre: hrs.semestre?.id ? `/api/structure_semestres/${hrs.semestre.id}` : null,
           diplome: hrs.diplome?.id ? `/api/structure_diplomes/${hrs.diplome.id}` : null,
           nbHeuresTd: parseFloat(hrs.nbHeuresTd) || 0,
-        }, { headers: { 'Content-Type': 'application/ld+json' } }],
-        'HRS dupliquée',
-        'Erreur lors de la duplication de la HRS',
-        true
-    );
+        }, true, 'HRS dupliquée');
 
     await getEnseignantHrs(selectedPersonnel.value.id);
-  } catch (error) {
-    toast.add({ severity: 'error', summary: 'Erreur', detail: 'Erreur lors de la duplication de la HRS.' });
+  } catch {
+    // Erreur affichée par apiCall.
   }
 };
 
@@ -764,6 +746,7 @@ const deleteHrs = async (hrsId) => {
           <SelectButton v-model="size" :options="sizeOptions" optionLabel="label" dataKey="label" />
           <div v-if="isEditing">
             <SimpleSkeleton v-if="isLoadingPersonnels" width="100%" />
+            <!-- Sélecteur de contexte : Select PrimeVue, hors ValidatedInput comme les filtres. -->
             <Select
                 v-model="selectedPersonnel"
                 :options="personnels"

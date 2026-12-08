@@ -2,24 +2,29 @@
 
 namespace App\Entity;
 
+use ApiPlatform\Metadata\ApiProperty;
 use ApiPlatform\Metadata\ApiResource;
+use ApiPlatform\Metadata\Delete;
 use ApiPlatform\Metadata\Get;
 use ApiPlatform\Metadata\GetCollection;
 use ApiPlatform\Metadata\Patch;
 use ApiPlatform\Metadata\Post;
 use App\Repository\EtablissementRepository;
 use App\State\Processor\EtablissementProcessor;
+use App\State\Processor\EtablissementSuppressionProcessor;
 use App\State\Provider\EtablissementProvider;
 use App\ValueObject\Adresse;
 use Doctrine\ORM\Mapping as ORM;
 use Symfony\Bridge\Doctrine\Validator\Constraints\UniqueEntity;
 use Symfony\Component\OptionsResolver\OptionsResolver;
 use Symfony\Component\Serializer\Attribute\Groups;
+use Symfony\Component\Serializer\Attribute\SerializedName;
+use Symfony\Component\Validator\Constraints as Assert;
 
 #[ORM\Entity(repositoryClass: EtablissementRepository::class)]
-#[UniqueEntity(fields: ['isMain'], message: 'Il ne peut y avoir qu\'un seul établissement principal.')]
 #[ApiResource(
     operations: [
+        new Get(normalizationContext: ['groups' => ['etablissement:read']], security: "is_granted('ETABLISSEMENT_VIEW', object)"),
         new GetCollection(
             normalizationContext: ['groups' => ['etablissement:read']],
             provider: EtablissementProvider::class,
@@ -29,6 +34,7 @@ use Symfony\Component\Serializer\Attribute\Groups;
             inputFormats: [
                 'json' => ['application/merge-patch+json']
             ],
+            normalizationContext: ['groups' => ['etablissement:read']],
             denormalizationContext: ['groups' => ['etablissement:write']],
             securityPostDenormalize: "is_granted('CAN_EDIT_ETABLISSEMENT', object)",
             processor: EtablissementProcessor::class
@@ -43,11 +49,16 @@ use Symfony\Component\Serializer\Attribute\Groups;
             processor: EtablissementProcessor::class
         ),
         new Post(
+            normalizationContext: ['groups' => ['etablissement:read']],
             denormalizationContext: ['groups' => ['etablissement:write']],
             securityPostDenormalize: "is_granted('CAN_EDIT_ETABLISSEMENT', object)",
             processor: EtablissementProcessor::class
-        )
-
+        ),
+        // Suppression définitive : ?confirmation=<libellé exact>. Inventaire préalable : GET /api/organisation/etablissements/{id}/suppression.
+        new Delete(
+            security: "is_granted('ETABLISSEMENT_SUPPRIMER', object)",
+            processor: EtablissementSuppressionProcessor::class
+        ),
     ],
 )]
 class Etablissement
@@ -65,6 +76,8 @@ class Etablissement
 
     #[ORM\Column(length: 255)]
     #[Groups(['etablissement:read', 'etablissement:write'])]
+    #[Assert\NotBlank(message: 'Le libellé est obligatoire.', normalizer: 'trim')]
+    #[Assert\Length(max: 255, maxMessage: 'Le libellé ne doit pas dépasser {{ limit }} caractères.')]
     private ?string $libelle = null;
 
     #[ORM\Column(length: 255, nullable: true)]
@@ -105,9 +118,42 @@ class Etablissement
     #[ORM\Column(length: 20, nullable: true)]
     private ?string $telephone = null;
 
+    /** Écriture par la clé « settings » des opérations Post/Patch (settingsSaisis) ; lecture masquée via getSettingsPublics(). */
     #[ORM\Column(nullable: true)]
-    #[Groups(['etablissement:read', 'etablissement:write'])]
     private ?array $settings = null;
+
+    /** Réglages reçus par Post/Patch, préparés (secrets) et validés par EtablissementProcessor ; jamais stockés tels quels. */
+    #[Groups(['etablissement:write'])]
+    #[SerializedName('settings')]
+    #[ApiProperty(securityPostDenormalize: "is_granted('SUPER_ADMIN')")]
+    private ?array $settingsSaisis = null;
+
+    #[ORM\Column(options: ['default' => true])]
+    #[Groups(['etablissement:read', 'etablissement:write'])]
+    #[ApiProperty(securityPostDenormalize: "is_granted('SUPER_ADMIN')")]
+    private bool $actif = true;
+
+    #[ORM\Column(options: ['default' => true])]
+    #[Groups(['etablissement:read', 'etablissement:write'])]
+    #[ApiProperty(securityPostDenormalize: "is_granted('SUPER_ADMIN')")]
+    private bool $pedagogique = true;
+
+    /** Activation des modules propre à l'établissement ; contrôlée par EtablissementProcessor. */
+    #[ORM\Column(type: 'json')]
+    #[Groups(['etablissement:write'])]
+    #[ApiProperty(securityPostDenormalize: "is_granted('SUPER_ADMIN')")]
+    private array $bundles = [];
+
+    public function getSettingsSaisis(): ?array { return $this->settingsSaisis; }
+    public function setSettingsSaisis(?array $settings): static { $this->settingsSaisis = $settings; return $this; }
+
+    public function isActif(): bool { return $this->actif; }
+    public function setActif(bool $actif): static { $this->actif = $actif; return $this; }
+    public function isPedagogique(): bool { return $this->pedagogique; }
+    public function setPedagogique(bool $pedagogique): static { $this->pedagogique = $pedagogique; return $this; }
+    public function getBundles(): array { return $this->bundles; }
+    public function setBundles(array $bundles): static { $this->bundles = $bundles; return $this; }
+    public function getSettingsOverrides(): array { return $this->settings ?? []; }
 
     public function getId(): ?int
     {
@@ -243,9 +289,19 @@ class Etablissement
         return $this->resolveSettings($this->settings ?? []);
     }
 
+    /** Paramètres exposés par l'API : les secrets sont remplacés par IntegrationCatalog::MASQUE. */
+    #[Groups(['etablissement:read'])]
+    #[\Symfony\Component\Serializer\Attribute\SerializedName('settings')]
+    #[\ApiPlatform\Metadata\ApiProperty(security: "is_granted('SUPER_ADMIN')")]
+    public function getSettingsPublics(): array
+    {
+        return \App\Organisation\IntegrationCatalog::masquer($this->getSettings());
+    }
+
     public function setSettings(?array $settings): static
     {
-        $this->settings = $this->resolveSettings($settings ?? []);
+        $this->resolveSettings($settings ?? []); // Valider sans matérialiser les valeurs héritées.
+        $this->settings = $settings;
 
         return $this;
     }
@@ -257,51 +313,7 @@ class Etablissement
         $resolver = new OptionsResolver();
         $resolver->setDefaults($defaults);
         $resolver->setAllowedTypes('integrations', 'array');
-        $resolver->setNormalizer('integrations', function ($options, array $integrations): array {
-            $integrationsResolver = new OptionsResolver();
-            $integrationsResolver->setDefaults([
-                'edusign' => [
-                    'enabled' => false,
-                    'scope' => [],
-                    'apiKey' => null,
-                    'apiUrl' => null,
-                ],
-                'orebut' => [
-                    'enabled' => false,
-                    'apiUrl' => null,
-                ],
-            ]);
-            $integrationsResolver->setAllowedTypes('edusign', 'array');
-            $integrationsResolver->setAllowedTypes('orebut', 'array');
-            $resolvedIntegrations = $integrationsResolver->resolve($integrations);
-
-            $edusignResolver = new OptionsResolver();
-            $edusignResolver->setDefaults([
-                'enabled' => false,
-                'scope' => [],
-                'apiKey' => null,
-                'apiUrl' => null,
-            ]);
-            $edusignResolver->setAllowedTypes('enabled', 'bool');
-            $edusignResolver->setAllowedTypes('scope', 'array');
-            $edusignResolver->setAllowedTypes('apiKey', ['null', 'string']);
-            $edusignResolver->setAllowedTypes('apiUrl', ['null', 'string']);
-
-            $orebutResolver = new OptionsResolver();
-            $orebutResolver->setDefaults([
-                'enabled' => false,
-                'apiKey' => null,
-                'apiUrl' => null,
-            ]);
-            $orebutResolver->setAllowedTypes('enabled', 'bool');
-            $orebutResolver->setAllowedTypes('apiKey', ['null', 'string']);
-            $orebutResolver->setAllowedTypes('apiUrl', ['null', 'string']);
-
-            $resolvedIntegrations['edusign'] = $edusignResolver->resolve($resolvedIntegrations['edusign']);
-            $resolvedIntegrations['orebut'] = $orebutResolver->resolve($resolvedIntegrations['orebut']);
-
-            return $resolvedIntegrations;
-        });
+        $resolver->setNormalizer('integrations', static fn ($options, array $integrations): array => \App\Organisation\IntegrationCatalog::resoudre($integrations));
 
         $resolver->setAllowedTypes('emails', 'array');
         $resolver->setNormalizer('emails', function ($options, array $emails): array {
@@ -333,18 +345,7 @@ class Etablissement
     private function defaultSettings(): array
     {
         return [
-            'integrations' => [
-                'edusign' => [
-                    'enabled' => false,
-                    'scope' => [],
-                    'apiKey' => null,
-                    'apiUrl' => null,
-                ],
-                'orebut' => [
-                    'enabled' => false,
-                    'apiUrl' => null,
-                ],
-            ],
+            'integrations' => \App\Organisation\IntegrationCatalog::valeursParDefaut(),
             'stage' => [
                 'gratification_minimale' => 4.35,
             ],

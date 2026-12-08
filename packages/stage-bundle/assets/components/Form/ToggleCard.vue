@@ -5,6 +5,7 @@
       modelValue ? 'q-choice-active' : ''
     ]"
   >
+    <!-- Exception ValidatedInput : brique de design (carte à bascule) du kit Form, réutilisée par les écrans. -->
     <input
       type="checkbox"
       :checked="modelValue"

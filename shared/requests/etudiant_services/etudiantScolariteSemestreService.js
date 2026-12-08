@@ -1,5 +1,4 @@
 import api from '@helpers/axios';
-import createApiService from '@requests/apiService';
 import apiCall from '@helpers/apiCall';
 
 // ----------------------------------------------

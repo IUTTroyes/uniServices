@@ -1,11 +1,11 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { setActivePinia, createPinia } from 'pinia';
 
-vi.mock('../requests/unifolioService', () => ({
+vi.mock('../service/unifolioService', () => ({
   default: { getContexte: vi.fn() },
 }));
 
-import unifolioService from '../requests/unifolioService';
+import unifolioService from '../service/unifolioService';
 import { useUnifolioContexteStore } from '../stores/unifolioContexteStore';
 
 describe('unifolioContexteStore', () => {
@@ -15,9 +15,7 @@ describe('unifolioContexteStore', () => {
   });
 
   it('charge les capacités une seule fois', async () => {
-    unifolioService.getContexte.mockResolvedValue({
-      data: { capacites: { acces: true, etudiant: true }, scolarite: { diplome: 'BUT MMI' } },
-    });
+    unifolioService.getContexte.mockResolvedValue({ capacites: { acces: true, etudiant: true }, scolarite: { diplome: 'BUT MMI' } });
     const store = useUnifolioContexteStore();
 
     await store.charger();

@@ -3,12 +3,11 @@ import { computed, onMounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import Button from 'primevue/button';
 import Dialog from 'primevue/dialog';
-import Select from 'primevue/select';
 import Tag from 'primevue/tag';
-import { ActionButtonVertical, Card, EmptyState, HeaderComponent, ListSkeleton } from '@components';
+import { ActionButtonVertical, Card, EmptyState, HeaderComponent, ListSkeleton, ValidatedInput, validationRules } from '@components';
 import { useUsersStore } from '@stores';
 import { useConfirmation } from '@composables/useConfirmation';
-import { createQuestionnaireService, deleteQuestionnaireService, getModelesService, instancierModeleService } from '@/requests/questionnaire_service';
+import { createQuestionnaireService, deleteQuestionnaireService, getModelesService, instancierModeleService } from '@/service/questionnaire_service';
 import { useEtablissement } from '@/composables/useEtablissement';
 
 /**
@@ -124,14 +123,12 @@ onMounted(charger);
 
     <Dialog :visible="!!choisi" modal header="Créer un questionnaire depuis ce modèle" :style="{ width: '92vw', maxWidth: '520px' }" @update:visible="(v) => !v && (choisi = null)">
       <form class="q-form" @submit.prevent="creerDepuisModele">
-        <label class="q-label" for="modele-titre">Titre du questionnaire</label>
-        <input id="modele-titre" v-model="titre" class="q-input" maxlength="255" required />
-        <label class="q-label" for="modele-departement">Département</label>
-        <Select v-model="departement" input-id="modele-departement" :options="departements" option-label="label" option-value="value" placeholder="Choisir un département" class="w-full" />
+        <ValidatedInput v-model="titre" name="modele-titre" label="Titre du questionnaire" :rules="[validationRules.required, validationRules.maxLength(255)]" :input-attrs="{ maxlength: 255 }" compact />
+        <ValidatedInput v-model="departement" name="modele-departement" label="Département" type="select" :options="departements" :filter="true" placeholder="Choisir un département" :rules="[validationRules.required]" compact />
         <p class="q-hint">Le questionnaire est créé en brouillon pour l'année universitaire en cours ; vous pouvez l'adapter avant de le publier.</p>
         <div class="q-actions">
           <Button label="Annuler" severity="secondary" outlined @click="choisi = null" />
-          <Button type="submit" label="Créer" icon="pi pi-check" :loading="creation" :disabled="!departement" />
+          <Button type="submit" label="Créer" icon="pi pi-check" :loading="creation" :disabled="!departement || !titre.trim()" />
         </div>
       </form>
     </Dialog>

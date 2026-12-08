@@ -7,8 +7,9 @@ import { BellIcon, EnvelopeIcon, UsersIcon } from '@heroicons/vue/24/outline';
 import { showDanger, showSuccess, showWarn } from '@helpers/toast.js';
 import { useResponseStore } from '@/stores/responses';
 import { initiales } from '@/utils/participants';
-import { DialogHeader, FormField, FormSection } from '@/components/Form';
+import { DialogHeader, FormSection } from '@/components/Form';
 
+import { ValidatedInput, validationRules } from '@components';
 /**
  * Relance d'un ou plusieurs participants. Objet et message sont facultatifs : vides, le modèle d'e-mail
  * « Questionnaires — relance » s'applique ; le lien personnel de chaque participant est ajouté par le serveur.
@@ -116,27 +117,28 @@ async function envoyer() {
         </button>
       </template>
 
-      <FormField label="Objet (facultatif)" for="reminder-subject">
-        <input
-          id="reminder-subject"
-          v-model="objet"
-          type="text"
-          maxlength="255"
-          class="q-input"
-          :placeholder="`Rappel : questionnaire « ${surveyTitle} » en attente`"
-        />
-      </FormField>
+      <ValidatedInput
+        v-model="objet"
+        name="reminder-subject"
+        label="Objet (facultatif)"
+        :rules="[validationRules.maxLength(255)]"
+        :input-attrs="{ maxlength: 255 }"
+        :placeholder="`Rappel : questionnaire « ${surveyTitle} » en attente`"
+        compact
+      />
 
-      <FormField label="Message (facultatif)" for="reminder-message">
-        <textarea
-          id="reminder-message"
-          v-model="message"
-          rows="6"
-          maxlength="5000"
-          class="q-input text-sm leading-relaxed"
-          placeholder="Laissez vide pour utiliser le message du modèle d'e-mail."
-        />
-      </FormField>
+      <ValidatedInput
+        v-model="message"
+        name="reminder-message"
+        label="Message (facultatif)"
+        type="textarea"
+        :rules="[validationRules.maxLength(5000)]"
+        :input-attrs="{ maxlength: 5000 }"
+        :rows="6"
+        input-class="w-full text-sm leading-relaxed"
+        placeholder="Laissez vide pour utiliser le message du modèle d'e-mail."
+        compact
+      />
 
       <p class="text-sm text-slate-500 dark:text-slate-400">
         Chaque participant reçoit son lien personnel sous le message.

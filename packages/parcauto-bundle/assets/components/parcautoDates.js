@@ -1,4 +1,5 @@
 import { format, addDays } from 'date-fns';
+import { messageErreur as messageErreurApi } from '@helpers/apiCall';
 
 export const jourLocal = (date = new Date()) => format(date, 'yyyy-MM-dd');
 export const instant = (date) => {
@@ -10,4 +11,5 @@ export const instant = (date) => {
 };
 export const dateHeure = (date) => date ? new Date(date).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' }) : '';
 export const periodePlanning = (date = new Date()) => ({ debut: jourLocal(date), fin: jourLocal(addDays(date, 14)) });
-export const messageErreur = (erreur) => erreur.response?.data?.message || erreur.response?.data?.detail || erreur.message;
+/** Message d'erreur lisible (violations, message, détail…) : délègue au helper partagé. */
+export const messageErreur = (erreur) => messageErreurApi(erreur);

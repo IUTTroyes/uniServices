@@ -46,6 +46,10 @@ final class ParcautoVoter extends Voter
             return false;
         }
 
+        if ($attribute === self::DECIDER && $subject->statut !== Reservation::DEMANDEE) return false;
+        if ($this->permissions->hasPermission($user, 'ROLE_PARCAUTO_MANAGER')) return true;
+        if ($attribute === self::ENTRETIEN && $this->permissions->hasPermission($user, 'ROLE_PARCAUTO_ENTRETIEN')) return true;
+
         if ($attribute === self::ARBITRAGE) {
             return $this->permissions->isSuperAdmin($user) || $this->permissions->hasAnyPermission($user, [
                 'ROLE_DIRECTEUR_IUT', 'ROLE_CHEF_SERVICES_ADMINISTRATIFS',
@@ -53,9 +57,6 @@ final class ParcautoVoter extends Voter
         }
 
         if ($attribute === self::DECIDER) {
-            if ($subject->statut !== Reservation::DEMANDEE) {
-                return false;
-            }
             if ($this->permissions->isSuperAdmin($user)) {
                 return true;
             }

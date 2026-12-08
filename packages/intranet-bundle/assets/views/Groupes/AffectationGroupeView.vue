@@ -1,7 +1,7 @@
 <script setup>
 import ContexteSelection from '@/components/Structure/ContexteSelection.vue';
 import {computed, onMounted, onUnmounted, ref, watch, nextTick} from 'vue'
-import { EmptyState, SimpleSkeleton, HeaderComponent} from "@components";
+import { EmptyState, ListSkeleton, SimpleSkeleton, HeaderComponent} from "@components";
 import {typesGroupes} from '@config/uniServices.js';
 import {useSemestreStore, useUsersStore, useAnneeUnivStore} from "@stores";
 import {
@@ -622,9 +622,7 @@ onUnmounted(() => {
       </div>
     </div>
     <div class="card-body">
-      <div v-if="isLoadingGroupes" class="flex items-center justify-center my-12">
-        <ProgressSpinner style="width: 50px; height: 50px" />
-      </div>
+      <ListSkeleton v-if="isLoadingGroupes" />
       <div v-else class="flex flex-col gap-4">
         <Tabs :value="selectedGroupe" scrollable>
           <TabList>
@@ -701,10 +699,12 @@ onUnmounted(() => {
           </template>
         </Column>
         <Column field="etudiant.bac" header="Bac" />
+        <!-- Exception ValidatedInput : grille d'affectation (radio par cellule, case « tout sélectionner » à état indéterminé via ref). -->
         <Column v-for="g in groupes[selectedGroupe]" :key="g.id">
           <!-- Entête : checkbox pour cocher/décocher ce groupe pour toutes les lignes -->
           <template #header>
             <div class="flex items-center gap-2">
+              <!-- Exception ValidatedInput : affectation en ligne dans le tableau (radio par groupe, case d'en-tête). -->
               <input
               type="checkbox"
               :ref="el => registerHeaderCheckbox(el, g)"
@@ -731,6 +731,7 @@ onUnmounted(() => {
         <Column>
           <template #header>
             <div class="flex items-center gap-2">
+              <!-- Exception ValidatedInput : affectation en ligne dans le tableau (radio par groupe, case d'en-tête). -->
               <input
               type="checkbox"
               :ref="el => registerHeaderCheckbox(el, { id: 'none' })"

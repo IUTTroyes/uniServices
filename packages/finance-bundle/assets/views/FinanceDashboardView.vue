@@ -5,13 +5,14 @@ import Button from 'primevue/button';
 import IconField from 'primevue/iconfield';
 import InputIcon from 'primevue/inputicon';
 import InputText from 'primevue/inputtext';
+import Select from 'primevue/select';
 import { useToast } from 'primevue/usetoast';
 import { DocumentTextIcon, BanknotesIcon, ClockIcon, ShoppingBagIcon, PlusIcon } from '@heroicons/vue/24/outline';
 import { HeaderComponent, Kpi, Card, EmptyState, ListSkeleton, ActionButtonVertical } from '@components';
 import CustomDataTable from '@components/components/CustomDataTable.vue';
 import { useUsersStore } from '@stores';
 import { hasPermission } from '@utils/permissions';
-import { getFinanceBonsCommandeService, exportFinanceBonsCommandeExcelService, telechargerBlob } from '@/requests/financeService';
+import { getFinanceBonsCommandeService, exportFinanceBonsCommandeExcelService, telechargerBlob } from '@/service/financeService';
 import { formatDate, formatMontant, nomPersonne, nombre, estFinalisee, messageErreurApi } from '@/utils/finance';
 import {
     STATUS_WORKFLOW_MAP,
@@ -42,7 +43,7 @@ const PERIMETRES = [
     { valeur: 'en_cours', libelle: 'En cours' },
 ];
 
-const peutCreer = computed(() => hasPermission('ROLE_FINANCE_DEMANDEUR'));
+const peutCreer = computed(() => hasPermission('canCreateFinanceDemande'));
 const monId = computed(() => userStore.user?.id ?? null);
 const statutOptions = Object.entries(STATUS_WORKFLOW_MAP).map(([valeur, info]) => ({ valeur, libelle: info.label }));
 const libelleFournisseur = (d) => d.fournisseur?.nomFournisseur || d.fournisseurPropose || '';
@@ -155,13 +156,9 @@ onMounted(charger);
         <Card title="Demandes d'achat" :subtitle="`${visibles.length} demande(s)`" icon="pi pi-list" color="emerald">
             <template #header-actions>
                 <div class="flex flex-wrap items-center gap-2">
-                    <select v-model="perimetre" aria-label="Périmètre" class="q-input q-input-sm">
-                        <option v-for="p in PERIMETRES" :key="p.valeur" :value="p.valeur">{{ p.libelle }}</option>
-                    </select>
-                    <select v-if="departements.length > 1" v-model="departement" aria-label="Département" class="q-input q-input-sm">
-                        <option :value="null">Tous les départements</option>
-                        <option v-for="d in departements" :key="d.id" :value="d.id">{{ d.libelle }}</option>
-                    </select>
+                    <!-- Filtres de liste : Select PrimeVue (hors ValidatedInput, voir ruleset.md). -->
+                    <Select v-model="perimetre" :options="PERIMETRES" option-label="libelle" option-value="valeur" input-id="finance-perimetre" aria-label="Périmètre" size="small" />
+                    <Select v-if="departements.length > 1" v-model="departement" :options="departements" option-label="libelle" option-value="id" input-id="finance-departement" aria-label="Département" placeholder="Tous les départements" show-clear filter size="small" />
                     <IconField>
                         <InputIcon class="pi pi-search" />
                         <InputText v-model="recherche" aria-label="Rechercher" placeholder="Rechercher…" />

@@ -1,7 +1,7 @@
 <script setup>
 import { ref } from 'vue';
 import { useRouter } from 'vue-router';
-import api from '@helpers/axios';
+import { loginService } from '@requests';
 
 const router = useRouter();
 const username = ref('');
@@ -9,10 +9,7 @@ const password = ref('');
 const checked = ref(false);
 const handleSubmit = async () => {
   try {
-    await api.post('/api/login', {
-      username: username.value,
-      password: password.value
-    });
+    await loginService(username.value, password.value);
 
     // Redirection vers l'accueil après login réussi
     // Les cookies sont gérés automatiquement par le serveur et l'intercepteur axios

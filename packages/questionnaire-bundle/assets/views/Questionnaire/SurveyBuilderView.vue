@@ -15,7 +15,7 @@ import {
   ClockIcon
 } from '@heroicons/vue/24/outline';
 import ActionDropdown from '@components/components/ActionDropdown.vue';
-import { EmptyState, HeaderComponent } from '@components';
+import { EmptyState, HeaderComponent, ValidatedInput } from '@components';
 import { VueDraggableNext as draggable } from 'vue-draggable-next';
 
 import { useSurveyStore } from '@/stores/survey';
@@ -377,25 +377,29 @@ onMounted(async () => {
       <!-- Survey Info -->
       <div class="p-4 border-b border-slate-200 dark:border-slate-700/80 bg-slate-50/50 dark:bg-slate-900/30 space-y-3">
         <div class="space-y-3">
-          <FormField label="Titre du questionnaire">
-            <input
-              v-model="surveyTitle"
-              @blur="updateSurveyTitle"
-              class="q-input font-semibold text-sm"
-              placeholder="Titre du questionnaire..."
-            />
-          </FormField>
+          <ValidatedInput
+            v-model="surveyTitle"
+            name="survey-title"
+            label="Titre du questionnaire"
+            @blur="updateSurveyTitle"
+            input-class="w-full font-semibold text-sm"
+            placeholder="Titre du questionnaire..."
+            compact
+          />
 
-          <FormField label="Description">
-            <textarea
-              v-model="surveyDescription"
-              @blur="updateSurveyDescription"
-              class="q-input text-sm resize-none"
-              placeholder="Description ou consignes (optionnelle)..."
-              rows="2"
-            />
-          </FormField>
+          <ValidatedInput
+            v-model="surveyDescription"
+            name="survey-description"
+            label="Description"
+            type="textarea"
+            @blur="updateSurveyDescription"
+            input-class="w-full text-sm resize-none"
+            placeholder="Description ou consignes (optionnelle)..."
+            :rows="2"
+            compact
+          />
 
+          <!-- Exception ValidatedInput : Select PrimeVue avec slots personnalisés (option et valeur), non pris en charge par ValidatedInput. -->
           <FormField label="Département ou portée" hint="Associez un département ou laissez vide pour tout l'établissement (réservé au super administrateur)">
             <Select
               v-model="surveyDepartementId"

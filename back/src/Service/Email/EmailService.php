@@ -49,6 +49,7 @@ final class EmailService
         private readonly string $urlFrontend = '',
         private readonly LoggerInterface $logger = new NullLogger(),
         private readonly ?EtablissementRepository $etablissements = null,
+        private readonly ?\App\Service\Etablissement\EtablissementSettingsService $settings = null,
     ) {
     }
 
@@ -68,12 +69,13 @@ final class EmailService
         ?string $replyTo = null,
         string $locale = 'fr',
         array $attachments = [],
+        ?\App\Entity\Etablissement $etablissement = null,
     ): void {
         $resolved = $this->resolver->resolve($emailKey, $departement, $locale);
 
         // Enrichit le contexte avec les infos du département et l'habillage imposé de l'établissement (layout)
         $context = $this->enrichContext($context, $departement);
-        $context = $this->habiller($context, $resolved->definition?->getCategorie());
+        $context = $this->habiller($context, $resolved->definition?->getCategorie(), [], $etablissement ?? $departement?->getEtablissement());
         $habillage = $context['habillage'];
 
         if ($resolved->isFromTwigFile()) {
@@ -153,10 +155,10 @@ final class EmailService
      *
      * @return array<string, mixed>
      */
-    public function habiller(array $context, ?string $categorie, array $surcharge = []): array
+    public function habiller(array $context, ?string $categorie, array $surcharge = [], ?\App\Entity\Etablissement $etablissement = null): array
     {
-        $etab = $this->etablissements?->findPrincipal();
-        $reglages = array_merge(\App\Entity\Etablissement::HABILLAGE_EMAILS_DEFAUT, $etab?->getHabillageEmails() ?? [], $surcharge);
+        $etab = $etablissement ?? $this->etablissements?->findPrincipal();
+        $reglages = array_merge(\App\Entity\Etablissement::HABILLAGE_EMAILS_DEFAUT, ($etab !== null && $this->settings !== null ? $this->settings->getSettings($etab)['emails'] : $etab?->getHabillageEmails()) ?? [], $surcharge);
         $etablissement = $etab?->getLibelle() ?: 'UniServices';
 
         $context['habillage'] = [

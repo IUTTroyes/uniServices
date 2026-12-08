@@ -57,6 +57,9 @@ class TicketProcessor implements ProcessorInterface
             throw new AccessDeniedException();
         }
         $ticket->setAuteur($author);
+        if ($ticket->getHelpdeskCategorie() === null || !$this->security->isGranted('CAN_CREATE_TICKET', $ticket)) {
+            throw new AccessDeniedException('Catégorie inaccessible dans cet établissement.');
+        }
 
         // 👇 Gestion des fichiers uploadés
         $savedFiles = [];

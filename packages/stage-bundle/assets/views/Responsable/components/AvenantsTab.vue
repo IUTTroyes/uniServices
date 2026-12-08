@@ -2,7 +2,7 @@
 import { EmptyState } from '@components';
 import Tag from 'primevue/tag';
 import Button from 'primevue/button';
-import { validateStageAvenantService } from '@/requests/stage_service';
+import { validateStageAvenantService } from '@/service/stage_service';
 import { computed, ref } from 'vue';
 import { useToast } from 'primevue/usetoast';
 

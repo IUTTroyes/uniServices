@@ -17,7 +17,7 @@ import {
   EyeIcon,
   CalendarIcon
 } from '@heroicons/vue/24/outline';
-import { getQuestionnairesService, exportExcelService, enregistrerModeleService } from '@/requests/questionnaire_service';
+import { getQuestionnairesService, exportExcelService, enregistrerModeleService } from '@/service/questionnaire_service';
 import { useConfirmation } from '@composables/useConfirmation';
 import { useSurveyStore } from '@/stores/survey';
 import SurveyPreviewModal from '@/components/Questionnaire/SurveyPreviewModal.vue';

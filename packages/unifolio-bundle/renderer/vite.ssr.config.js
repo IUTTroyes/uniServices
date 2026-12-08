@@ -10,7 +10,7 @@ export default defineConfig({
   plugins: [vue()],
   resolve: {
     alias: [
-      { find: /^.*\/requests\/traceService$/, replacement: path.resolve(ici, 'traceService.stub.js') },
+      { find: /^.*\/service\/traceService$/, replacement: path.resolve(ici, 'traceService.stub.js') },
       { find: '@helpers', replacement: path.resolve(ici, '../../../shared/helpers') },
     ],
   },

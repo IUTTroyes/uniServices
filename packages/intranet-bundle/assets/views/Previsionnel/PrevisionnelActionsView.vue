@@ -4,6 +4,7 @@ import { EmptyState, ErrorState, ListSkeleton } from '@components';
 import { getAnneesUniversitairesService, getSemestresService } from '@requests';
 import { useUsersStore } from '@stores';
 import { getSelectedAnneeUniversitaireId } from '@helpers/contexteAnnuel.js';
+import { messageErreur } from '@helpers/apiCall';
 import ContexteSelection from '@/components/Structure/ContexteSelection.vue';
 import { usePrevisionnelSemestres } from '@/composables/usePrevisionnelSemestres.js';
 import { copierPrevisionnelService, importerPrevisionnelService } from '@/service/previsionnelActionsService.js';
@@ -69,7 +70,7 @@ const executer = async (action) => {
     const reponse = await action();
     resultat.value = `${reponse.ajoutees} ligne(s) ajoutée(s).`;
   } catch (exception) {
-    erreur.value = exception.response?.data?.detail ?? exception.message;
+    erreur.value = messageErreur(exception);
   } finally {
     enregistrement.value = false;
   }
@@ -112,6 +113,7 @@ const telechargerModele = () => {
       <p class="text-muted-color">Renseignez l’identifiant du personnel, le code de l’enseignement, les heures totales et le nombre de groupes.</p>
       <Button label="Télécharger le modèle CSV" icon="pi pi-download" outlined class="self-start" @click="telechargerModele" />
       <label for="previ-import">Fichier CSV</label>
+      <!-- Exception ValidatedInput : champ fichier natif (CSV) piloté par ref. -->
       <input id="previ-import" ref="fichierInput" type="file" accept=".csv,text/csv" :disabled="enregistrement" @change="fichier = $event.target.files[0] ?? null">
       <Button label="Importer" icon="pi pi-upload" :disabled="!fichier || enregistrement" class="self-start" @click="importer" />
     </section>

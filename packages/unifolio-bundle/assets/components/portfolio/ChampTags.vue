@@ -29,6 +29,7 @@ const retirer = (i) => emit('update:modelValue', props.modelValue.filter((_, j) 
         <button type="button" class="bg-transparent border-0 cursor-pointer p-0 text-muted-color" :aria-label="`Retirer ${t}`" @click="retirer(i)"><i class="pi pi-times text-xs" /></button>
       </span>
     </div>
+    <!-- Exception ValidatedInput : saisie de tags (Entrée/virgule) dans un composant dédié. -->
     <InputText :id="id" v-model="saisie" :placeholder="placeholder" size="small" :disabled="modelValue.length >= max" @keydown.enter.prevent="ajouter" @keydown="(e) => e.key === ',' && (e.preventDefault(), ajouter())" @blur="ajouter" />
   </div>
 </template>

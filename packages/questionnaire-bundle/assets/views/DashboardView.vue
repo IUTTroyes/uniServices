@@ -14,10 +14,7 @@ const surveyStore = useSurveyStore();
 const activeTab = ref<'admin' | 'teacher'>('admin');
 
 // Pilotage : mêmes rôles que côté serveur (QuestionnaireAccess).
-const isQualiteUser = computed(() => hasPermission([
-  'isQualite', 'ROLE_QUESTIONNAIRE_MANAGER', 'isChefDepartement',
-  'isDirecteurEtudes', 'isDirection', 'ROLE_ADMIN', 'SUPER_ADMIN',
-]));
+const isQualiteUser = computed(() => hasPermission('canManageQuestionnaires'));
 const isTeacherUser = computed(() => hasPermission('isEnseignant'));
 const isStudentUser = computed(() => hasPermission('isEtudiant'));
 

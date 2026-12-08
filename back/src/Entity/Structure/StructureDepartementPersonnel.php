@@ -166,6 +166,17 @@ class StructureDepartementPersonnel
         }
     }
 
+    #[Assert\Callback]
+    public function validateEtablissement(ExecutionContextInterface $context): void
+    {
+        $etablissement = $this->departement?->getEtablissement();
+        if ($etablissement !== null && $this->personnel !== null
+            && !$this->personnel->appartientAEtablissement($etablissement)) {
+            $context->buildViolation('Le personnel doit être rattaché à l’établissement du département.')
+                ->atPath('departement')->addViolation();
+        }
+    }
+
     public function getId(): ?int
     {
         return $this->id;

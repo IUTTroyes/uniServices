@@ -2,11 +2,9 @@
 import { computed, onMounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import { getAllBacsService, createBacService, updateBacService, deleteBacService } from '@requests';
-import { EmptyState, ErrorState, ListSkeleton, ButtonDelete, ButtonEdit, HeaderComponent, Card } from '@components';
-import { useToast } from 'primevue/usetoast';
+import { EmptyState, ErrorState, ListSkeleton, ButtonDelete, ButtonEdit, HeaderComponent, Card, ValidatedInput, validationRules } from '@components';
 
 const router = useRouter();
-const toast = useToast();
 
 const hasError = ref(false);
 const isLoadingBacs = ref(false);
@@ -59,6 +57,12 @@ const getBacs = async () => {
   }
 };
 
+const formErrors = ref({});
+const formValid = computed(() => Object.values(formErrors.value).every(error => error === null));
+const handleValidation = (field, result) => {
+  formErrors.value = { ...formErrors.value, [field]: result.isValid ? null : result.errorMessage };
+};
+
 const openNewDialog = () => {
   isEditing.value = false;
   formBac.value = {
@@ -82,15 +86,7 @@ const openEditDialog = (bac) => {
 };
 
 const saveBac = async () => {
-  if (!formBac.value.libelle || !formBac.value.libelle.trim()) {
-    toast.add({
-      severity: 'warn',
-      summary: 'Validation',
-      detail: 'Le libellé court est obligatoire.',
-      life: 3000
-    });
-    return;
-  }
+  if (!formValid.value) return;
 
   isSubmitting.value = true;
   try {
@@ -102,32 +98,15 @@ const saveBac = async () => {
 
     if (isEditing.value) {
       await updateBacService(formBac.value.id, payload);
-      toast.add({
-        severity: 'success',
-        summary: 'Succès',
-        detail: 'Bac mis à jour avec succès.',
-        life: 3000
-      });
     } else {
       await createBacService(payload);
-      toast.add({
-        severity: 'success',
-        summary: 'Succès',
-        detail: 'Bac créé avec succès.',
-        life: 3000
-      });
     }
 
     dialogVisible.value = false;
     await getBacs();
   } catch (error) {
+    // Message (violations comprises) affiché par apiCall.
     console.error('Erreur lors de l\'enregistrement du bac:', error);
-    toast.add({
-      severity: 'error',
-      summary: 'Erreur',
-      detail: 'Une erreur est survenue lors de l\'enregistrement.',
-      life: 3000
-    });
   } finally {
     isSubmitting.value = false;
   }
@@ -136,21 +115,10 @@ const saveBac = async () => {
 const deleteBac = async (bac) => {
   try {
     await deleteBacService(bac.id);
-    toast.add({
-      severity: 'success',
-      summary: 'Succès',
-      detail: 'Bac supprimé avec succès.',
-      life: 3000
-    });
     await getBacs();
   } catch (error) {
+    // Motif du refus (étudiants rattachés…) affiché par apiCall.
     console.error('Erreur lors de la suppression du bac:', error);
-    toast.add({
-      severity: 'error',
-      summary: 'Erreur',
-      detail: 'Impossible de supprimer ce bac. Vérifiez qu\'aucun étudiant n\'y est rattaché.',
-      life: 4000
-    });
   }
 };
 </script>
@@ -237,36 +205,18 @@ const deleteBac = async (bac) => {
     :style="{ width: '450px' }"
   >
     <div class="flex flex-col gap-4 py-2">
-      <div class="flex flex-col gap-2">
-        <label for="bac-libelle" class="font-semibold text-sm">Libellé court <span class="text-red-500">*</span></label>
-        <InputText
-          id="bac-libelle"
-          v-model="formBac.libelle"
-          placeholder="Ex: Général, STI2D, STMG..."
-          class="w-full"
-          autofocus
-        />
-      </div>
-
-      <div class="flex flex-col gap-2">
-        <label for="bac-libelle-long" class="font-semibold text-sm">Libellé long</label>
-        <InputText
-          id="bac-libelle-long"
-          v-model="formBac.libelleLong"
-          placeholder="Ex: Baccalauréat Général"
-          class="w-full"
-        />
-      </div>
-
-      <div class="flex flex-col gap-2">
-        <label for="bac-code-apogee" class="font-semibold text-sm">Code Apogée</label>
-        <InputText
-          id="bac-code-apogee"
-          v-model="formBac.codeApogee"
-          placeholder="Ex: S, ES, L, 0001..."
-          class="w-full font-mono"
-        />
-      </div>
+      <ValidatedInput
+        v-model="formBac.libelle"
+        name="libelle"
+        label="Libellé court"
+        placeholder="Ex: Général, STI2D, STMG..."
+        :rules="[validationRules.required]"
+        :input-attrs="{ autofocus: true }"
+        compact
+        @validation="result => handleValidation('libelle', result)"
+      />
+      <ValidatedInput v-model="formBac.libelleLong" name="libelleLong" label="Libellé long" placeholder="Ex: Baccalauréat Général" compact />
+      <ValidatedInput v-model="formBac.codeApogee" name="codeApogee" label="Code Apogée" placeholder="Ex: S, ES, L, 0001..." input-class="w-full font-mono" compact />
     </div>
 
     <template #footer>
@@ -284,6 +234,7 @@ const deleteBac = async (bac) => {
           icon="pi pi-check"
           severity="primary"
           @click="saveBac"
+          :disabled="!formValid"
           :loading="isSubmitting"
         />
       </div>

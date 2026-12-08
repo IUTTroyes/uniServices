@@ -1,10 +1,10 @@
 import { onMounted, ref } from 'vue';
-import { messageErreur } from '../requests/traceService';
+import { messageErreur } from '../service/traceService';
 
 /**
  * Schéma « chargement → erreur → contenu » commun aux écrans : état réactif + rechargement.
  *
- * @param {() => Promise<{data: any}>} charger  appel d'API ; sa réponse `data` alimente `donnees`
+ * @param {() => Promise<any>} charger  appel de service (apiCall) ; ses données alimentent `donnees`
  * @param {object}   [options]
  * @param {string}   [options.messageParDefaut]  message affiché si l'API n'en donne pas
  * @param {(data: any) => void} [options.apres]  traitement de la réponse (remplace l'affectation à `donnees`)
@@ -19,7 +19,7 @@ export function useChargement(charger, { messageParDefaut = 'Chargement impossib
   const recharger = async () => {
     erreur.value = null;
     try {
-      const { data } = await charger();
+      const data = await charger();
       if (apres) apres(data);
       else donnees.value = data;
     } catch (e) {

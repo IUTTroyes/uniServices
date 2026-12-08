@@ -5,14 +5,14 @@ import Tag from 'primevue/tag';
 import Message from 'primevue/message';
 import Button from 'primevue/button';
 import { useToast } from 'primevue/usetoast';
-import { Card, EmptyState } from '@components';
+import { Card, EmptyState, ValidatedInput, validationRules } from '@components';
 import ActionsWorkflow from '../ActionsWorkflow.vue';
 import {
     ajouterBonsLivraisonService,
     getBonLivraisonBlobService,
     supprimerBonLivraisonService,
     viserReceptionService,
-} from '@/requests/financeService';
+} from '@/service/financeService';
 
 /**
  * Étape 4 : service fait, en deux temps.
@@ -98,10 +98,9 @@ async function ajouterBl(r, event) {
     enCours.value = `ajout-${r.id}`;
     try {
         await ajouterBonsLivraisonService(r.id, fichiers);
-        toast.add({ severity: 'success', summary: fichiers.length > 1 ? 'Bons de livraison ajoutés' : 'Bon de livraison ajouté', life: 2500 });
         emit('recharger');
-    } catch (e) {
-        toast.add({ severity: 'error', summary: 'Dépôt impossible', detail: messageErreurApi(e), life: 6000 });
+    } catch {
+        // Erreur affichée par apiCall.
     } finally {
         enCours.value = null;
     }
@@ -111,10 +110,9 @@ async function retirerBl(r, d) {
     enCours.value = `retrait-${d.id}`;
     try {
         await supprimerBonLivraisonService(r.id, d.id);
-        toast.add({ severity: 'success', summary: 'Bon de livraison retiré', detail: d.nomFichier, life: 2500 });
         emit('recharger');
-    } catch (e) {
-        toast.add({ severity: 'error', summary: 'Retrait impossible', detail: messageErreurApi(e), life: 6000 });
+    } catch {
+        // Erreur affichée par apiCall.
     } finally {
         enCours.value = null;
     }
@@ -214,23 +212,14 @@ const etape = etapeParId(4);
                                 <span v-if="!sifac[r.id].numerosMigo.length" class="text-sm text-gray-500">Aucun numéro</span>
                             </div>
                             <div v-if="gererReceptions" class="flex gap-2 mt-1">
-                                <input :id="`migo-${r.id}`" v-model="nouveauMigo[r.id]" type="text" maxlength="30" class="q-input" placeholder="Ex. : 5000412345" @keydown.enter.prevent="ajouterMigo(r.id)" />
+                                <ValidatedInput v-model="nouveauMigo[r.id]" :name="`migo-${r.id}`" :input-attrs="{ maxlength: 30, 'aria-label': 'Nouveau numéro MIGO' }" :rules="[validationRules.maxLength(30)]" placeholder="Ex. : 5000412345" compact @keydown.enter.prevent="ajouterMigo(r.id)" />
                                 <Button label="Ajouter" icon="pi pi-plus" size="small" severity="secondary" outlined @click="ajouterMigo(r.id)" />
                             </div>
                             <small v-if="erreurMigo[r.id]" class="text-red-600">{{ erreurMigo[r.id] }}</small>
                         </div>
-                        <div class="flex flex-col gap-1">
-                            <label :for="`migo103-${r.id}`" class="q-label">Date MIGO 103</label>
-                            <input :id="`migo103-${r.id}`" v-model="sifac[r.id].dateMigo103" type="date" :disabled="!gererReceptions" class="q-input" />
-                        </div>
-                        <div class="flex flex-col gap-1">
-                            <label :for="`migo105-${r.id}`" class="q-label">Date MIGO 105</label>
-                            <input :id="`migo105-${r.id}`" v-model="sifac[r.id].dateMigo105" type="date" :disabled="!gererReceptions" class="q-input" />
-                        </div>
-                        <label :for="`bl-${r.id}`" class="flex items-center gap-2 text-sm self-end">
-                            <input :id="`bl-${r.id}`" v-model="sifac[r.id].blRattacheSifac" type="checkbox" :disabled="!gererReceptions" class="q-check" />
-                            <span>Bon de livraison rattaché dans SIFAC</span>
-                        </label>
+                        <ValidatedInput v-model="sifac[r.id].dateMigo103" :name="`migo103-${r.id}`" label="Date MIGO 103" type="native-date" :disabled="!gererReceptions" compact />
+                        <ValidatedInput v-model="sifac[r.id].dateMigo105" :name="`migo105-${r.id}`" label="Date MIGO 105" type="native-date" :disabled="!gererReceptions" compact />
+                        <ValidatedInput v-model="sifac[r.id].blRattacheSifac" :name="`bl-${r.id}`" type="checkbox" label="Bon de livraison rattaché dans SIFAC" :disabled="!gererReceptions" compact class="self-end" />
                         <div v-if="gererReceptions" class="sm:col-span-3 flex flex-wrap justify-end gap-2">
                             <Button label="Enregistrer" icon="pi pi-save" size="small" severity="secondary" outlined :loading="receptionEnregistree === r.id" @click="enregistrer(r.id)" />
                             <Button

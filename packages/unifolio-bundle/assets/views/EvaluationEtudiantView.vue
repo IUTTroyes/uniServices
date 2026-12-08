@@ -4,9 +4,9 @@ import { useRoute, useRouter } from 'vue-router';
 import { HeaderComponent, EmptyState, Card, LoadingBar } from '@components';
 import Button from 'primevue/button';
 import Tag from 'primevue/tag';
-import evaluationService from '../requests/evaluationService';
-import { messageErreur } from '../requests/traceService';
-import { pourcentage } from '../requests/autoEvaluationService';
+import evaluationService from '../service/evaluationService';
+import { messageErreur } from '../service/traceService';
+import { pourcentage } from '../service/autoEvaluationService';
 import { couleurCompetence, texteSurCompetence } from '../components/traces/options';
 
 const route = useRoute();
@@ -19,7 +19,7 @@ const erreur = ref(null);
 const charger = async (silencieux = false) => {
   if (silencieux !== true) chargement.value = true;
   try {
-    const { data } = await evaluationService.etudiant(route.params.campagne, route.params.etudiant);
+    const data = await evaluationService.etudiant(route.params.campagne, route.params.etudiant);
     donnees.value = data;
   } catch (e) {
     erreur.value = e?.response?.status === 403 ? 'Vous n\'êtes pas chargé(e) de cet étudiant.' : messageErreur(e, 'Impossible de charger le suivi.');

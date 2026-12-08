@@ -66,7 +66,7 @@ final class PerimetreAnnuelRegistry
         'Etudiant', 'Personnel', 'Salle', 'ScolBac', 'PersonnelEnseignantTypeHrs', 'EdtProgression',
         'ApcReferentiel', 'ApcCompetence', 'ApcParcours', 'ApcNiveau', 'ApcApprentissageCritique',
         'Etablissement', 'Universite', 'ResetToken', 'RefreshToken', 'EmailTemplate', 'DepartementActualite', 'LienUtile',
-        'Notification', 'PreferenceNotification', 'DashboardPreference', 'SchedulerTask',
+        'Notification', 'PreferenceNotification', 'DashboardLayout', 'SchedulerTask',
         'FinanceBonCommande', 'FinanceReception', 'FinanceReceptionDocument', 'FinanceFournisseur', 'FinanceTauxTva',
         'HelpdeskCategorie', 'HelpdeskTicket', 'HelpdeskMessage', 'Document', 'DocumentCategory',
         'StageEntreprise', 'StageContact', 'StageConventionTemplate',

@@ -15,7 +15,7 @@ import {
   preremplirDiffusionService,
   publierResultatsService,
   saveDiffusionService,
-} from '@/requests/questionnaire_service';
+} from '@/service/questionnaire_service';
 
 /**
  * Diffusion ciblée des résultats (équipe) : pour chaque section publiée, les collègues destinataires, pré-remplis

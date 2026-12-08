@@ -35,6 +35,13 @@ function regles(champ) {
   return resultat;
 }
 
+/** Type de champ ValidatedInput selon la description du champ. */
+function typeChamp(champ) {
+  if (champ.type === 'boolean') return 'toggle';
+  if (champ.type === 'multiple') return 'multiselect';
+  return champ.options ? 'select' : champ.type ?? 'text';
+}
+
 function soumettre() {
   for (const champ of champsVisibles.value) {
     if (champ.lecture) continue;
@@ -55,20 +62,12 @@ function soumettre() {
     <Message v-if="erreurValidation || erreur" severity="error">{{ erreurValidation || erreur }}</Message>
     <slot />
     <template v-for="champ in champsVisibles" :key="champ.nom">
-      <label v-if="champ.type === 'boolean'" :for="'parcauto-' + champ.nom" class="grid gap-1 text-sm">
-        {{ champ.label }}
-        <ToggleSwitch v-model="donnees[champ.nom]" :input-id="'parcauto-' + champ.nom" :disabled="champ.lecture" />
-      </label>
-      <label v-else-if="champ.type === 'multiple'" :for="'parcauto-' + champ.nom" class="grid gap-1 text-sm">
-        {{ champ.label }}
-        <MultiSelect v-model="donnees[champ.nom]" :input-id="'parcauto-' + champ.nom" :options="champ.options" option-label="label"
-                     option-value="value" :option-disabled="champ.optionDisabled" placeholder="Aucun équipement" display="chip" />
-      </label>
-      <ValidatedInput v-else v-model="donnees[champ.nom]"
+      <ValidatedInput v-model="donnees[champ.nom]"
                       :name="'parcauto-' + champ.nom" :label="champ.label"
-                      :type="champ.options ? 'select' : champ.type ?? 'text'"
-                      :options="champ.options" :option-disabled="champ.optionDisabled"
-                      :rules="champ.lecture ? [] : regles(champ)" :disabled="champ.lecture"
+                      :type="typeChamp(champ)" display="chip"
+                      :options="champ.options" :option-disabled="champ.optionDisabled" :placeholder="champ.type === 'multiple' ? champ.placeholder || 'Aucun équipement' : champ.placeholder"
+                      :input-attrs="champ.type === 'multiple' ? { optionDisabled: champ.optionDisabled } : {}"
+                      :rules="champ.lecture || ['boolean', 'multiple'].includes(champ.type) ? [] : regles(champ)" :disabled="champ.lecture"
                       :min="champ.min ?? 0" :max="champ.type === 'number' ? champ.max ?? 2147483647 : null"
                       :maxfractiondigits="champ.decimales ?? 0" :show-clear="!(champ.requis || champ.requisSi?.(donnees))"
                       @update:model-value="erreurValidation = ''" />

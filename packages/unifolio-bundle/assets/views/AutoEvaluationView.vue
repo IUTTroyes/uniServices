@@ -7,8 +7,8 @@ import Select from 'primevue/select';
 import Tag from 'primevue/tag';
 import ProgressBar from 'primevue/progressbar';
 import AutoEvaluationPanel from '../components/autoeval/AutoEvaluationPanel.vue';
-import autoEvaluationService, { pourcentage } from '../requests/autoEvaluationService';
-import { messageErreur } from '../requests/traceService';
+import autoEvaluationService, { pourcentage } from '../service/autoEvaluationService';
+import { messageErreur } from '../service/traceService';
 import { useTraceReferenceStore } from '../stores/traceReferenceStore';
 import { couleurCompetence, texteSurCompetence } from '../components/traces/options';
 
@@ -26,7 +26,7 @@ const charger = async (silencieux = false) => {
   if (silencieux !== true) chargement.value = true;
   erreur.value = null;
   try {
-    const { data } = await autoEvaluationService.bilan(scolarite.value);
+    const data = await autoEvaluationService.bilan(scolarite.value);
     donnees.value = data;
   } catch (e) {
     erreur.value = messageErreur(e, 'Impossible de charger votre bilan.');
@@ -83,6 +83,7 @@ const libelleScolarite = (s) => [s.annee, s.anneeUniversitaire].filter(Boolean).
     color="emerald"
   >
     <template #actions>
+      <!-- Sélecteur de contexte : Select PrimeVue, hors ValidatedInput comme les filtres. -->
       <Select
         v-if="references.scolarites.length > 1"
         v-model="scolarite"

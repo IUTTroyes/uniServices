@@ -6,6 +6,8 @@ import PrimeVue from 'primevue/config';
 import ToastService from 'primevue/toastservice';
 import Tooltip from 'primevue/tooltip';
 import Skeleton from 'primevue/skeleton';
+import Select from 'primevue/select';
+import Textarea from 'primevue/textarea';
 
 const route = { params: { id: '42' }, query: {}, meta: {} };
 const router = { push: vi.fn(), replace: vi.fn() };
@@ -13,6 +15,9 @@ vi.mock('vue-router', () => ({ useRoute: () => route, useRouter: () => router })
 
 vi.mock('@components', async () => ({
     Card: (await import('@components/components/Card.vue')).default,
+    ValidatedInput: (await import('@components/components/Forms/ValidatedInput.vue')).default,
+    validationRules: (await import('@components/utils/formValidation.js')).validationRules,
+    validateField: (await import('@components/utils/formValidation.js')).validateField,
     Kpi: defineComponent({ props: ['label', 'value'], setup: (p) => () => h('div', { class: 'kpi' }, `${p.label}: ${p.value}`) }),
     ActionButtonVertical: defineComponent({ props: ['label'], emits: ['click'], setup: (p, { emit }) => () => h('button', { onClick: () => emit('click') }, p.label) }),
     EmptyState: (await import('@components/components/EmptyState.vue')).default,
@@ -30,6 +35,8 @@ vi.mock('primevue/useconfirm', () => ({ useConfirm: () => ({ require: (options) 
 
 const api = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn(), patch: vi.fn(), delete: vi.fn() }));
 vi.mock('@helpers/axios', () => ({ default: api }));
+// Toasts des services (apiCall) : sans effet dans les tests.
+vi.mock('@helpers/toast.js', () => ({ showSuccess: vi.fn(), showDanger: vi.fn(), showInfo: vi.fn(), showWarn: vi.fn() }));
 
 import EtapeVerification from '../components/demande/EtapeVerification.vue';
 import EtapeDemande from '../components/demande/EtapeDemande.vue';
@@ -54,7 +61,8 @@ const monter = async (composant, props = {}, ecouteurs = {}) => {
     const el = document.createElement('div');
     document.body.appendChild(el);
     const app = createApp(defineComponent({ setup: () => () => h(composant, { ...props, ...ecouteurs }) }));
-    app.use(PrimeVue).use(ToastService).directive('tooltip', Tooltip).component('Skeleton', Skeleton);
+    // Select et Textarea sont enregistrés globalement dans l'application (vues utilisant <Select> sans import).
+    app.use(PrimeVue).use(ToastService).directive('tooltip', Tooltip).component('Skeleton', Skeleton).component('Select', Select).component('Textarea', Textarea);
     app.config.warnHandler = (msg) => avertissements.push(msg);
     app.mount(el);
     montages.push({ app, el });
@@ -64,6 +72,14 @@ const monter = async (composant, props = {}, ecouteurs = {}) => {
 const attendre = async () => { for (let i = 0; i < 6; i++) { await nextTick(); await new Promise(r => setTimeout(r, 0)); } };
 const bouton = (el, texte) => [...el.querySelectorAll('button')].find(b => b.textContent.includes(texte));
 const saisir = async (champ, valeur) => { champ.value = valeur; champ.dispatchEvent(new Event('input')); await attendre(); };
+/** Ouvre la liste PrimeVue (Select de ValidatedInput) dont le champ porte cet id et renvoie ses options, rendues dans body. */
+const ouvrirListe = async (el, id) => {
+    el.querySelector(`#${id}`).closest('.p-select').click();
+    await attendre();
+    return [...document.querySelectorAll('.p-select-option')];
+};
+/** Sélectionne une option de Select PrimeVue : la sélection se fait au mousedown (le clic est stoppé). */
+const selectionner = async (option) => { option.dispatchEvent(new MouseEvent('mousedown', { bubbles: true })); await attendre(); };
 
 const TAUX = [
     { id: 1, taux: '20.00', libelle: 'Taux normal (20 %)', actif: true, parDefaut: true },
@@ -127,7 +143,7 @@ describe('EtapeDemande : montants HT / TTC', () => {
     it('ne propose pas les taux désactivés', async () => {
         const form = reactive({ prestation: 'Fournitures', objetDemande: '', montantHt: null, montantTtc: null, tauxTva: '20.00', departement: 1, fournisseur: null, fournisseurPropose: null });
         const el = await monterEtape(form);
-        const options = [...el.querySelectorAll('#demande-taux option')].map(o => o.textContent);
+        const options = (await ouvrirListe(el, 'demande-taux')).map(o => o.textContent.trim());
         expect(options).toContain('Taux réduit (5,5 %)');
         expect(options).not.toContain('Ancien taux (19,6 %)');
     });
@@ -146,6 +162,7 @@ describe('DemandeAchatDetailView', () => {
         api.get.mockImplementation(async (url) => {
             if (url === '/api/finance_taux_tvas') return { data: { member: TAUX, totalItems: TAUX.length } };
             if (url === '/api/finance_bon_commandes/42') return { data: c };
+            if (url === '/api/mini/structure_services') return { data: { member: [] } };
             throw new Error('URL inattendue ' + url);
         });
     };
@@ -226,10 +243,7 @@ describe('EtapeDemande : imputation département ou service', () => {
 
         await choisir(el, 'service');
         expect(form.departement).toBeNull();
-        const select = el.querySelector('#demande-service');
-        select.value = '7';
-        select.dispatchEvent(new Event('change'));
-        await attendre();
+        await selectionner((await ouvrirListe(el, 'demande-service')).find(o => o.textContent.includes('Informatique')));
         expect(form.service).toBe(7);
         expect(el.textContent).toContain('validée par le service financier');
 
@@ -313,9 +327,9 @@ describe('EtapeFacture : dates saisies dans l\'étape', () => {
         const el = await monterFacture('FACTURE_RECUE', [ACTIONS.rejeter_facture, ACTIONS.payer], { onEnvoyer: envoyer });
         expect(bouton(el, 'Rejeter la facture')).toBeTruthy();
         await saisir(el.querySelector('#facture-paiement-saisie'), '2026-11-05');
-        const finale = el.querySelector('#facture-finale-saisie');
-        finale.checked = false;
-        finale.dispatchEvent(new Event('change'));
+        // Case PrimeVue : l'événement change bascule la valeur (cochée par défaut).
+        el.querySelector('#facture-finale-saisie').dispatchEvent(new Event('change'));
+        await attendre();
         bouton(el, 'Enregistrer le paiement').click();
         await attendre();
         expect(envoyer).toHaveBeenCalledWith(ACTIONS.payer, { date: '2026-11-05', factureFinale: false });
@@ -361,10 +375,7 @@ describe('FinanceDashboardView', () => {
         expect(el.textContent).toContain('Demandes: 2');
         expect(el.textContent).toContain('Montant engagé (TTC): 2');
 
-        const perimetre = el.querySelector('select[aria-label="Périmètre"]');
-        perimetre.value = 'miennes';
-        perimetre.dispatchEvent(new Event('change'));
-        await attendre();
+        await selectionner((await ouvrirListe(el, 'finance-perimetre')).find(o => o.textContent.includes('Mes demandes')));
         expect(el.textContent).toContain('Demandes: 1');
         expect(el.textContent).not.toContain('Ordinateurs');
     });
@@ -554,16 +565,15 @@ describe('Document signé : décision sans ressaisie', () => {
     });
 });
 
-describe('Mise en page des cases à cocher', () => {
-    it('q-check est sur la case (16 px), jamais sur son libellé', async () => {
+describe('Cases à cocher de la vérification', () => {
+    it('une case ValidatedInput par contrôle, libellé à côté, valeur booléenne', async () => {
         const form = reactive({ fournisseur: null, fournisseurPropose: null, numeroBonCommande: '', centreFinancier: '', colisAttendu: '', commandeSurMarche: false, dateLivraisonRenseignee: false, pjSurSifac: false });
         const el = await monter(EtapeVerification, { form, commande: commande(), modifiable: () => true, atteinte: true });
         const cases = [...el.querySelectorAll('input[type="checkbox"]')];
         expect(cases).toHaveLength(3);
-        for (const c of cases) {
-            expect(c.className).toContain('q-check');
-            expect(c.closest('label').className).not.toContain('q-check');
-            expect(c.closest('label').className).toContain('flex');
-        }
+        expect(el.querySelector('label[for="verif-pjSurSifac"]').textContent).toContain('Pièces jointes rattachées dans SIFAC');
+        el.querySelector('#verif-pjSurSifac').dispatchEvent(new Event('change'));
+        await attendre();
+        expect(form.pjSurSifac).toBe(true);
     });
 });

@@ -2,7 +2,7 @@
 import { computed, onMounted, ref } from 'vue';
 import { useRoute } from 'vue-router';
 import { Card, EmptyState, HeaderComponent, ListSkeleton } from '@components';
-import { getComparaisonService } from '@/requests/questionnaire_service';
+import { getComparaisonService } from '@/service/questionnaire_service';
 
 /**
  * Comparaison des campagnes d'un même modèle, d'une année sur l'autre : participation, puis pour chaque question

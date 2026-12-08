@@ -5,12 +5,11 @@ namespace App\State\Provider;
 use ApiPlatform\Metadata\Operation;
 use ApiPlatform\State\ProviderInterface;
 use App\Entity\Etablissement;
-use App\Repository\EtablissementRepository;
 
 class EtablissementProvider implements ProviderInterface
 {
     public function __construct(
-        private EtablissementRepository $etablissementRepository
+        private \App\Organisation\ContexteEtablissement $contexte,
     ) {
     }
 
@@ -27,10 +26,10 @@ class EtablissementProvider implements ProviderInterface
 
     private function getSingleEtablissement(): Etablissement
     {
-        $etablissement = $this->etablissementRepository->findSingleEtablissement();
+        $etablissement = $this->contexte->courant();
 
         if (!$etablissement) {
-            throw new \RuntimeException('Aucun établissement n\'a été configuré. Veuillez en créer un.');
+            throw new \Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException('Aucun établissement accessible.');
         }
 
         return $etablissement;

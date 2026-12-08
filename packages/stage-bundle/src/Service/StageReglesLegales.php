@@ -22,7 +22,7 @@ class StageReglesLegales
     public const JOURS_MAX = 132;
     public const HEURES_HEBDO_MAX = 48;
 
-    public function __construct(private readonly EtablissementRepository $etablissements)
+    public function __construct(private readonly EtablissementRepository $etablissements, private readonly ?\App\Service\Etablissement\EtablissementSettingsService $settings = null)
     {
     }
 
@@ -64,7 +64,7 @@ class StageReglesLegales
         }
 
         if ($jours > self::JOURS_GRATIFICATION) {
-            $minimum = $this->tauxHoraireMinimal();
+            $minimum = $this->tauxHoraireMinimal($stage);
             $montant = $stage->getGratificationMontant() ?? 0.0;
             $requis = match ($stage->getGratificationPeriode()) {
                 'M' => $minimum * $hebdo * 52 / 12,
@@ -109,10 +109,10 @@ class StageReglesLegales
         return $jours;
     }
 
-    private function tauxHoraireMinimal(): float
+    private function tauxHoraireMinimal(StageEtudiant $stage): float
     {
-        $etab = $this->etablissements->findPrincipal();
+        $etab = \App\Security\DepartmentScope::fromSubject($stage)?->getEtablissement();
 
-        return $etab?->getGratificationMinimale() ?? 4.35;
+        return $etab !== null ? ($this->settings?->gratificationMinimale($etab) ?? $etab->getGratificationMinimale()) : 4.35;
     }
 }

@@ -37,6 +37,7 @@ watch([disposition, taille], () => {
     <div v-if="visuels.length" class="flex flex-wrap items-center gap-3">
       <label v-if="visuels.length > 1" class="flex items-center gap-2 text-sm">
         Disposition
+        <!-- Réglages d'affichage : Select PrimeVue, hors ValidatedInput comme les filtres. -->
         <Select v-model="disposition" :options="dispositions" aria-label="Disposition des preuves" size="small" />
       </label>
       <label class="flex items-center gap-2 text-sm">

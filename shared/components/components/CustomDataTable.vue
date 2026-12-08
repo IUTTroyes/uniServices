@@ -13,8 +13,7 @@ import ButtonInfo from '@components/components/Buttons/ButtonInfo.vue'
 import ButtonEdit from '@components/components/Buttons/ButtonEdit.vue'
 import ButtonDelete from '@components/components/Buttons/ButtonDelete.vue'
 import { FilterMatchMode } from '@primevue/core/api'
-import api from '@helpers/axios.js'
-import { normalizeCollectionResponse } from '@helpers/collectionResponse.js'
+import { getCollectionService } from '@requests/collectionService.js'
 
 /**
  * Tableau générique.
@@ -186,8 +185,7 @@ const fetchData = async () => {
   })
 
   try {
-    const response = await api.get(endpoint, { params })
-    const normalized = normalizeCollectionResponse(response.data)
+    const normalized = await getCollectionService(endpoint, params)
     totalRecords.value = normalized.totalRecords
     data.value = normalized.items
   } finally {
@@ -305,6 +303,7 @@ function getNestedValue(obj, path) {
         <template v-else-if="col.type === 'date'">
           {{ getNestedValue(slotProps.data, col.field) ? new Date(getNestedValue(slotProps.data, col.field)).toLocaleDateString() : '' }}
         </template>
+        <!-- Exception ValidatedInput : édition en ligne générique dans les cellules du tableau. -->
         <ToggleSwitch v-else-if="col.type === 'boolean'" v-model="slotProps.data[col.field]" @change="col.handler(slotProps.data)" />
         <template v-else>
           {{ getNestedValue(slotProps.data, col.field) }}

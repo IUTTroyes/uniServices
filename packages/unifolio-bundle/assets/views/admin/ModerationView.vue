@@ -1,13 +1,11 @@
 <script setup>
-import { showDanger, showSuccess } from '@helpers/toast';
 import { formatDateFr } from '@helpers/date';
 import { onMounted, ref } from 'vue';
-import { HeaderComponent, EmptyState, Card, LoadingBar } from '@components';
+import { HeaderComponent, EmptyState, Card, LoadingBar, ValidatedInput } from '@components';
 import Button from 'primevue/button';
 import Dialog from 'primevue/dialog';
-import Textarea from 'primevue/textarea';
 import Tag from 'primevue/tag';
-import { moderationService, messagesErreur } from '../../requests/portfolioService';
+import { moderationService, messagesErreur } from '../../service/portfolioService';
 
 const publications = ref([]);
 const chargement = ref(true);
@@ -18,7 +16,7 @@ const erreur = ref(null);
 
 const charger = async () => {
   try {
-    const { data } = await moderationService.liste();
+    const data = await moderationService.liste();
     publications.value = data;
   } catch (e) {
     erreur.value = messagesErreur(e, 'Chargement impossible.')[0];
@@ -34,9 +32,8 @@ const moderer = async () => {
     await moderationService.moderer(cible.value.uuid, motif.value);
     cible.value = null;
     await charger();
-    showSuccess(undefined, 'Publication retirée', 3000);
-  } catch (e) {
-    showDanger(messagesErreur(e).join(' '), 'Modération impossible', 6000);
+  } catch {
+    // erreur déjà signalée par le service (apiCall)
   } finally {
     envoi.value = false;
   }
@@ -46,9 +43,8 @@ const retablir = async (p) => {
   try {
     await moderationService.retablir(p.uuid);
     await charger();
-    showSuccess(undefined, 'Publication rétablie', 3000);
-  } catch (e) {
-    showDanger(messagesErreur(e).join(' '), 'Action impossible', 6000);
+  } catch {
+    // erreur déjà signalée par le service (apiCall)
   }
 };
 
@@ -87,8 +83,7 @@ const date = (iso) => formatDateFr(iso, 'moyenne', '');
   <Dialog :visible="!!cible" header="Retirer cette publication" modal :style="{ width: '32rem' }" :breakpoints="{ '640px': '95vw' }" @update:visible="cible = null">
     <div class="flex flex-col gap-2">
       <p class="m-0 text-sm">« {{ cible?.portfolio.titre }} » ({{ cible?.portfolio.etudiant }}) ne sera plus accessible à ses lecteurs.</p>
-      <label for="mod-motif" class="font-medium">Motif (visible par l'étudiant)</label>
-      <Textarea id="mod-motif" v-model="motif" rows="3" maxlength="1000" auto-resize />
+      <ValidatedInput v-model="motif" name="mod-motif" label="Motif (visible par l'étudiant)" type="textarea" :rows="3" :input-attrs="{ autoResize: true, maxlength: 1000 }" compact />
     </div>
     <template #footer>
       <Button label="Annuler" severity="secondary" outlined @click="cible = null" />

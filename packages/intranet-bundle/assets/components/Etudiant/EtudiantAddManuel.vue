@@ -253,7 +253,6 @@ const downloadCsv = () => {
             </Message>
             <Button label="Voir les codes étape" class="mx-auto" @click="visible = true"/>
           </div>
-          <Toast />
           <!--    todo: définir la taille max du fichier      -->
           <FileUpload
               name="csvUpload"
@@ -318,7 +317,6 @@ const downloadCsv = () => {
               </ul>
             </Message>
           </div>
-          <Toast />
           <FileUpload
               name="zipUpload"
               :multiple="false"

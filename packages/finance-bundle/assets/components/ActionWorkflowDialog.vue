@@ -2,6 +2,7 @@
 import { ref, computed, watch } from 'vue';
 import Dialog from 'primevue/dialog';
 import Button from 'primevue/button';
+import { ValidatedInput, validationRules } from '@components';
 
 /**
  * Saisie complémentaire d'une action du circuit avant son envoi :
@@ -24,6 +25,11 @@ const donnees = ref({});
 const bonsLivraison = ref([]);
 const erreurFichier = ref('');
 const TAILLE_MAX = 10 * 1024 * 1024;
+const TYPES_RECEPTION = [
+    { label: 'Totalité de la commande', value: 'TOTALE' },
+    { label: 'Partie des biens / prestations', value: 'PARTIELLE' },
+];
+const montant = { type: 'number', min: 0, step: '0.01', inputmode: 'decimal' };
 
 function ajouterFichiers(event) {
     erreurFichier.value = '';
@@ -46,6 +52,8 @@ const valide = computed(() => {
     if (props.action?.commentaire && !String(donnees.value.commentaire || '').trim()) return false;
     if (constatation.value && donnees.value.typeReception === 'PARTIELLE' && !String(donnees.value.detailsReceptionPartielle || '').trim()) return false;
     if (constatation.value && !bonsLivraison.value.length) return false;
+    if (avecDate.value && !donnees.value.date) return false;
+    if (constatation.value && !donnees.value.dateEffectiveReception) return false;
     return true;
 });
 
@@ -78,33 +86,12 @@ function valider() {
         <form id="form-action-workflow" class="q-form" @submit.prevent="valider">
             <template v-if="constatation">
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <div class="flex flex-col gap-1">
-                        <label for="sf-type" class="q-label q-label-required">Réception</label>
-                        <select id="sf-type" v-model="donnees.typeReception" class="q-input">
-                            <option value="TOTALE">Totalité de la commande</option>
-                            <option value="PARTIELLE">Partie des biens / prestations</option>
-                        </select>
-                    </div>
-                    <div class="flex flex-col gap-1">
-                        <label for="sf-date" class="q-label q-label-required">Date de réception</label>
-                        <input id="sf-date" v-model="donnees.dateEffectiveReception" type="date" :max="aujourdhui()" required class="q-input" />
-                    </div>
-                    <div class="flex flex-col gap-1">
-                        <label for="sf-montant" class="q-label">Montant TTC constaté (€)</label>
-                        <input id="sf-montant" v-model="donnees.montantTtcConstate" type="number" min="0" step="0.01" class="q-input" />
-                    </div>
-                    <div class="flex flex-col gap-1">
-                        <label for="sf-qualite" class="q-label">Votre qualité</label>
-                        <input id="sf-qualite" v-model="donnees.qualiteReceptionnaire" type="text" maxlength="100" placeholder="Ex. : enseignant, technicien" class="q-input" />
-                    </div>
-                    <div v-if="donnees.typeReception === 'PARTIELLE'" class="flex flex-col gap-1 sm:col-span-2">
-                        <label for="sf-details" class="q-label q-label-required">Ce qui a été reçu</label>
-                        <textarea id="sf-details" v-model="donnees.detailsReceptionPartielle" rows="3" class="q-input" />
-                    </div>
-                    <label class="flex items-center gap-2 text-sm sm:col-span-2" for="sf-conforme">
-                        <input id="sf-conforme" v-model="donnees.prestationsConformes" type="checkbox" class="q-check" />
-                        <span>Biens ou prestations livrés conformes à la commande</span>
-                    </label>
+                    <ValidatedInput v-model="donnees.typeReception" name="sf-type" label="Réception" type="select" :options="TYPES_RECEPTION" :rules="[validationRules.required]" compact />
+                    <ValidatedInput v-model="donnees.dateEffectiveReception" name="sf-date" label="Date de réception" type="native-date" :input-attrs="{ max: aujourdhui() }" :rules="[validationRules.required]" compact />
+                    <ValidatedInput v-model="donnees.montantTtcConstate" name="sf-montant" label="Montant TTC constaté (€)" :input-attrs="montant" compact />
+                    <ValidatedInput v-model="donnees.qualiteReceptionnaire" name="sf-qualite" label="Votre qualité" placeholder="Ex. : enseignant, technicien" :rules="[validationRules.maxLength(100)]" :input-attrs="{ maxlength: 100 }" compact />
+                    <ValidatedInput v-if="donnees.typeReception === 'PARTIELLE'" v-model="donnees.detailsReceptionPartielle" name="sf-details" label="Ce qui a été reçu" type="textarea" :rows="3" :rules="[validationRules.required]" compact class="sm:col-span-2" />
+                    <ValidatedInput v-model="donnees.prestationsConformes" name="sf-conforme" type="checkbox" label="Biens ou prestations livrés conformes à la commande" compact class="sm:col-span-2" />
                     <div class="flex flex-col gap-2 sm:col-span-2">
                         <span class="q-label q-label-required">Bon(s) de livraison (PDF)</span>
                         <ul v-if="bonsLivraison.length" class="flex flex-col gap-1" aria-label="Bons de livraison sélectionnés">
@@ -117,6 +104,7 @@ function valider() {
                             <i class="pi pi-upload" aria-hidden="true" />
                             {{ bonsLivraison.length ? 'Ajouter un autre PDF' : 'Choisir le ou les PDF' }}
                         </label>
+                        <!-- Sélecteur natif caché, ouvert par le libellé ci-dessus : plusieurs PDF cumulés et contrôlés un par un. -->
                         <input id="sf-bl" type="file" accept="application/pdf" multiple class="sr-only" @change="ajouterFichiers" />
                         <small v-if="erreurFichier" class="text-red-600">{{ erreurFichier }}</small>
                         <small v-else class="q-hint">Un ou plusieurs PDF, 10 Mo au plus chacun. Le service financier visera ensuite la réception.</small>
@@ -124,18 +112,9 @@ function valider() {
                 </div>
             </template>
             <template v-else>
-                <div v-if="avecDate" class="flex flex-col gap-1">
-                    <label for="action-date" class="q-label q-label-required">{{ libelleDate }}</label>
-                    <input id="action-date" v-model="donnees.date" type="date" required class="q-input" />
-                </div>
-                <label v-if="action?.action === 'payer'" class="flex items-center gap-2 text-sm" for="action-finale">
-                    <input id="action-finale" v-model="donnees.factureFinale" type="checkbox" class="q-check" />
-                    <span>Facture finale (commande soldée)</span>
-                </label>
-                <div v-if="action?.commentaire" class="flex flex-col gap-1">
-                    <label for="action-commentaire" class="q-label q-label-required">Motif / commentaire</label>
-                    <textarea id="action-commentaire" v-model="donnees.commentaire" rows="4" required class="q-input" placeholder="Visible par le demandeur" />
-                </div>
+                <ValidatedInput v-if="avecDate" v-model="donnees.date" name="action-date" :label="libelleDate" type="native-date" :rules="[validationRules.required]" compact />
+                <ValidatedInput v-if="action?.action === 'payer'" v-model="donnees.factureFinale" name="action-finale" type="checkbox" label="Facture finale (commande soldée)" compact />
+                <ValidatedInput v-if="action?.commentaire" v-model="donnees.commentaire" name="action-commentaire" label="Motif / commentaire" type="textarea" :rows="4" placeholder="Visible par le demandeur" :rules="[validationRules.required]" compact />
             </template>
         </form>
         <template #footer>

@@ -1,7 +1,7 @@
 <script setup>
 import { onMounted, ref, computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { HeaderComponent } from '@components'
+import { HeaderComponent, ListSkeleton, ValidatedInput } from '@components'
 import { getPlanCoursService, updatePlanCoursService, getPersonnelsService } from '@requests'
 import { showSuccess, showDanger } from '@helpers/toast'
 import PlanCoursShowDialog from '@/components/PlanCours/PlanCoursShowDialog.vue'
@@ -17,6 +17,7 @@ const activeStep = ref(1)
 const planCours = ref(null)
 const enseignement = ref(null)
 const personnels = ref([])
+const optionsPersonnels = computed(() => personnels.value.map(p => ({ label: p.displayPr, value: p.id })))
 
 // Form model
 const form = ref({
@@ -215,9 +216,7 @@ const savePlan = async (etat = 'EN_COURS', redirect = false) => {
     />
 
     <!-- Loader -->
-    <div v-if="isLoading" class="flex justify-center p-12">
-      <ProgressSpinner />
-    </div>
+    <ListSkeleton v-if="isLoading" />
 
     <div v-else class="flex flex-col gap-6">
       <!-- Barre d'état & retour -->
@@ -299,20 +298,16 @@ const savePlan = async (etat = 'EN_COURS', redirect = false) => {
           </h3>
           <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
             <div>
-              <label class="block text-xs font-semibold text-muted-color mb-1">CM prévus (heures)</label>
-              <InputNumber v-model="form.cmPrevu" :min="0" :max="200" :minFractionDigits="0" :maxFractionDigits="1" class="w-full" placeholder="0" />
+              <ValidatedInput v-model="form.cmPrevu" name="plan-cours-cm-prevu" label="CM prévus (heures)" type="number" :min="0" :max="200" :minfractiondigits="0" :maxfractiondigits="1" placeholder="0" compact />
             </div>
             <div>
-              <label class="block text-xs font-semibold text-muted-color mb-1">TD prévus (heures)</label>
-              <InputNumber v-model="form.tdPrevu" :min="0" :max="200" :minFractionDigits="0" :maxFractionDigits="1" class="w-full" placeholder="0" />
+              <ValidatedInput v-model="form.tdPrevu" name="plan-cours-td-prevu" label="TD prévus (heures)" type="number" :min="0" :max="200" :minfractiondigits="0" :maxfractiondigits="1" placeholder="0" compact />
             </div>
             <div>
-              <label class="block text-xs font-semibold text-muted-color mb-1">TP prévus (heures)</label>
-              <InputNumber v-model="form.tpPrevu" :min="0" :max="200" :minFractionDigits="0" :maxFractionDigits="1" class="w-full" placeholder="0" />
+              <ValidatedInput v-model="form.tpPrevu" name="plan-cours-tp-prevu" label="TP prévus (heures)" type="number" :min="0" :max="200" :minfractiondigits="0" :maxfractiondigits="1" placeholder="0" compact />
             </div>
             <div>
-              <label class="block text-xs font-semibold text-muted-color mb-1">Projet / SAÉ prévu (heures)</label>
-              <InputNumber v-model="form.projetPrevu" :min="0" :max="200" :minFractionDigits="0" :maxFractionDigits="1" class="w-full" placeholder="0" />
+              <ValidatedInput v-model="form.projetPrevu" name="plan-cours-projet-prevu" label="Projet / SAÉ prévu (heures)" type="number" :min="0" :max="200" :minfractiondigits="0" :maxfractiondigits="1" placeholder="0" compact />
             </div>
           </div>
         </div>
@@ -324,33 +319,32 @@ const savePlan = async (etat = 'EN_COURS', redirect = false) => {
           </h3>
           <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
             <div>
-              <label class="block text-xs font-semibold text-muted-color mb-1">Responsable / Auteur</label>
-              <Select
+              <ValidatedInput
                 v-model="form.responsableId"
-                :options="personnels"
-                optionLabel="displayPr"
-                optionValue="id"
+                name="plan-cours-responsable"
+                label="Responsable / Auteur"
+                type="select"
+                :options="optionsPersonnels"
                 placeholder="Sélectionner le responsable"
                 filter
-                class="w-full"
+                compact
               />
             </div>
             <div>
-              <label class="block text-xs font-semibold text-muted-color mb-1">Co-intervenants</label>
-              <MultiSelect
+              <ValidatedInput
                 v-model="form.intervenantIds"
-                :options="personnels"
-                optionLabel="displayPr"
-                optionValue="id"
+                name="plan-cours-intervenants"
+                label="Co-intervenants"
+                type="multiselect"
+                :options="optionsPersonnels"
                 placeholder="Sélectionner les intervenants"
                 filter
                 display="chip"
-                class="w-full"
+                compact
               />
             </div>
             <div>
-              <label class="block text-xs font-semibold text-muted-color mb-1">Nombre d'évaluations prévues</label>
-              <InputNumber v-model="form.nbNotes" :min="1" :max="10" class="w-full" />
+              <ValidatedInput v-model="form.nbNotes" name="plan-cours-nb-notes" label="Nombre d'évaluations prévues" type="number" :min="1" :max="10" compact />
             </div>
           </div>
         </div>
@@ -361,21 +355,17 @@ const savePlan = async (etat = 'EN_COURS', redirect = false) => {
             <i class="pi pi-align-left text-primary" /> Contenu pédagogique
           </h3>
           <div>
-            <label class="block text-xs font-semibold text-muted-color mb-1">Objectifs d'apprentissage</label>
-            <Textarea v-model="form.objectifs" rows="3" autoResize class="w-full" placeholder="Objectifs pédagogiques poursuivis..." />
+            <ValidatedInput v-model="form.objectifs" name="plan-cours-objectifs" label="Objectifs d'apprentissage" type="textarea" :rows="3" placeholder="Objectifs pédagogiques poursuivis..." :input-attrs="{ autoResize: true }" compact />
           </div>
           <div>
-            <label class="block text-xs font-semibold text-muted-color mb-1">Description générale du module</label>
-            <Textarea v-model="form.description" rows="3" autoResize class="w-full" placeholder="Description générale..." />
+            <ValidatedInput v-model="form.description" name="plan-cours-description" label="Description générale du module" type="textarea" :rows="3" placeholder="Description générale..." :input-attrs="{ autoResize: true }" compact />
           </div>
           <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
-              <label class="block text-xs font-semibold text-muted-color mb-1">Modalités d'évaluation prévues</label>
-              <Textarea v-model="form.modalitesEvaluations" rows="3" autoResize class="w-full" placeholder="Ex: 1 DS écrit coefficient 60%, 1 TP noté coefficient 40%..." />
+              <ValidatedInput v-model="form.modalitesEvaluations" name="plan-cours-modalites-evaluations" label="Modalités d'évaluation prévues" type="textarea" :rows="3" placeholder="Ex: 1 DS écrit coefficient 60%, 1 TP noté coefficient 40%..." :input-attrs="{ autoResize: true }" compact />
             </div>
             <div>
-              <label class="block text-xs font-semibold text-muted-color mb-1">Bibliographie / Sitographie</label>
-              <Textarea v-model="form.bibliographie" rows="3" autoResize class="w-full" placeholder="Ouvrages, sites de référence recommandés..." />
+              <ValidatedInput v-model="form.bibliographie" name="plan-cours-bibliographie" label="Bibliographie / Sitographie" type="textarea" :rows="3" placeholder="Ouvrages, sites de référence recommandés..." :input-attrs="{ autoResize: true }" compact />
             </div>
           </div>
 
@@ -383,24 +373,20 @@ const savePlan = async (etat = 'EN_COURS', redirect = false) => {
           <div v-if="isSae" class="pt-4 border-t border-surface-100 dark:border-surface-800 flex flex-col gap-4">
             <Tag value="Spécifique SAÉ" severity="warn" class="w-fit" />
             <div>
-              <label class="block text-xs font-semibold text-muted-color mb-1">Livrables attendus</label>
-              <Textarea v-model="form.livrables" rows="2" class="w-full" placeholder="Rapports, code source, soutenance..." />
+              <ValidatedInput v-model="form.livrables" name="plan-cours-livrables" label="Livrables attendus" type="textarea" :rows="2" placeholder="Rapports, code source, soutenance..." compact />
             </div>
             <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
-                <label class="block text-xs font-semibold text-muted-color mb-1">Mise en œuvre</label>
-                <Textarea v-model="form.miseEnOeuvre" rows="2" class="w-full" placeholder="Modalités de mise en œuvre..." />
+                <ValidatedInput v-model="form.miseEnOeuvre" name="plan-cours-mise-en-oeuvre" label="Mise en œuvre" type="textarea" :rows="2" placeholder="Modalités de mise en œuvre..." compact />
               </div>
               <div>
-                <label class="block text-xs font-semibold text-muted-color mb-1">Modalités d'encadrement & autonomie</label>
-                <Textarea v-model="form.modaliteEncadrementAutonomie" rows="2" class="w-full" placeholder="Temps encadré vs autonomie..." />
+                <ValidatedInput v-model="form.modaliteEncadrementAutonomie" name="plan-cours-modalite-encadrement-autonomie" label="Modalités d'encadrement & autonomie" type="textarea" :rows="2" placeholder="Temps encadré vs autonomie..." compact />
               </div>
             </div>
           </div>
 
           <div>
-            <label class="block text-xs font-semibold text-muted-color mb-1">Commentaires libres (Étape 1)</label>
-            <Textarea v-model="form.commentairesStep1" rows="2" class="w-full" placeholder="Commentaires éventuels sur les prévisions..." />
+            <ValidatedInput v-model="form.commentairesStep1" name="plan-cours-commentaires-step1" label="Commentaires libres (Étape 1)" type="textarea" :rows="2" placeholder="Commentaires éventuels sur les prévisions..." compact />
           </div>
         </div>
 
@@ -436,18 +422,15 @@ const savePlan = async (etat = 'EN_COURS', redirect = false) => {
               </div>
 
               <div class="flex-1 w-full">
-                <label class="block text-xs text-muted-color mb-0.5">Programme / Contenu de la séance</label>
-                <InputText v-model="seq.programme" class="w-full" placeholder="Ex: Introduction aux composants Vue.js, TP mise en place..." />
+                <ValidatedInput v-model="seq.programme" :name="`sequence-programme-${index}`" label="Programme / Contenu de la séance" placeholder="Ex: Introduction aux composants Vue.js, TP mise en place..." compact />
               </div>
 
               <div class="w-full md:w-32">
-                <label class="block text-xs text-muted-color mb-0.5">Durée</label>
-                <InputText v-model="seq.nbHeures" class="w-full" placeholder="Ex: 2h, 4h" />
+                <ValidatedInput v-model="seq.nbHeures" :name="`sequence-nb-heures-${index}`" label="Durée" placeholder="Ex: 2h, 4h" compact />
               </div>
 
               <div class="flex-1 w-full">
-                <label class="block text-xs text-muted-color mb-0.5">Commentaires</label>
-                <InputText v-model="seq.commentaire" class="w-full" placeholder="Supports, matériel nécessaire..." />
+                <ValidatedInput v-model="seq.commentaire" :name="`sequence-commentaire-${index}`" label="Commentaires" placeholder="Supports, matériel nécessaire..." compact />
               </div>
 
               <Button icon="pi pi-trash" severity="danger" text @click="removeSequence(index)" title="Supprimer cette séance" class="mt-4 md:mt-0" />
@@ -468,11 +451,10 @@ const savePlan = async (etat = 'EN_COURS', redirect = false) => {
           <p class="text-xs text-muted-color mb-3">
             Si vous préférez rédiger votre plan de cours sous forme d'un texte continu ou d'un descriptif libre :
           </p>
-          <Textarea v-model="form.saisiePlanCours" rows="6" autoResize class="w-full" placeholder="Rédigez ici le déroulé global de votre cours..." />
+          <ValidatedInput v-model="form.saisiePlanCours" name="plan-cours-saisie-plan-cours" type="textarea" :rows="6" placeholder="Rédigez ici le déroulé global de votre cours..." :input-attrs="{ autoResize: true, 'aria-label': 'Rédigez ici le déroulé global de votre cours' }" compact />
 
           <div class="mt-4">
-            <label class="block text-xs font-semibold text-muted-color mb-1">Commentaires libres (Étape 2)</label>
-            <Textarea v-model="form.commentairesStep2" rows="2" class="w-full" placeholder="Remarques sur le déroulement..." />
+            <ValidatedInput v-model="form.commentairesStep2" name="plan-cours-commentaires-step2" label="Commentaires libres (Étape 2)" type="textarea" :rows="2" placeholder="Remarques sur le déroulement..." compact />
           </div>
         </div>
 
@@ -491,20 +473,16 @@ const savePlan = async (etat = 'EN_COURS', redirect = false) => {
           </h3>
           <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
             <div>
-              <label class="block text-xs font-semibold text-muted-color mb-1">CM réalisés (heures)</label>
-              <InputNumber v-model="form.cmRealise" :min="0" :max="200" :minFractionDigits="0" :maxFractionDigits="1" class="w-full" placeholder="0" />
+              <ValidatedInput v-model="form.cmRealise" name="plan-cours-cm-realise" label="CM réalisés (heures)" type="number" :min="0" :max="200" :minfractiondigits="0" :maxfractiondigits="1" placeholder="0" compact />
             </div>
             <div>
-              <label class="block text-xs font-semibold text-muted-color mb-1">TD réalisés (heures)</label>
-              <InputNumber v-model="form.tdRealise" :min="0" :max="200" :minFractionDigits="0" :maxFractionDigits="1" class="w-full" placeholder="0" />
+              <ValidatedInput v-model="form.tdRealise" name="plan-cours-td-realise" label="TD réalisés (heures)" type="number" :min="0" :max="200" :minfractiondigits="0" :maxfractiondigits="1" placeholder="0" compact />
             </div>
             <div>
-              <label class="block text-xs font-semibold text-muted-color mb-1">TP réalisés (heures)</label>
-              <InputNumber v-model="form.tpRealise" :min="0" :max="200" :minFractionDigits="0" :maxFractionDigits="1" class="w-full" placeholder="0" />
+              <ValidatedInput v-model="form.tpRealise" name="plan-cours-tp-realise" label="TP réalisés (heures)" type="number" :min="0" :max="200" :minfractiondigits="0" :maxfractiondigits="1" placeholder="0" compact />
             </div>
             <div>
-              <label class="block text-xs font-semibold text-muted-color mb-1">Projet réalisé (heures)</label>
-              <InputNumber v-model="form.projetRealise" :min="0" :max="200" :minFractionDigits="0" :maxFractionDigits="1" class="w-full" placeholder="0" />
+              <ValidatedInput v-model="form.projetRealise" name="plan-cours-projet-realise" label="Projet réalisé (heures)" type="number" :min="0" :max="200" :minfractiondigits="0" :maxfractiondigits="1" placeholder="0" compact />
             </div>
           </div>
         </div>
@@ -519,6 +497,7 @@ const savePlan = async (etat = 'EN_COURS', redirect = false) => {
           <div class="p-4 rounded-xl bg-surface-50 dark:bg-surface-800/50 border border-surface-200 dark:border-surface-700 flex flex-col gap-3">
             <div class="flex items-center justify-between">
               <span class="font-semibold text-sm">Le plan de cours a-t-il été suivi comme prévu ?</span>
+              <!-- Exception ValidatedInput : SelectButton Oui/Non (bouton segmenté), non couvert par ValidatedInput. -->
               <SelectButton
                 v-model="form.planSuivi"
                 :options="[{ label: 'Oui', value: true }, { label: 'Non', value: false }]"
@@ -526,7 +505,7 @@ const savePlan = async (etat = 'EN_COURS', redirect = false) => {
                 optionValue="value"
               />
             </div>
-            <Textarea v-model="form.planSuiviCommentaire" rows="2" class="w-full text-sm" placeholder="Commentaire libre sur le suivi du plan de cours..." />
+            <ValidatedInput v-model="form.planSuiviCommentaire" name="plan-cours-plan-suivi-commentaire" type="textarea" :rows="2" placeholder="Commentaire libre sur le suivi du plan de cours..." :input-attrs="{ 'aria-label': 'Commentaire libre sur le suivi du plan de cours' }" compact />
           </div>
 
           <!-- Objectifs atteints -->
@@ -540,7 +519,7 @@ const savePlan = async (etat = 'EN_COURS', redirect = false) => {
                 optionValue="value"
               />
             </div>
-            <Textarea v-model="form.objectifsAtteintsCommentaire" rows="2" class="w-full text-sm" placeholder="Commentaire libre sur les objectifs atteints..." />
+            <ValidatedInput v-model="form.objectifsAtteintsCommentaire" name="plan-cours-objectifs-atteints-commentaire" type="textarea" :rows="2" placeholder="Commentaire libre sur les objectifs atteints..." :input-attrs="{ 'aria-label': 'Commentaire libre sur les objectifs atteints' }" compact />
           </div>
 
           <!-- Compétences acquises -->
@@ -554,17 +533,15 @@ const savePlan = async (etat = 'EN_COURS', redirect = false) => {
                 optionValue="value"
               />
             </div>
-            <Textarea v-model="form.competencesAcquisesCommentaire" rows="2" class="w-full text-sm" placeholder="Commentaire libre sur les compétences acquises..." />
+            <ValidatedInput v-model="form.competencesAcquisesCommentaire" name="plan-cours-competences-acquises-commentaire" type="textarea" :rows="2" placeholder="Commentaire libre sur les compétences acquises..." :input-attrs="{ 'aria-label': 'Commentaire libre sur les compétences acquises' }" compact />
           </div>
 
           <div>
-            <label class="block text-xs font-semibold text-muted-color mb-1">Commentaire sur les modalités d'évaluation réelles</label>
-            <Textarea v-model="form.modeEvaluationCommentaire" rows="2" class="w-full" placeholder="Commentaires sur les devoirs surveillés, projets, coefficients réels..." />
+            <ValidatedInput v-model="form.modeEvaluationCommentaire" name="plan-cours-mode-evaluation-commentaire" label="Commentaire sur les modalités d'évaluation réelles" type="textarea" :rows="2" placeholder="Commentaires sur les devoirs surveillés, projets, coefficients réels..." compact />
           </div>
 
           <div>
-            <label class="block text-xs font-semibold text-muted-color mb-1">Commentaires libres (Étape 3)</label>
-            <Textarea v-model="form.commentairesStep3" rows="2" class="w-full" placeholder="Conclusion générale ou pistes d'amélioration..." />
+            <ValidatedInput v-model="form.commentairesStep3" name="plan-cours-commentaires-step3" label="Commentaires libres (Étape 3)" type="textarea" :rows="2" placeholder="Conclusion générale ou pistes d'amélioration..." compact />
           </div>
         </div>
 

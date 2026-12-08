@@ -75,7 +75,8 @@ class QuestionnaireVoter extends Voter
     ];
 
     public function __construct(
-        private readonly UserEffectivePermissionService $effectivePermissionService
+        private readonly UserEffectivePermissionService $effectivePermissionService,
+        private readonly ?\App\Security\DepartmentPermissionChecker $departements = null,
     ) {}
 
     /**
@@ -102,6 +103,14 @@ class QuestionnaireVoter extends Voter
     /** Même décision pour les opérations API et les services métier. */
     public function allows(string $attribute, mixed $subject, mixed $user): bool
     {
+        if ($attribute === self::SYNTHESE && $user instanceof Personnel && $subject instanceof Questionnaire) {
+            if ($this->isSuperAdmin($user) || $this->canEditQuestionnaire($user, $subject)) return true;
+            if (!$subject->resultatsPublies()) return false;
+            foreach ($subject->getSectionInstances() as $section) {
+                if ($section->estDestinataire($user)) return true;
+            }
+            return false;
+        }
         $attribute = match ($attribute) {
             self::VIEW => $subject instanceof QuestionnaireInvitation ? self::CAN_EDIT_QUESTIONNAIRE : self::CAN_VIEW_QUESTIONNAIRE,
             self::MANAGE => match (true) {
@@ -138,22 +147,22 @@ class QuestionnaireVoter extends Voter
             self::CAN_PUBLISH_QUESTIONNAIRE => $this->canPublishQuestionnaire($user, $subject),
 
             // Section
-            self::CAN_VIEW_QUESTION_SECTION => $this->canViewSection($user),
+            self::CAN_VIEW_QUESTION_SECTION => $this->canViewSection($user, $subject),
             self::CAN_EDIT_QUESTION_SECTION => $this->canEditSection($user, $subject),
             self::CAN_DELETE_QUESTION_SECTION => $this->canDeleteSection($user, $subject),
 
             // Question
-            self::CAN_VIEW_QUESTION => $this->canViewQuestion($user),
+            self::CAN_VIEW_QUESTION => $this->canViewQuestion($user, $subject),
             self::CAN_EDIT_QUESTION => $this->canEditQuestion($user, $subject),
             self::CAN_DELETE_QUESTION => $this->canDeleteQuestion($user, $subject),
 
             // Invitation
-            self::CAN_VIEW_INVITATION => $this->canViewInvitation($subject, $user),
-            self::CAN_EDIT_INVITATION => $this->canEditInvitation($user),
-            self::CAN_DELETE_INVITATION => $this->canDeleteInvitation($user),
+            self::CAN_VIEW_INVITATION => $this->canEditQuestionnaire($user, $subject),
+            self::CAN_EDIT_INVITATION => $this->canEditQuestionnaire($user, $subject),
+            self::CAN_DELETE_INVITATION => $this->canDeleteQuestionnaire($user, $subject),
 
             // Réponses
-            self::CAN_VIEW_ANSWERS => $this->canViewAnswers($user, $subject),
+            self::CAN_VIEW_ANSWERS => $this->canEditQuestionnaire($user, self::questionnaire($subject)),
             self::CAN_SUBMIT_ANSWERS => $this->canSubmitAnswers($subject, $user),
 
             default => false,
@@ -167,30 +176,17 @@ class QuestionnaireVoter extends Voter
         return $this->effectivePermissionService->isSuperAdmin($user);
     }
 
-    private function hasAnyRole(Personnel $user, array $roles, mixed $subject = null): bool
-    {
-        return $this->effectivePermissionService->hasAnyPermission($user, $roles, $subject);
-    }
-
     // ========== Questionnaire ==========
 
     private function canViewQuestionnaire(mixed $subject, Personnel|Etudiant $user): bool
     {
-        // Le personnel peut voir tous les questionnaires
+        if (!$subject instanceof Questionnaire) return false;
         if ($user instanceof Personnel) {
-            return $this->hasAnyRole($user, [
-                'SUPER_ADMIN',
-                'ROLE_ADMIN',
-                'ROLE_CHEF_DEPT',
-                'ROLE_QUALITE',
-                'ROLE_RESP_PARCOURS',
-                'ROLE_DIRECTEUR_ETUDES',
-                'ROLE_PERMANENT'
-            ], $subject);
+            return $this->hasQuestionnairePermission($user, $subject, ['ROLE_ADMIN', 'ROLE_CHEF_DEPT', 'ROLE_QUALITE', 'ROLE_RESP_PARCOURS', 'ROLE_DIRECTEUR_ETUDES', 'ROLE_PERMANENT', 'ROLE_QUESTIONNAIRE_MANAGER']);
         }
-
-        // La consultation du questionnaire est ouverte aux étudiants connectés.
-        return $user instanceof Etudiant;
+        if ($subject->getId() === null && $subject->getDepartement() === null) return true;
+        $department = $this->departements?->getStudentDepartment($user);
+        return $department !== null && $subject->getDepartement()?->getId() === $department->getId();
     }
 
     private function canEditQuestionnaire(Personnel|Etudiant $user, mixed $subject = null): bool
@@ -201,6 +197,7 @@ class QuestionnaireVoter extends Voter
             'ROLE_ADMIN',
             'ROLE_CHEF_DEPT',
             'ROLE_QUALITE',
+            'ROLE_QUESTIONNAIRE_MANAGER',
             'ROLE_RESP_PARCOURS'
         ]);
     }
@@ -211,6 +208,7 @@ class QuestionnaireVoter extends Voter
             && $this->hasQuestionnairePermission($user, $subject, [
             'SUPER_ADMIN',
             'ROLE_ADMIN',
+            'ROLE_QUESTIONNAIRE_MANAGER',
             'ROLE_QUALITE'
         ]);
     }
@@ -222,6 +220,7 @@ class QuestionnaireVoter extends Voter
             'SUPER_ADMIN',
             'ROLE_ADMIN',
             'ROLE_CHEF_DEPT',
+            'ROLE_QUESTIONNAIRE_MANAGER',
             'ROLE_QUALITE'
         ]);
     }
@@ -239,10 +238,9 @@ class QuestionnaireVoter extends Voter
 
     // ========== Section ==========
 
-    private function canViewSection(Personnel|Etudiant $user): bool
+    private function canViewSection(Personnel|Etudiant $user, mixed $subject): bool
     {
-        // Même logique que questionnaire
-        return true;
+        return $subject instanceof QuestionnaireSection && $this->canViewQuestionnaire($subject->getQuestionnaire(), $user);
     }
 
     private function canEditSection(Personnel|Etudiant $user, mixed $subject = null): bool
@@ -254,6 +252,7 @@ class QuestionnaireVoter extends Voter
             'SUPER_ADMIN',
             'ROLE_ADMIN',
             'ROLE_QUALITE',
+            'ROLE_QUESTIONNAIRE_MANAGER',
             'ROLE_RESP_PARCOURS'
         ]);
     }
@@ -266,15 +265,16 @@ class QuestionnaireVoter extends Voter
             && $this->hasQuestionnairePermission($user, $questionnaire, [
             'SUPER_ADMIN',
             'ROLE_ADMIN',
+            'ROLE_QUESTIONNAIRE_MANAGER',
             'ROLE_QUALITE'
         ]);
     }
 
     // ========== Question ==========
 
-    private function canViewQuestion(Personnel|Etudiant $user): bool
+    private function canViewQuestion(Personnel|Etudiant $user, mixed $subject): bool
     {
-        return true;
+        return $subject instanceof QuestionnaireQuestion && $this->canViewQuestionnaire($subject->getSection()?->getQuestionnaire(), $user);
     }
 
     private function canEditQuestion(Personnel|Etudiant $user, mixed $subject = null): bool
@@ -286,6 +286,7 @@ class QuestionnaireVoter extends Voter
             'SUPER_ADMIN',
             'ROLE_ADMIN',
             'ROLE_QUALITE',
+            'ROLE_QUESTIONNAIRE_MANAGER',
             'ROLE_RESP_PARCOURS'
         ]);
     }
@@ -298,59 +299,12 @@ class QuestionnaireVoter extends Voter
             && $this->hasQuestionnairePermission($user, $questionnaire, [
             'SUPER_ADMIN',
             'ROLE_ADMIN',
-            'ROLE_QUALITE'
-        ]);
-    }
-
-    // ========== Invitation ==========
-
-    private function canViewInvitation(mixed $subject, Personnel|Etudiant $user): bool
-    {
-        if ($user instanceof Personnel) {
-            return $this->hasAnyRole($user, [
-                'SUPER_ADMIN',
-                'ROLE_ADMIN',
-                'ROLE_QUALITE',
-                'ROLE_CHEF_DEPT'
-            ]);
-        }
-
-        // Un étudiant peut voir ses propres invitations (via token)
-        // La vérification se fait au niveau du token dans le contrôleur
-        return $user instanceof Etudiant;
-    }
-
-    private function canEditInvitation(Personnel|Etudiant $user): bool
-    {
-        return $user instanceof Personnel && $this->hasAnyRole($user, [
-            'SUPER_ADMIN',
-            'ROLE_ADMIN',
-            'ROLE_QUALITE'
-        ]);
-    }
-
-    private function canDeleteInvitation(Personnel|Etudiant $user): bool
-    {
-        return $user instanceof Personnel && $this->hasAnyRole($user, [
-            'SUPER_ADMIN',
-            'ROLE_ADMIN',
+            'ROLE_QUESTIONNAIRE_MANAGER',
             'ROLE_QUALITE'
         ]);
     }
 
     // ========== Réponses ==========
-
-    private function canViewAnswers(Personnel|Etudiant $user, mixed $subject = null): bool
-    {
-        return $user instanceof Personnel && $this->hasAnyRole($user, [
-            'SUPER_ADMIN',
-            'ROLE_ADMIN',
-            'ROLE_QUALITE',
-            'ROLE_CHEF_DEPT',
-            'ROLE_RESP_PARCOURS',
-            'ROLE_DIRECTEUR_ETUDES'
-        ], $subject);
-    }
 
     private function canSubmitAnswers(mixed $subject, Personnel|Etudiant $user): bool
     {

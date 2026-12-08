@@ -1,9 +1,8 @@
 <script setup>
 import { ref, computed, onMounted } from 'vue';
 import { marked } from 'marked';
-import { ApcCompetenceBadge, ApcAcBadge, ErrorState, ListSkeleton } from '@components';
+import { ApcCompetenceBadge, ApcAcBadge, ErrorState, ListSkeleton, PermissionGuard } from '@components';
 import { getEnseignementService } from '@requests';
-import { useUsersStore } from "@stores";
 import { useRouter } from "vue-router";
 
 const router = useRouter();
@@ -29,8 +28,6 @@ const enseignementLocal = ref([]);
 const isDescriptionExpanded = ref(false);
 const isObjectifExpanded = ref(false);
 const hasError = ref(false);
-const isAdmin = computed(() => usersStore.isAdmin);
-const usersStore = useUsersStore();
 
 // Fonctions computed
 const uniqueCompetences = computed(() => {
@@ -294,12 +291,14 @@ onMounted(async () => {
           </Column>
         </DataTable>
       </div>
-      <div v-if="isAdmin & (enseignementLocal.heures?.Total?.IUT !== enseignementLocal.heures?.Total?.PN)" class="flex justify-center w-full items-center gap-4">
-        <Message severity="error" icon="pi pi-exclamation-triangle">
-          Attention, le volume horaire saisi ne correspond pas au volume horaire attendu dans la maquette.
-        </Message>
-        <Button label="Corriger le prévisionnel" severity="danger" @click="router.push('/intranet/administration/previsionnel/semestre')"> </Button>
-      </div>
+      <PermissionGuard permission="canManagePrevisionnel">
+        <div v-if="enseignementLocal.heures?.Total?.IUT !== enseignementLocal.heures?.Total?.PN" class="flex justify-center w-full items-center gap-4">
+          <Message severity="error" icon="pi pi-exclamation-triangle">
+            Attention, le volume horaire saisi ne correspond pas au volume horaire attendu dans la maquette.
+          </Message>
+          <Button label="Corriger le prévisionnel" severity="danger" @click="router.push('/intranet/administration/previsionnel/semestre')"> </Button>
+        </div>
+      </PermissionGuard>
       <Divider/>
       <div class="text-xl font-bold">Cet enseignement dans l'APC</div>
       <div class="flex gap-2">

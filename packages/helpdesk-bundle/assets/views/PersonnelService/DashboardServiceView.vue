@@ -165,6 +165,7 @@ onMounted(() => {
       <Message severity="info" icon="pi pi-info-circle" class="mt-2 mb-10">
         <PermissionGuard permission="isPersonnelService">
           <div class="flex items-center gap-2 mb-4 border-b border-blue-100 pb-2">
+            <!-- Exception ValidatedInput : case déclenchant une action immédiate, hors formulaire. -->
             <Checkbox id="checkbox" @click="showMessage" v-model="checked" binary />
             <label for="checkbox" class="font-bold text-sm">Afficher ce message pour tous les utilisateurs</label>
           </div>

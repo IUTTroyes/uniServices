@@ -5,22 +5,20 @@ import Column from 'primevue/column';
 import Button from 'primevue/button';
 import Tag from 'primevue/tag';
 import Dialog from 'primevue/dialog';
-import { useToast } from 'primevue/usetoast';
-import { HeaderComponent, Card, EmptyState, ListSkeleton, ErrorState } from '@components';
+import { HeaderComponent, Card, EmptyState, ListSkeleton, ErrorState, ValidatedInput, validationRules } from '@components';
 import { useConfirmation } from '@composables/useConfirmation';
 import {
     getFinanceTauxTvaService,
     createFinanceTauxTvaService,
     updateFinanceTauxTvaService,
     deleteFinanceTauxTvaService,
-} from '@/requests/financeService';
+} from '@/service/financeService';
 import { messageErreurApi } from '@/utils/finance';
 
 /**
  * Configuration du package : taux de TVA proposés à la saisie d'une demande (gérés par le service financier).
  * Une demande recopie le taux choisi : modifier, désactiver ou supprimer un taux ne change pas les demandes existantes.
  */
-const toast = useToast();
 const { confirmer } = useConfirmation();
 
 const chargement = ref(true);
@@ -31,7 +29,7 @@ const enregistrement = ref(false);
 const edition = ref(null); // taux en cours de modification (null : création)
 const form = ref({ taux: null, libelle: '', actif: true, parDefaut: false });
 
-const valide = computed(() => form.value.taux !== null && form.value.taux !== '' && form.value.libelle.trim() !== '');
+const valide = computed(() => form.value.taux !== null && form.value.taux !== '' && String(form.value.libelle).trim() !== '');
 const formatTaux = (t) => `${Number(t).toLocaleString('fr-FR', { minimumFractionDigits: 0, maximumFractionDigits: 2 })} %`;
 
 async function charger() {
@@ -61,11 +59,10 @@ async function enregistrer() {
     try {
         if (edition.value) await updateFinanceTauxTvaService(edition.value.id, donnees);
         else await createFinanceTauxTvaService(donnees);
-        toast.add({ severity: 'success', summary: 'Taux enregistré', life: 2500 });
         dialogue.value = false;
         await charger();
-    } catch (e) {
-        toast.add({ severity: 'error', summary: 'Enregistrement impossible', detail: messageErreurApi(e), life: 6000 });
+    } catch {
+        // Erreur affichée par apiCall.
     } finally {
         enregistrement.value = false;
     }
@@ -75,8 +72,8 @@ async function basculer(t) {
     try {
         await updateFinanceTauxTvaService(t.id, { actif: !t.actif });
         await charger();
-    } catch (e) {
-        toast.add({ severity: 'error', summary: 'Modification impossible', detail: messageErreurApi(e), life: 6000 });
+    } catch {
+        // Erreur affichée par apiCall.
     }
 }
 
@@ -89,10 +86,9 @@ async function supprimer(t) {
     }))) return;
     try {
         await deleteFinanceTauxTvaService(t.id);
-        toast.add({ severity: 'success', summary: 'Taux supprimé', life: 2500 });
         await charger();
-    } catch (e) {
-        toast.add({ severity: 'error', summary: 'Suppression impossible', detail: messageErreurApi(e), life: 6000 });
+    } catch {
+        // Erreur affichée par apiCall.
     }
 }
 
@@ -146,22 +142,10 @@ onMounted(charger);
 
         <Dialog v-model:visible="dialogue" :header="edition ? 'Modifier le taux' : 'Nouveau taux de TVA'" modal class="w-full max-w-md">
             <form id="form-taux" class="q-form" @submit.prevent="enregistrer">
-                <div class="flex flex-col gap-1">
-                    <label for="taux-valeur" class="q-label q-label-required">Taux (%)</label>
-                    <input id="taux-valeur" v-model.number="form.taux" type="number" min="0" max="100" step="0.01" required class="q-input" />
-                </div>
-                <div class="flex flex-col gap-1">
-                    <label for="taux-libelle" class="q-label q-label-required">Libellé</label>
-                    <input id="taux-libelle" v-model="form.libelle" type="text" maxlength="100" required class="q-input" placeholder="Ex. : Taux normal (20 %)" />
-                </div>
-                <label for="taux-actif" class="flex items-center gap-2 text-sm">
-                    <input id="taux-actif" v-model="form.actif" type="checkbox" class="q-check" />
-                    <span>Proposé à la saisie</span>
-                </label>
-                <label for="taux-defaut" class="flex items-center gap-2 text-sm">
-                    <input id="taux-defaut" v-model="form.parDefaut" type="checkbox" class="q-check" />
-                    <span>Taux par défaut d'une nouvelle demande</span>
-                </label>
+                <ValidatedInput v-model="form.taux" name="taux-valeur" label="Taux (%)" :input-attrs="{ type: 'number', min: 0, max: 100, step: '0.01', inputmode: 'decimal' }" :rules="[validationRules.required]" compact />
+                <ValidatedInput v-model="form.libelle" name="taux-libelle" label="Libellé" placeholder="Ex. : Taux normal (20 %)" :input-attrs="{ maxlength: 100 }" :rules="[validationRules.required, validationRules.maxLength(100)]" compact />
+                <ValidatedInput v-model="form.actif" name="taux-actif" type="checkbox" label="Proposé à la saisie" compact />
+                <ValidatedInput v-model="form.parDefaut" name="taux-defaut" type="checkbox" label="Taux par défaut d'une nouvelle demande" compact />
             </form>
             <template #footer>
                 <Button label="Annuler" severity="secondary" outlined @click="dialogue = false" />

@@ -10,6 +10,8 @@ final class DashboardContext
         private readonly ?int $departementId,
         private readonly ?StructureDepartementPersonnel $structureDepartementPersonnel = null,
         private readonly ?array $diplomeIds = null,
+        private readonly ?int $serviceId = null,
+        private readonly ?int $etablissementId = null,
     ) {
     }
 
@@ -32,5 +34,16 @@ final class DashboardContext
     public function getStructureDepartementPersonnel(): ?StructureDepartementPersonnel
     {
         return $this->structureDepartementPersonnel;
+    }
+
+    /** Service de l'espace actif, quand le Portail est affiché pour un service. */
+    public function getServiceId(): ?int
+    {
+        return $this->serviceId;
+    }
+
+    public function getEtablissementId(): ?int
+    {
+        return $this->etablissementId;
     }
 }

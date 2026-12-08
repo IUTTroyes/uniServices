@@ -10,8 +10,10 @@ import noImage from "@images/photos_etudiants/noimage.png";
 import { PermissionGuard } from "@components";
 import ApplicationBadge from '../Application/ApplicationBadge.vue';
 import NotificationBell from './NotificationBell.vue';
+import DepartementSelect from './DepartementSelect.vue';
+import EtablissementSelect from './EtablissementSelect.vue';
 import { normalizeAppSlug } from '@utils';
-import api from '@helpers/axios';
+import { getMessagesNonLusService } from '@requests/messagerieService.js';
 
 const anneeUnivStore = useAnneeUnivStore();
 const userStore = useUsersStore();
@@ -63,8 +65,8 @@ const unreadMessagesCount = ref(0);
 const fetchUnreadMessages = async () => {
   if (!userStore.user) return;
   try {
-    const res = await api.get('/api/messages/unread-count');
-    unreadMessagesCount.value = res.data?.unreadCount ?? 0;
+    const res = await getMessagesNonLusService();
+    unreadMessagesCount.value = res?.unreadCount ?? 0;
   } catch (_) {
     // Ignore silensieusement si non authentifié ou indisponible
   }
@@ -314,6 +316,7 @@ const selectAnneeUniversitaire = (annee) => {
               <p class="m-0! text-xs text-muted-color" aria-live="polite">{{ userStore.isSimulatingRoles ? `${selectedRoles.length} rôle(s) simulé(s)` : 'Droits réels du compte actifs' }}</p>
               <div class="max-h-80 overflow-y-auto flex flex-col gap-1" role="group" aria-label="Rôles à simuler">
                 <label v-for="role in selectableRoles" :key="role.role" :for="`simulate-${role.role}`" class="flex items-center gap-3 p-2 rounded-lg hover:bg-surface-100 dark:hover:bg-surface-800 cursor-pointer">
+                  <!-- Exception ValidatedInput : simulation de rôles dans un menu de la barre. -->
                   <Checkbox v-model="selectedRoles" :input-id="`simulate-${role.role}`" :value="role.role" />
                   <span class="text-sm">{{ role.label }}</span>
                 </label>
@@ -338,7 +341,8 @@ const selectAnneeUniversitaire = (annee) => {
             </span>
             <span>Messages</span>
           </button>
-          <NotificationBell />
+          <EtablissementSelect v-if="userStore.userType === 'personnels'" />
+      <NotificationBell />
           <div class="layout-config-menu">
             <button type="button" class="layout-topbar-action" @click="toggleDarkMode">
               <i :class="['pi', { 'pi-moon': isDarkTheme, 'pi-sun': !isDarkTheme }]"></i>
@@ -360,7 +364,8 @@ const selectAnneeUniversitaire = (annee) => {
     </div>
   </div>
   <section class="layout-context" aria-label="Contexte de travail">
-    <div class="layout-context-department">
+    <DepartementSelect v-if="userStore.userType === 'personnels'" />
+    <div v-else class="layout-context-department">
       <span class="layout-context-label">Département actif</span>
       <button v-if="canChangeDepartement" type="button" class="layout-context-switch"
         @click="toggleDeptMenu" aria-haspopup="true" aria-controls="dept_menu"

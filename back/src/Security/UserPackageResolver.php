@@ -23,6 +23,8 @@ class UserPackageResolver
     public function __construct(
         private readonly StructureDepartementPersonnelRepository $affectations,
         private readonly UserEffectivePermissionService $permissions,
+        private readonly ?\App\Organisation\ContexteEtablissement $contexte = null,
+        private readonly ?\App\Service\Etablissement\EtablissementSettingsService $settings = null,
     ) {
     }
 
@@ -32,25 +34,34 @@ class UserPackageResolver
         if ($user instanceof Etudiant) {
             $brutes = array_map(static fn ($a) => (string) $a, $user->getApplications() ?? ['Intranet']);
 
-            return $this->normaliser($brutes === [] ? ['intranet'] : $brutes);
+            $packages = $this->normaliser($brutes === [] ? ['intranet'] : $brutes);
+            $e = $this->contexte?->courant();
+            return $e !== null && $this->settings !== null ? array_values(array_filter($packages, fn ($bundle) => $this->settings->bundleActif($e, $bundle))) : $packages;
         }
 
-        $dps = $this->affectations->findBy(['personnel' => $user]);
-        $retenue = null;
-        foreach ($dps as $dp) {
-            if ($dp->getDepartement() !== null && $dp->isDefaut()) {
-                $retenue = $dp;
+        $etablissement = $this->contexte?->courant();
+        $brutes = $this->permissions->isSuperAdmin($user)
+            ? ['auth', 'intranet', 'finance', 'helpdesk', 'parcauto', 'questionnaire', 'unifolio', 'stage', 'documents', 'message']
+            : $user->getInstancePackages();
+        $assignment = $this->permissions->getActiveDepartementPersonnel($user);
+        $brutes = array_merge($brutes, $assignment?->getPackages() ?? []);
+        foreach ($user->getEtablissementsPersonnel() as $affectation) {
+            if ($affectation->getEtablissement() === $etablissement) {
+                $brutes = array_merge($brutes, $affectation->getPackages());
+                foreach ($affectation->getServices() as $service) {
+                    if ($service->coherent()) $brutes = array_merge($brutes, $service->getPackages());
+                }
             }
         }
-        $retenue ??= ($dps[0] ?? null);
-
-        return $this->normaliser($retenue?->getPackages() ?? []);
+        $packages = $this->normaliser($brutes);
+        return $etablissement !== null && $this->settings !== null
+            ? array_values(array_filter($packages, fn ($bundle) => $this->settings->bundleActif($etablissement, $bundle))) : $packages;
     }
 
     public function hasPackage(Personnel|Etudiant $user, string $package): bool
     {
         $package = self::canonique($package);
-        if (\in_array($package, self::TOUJOURS, true) || $this->permissions->isSuperAdmin($user)) {
+        if (\in_array($package, self::TOUJOURS, true)) {
             return true;
         }
 

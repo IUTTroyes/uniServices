@@ -152,6 +152,12 @@ class StructureAnneeUniversitaire implements TimestampableInterface
     #[ORM\OneToMany(targetEntity: PersonnelEnseignantHrs::class, mappedBy: 'annee_universitaire')]
     private Collection $enseignantHrs;
 
+    /**
+     * @var Collection<int, StructureDiplome>
+     */
+    // Stockage historique conservé sans lecture/écriture métier. La liste publique est calculée via les PN.
+    private Collection $legacyDiplomes;
+
     /** Sélection explicite du formulaire d'initialisation ; null signifie « ne pas modifier les PN ». */
     #[Groups(['annee_universitaire:write'])]
     private ?array $diplomeIds = null;

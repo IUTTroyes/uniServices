@@ -2,7 +2,7 @@
 import { computed } from 'vue';
 import Tag from 'primevue/tag';
 import { comparer, ecartGlobal, libelleReponse, qualifierEcart } from './comparaison';
-import { pourcentage } from '../../requests/autoEvaluationService';
+import { pourcentage } from '../../service/autoEvaluationService';
 
 /** Auto-évaluation soumise de l'étudiant, comparée à l'évaluation en cours (dernière version enregistrée). */
 const props = defineProps({

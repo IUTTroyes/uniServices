@@ -1,13 +1,11 @@
 <script setup>
-import { showSuccess, showWarn } from '@helpers/toast';
 import { computed, onBeforeUnmount, onMounted, provide, reactive, ref } from 'vue';
 import { useRoute } from 'vue-router';
 import { useConfirmation } from '@composables/useConfirmation';
 import { VueDraggableNext as draggable } from 'vue-draggable-next';
-import { HeaderComponent, EmptyState, Card, Alert, LoadingBar } from '@components';
+import { HeaderComponent, EmptyState, Card, Alert, LoadingBar, ValidatedInput } from '@components';
 import Button from 'primevue/button';
 import Dialog from 'primevue/dialog';
-import InputText from 'primevue/inputtext';
 import Tag from 'primevue/tag';
 import BlocEditor from '../blocs/BlocEditor.vue';
 import BlocRender from '../blocs/BlocRender.vue';
@@ -15,7 +13,7 @@ import { copie, incomplets } from '../blocs/schema';
 import PartageDialog from '../components/portfolio/PartageDialog.vue';
 import ApparenceDialog from '../components/portfolio/ApparenceDialog.vue';
 import CopieVitrineDialog from '../components/portfolio/CopieVitrineDialog.vue';
-import { portfolioService, messagesErreur } from '../requests/portfolioService';
+import { portfolioService, messagesErreur } from '../service/portfolioService';
 
 const route = useRoute();
 const { confirmer } = useConfirmation();
@@ -58,7 +56,7 @@ const choisirPage = (uuid) => {
 
 const charger = async (garderPage = false) => {
   try {
-    const [{ data: p }, { data: d }] = await Promise.all([portfolioService.lire(route.params.uuid), portfolioService.donnees(route.params.uuid)]);
+    const [p, d] = await Promise.all([portfolioService.lire(route.params.uuid), portfolioService.donnees(route.params.uuid)]);
     portfolio.value = p;
     donnees.value = d;
     choisirPage(garderPage && p.pages.some((x) => x.uuid === pageUuid.value) ? pageUuid.value : p.pages[0]?.uuid ?? null);
@@ -97,13 +95,12 @@ const enregistrer = async () => {
   enregistrement.value = true;
   erreurs.value = [];
   try {
-    const { data } = await portfolioService.enregistrerBlocs(portfolio.value.uuid, page.value.uuid, blocs, version.value);
+    const data = await portfolioService.enregistrerBlocs(portfolio.value.uuid, page.value.uuid, blocs, version.value);
     const i = portfolio.value.pages.findIndex((p) => p.uuid === data.uuid);
     portfolio.value.pages[i] = data;
     blocs.splice(0, blocs.length, ...copie(data.blocs));
     version.value = data.version;
     dirty.value = false;
-    showSuccess(undefined, 'Page enregistrée', 2500);
     return true;
   } catch (e) {
     erreurs.value = messagesErreur(e);
@@ -138,21 +135,21 @@ const ouvrirDialogue = (mode, p = null) => {
 const validerDialogue = async () => {
   try {
     if (dialogue.mode === 'ajout') {
-      const { data } = await portfolioService.ajouterPage(portfolio.value.uuid, dialogue.titre);
+      const data = await portfolioService.ajouterPage(portfolio.value.uuid, dialogue.titre);
       portfolio.value.pages.push(data);
       dialogue.ouvert = false;
       aller(data.uuid);
     } else if (dialogue.mode === 'portfolio') {
-      const { data } = await portfolioService.renommer(portfolio.value.uuid, dialogue.titre);
+      const data = await portfolioService.renommer(portfolio.value.uuid, dialogue.titre);
       portfolio.value.titre = data.titre;
       dialogue.ouvert = false;
     } else {
-      const { data } = await portfolioService.renommerPage(portfolio.value.uuid, dialogue.page.uuid, dialogue.titre);
+      const data = await portfolioService.renommerPage(portfolio.value.uuid, dialogue.page.uuid, dialogue.titre);
       dialogue.page.titre = data.titre;
       dialogue.ouvert = false;
     }
-  } catch (e) {
-    showWarn(messagesErreur(e).join(' '), 'Action impossible', 6000);
+  } catch {
+    // erreur déjà signalée par le service (apiCall)
   }
 };
 
@@ -167,8 +164,8 @@ const supprimerPage = (p) => confirmer({
       await portfolioService.supprimerPage(portfolio.value.uuid, p.uuid);
       portfolio.value.pages = portfolio.value.pages.filter((x) => x.uuid !== p.uuid);
       if (pageUuid.value === p.uuid) choisirPage(portfolio.value.pages[0]?.uuid ?? null);
-    } catch (e) {
-      showWarn(messagesErreur(e).join(' '), 'Suppression impossible', 6000);
+    } catch {
+      // erreur déjà signalée par le service (apiCall)
     }
   },
 });
@@ -177,7 +174,6 @@ const reordonner = async () => {
   try {
     await portfolioService.ordonnerPages(portfolio.value.uuid, portfolio.value.pages.map((p) => p.uuid));
   } catch (e) {
-    showWarn(messagesErreur(e).join(' '), 'Ordre non enregistré', 6000);
     charger(true);
   }
 };
@@ -267,8 +263,7 @@ const reordonner = async () => {
 
     <Dialog v-model:visible="dialogue.ouvert" :header="dialogue.mode === 'ajout' ? 'Nouvelle page' : dialogue.mode === 'portfolio' ? 'Renommer le portfolio' : 'Renommer la page'" modal :style="{ width: '26rem' }">
       <div class="flex flex-col gap-2">
-        <label for="dlg-titre" class="font-medium">Titre</label>
-        <InputText id="dlg-titre" v-model="dialogue.titre" maxlength="255" autofocus @keydown.enter.prevent="validerDialogue" />
+        <ValidatedInput v-model="dialogue.titre" name="dlg-titre" label="Titre" :input-attrs="{ maxlength: 255 }" @keydown.enter.prevent="validerDialogue" compact />
       </div>
       <template #footer>
         <Button label="Annuler" severity="secondary" outlined @click="dialogue.ouvert = false" />

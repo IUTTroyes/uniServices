@@ -9,10 +9,9 @@ import { useRoute, useRouter } from 'vue-router';
 import { useToast } from 'primevue/usetoast';
 import { useConfirm } from 'primevue/useconfirm';
 import Button from 'primevue/button';
-import InputText from 'primevue/inputtext';
 import Tag from 'primevue/tag';
 import { CheckIcon, EyeIcon, PaperAirplaneIcon, ArrowUturnLeftIcon } from '@heroicons/vue/24/outline';
-import { ActionButtonVertical, Card, EmptyState, HeaderComponent, ListSkeleton } from '@components';
+import { ActionButtonVertical, Card, EmptyState, HeaderComponent, ListSkeleton, ValidatedInput, validationRules } from '@components';
 import {
   getEmailTemplateService,
   saveEmailTemplateService,
@@ -38,6 +37,7 @@ const enregistre = ref({ subject: '', bodyHtml: '' });
 const erreur = ref('');
 const apercu = ref(null);           // { subject, html }
 const zoneCorps = ref(null);
+const objetValide = ref(true);
 
 const PERSONNALISATIONS = {
   departement: { libelle: 'Personnalisé pour ce département', severite: 'success' },
@@ -168,7 +168,7 @@ onMounted(charger);
           <ActionButtonVertical :icon="EyeIcon" label="Aperçu" :disabled="!!enCours" @click="afficherApercu" />
           <ActionButtonVertical :icon="PaperAirplaneIcon" label="M'envoyer un test" :disabled="!!enCours" @click="envoyerTest" />
           <ActionButtonVertical v-if="modele?.isCustomized" :icon="ArrowUturnLeftIcon" label="Réinitialiser" severity="danger" :disabled="!!enCours" @click="reinitialiser" />
-          <ActionButtonVertical :icon="CheckIcon" label="Enregistrer" severity="primary" :disabled="!!enCours || (!modifie && modele?.isCustomized)" @click="enregistrer" />
+          <ActionButtonVertical :icon="CheckIcon" label="Enregistrer" severity="primary" :disabled="!!enCours || !objetValide || (!modifie && modele?.isCustomized)" @click="enregistrer" />
         </div>
       </template>
     </HeaderComponent>
@@ -195,15 +195,15 @@ onMounted(charger);
           <template #header-actions>
             <Button label="Repartir du modèle par défaut" icon="pi pi-replay" size="small" severity="secondary" text @click="partirDuDefaut" />
           </template>
-          <div>
-            <label for="email-objet" class="q-label q-label-required">Objet</label>
-            <InputText id="email-objet" v-model="subject" class="w-full" />
-          </div>
+          <ValidatedInput v-model="subject" name="subject" label="Objet" :rules="[validationRules.required]" compact
+            @validation="result => (objetValide = result.isValid)" />
+          <!-- Textarea natif conservé : les fragments et variables s'insèrent à la position du curseur (ref zoneCorps). -->
           <div>
             <label for="email-corps" class="q-label q-label-required">Corps (HTML, inséré dans la mise en page commune)</label>
             <div class="flex flex-wrap gap-1.5 mb-2">
               <Button v-for="f in FRAGMENTS" :key="f.libelle" :label="f.libelle" size="small" severity="secondary" outlined @click="inserer(f.code)" />
             </div>
+            <!-- Exception ValidatedInput : éditeur de code avec insertion au curseur (ref sur le textarea natif). -->
             <textarea id="email-corps" ref="zoneCorps" v-model="bodyHtml" rows="18" spellcheck="false" class="q-input font-mono !text-xs leading-relaxed"></textarea>
           </div>
         </Card>

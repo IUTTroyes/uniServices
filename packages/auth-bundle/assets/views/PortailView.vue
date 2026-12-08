@@ -1,11 +1,11 @@
 <script setup>
 import { computed, onMounted, ref, watch } from 'vue';
 import { useRouter, useRoute } from 'vue-router';
-import { TopbarComponent, WidgetCard, GlobalLoader, HeaderComponent, PermissionGuard } from '@components';
+import { TopbarComponent, WidgetCard, GlobalLoader, HeaderComponent, PermissionGuard, PortailEspaceSelect } from '@components';
 import { getApplicationMeta, normalizeAppSlug } from '@utils';
 import { tools } from '@config/uniServices.js';
-import { getWidgetDataByCodeService, getWidgetsCatalogService, updateDashboardWidgetLayoutService, getActualitesService } from '@requests';
-import { useUsersStore, useAnneeUnivStore, useEtablissementStore } from "@stores";
+import { getWidgetDataByCodeService, getActualitesService } from '@requests';
+import { useUsersStore, useAnneeUnivStore, useEtablissementStore, usePortailDashboardStore } from "@stores";
 import { formatDateLong } from "@helpers/date";
 
 const router = useRouter();
@@ -15,6 +15,8 @@ const anneeUnivStore = useAnneeUnivStore();
 const date = new Date();
 const etablissementStore = useEtablissementStore();
 const departementLabel = computed(() => userStore.departementDefaut?.libelle || 'votre département');
+const portail = usePortailDashboardStore();
+const espaceLabel = computed(() => portail.espace?.libelle || departementLabel.value);
 
 defineProps({
   appName: {
@@ -67,98 +69,41 @@ onMounted(async () => {
   }
 });
 
-const structureDepartementPersonnelId = computed(() => userStore.departementDefaut?.departementPersonnel?.id || null);
+// Disposition affichée : widgets dans l'ordre, avec leur taille. Chaque modification enregistre la liste entière.
+const enregistrerDisposition = async (liste) => {
+  liste.forEach((item, position) => { item.position = position; });
+  widgets.value = liste;
+  try {
+    await portail.enregistrer(liste, false);
+  } catch (error) {
+    console.error(error);
+    await getWidgets();
+  }
+};
 
 const updateWidgetSpan = async (widget, spanType, newValue) => {
-  // Limiter colSpan à max 4 (largeur de la grille)
-  if (spanType === 'colSpan') {
-    newValue = Math.min(4, Math.max(1, newValue));
-  }
-  // rowSpan n'a pas de limite
-  if (spanType === 'rowSpan') {
-    newValue = Math.max(1, newValue);
-  }
-
-  const updateData = { [spanType]: newValue };
-
-  if (spanType === 'colSpan') {
-    widget.colSpan = newValue;
-  } else if (spanType === 'rowSpan') {
-    widget.rowSpan = newValue;
-  }
-
-  await updateDashboardWidgetLayoutService(
-      widget.code,
-      updateData,
-      {
-        dashboardCode: 'portail',
-        structureDepartementPersonnelId: structureDepartementPersonnelId.value,
-      }
-  );
+  // colSpan : de 1 à 4 (largeur de la grille) ; rowSpan : au moins 1
+  const value = spanType === 'colSpan' ? Math.min(4, Math.max(1, newValue)) : Math.max(1, newValue);
+  await enregistrerDisposition(widgets.value.map(item => (item.code === widget.code ? { ...item, [spanType]: value } : item)));
 };
 
 const toggleWidget = async (widget) => {
-  widget.enabled = !widget.enabled;
-  await updateDashboardWidgetLayoutService(
-      widget.code,
-      { enabled: widget.enabled },
-      {
-        dashboardCode: 'portail',
-        structureDepartementPersonnelId: structureDepartementPersonnelId.value,
-      }
-  );
-  await getWidgets();
+  await enregistrerDisposition(widgets.value.filter(item => item.code !== widget.code));
 };
 
 const moveWidget = async (widget, direction) => {
-  // tableau trier par position
   const sorted = [...widgets.value].sort((a, b) => a.position - b.position);
-  // trouver l'index du widget dans le tableau
   const index = sorted.findIndex((item) => item.code === widget.code);
-
-  // si le widget n'est pas trouvé, on arrête
-  if (index === -1) {
-    return;
-  }
-
-  // index cible
   const targetIndex = index + direction;
-
-  // si l'index cible est en dehors du tableau, on arrête
-  if (targetIndex < 0 || targetIndex >= sorted.length) {
-    return;
-  }
-
-  // on retire le widget de son index et on l'insère à l'index cible
-  const movedWidget = sorted.splice(index, 1)[0];
+  if (index === -1 || targetIndex < 0 || targetIndex >= sorted.length) return;
+  const [movedWidget] = sorted.splice(index, 1);
   sorted.splice(targetIndex, 0, movedWidget);
-
-  // on met à jour les positions des widgets
-  sorted.forEach((item, position) => {
-    item.position = position;
-  });
-
-  // on met à jour le tableau des widgets
-  widgets.value = sorted;
-
-  // pour chaque widget
-  widgets.value.map(async widget => {
-    // on met à jour la position dans la base de données
-    await updateDashboardWidgetLayoutService(
-        widget.code,
-        {position: widget.position},
-        {
-          dashboardCode: 'portail',
-          structureDepartementPersonnelId: structureDepartementPersonnelId.value,
-        }
-    );
-  });
-
+  await enregistrerDisposition(sorted);
 };
 
 const loadWidgetData = async (code) => {
   try {
-    widgetData.value[code] = await getWidgetDataByCodeService(code);
+    widgetData.value[code] = await getWidgetDataByCodeService(code, portail.params);
   } catch(error) {
     console.error(error)
   }
@@ -166,16 +111,15 @@ const loadWidgetData = async (code) => {
 
 const getWidgets = async () => {
   isLoadingWidgets.value = true;
-  const params = {
-    dashboardCode: 'portail',
-    structureDepartementPersonnelId: structureDepartementPersonnelId.value,
-  };
-  const response = await getWidgetsCatalogService(params);
-  widgets.value = response.widgets || [];
-  await Promise.all(
-      widgets.value.map(({ code }) => loadWidgetData(code))
-  );
-  isLoadingWidgets.value = false;
+  try {
+    widgetData.value = {};
+    widgets.value = [...await portail.chargerAffiches()];
+    await Promise.all(widgets.value.map(({ code }) => loadWidgetData(code)));
+  } catch (error) {
+    console.error(error);
+  } finally {
+    isLoadingWidgets.value = false;
+  }
 };
 
 // Recharger les widgets quand on revient de la page de configuration
@@ -236,6 +180,17 @@ watch(() => route.path, async (newPath, oldPath) => {
                     <i class="pi pi-arrow-right ml-auto shrink-0 text-muted text-xs" aria-hidden="true" />
                   </a>
                 </div>
+                <PermissionGuard v-else permission="canManageStructureMembers">
+                  <a @click="router.push('/auth/configuration/ma-structure')" class="flex items-center gap-3 p-1.5 border rounded-md transition-colors duration-200 hover:bg-surface-400/20 hover:cursor-pointer">
+                    <span class="flex items-center justify-center shrink-0 w-10 h-10 border rounded-md text-lg bg-surface-100 text-surface-800" aria-hidden="true">
+                      <i class="pi pi-sitemap" />
+                    </span>
+                    <span class="flex flex-col gap-1 min-w-0">
+                      <span class="font-semibold text-sm">Ma structure</span>
+                    </span>
+                    <i class="pi pi-arrow-right ml-auto shrink-0 text-muted text-xs" aria-hidden="true" />
+                  </a>
+                </PermissionGuard>
               </nav>
               <Message v-else severity="info">
                 Aucune application accessible dans le département {{ departementLabel }}. Contactez votre administrateur pour faire vérifier vos accès.
@@ -248,7 +203,7 @@ watch(() => route.path, async (newPath, oldPath) => {
           <div class="h-full overflow-y-auto">
             <HeaderComponent
                 icon="pi pi-home"
-                :titre="`Espace ${departementLabel}`"
+                :titre="`Espace ${espaceLabel}`"
                 description="Accédez à vos applications et personnalisez votre tableau de bord"
             />
             <div v-if="!userStore.isLoading" class="flex items-center justify-between mb-4">
@@ -272,6 +227,7 @@ watch(() => route.path, async (newPath, oldPath) => {
                 <div>
                   <div class="text-xl font-semibold">Mon dashboard</div>
                   <div class="text-sm text-color-secondary">Personnalisez vos widgets.</div>
+                  <PortailEspaceSelect class="mt-2" @change="getWidgets"/>
                 </div>
                 <Button icon="pi pi-cog" label="Configurer" size="small" @click="router.push({name: 'PortailDashboardWidgetsConfig', params: {bundle: 'portail'}})"/>
               </div>

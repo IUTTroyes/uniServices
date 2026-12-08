@@ -228,6 +228,7 @@ const {destination, accessible} = useEnseignementPage('avancement', () => props.
               </div>
               <p v-else class="m-0! text-xs text-muted-color">Aucune séquence renseignée dans le plan de cours de cette année : utilisez un repère libre.</p>
               <p v-if="drafts[groupe.id].sequenceRetiree" class="m-0! text-xs text-muted-color">L’ancienne séquence n’est plus disponible. Son intitulé a été repris dans le repère libre ; l’historique est conservé.</p>
+              <!-- Exception ValidatedInput : zones avec directive v-focus et raccourci Entrée (enregistrerAvecEntree) portés par le textarea natif de PrimeVue. -->
               <div class="flex flex-col gap-1">
                 <label :for="`repere-${groupe.id}`" class="text-sm font-medium">{{ drafts[groupe.id].sequenceId ? 'Précision' : 'Où j’en suis' }} <span v-if="!drafts[groupe.id].sequenceId" aria-hidden="true">*</span><span v-else class="text-muted-color font-normal">(facultative)</span></label>
                 <Textarea v-focus :id="`repere-${groupe.id}`" v-model="drafts[groupe.id].repere" auto-resize :rows="2" :maxlength="2000" :required="!drafts[groupe.id].sequenceId" :disabled="saving === groupe.id" placeholder="Ex. Chapitre 3 terminé, reprendre à l’exercice 7." @keydown.enter="enregistrerAvecEntree($event, groupe)" />

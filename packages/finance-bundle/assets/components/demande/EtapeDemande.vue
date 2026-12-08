@@ -4,7 +4,7 @@ import { ref, computed, watch } from 'vue';
 import Tag from 'primevue/tag';
 import Button from 'primevue/button';
 import Dialog from 'primevue/dialog';
-import { Card } from '@components';
+import { Card, ValidatedInput, validationRules } from '@components';
 import { useUsersStore } from '@stores';
 import FournisseurChamp from '../FournisseurChamp.vue';
 import ActionsWorkflow from '../ActionsWorkflow.vue';
@@ -64,20 +64,26 @@ watch(imputation, (valeur) => {
 const couleurDepartement = (d) => (/^#[0-9a-f]{3,8}$/i.test(d?.couleur || '') ? d.couleur : '#64748b');
 
 const tauxProposes = computed(() => props.tauxTva.filter(t => t.actif || Number(t.taux) === Number(props.form.tauxTva)));
+const optionsTaux = computed(() => tauxProposes.value.map(t => ({ label: t.libelle, value: t.taux })));
+const optionsPrestation = PRESTATIONS.map(p => ({ label: p, value: p }));
+const optionsDepartements = computed(() => props.departements.map(d => ({ label: d.libelle, value: d.id })));
+const optionsServices = computed(() => props.services.map(s => ({ label: s.libelle, value: s.id })));
+const montant = { min: 0, step: '0.01', inputmode: 'decimal', type: 'number' };
 const incoherents = computed(() => montantsIncoherents(props.form.montantHt, props.form.montantTtc, props.form.tauxTva));
 const avis = computed(() => AVIS[props.commande?.avisDirecteur] ?? { valeur: 'En attente d\'avis', severite: 'secondary' });
 
 function saisirHt(valeur) {
     props.form.montantHt = valeur;
-    htSaisi.value = valeur !== '';
+    htSaisi.value = valeur !== '' && valeur !== null;
     if (!ttcSaisi.value) props.form.montantTtc = ttcDepuisHt(valeur, props.form.tauxTva);
 }
 function saisirTtc(valeur) {
     props.form.montantTtc = valeur;
-    ttcSaisi.value = valeur !== '';
+    ttcSaisi.value = valeur !== '' && valeur !== null;
     if (!htSaisi.value) props.form.montantHt = htDepuisTtc(valeur, props.form.tauxTva);
 }
-function changerTaux() {
+function changerTaux(valeur) {
+    props.form.tauxTva = valeur ?? null;
     if (htSaisi.value && !ttcSaisi.value) props.form.montantTtc = ttcDepuisHt(props.form.montantHt, props.form.tauxTva);
     else if (ttcSaisi.value && !htSaisi.value) props.form.montantHt = htDepuisTtc(props.form.montantTtc, props.form.tauxTva);
 }
@@ -174,6 +180,7 @@ const pdfASigner = computed(() => !props.nouvelle && ['SOUMIS', 'AVIS_DIRECTION'
                 </div>
                 <fieldset v-if="nouvelle" class="flex flex-col gap-2 md:col-span-8 min-w-0">
                     <legend class="q-label q-label-required mb-1">Imputation</legend>
+                    <!-- Exception ValidatedInput : radios natifs, ValidatedInput ne sait pas désactiver une seule option (« Un département » sans département). -->
                     <div class="flex flex-wrap items-center gap-x-4 gap-y-1">
                         <label class="flex items-center gap-2 text-sm">
                             <input v-model="imputation" type="radio" name="demande-imputation" value="departement" :disabled="!departements.length" />
@@ -184,31 +191,32 @@ const pdfASigner = computed(() => !props.nouvelle && ['SOUMIS', 'AVIS_DIRECTION'
                             Un service de l'établissement
                         </label>
                     </div>
-                    <!-- Départements de la personne connectée, à leur couleur : un clic pour choisir. -->
-                    <div v-if="imputation === 'departement'" id="demande-departement" class="flex flex-wrap gap-2" role="radiogroup" aria-label="Département d'imputation">
-                        <button
-                            v-for="d in departements"
-                            :key="d.id"
-                            type="button"
-                            role="radio"
-                            :aria-checked="form.departement === d.id"
-                            class="departement-pastille"
-                            :class="{ 'departement-pastille--active': form.departement === d.id }"
-                            :style="{ '--couleur-departement': couleurDepartement(d) }"
-                            @click="form.departement = d.id"
-                        >
-                            <span class="departement-pastille__point" aria-hidden="true" />
-                            {{ d.libelle }}
-                            <i v-if="form.departement === d.id && departements.length > 1" class="pi pi-check text-xs" aria-hidden="true" />
-                        </button>
-                        <span v-if="!departements.length" class="text-sm text-gray-500">Aucun département disponible</span>
-                    </div>
+                    <!-- Liste avec recherche : le nombre de départements peut être grand. -->
+                    <ValidatedInput
+                        v-if="imputation === 'departement'"
+                        v-model="form.departement"
+                        name="demande-departement"
+                        type="select"
+                        :options="optionsDepartements"
+                        :filter="true"
+                        placeholder="Choisir le département"
+                        :rules="[validationRules.required]"
+                        :input-attrs="{ 'aria-label': 'Département d\'imputation' }"
+                        compact
+                    />
                     <div v-else class="flex flex-col gap-1">
-                        <select id="demande-service" v-model="form.service" required aria-label="Service d'imputation" class="q-input">
-                            <option :value="null" disabled>Choisir le service</option>
-                            <option v-for="s in services" :key="s.id" :value="s.id">{{ s.libelle }}</option>
-                        </select>
-                        <small class="q-hint"><i class="pi pi-info-circle text-xs" aria-hidden="true" /> La demande sera validée par le service financier.</small>
+                        <ValidatedInput
+                            v-model="form.service"
+                            name="demande-service"
+                            type="select"
+                            :options="optionsServices"
+                            :filter="true"
+                            placeholder="Choisir le service"
+                            :rules="[validationRules.required]"
+                            :input-attrs="{ 'aria-label': 'Service d\'imputation' }"
+                            help-text="La demande sera validée par le service financier."
+                            compact
+                        />
                     </div>
                 </fieldset>
                 <div v-else class="flex flex-col gap-1 md:col-span-8">
@@ -221,33 +229,66 @@ const pdfASigner = computed(() => !props.nouvelle && ['SOUMIS', 'AVIS_DIRECTION'
                 </div>
 
                 <!-- Quoi -->
-                <div class="flex flex-col gap-1 md:col-span-8">
-                    <label for="demande-objet" class="q-label q-label-required">Objet de la dépense</label>
-                    <input id="demande-objet" v-model="form.objetDemande" type="text" maxlength="255" required :disabled="!modifiable('objetDemande')" class="q-input" placeholder="Ex. : matériel informatique salle 104" />
-                </div>
-                <div class="flex flex-col gap-1 md:col-span-4">
-                    <label for="demande-prestation" class="q-label q-label-required">Type de prestation</label>
-                    <select id="demande-prestation" v-model="form.prestation" :disabled="!modifiable('prestation')" class="q-input">
-                        <option v-for="p in PRESTATIONS" :key="p" :value="p">{{ p }}</option>
-                    </select>
-                </div>
+                <ValidatedInput
+                    v-model="form.objetDemande"
+                    name="demande-objet"
+                    label="Objet de la dépense"
+                    placeholder="Ex. : matériel informatique salle 104"
+                    :rules="[validationRules.required, validationRules.maxLength(255)]"
+                    :input-attrs="{ maxlength: 255 }"
+                    :disabled="!modifiable('objetDemande')"
+                    compact
+                    class="md:col-span-8"
+                />
+                <ValidatedInput
+                    v-model="form.prestation"
+                    name="demande-prestation"
+                    label="Type de prestation"
+                    type="select"
+                    :options="optionsPrestation"
+                    :rules="[validationRules.required]"
+                    :disabled="!modifiable('prestation')"
+                    compact
+                    class="md:col-span-4"
+                />
 
                 <!-- Combien : taux, HT et TTC sur une ligne -->
-                <div class="flex flex-col gap-1 md:col-span-4">
-                    <label for="demande-taux" class="q-label">Taux de TVA</label>
-                    <select id="demande-taux" v-model="form.tauxTva" :disabled="!modifiable('tauxTva')" class="q-input" @change="changerTaux">
-                        <option :value="null">Non renseigné</option>
-                        <option v-for="t in tauxProposes" :key="t.id" :value="t.taux">{{ t.libelle }}</option>
-                    </select>
-                </div>
-                <div class="flex flex-col gap-1 md:col-span-4">
-                    <label for="demande-ht" class="q-label">Montant HT (€)</label>
-                    <input id="demande-ht" :value="form.montantHt" type="number" min="0" step="0.01" inputmode="decimal" :disabled="!modifiable('montantHt')" class="q-input text-right" @input="saisirHt($event.target.value)" />
-                </div>
-                <div class="flex flex-col gap-1 md:col-span-4">
-                    <label for="demande-ttc" class="q-label">Montant TTC (€)</label>
-                    <input id="demande-ttc" :value="form.montantTtc" type="number" min="0" step="0.01" inputmode="decimal" :disabled="!modifiable('montantTtc')" class="q-input text-right" @input="saisirTtc($event.target.value)" />
-                </div>
+                <ValidatedInput
+                    :model-value="form.tauxTva"
+                    name="demande-taux"
+                    label="Taux de TVA"
+                    type="select"
+                    :options="optionsTaux"
+                    placeholder="Non renseigné"
+                    :show-clear="true"
+                    :disabled="!modifiable('tauxTva')"
+                    compact
+                    class="md:col-span-4"
+                    @update:model-value="changerTaux"
+                />
+                <!-- Champ texte de type number (et non InputNumber) : la saisie partielle reste libre, HT et TTC se recalculent à chaque frappe. -->
+                <ValidatedInput
+                    :model-value="form.montantHt"
+                    name="demande-ht"
+                    label="Montant HT (€)"
+                    :input-attrs="montant"
+                    input-class="w-full text-right"
+                    :disabled="!modifiable('montantHt')"
+                    compact
+                    class="md:col-span-4"
+                    @update:model-value="saisirHt"
+                />
+                <ValidatedInput
+                    :model-value="form.montantTtc"
+                    name="demande-ttc"
+                    label="Montant TTC (€)"
+                    :input-attrs="montant"
+                    input-class="w-full text-right"
+                    :disabled="!modifiable('montantTtc')"
+                    compact
+                    class="md:col-span-4"
+                    @update:model-value="saisirTtc"
+                />
                 <p class="md:col-span-12 q-hint -mt-3">Indiquez le HT, ou le TTC et le taux : l'autre montant est calculé.</p>
                 <div v-if="incoherents" class="md:col-span-12 q-callout q-callout-warning flex flex-wrap items-center justify-between gap-2">
                     <span class="text-sm">Le montant TTC saisi ne correspond pas au HT avec ce taux de TVA : les deux montants seront conservés tels quels.</span>
@@ -265,15 +306,26 @@ const pdfASigner = computed(() => !props.nouvelle && ['SOUMIS', 'AVIS_DIRECTION'
                         :peut-creer="peutCreerFournisseur"
                     />
                 </div>
-                <div class="flex flex-col gap-1 md:col-span-4">
-                    <label for="demande-cf" class="q-label">Centre financier</label>
-                    <input id="demande-cf" v-model="form.centreFinancier" type="text" maxlength="50" :disabled="!modifiable('centreFinancier')" class="q-input" />
-                </div>
-
-                <div class="flex flex-col gap-1 md:col-span-12">
-                    <label for="demande-note" class="q-label">Note explicative (contexte, motivation, objectifs pédagogiques)</label>
-                    <textarea id="demande-note" v-model="form.noteExplicative" rows="3" :disabled="!modifiable('noteExplicative')" class="q-input" />
-                </div>
+                <ValidatedInput
+                    v-model="form.centreFinancier"
+                    name="demande-cf"
+                    label="Centre financier"
+                    :rules="[validationRules.maxLength(50)]"
+                    :input-attrs="{ maxlength: 50 }"
+                    :disabled="!modifiable('centreFinancier')"
+                    compact
+                    class="md:col-span-4"
+                />
+                <ValidatedInput
+                    v-model="form.noteExplicative"
+                    name="demande-note"
+                    label="Note explicative (contexte, motivation, objectifs pédagogiques)"
+                    type="textarea"
+                    :rows="3"
+                    :disabled="!modifiable('noteExplicative')"
+                    compact
+                    class="md:col-span-12"
+                />
             </div>
             <div class="mt-4 pt-3 border-t border-gray-100 dark:border-gray-800 flex flex-wrap justify-between gap-2">
                 <Button v-if="!nouvelle" label="PDF à signer" icon="pi pi-file-pdf" :severity="pdfASigner ? undefined : 'secondary'" :outlined="!pdfASigner" size="small" @click="emit('telecharger-pdf', 1)" />
@@ -319,10 +371,8 @@ const pdfASigner = computed(() => !props.nouvelle && ['SOUMIS', 'AVIS_DIRECTION'
         <Dialog v-model:visible="dialogueRefus" header="La demande est refusée" modal class="w-full max-w-lg">
             <form id="form-refus" class="q-form" @submit.prevent="validerRefus">
                 <p class="text-sm text-gray-600 dark:text-gray-400">La demande sera rejetée et le motif lui sera communiqué.</p>
-                <div class="flex flex-col gap-1">
-                    <label for="refus-motif" class="q-label q-label-required">Motif du refus</label>
-                    <textarea id="refus-motif" v-model="refus.motif" rows="4" required class="q-input" />
-                </div>
+                <ValidatedInput v-model="refus.motif" name="refus-motif" label="Motif du refus" type="textarea" :rows="4" :rules="[validationRules.required]" compact />
+                <!-- Sélecteur de fichier natif conservé : un seul PDF facultatif, transmis tel quel avec la décision. -->
                 <div class="flex flex-col gap-1">
                     <label for="refus-fichier" class="q-label">Document reçu (facultatif)</label>
                     <input id="refus-fichier" type="file" accept="application/pdf" class="q-input" @change="refus.fichier = $event.target.files?.[0] ?? null" />

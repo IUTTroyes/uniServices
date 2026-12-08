@@ -18,6 +18,8 @@ use HelpdeskBundle\Entity\HelpdeskTicket;
 use QuestionnaireBundle\Entity\Questionnaires\QuestionnaireInvitation;
 use StageBundle\Entity\Stages\StageAvenant;
 use StageBundle\Entity\Stages\StageEtudiant;
+use StageBundle\Entity\Stages\StagePeriode;
+use QuestionnaireBundle\Entity\Questionnaires\Questionnaire;
 use StageBundle\Entity\Stages\StageSoutenance;
 use Symfony\Bundle\SecurityBundle\Security;
 
@@ -38,8 +40,10 @@ final class DepartmentCollectionAccessExtension implements QueryCollectionExtens
         $finance = in_array($resourceClass, [FinanceBonCommande::class, FinanceReception::class], true);
         $stage = in_array($resourceClass, [StageEtudiant::class, StageAvenant::class, StageSoutenance::class], true);
         $invitation = $resourceClass === QuestionnaireInvitation::class;
+        $questionnaire = $resourceClass === Questionnaire::class;
+        $period = $resourceClass === StagePeriode::class;
         $studentRecord = in_array($resourceClass, [EtudiantScolarite::class, EtudiantScolariteSemestre::class, EtudiantNote::class], true);
-        if (!$finance && !$stage && !$invitation && !$studentRecord
+        if (!$finance && !$stage && !$period && !$invitation && !$questionnaire && !$studentRecord
             && !in_array($resourceClass, [HelpdeskTicket::class, Etudiant::class], true)) {
             return;
         }
@@ -61,11 +65,25 @@ final class DepartmentCollectionAccessExtension implements QueryCollectionExtens
                 $queryBuilder->andWhere('1 = 0');
                 return;
             }
-            if (!$this->permissions->hasAnyPermission($user, ['ROLE_HELPDESK_AGENT', 'ROLE_HELPDESK_ADMIN'])) {
-                $owner = $queryNameGenerator->generateParameterName('ticket_owner');
-                $queryBuilder->andWhere(sprintf('(%s.auteur = :%s OR %s.assigne = :%s)', $root, $owner, $root, $owner))
-                    ->setParameter($owner, $user);
+            if ($this->permissions->hasAnyInstancePermission($user, ['ROLE_HELPDESK_AGENT', 'ROLE_HELPDESK_ADMIN'])) return;
+            $category = $this->join($queryBuilder, $queryNameGenerator, $root, 'helpdeskCategorie');
+            $service = $this->join($queryBuilder, $queryNameGenerator, $category, 'service');
+            $memberIds = array_values(array_filter(array_map(fn ($a) => $a->getEtablissement()?->getId(), $user->getEtablissementsPersonnel()->toArray())));
+            $members = $queryNameGenerator->generateParameterName('ticketMembers');
+            $queryBuilder->andWhere(sprintf('IDENTITY(%s.etablissement) IN (:%s)', $service, $members))->setParameter($members, $memberIds ?: [0]);
+            $agentIds = $this->permissions->etablissementIdsAvecRoles($user, ['ROLE_HELPDESK_AGENT', 'ROLE_HELPDESK_ADMIN'], true);
+            $serviceIds = [];
+            foreach ($user->getEtablissementsPersonnel() as $membership) {
+                foreach ($membership->getServices() as $assignment) {
+                    $assignedService = $assignment->getService();
+                    if ($assignedService?->getId() !== null && $this->permissions->hasAnyPermissionInService($user, ['ROLE_HELPDESK_AGENT', 'ROLE_HELPDESK_ADMIN'], $assignedService)) $serviceIds[] = $assignedService->getId();
+                }
             }
+            $servicesParameter = $queryNameGenerator->generateParameterName('ticketServices');
+            $agents = $queryNameGenerator->generateParameterName('ticketAgents');
+            $owner = $queryNameGenerator->generateParameterName('ticketOwner');
+            $queryBuilder->andWhere(sprintf('(%s.auteur = :%s OR %s.assigne = :%s OR IDENTITY(%s.etablissement) IN (:%s) OR %s.id IN (:%s))', $root, $owner, $root, $owner, $service, $agents, $service, $servicesParameter))
+                ->setParameter($owner, $user)->setParameter($agents, $agentIds ?: [0])->setParameter($servicesParameter, $serviceIds ?: [0]);
             return;
         }
 
@@ -110,7 +128,9 @@ final class DepartmentCollectionAccessExtension implements QueryCollectionExtens
 
         $roles = match (true) {
             $finance => ['ROLE_FINANCE_VIEW'],
-            $invitation => ['ROLE_ADMIN', 'ROLE_CHEF_DEPT', 'ROLE_QUALITE'],
+            $invitation => ['ROLE_ADMIN', 'ROLE_CHEF_DEPT', 'ROLE_QUALITE', 'ROLE_QUESTIONNAIRE_MANAGER'],
+            $questionnaire => ['ROLE_ADMIN', 'ROLE_CHEF_DEPT', 'ROLE_QUALITE', 'ROLE_QUESTIONNAIRE_MANAGER', 'ROLE_DIRECTEUR_ETUDES', 'ROLE_PERMANENT'],
+            $period => ['ROLE_STAGE_MANAGER', 'ROLE_ADMIN', 'ROLE_CHEF_DEPT', 'ROLE_SCOLARITE'],
             $resourceClass === EtudiantNote::class => ['ROLE_ADMIN', 'ROLE_CHEF_DEPT', 'ROLE_NOTES_MANAGER', 'ROLE_PERMANENT'],
             $studentRecord => ['ROLE_ADMIN', 'ROLE_CHEF_DEPT', 'ROLE_SCOLARITE', 'ROLE_ASSISTANT', 'ROLE_DIRECTEUR_ETUDES', 'ROLE_PERMANENT'],
             default => ['ROLE_STAGE_VIEW', 'ROLE_ADMIN', 'ROLE_CHEF_DEPT', 'ROLE_SCOLARITE'],
@@ -124,7 +144,9 @@ final class DepartmentCollectionAccessExtension implements QueryCollectionExtens
                 }
             }
         }
-        if ($departmentIds === []) {
+        $etablissementIds = $user instanceof Personnel ? $this->permissions->etablissementIdsAvecRoles($user, $roles) : [];
+        if ($user instanceof Personnel && $this->permissions->hasAnyInstancePermission($user, $roles)) return;
+        if ($departmentIds === [] && $etablissementIds === []) {
             $queryBuilder->andWhere('1 = 0');
             return;
         }
@@ -132,6 +154,8 @@ final class DepartmentCollectionAccessExtension implements QueryCollectionExtens
         // Les filtres client et la pagination ne doivent pas élargir le périmètre.
         if ($studentRecord) {
             $owner = $scolarite;
+        } elseif ($questionnaire) {
+            $owner = $root;
         } elseif ($invitation) {
             $owner = $this->join($queryBuilder, $queryNameGenerator, $root, 'questionnaire');
         } elseif ($finance) {
@@ -142,7 +166,7 @@ final class DepartmentCollectionAccessExtension implements QueryCollectionExtens
             $periodOwner = $resourceClass === StageAvenant::class
                 ? $this->join($queryBuilder, $queryNameGenerator, $root, 'stageEtudiant')
                 : $root;
-            $period = $this->join($queryBuilder, $queryNameGenerator, $periodOwner, 'stagePeriode');
+            $period = $resourceClass === StagePeriode::class ? $root : $this->join($queryBuilder, $queryNameGenerator, $periodOwner, 'stagePeriode');
             $semester = $this->join($queryBuilder, $queryNameGenerator, $period, 'semestreProgramme');
             $year = $this->join($queryBuilder, $queryNameGenerator, $semester, 'annee');
             $program = $this->join($queryBuilder, $queryNameGenerator, $year, 'pn');
@@ -150,8 +174,11 @@ final class DepartmentCollectionAccessExtension implements QueryCollectionExtens
         }
 
         $parameter = $queryNameGenerator->generateParameterName('visible_departments');
-        $queryBuilder->andWhere(sprintf('IDENTITY(%s.departement) IN (:%s)', $owner, $parameter))
-            ->setParameter($parameter, array_values(array_unique($departmentIds)));
+        $department = $this->join($queryBuilder, $queryNameGenerator, $owner, 'departement');
+        $institutionParameter = $queryNameGenerator->generateParameterName('visible_etablissements');
+        $queryBuilder->andWhere(sprintf('(%s.id IN (:%s) OR IDENTITY(%s.etablissement) IN (:%s))', $department, $parameter, $department, $institutionParameter))
+            ->setParameter($parameter, array_values(array_unique($departmentIds)) ?: [0])
+            ->setParameter($institutionParameter, $etablissementIds ?: [0]);
     }
 
     private function join(QueryBuilder $queryBuilder, QueryNameGeneratorInterface $names, string $owner, string $field): string

@@ -2,7 +2,7 @@
 import { watch, ref, computed } from 'vue'
 import { useRouter } from 'vue-router'
 import { useAnneeUnivStore, useUsersStore } from '@stores'
-import { HeaderComponent } from '@components'
+import { HeaderComponent, ListSkeleton } from '@components'
 import { getPlansCoursService, createPlanCoursService, getPlanCoursService } from '@requests'
 import { showSuccess, showDanger } from '@helpers/toast'
 import PlanCoursShowDialog from '@/components/PlanCours/PlanCoursShowDialog.vue'
@@ -168,9 +168,7 @@ const getEtatLabel = (etat) => {
     />
 
     <!-- Loader -->
-    <div v-if="isLoading" class="flex justify-center p-12">
-      <ProgressSpinner />
-    </div>
+    <ListSkeleton v-if="isLoading" />
 
     <div v-else class="flex flex-col gap-6">
       <!-- Cartes statistiques -->

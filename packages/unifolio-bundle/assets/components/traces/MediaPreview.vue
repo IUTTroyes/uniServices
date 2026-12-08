@@ -1,6 +1,6 @@
 <script setup>
 import { computed } from 'vue';
-import { urlFichier } from '../../requests/traceService';
+import { urlFichier } from '../../service/traceService';
 import { formatTaille, urlIntegrable } from './options';
 
 const props = defineProps({

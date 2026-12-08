@@ -1,8 +1,9 @@
 <script setup lang="ts">
-import { EmptyState, ListSkeleton, SimpleSkeleton } from '@components';
+import { EmptyState, ListSkeleton, SimpleSkeleton, ValidatedInput } from '@components';
 import { ref, computed, watch, onMounted } from 'vue';
 import Button from 'primevue/button';
 import Dialog from 'primevue/dialog';
+import Select from 'primevue/select';
 import {
   CalendarDaysIcon,
   UsersIcon,
@@ -24,7 +25,7 @@ import {
   getStatutsService, 
   getPersonnelsDepartementService, 
   getEtudiantsSemestreService 
-} from '@/requests/questionnaire_service';
+} from '@/service/questionnaire_service';
 import { getDepartementSemestresService } from '@requests';
 import { DialogHeader, FormField, FormSection, ToggleCard } from '../Form';
 import { calculateEstimatedTime, formatEstimatedTime } from '@/utils/survey';
@@ -308,6 +309,11 @@ const students = ref<any[]>([]);
 
 const selectedSemestres = ref<any[]>([]);
 const personnelFilterType = ref('all'); // 'all' | 'permanent' | 'vacataire'
+const TYPES_PERSONNEL = [
+  { label: 'Tous les personnels', value: 'all' },
+  { label: 'Permanents', value: 'permanent' },
+  { label: 'Vacataires', value: 'vacataire' },
+];
 const personnelFilterStatut = ref('');
 const isLoadingData = ref(false);
 
@@ -517,32 +523,24 @@ onMounted(async () => {
         subtitle="Ajustez les dates d'ouverture et de fermeture du questionnaire"
       >
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <FormField
+          <ValidatedInput
+            v-model="openingDate"
+            name="publish-opening-date"
             label="Date et heure d'ouverture"
-            for="publish-opening-date"
-            hint="Laissez vide pour ouverture immédiate à la publication"
-          >
-            <input
-              id="publish-opening-date"
-              v-model="openingDate"
-              type="datetime-local"
-              class="q-input"
-            />
-          </FormField>
-          <FormField
+            type="datetime-local"
+            help-text="Laissez vide pour ouverture immédiate à la publication"
+            compact
+          />
+          <!-- L'erreur de cohérence des dates s'affiche sous la grille (dateError). -->
+          <ValidatedInput
+            v-model="closingDate"
+            name="publish-closing-date"
             label="Date et heure de fermeture"
-            for="publish-closing-date"
-            hint="Laissez vide pour aucune date limite de fermeture"
-            :error="dateError"
-          >
-            <input
-              id="publish-closing-date"
-              v-model="closingDate"
-              type="datetime-local"
-              class="q-input"
-              :class="{ '!border-red-500': dateError }"
-            />
-          </FormField>
+            type="datetime-local"
+            help-text="Laissez vide pour aucune date limite de fermeture"
+            :input-class="dateError ? 'w-full !border-red-500' : 'w-full'"
+            compact
+          />
         </div>
 
         <div v-if="dateError" class="text-sm text-red-600 dark:text-red-400 mt-1 flex items-center gap-1.5">
@@ -631,6 +629,7 @@ onMounted(async () => {
               <label class="inline-flex items-center gap-1.5 px-2.5 py-1 text-sm font-medium rounded-lg text-primary-700 dark:text-primary-300 bg-primary-50 dark:bg-primary-950/60 hover:bg-primary-100 dark:hover:bg-primary-900/60 border border-primary-200 dark:border-primary-800/80 cursor-pointer transition-colors shadow-2xs">
                 <ArrowUpTrayIcon class="w-3.5 h-3.5 shrink-0" />
                 <span>Importer CSV / XLSX</span>
+                <!-- Exception ValidatedInput : champ fichier caché, déclenché par un bouton. -->
                 <input
                   type="file"
                   accept=".csv,.xlsx,.xls,.tsv,.txt"
@@ -641,11 +640,11 @@ onMounted(async () => {
             </div>
           </div>
 
-          <textarea
-            id="publish-emails"
+          <ValidatedInput
             v-model="rawEmails"
-            rows="5"
-            class="q-input"
+            name="publish-emails"
+            type="textarea"
+            :rows="5"
             placeholder="invite1@example.com&#10;invite2@example.com&#10;ou importez un fichier CSV / Excel..."
           />
 
@@ -682,18 +681,12 @@ onMounted(async () => {
           </div>
 
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <!-- Filtres de sélection des destinataires : Select PrimeVue (hors ValidatedInput). -->
             <FormField label="Type de personnel" for="publish-pers-type">
-              <select id="publish-pers-type" v-model="personnelFilterType" class="q-input">
-                <option value="all">Tous les personnels</option>
-                <option value="permanent">Permanents</option>
-                <option value="vacataire">Vacataires</option>
-              </select>
+              <Select v-model="personnelFilterType" input-id="publish-pers-type" :options="TYPES_PERSONNEL" option-label="label" option-value="value" class="w-full" />
             </FormField>
             <FormField label="Par statut précis" for="publish-pers-statut">
-              <select id="publish-pers-statut" v-model="personnelFilterStatut" class="q-input">
-                <option value="">Tous les statuts</option>
-                <option v-for="st in statuses" :key="st" :value="st">{{ st }}</option>
-              </select>
+              <Select v-model="personnelFilterStatut" input-id="publish-pers-statut" :options="statuses" placeholder="Tous les statuts" show-clear filter class="w-full" />
             </FormField>
           </div>
           <SimpleSkeleton v-if="isLoadingData" width="220px" />
@@ -725,6 +718,7 @@ onMounted(async () => {
 
             <ListSkeleton v-if="semesters.length === 0 && isLoadingData" />
             <div v-else-if="semesters.length > 0" class="flex flex-wrap items-center gap-2 p-2.5 rounded-xl border border-slate-200 dark:border-slate-700/80 bg-white dark:bg-slate-800">
+              <!-- Exception ValidatedInput : sélection en puces (chips) cliquables, design non couvert par ValidatedInput. -->
               <label
                 v-for="sem in semesters"
                 :key="sem.id"

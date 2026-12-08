@@ -120,6 +120,7 @@ const save = () => {
       <Fieldset v-if="institutionRoles.length" legend="Fonctions de direction de l’IUT">
         <p class="text-sm text-muted-color mt-0">Chaque fonction sélectionnée est activée sur tous les départements auxquels cette personne est rattachée.</p>
         <div v-for="role in institutionRoles" :key="role.role" class="flex items-center gap-2">
+          <!-- Exception ValidatedInput : matrice de droits (cases calculées par rôle et département). -->
           <Checkbox :input-id="`institution-${role.role}`" :binary="true" :disabled="departments.length === 0"
                     :model-value="hasInstitutionRole(role.role)"
                     :indeterminate="hasPartialInstitutionRole(role.role)"
@@ -159,6 +160,7 @@ const save = () => {
 
                   <div class="flex items-center gap-2 rounded-full border border-surface-300 px-3 py-1.5">
                     <label class="text-sm font-medium" :for="`default-${departmentKey(department)}`">Défaut</label>
+                    <!-- Exception ValidatedInput : matrice d'accès (cases par département, module et rôle), modèle calculé par fonctions. -->
                     <Checkbox
                         :id="`default-${departmentKey(department)}`"
                         v-model="department.defaut"
@@ -183,6 +185,7 @@ const save = () => {
                         :key="`${departmentKey(department)}-${pkg}`"
                         class="inline-flex items-center gap-2 rounded-lg border border-surface-200 dark:border-surface-700 bg-surface-0 dark:bg-surface-800 px-3 py-1.5"
                     >
+                      <!-- Exception ValidatedInput : matrice d'accès (cases par département, module et rôle), modèle calculé par fonctions. -->
                       <Checkbox
                           :input-id="`package-${departmentKey(department)}-${pkg}`"
                           :model-value="hasPackage(department, pkg)"
@@ -218,6 +221,7 @@ const save = () => {
                             :key="`${departmentKey(department)}-${role.role}`"
                             class="inline-flex items-center gap-2 rounded-full border border-surface-300 bg-surface-0 px-3 py-1.5"
                         >
+                          <!-- Exception ValidatedInput : matrice d'accès (cases par département, module et rôle), modèle calculé par fonctions. -->
                           <Checkbox
                               :input-id="`permission-${departmentKey(department)}-${role.role}`"
                               :model-value="hasPermission(department, role.role)"
@@ -234,6 +238,7 @@ const save = () => {
                   <label :for="`parcours-diplome-${departmentKey(department)}`" class="block mb-2 text-sm">
                     Sélectionnez au moins un diplôme de ce département
                   </label>
+                  <!-- Exception ValidatedInput : matrice d'accès (cases par département, module et rôle), modèle calculé par fonctions. -->
                   <MultiSelect
                       :input-id="`parcours-diplome-${departmentKey(department)}`"
                       v-model="department.responsableParcoursDiplomes"

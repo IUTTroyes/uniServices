@@ -6,13 +6,13 @@
 import { onMounted, ref, watch } from 'vue';
 import { useToast } from 'primevue/usetoast';
 import Button from 'primevue/button';
-import { EmptyState, ListSkeleton } from '@components';
+import { EmptyState, ListSkeleton, ValidatedInput, validationRules } from '@components';
 import {
   getCriteresEvaluationService,
   createCritereEvaluationService,
   updateCritereEvaluationService,
   deleteCritereEvaluationService
-} from '@/requests/stage_service';
+} from '@/service/stage_service';
 import { useConfirmation } from '@composables/useConfirmation';
 import { messageErreurApi } from '@/utils/erreurApi';
 
@@ -51,8 +51,8 @@ const ajouter = async () => {
     });
     nouveau.value = { libelle: '', description: '' };
     await charger();
-  } catch (error) {
-    erreur(error, 'Impossible d\'ajouter le critère.');
+  } catch {
+    // Erreur affichée par apiCall.
   }
 };
 
@@ -63,8 +63,8 @@ const enregistrer = async () => {
     await updateCritereEvaluationService(c.id, { libelle: c.libelle.trim(), description: c.description?.trim() || null });
     edition.value = null;
     await charger();
-  } catch (error) {
-    erreur(error, 'Impossible de modifier le critère.');
+  } catch {
+    // Erreur affichée par apiCall.
   }
 };
 
@@ -73,8 +73,8 @@ const supprimer = async (c) => {
   try {
     await deleteCritereEvaluationService(c.id);
     await charger();
-  } catch (error) {
-    erreur(error, 'Impossible de supprimer le critère.');
+  } catch {
+    // Erreur affichée par apiCall.
   }
 };
 
@@ -85,7 +85,7 @@ const deplacer = async (index, sens) => {
   const liste = [...criteres.value];
   [liste[index], liste[cible]] = [liste[cible], liste[index]];
   try {
-    await Promise.all(liste.map((c, i) => (c.ordre !== i ? updateCritereEvaluationService(c.id, { ordre: i }) : null)));
+    await Promise.all(liste.map((c, i) => (c.ordre !== i ? updateCritereEvaluationService(c.id, { ordre: i }, false) : null)));
     await charger();
   } catch (error) {
     erreur(error, 'Impossible de réordonner la grille.');
@@ -109,11 +109,11 @@ watch(() => props.periodeId, charger);
     <ol v-else class="space-y-2">
       <li v-for="(c, i) in criteres" :key="c.id" class="q-section !p-3 !space-y-2">
         <form v-if="edition?.id === c.id" class="space-y-2" @submit.prevent="enregistrer">
-          <input v-model="edition.libelle" maxlength="150" aria-label="Libellé du critère" class="q-input" />
-          <textarea v-model="edition.description" rows="2" aria-label="Description du critère" class="q-input"></textarea>
+          <ValidatedInput v-model="edition.libelle" :name="`critere-libelle-${c.id}`" :rules="[validationRules.required, validationRules.maxLength(150)]" :input-attrs="{ maxlength: 150, 'aria-label': 'Libellé du critère' }" compact />
+          <ValidatedInput v-model="edition.description" :name="`critere-description-${c.id}`" type="textarea" :rows="2" :input-attrs="{ 'aria-label': 'Description du critère' }" compact />
           <div class="flex gap-2 justify-end">
             <Button type="button" label="Annuler" severity="secondary" text size="small" @click="edition = null" />
-            <Button type="submit" label="Enregistrer" icon="pi pi-check" size="small" />
+            <Button type="submit" label="Enregistrer" icon="pi pi-check" size="small" :disabled="!edition.libelle.trim()" />
           </div>
         </form>
         <div v-else class="flex items-start justify-between gap-2">
@@ -132,9 +132,8 @@ watch(() => props.periodeId, charger);
     </ol>
 
     <form v-if="modifiable" class="space-y-2 pt-3 border-t border-slate-100 dark:border-slate-800" @submit.prevent="ajouter">
-      <label for="critere-nouveau" class="q-label">Nouveau critère</label>
-      <input id="critere-nouveau" v-model="nouveau.libelle" maxlength="150" placeholder="Ex. : autonomie, qualité du travail…" class="q-input" />
-      <textarea v-model="nouveau.description" rows="2" placeholder="Précisions pour l'évaluateur (facultatif)" aria-label="Description du nouveau critère" class="q-input"></textarea>
+      <ValidatedInput v-model="nouveau.libelle" name="critere-nouveau" label="Nouveau critère" placeholder="Ex. : autonomie, qualité du travail…" :input-attrs="{ 'maxlength': '150' }" :rules="[validationRules.maxLength(150)]" />
+      <ValidatedInput v-model="nouveau.description" name="critere-nouveau-description" type="textarea" :rows="2" placeholder="Précisions pour l'évaluateur (facultatif)" :input-attrs="{ 'aria-label': 'Description du nouveau critère' }" compact />
       <div class="flex justify-end">
         <Button type="submit" label="Ajouter le critère" icon="pi pi-plus" size="small" :disabled="!nouveau.libelle.trim()" />
       </div>

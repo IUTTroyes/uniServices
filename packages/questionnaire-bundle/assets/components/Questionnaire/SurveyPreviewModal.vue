@@ -9,8 +9,8 @@ import {
   SparklesIcon
 } from '@heroicons/vue/24/outline';
 import type { Section, Survey } from '@/types/survey';
-import { getPreviewQuestionnaireService, getPreviewSectionService } from '@/requests/questionnaire_service';
-import { ListSkeleton } from '@components';
+import { getPreviewQuestionnaireService, getPreviewSectionService } from '@/service/questionnaire_service';
+import { ListSkeleton, ValidatedInput } from '@components';
 import { DialogHeader } from '../Form';
 const { libelleGlobal } = useEtablissement();
 
@@ -353,6 +353,7 @@ const prevSection = async () => {
 
                 <!-- Question Preview (Interactive) -->
                 <div>
+                  <!-- Exception ValidatedInput : choix (q-choice), échelle et matrice sont des rendus de réponse spécifiques ; les réponses texte utilisent ValidatedInput. -->
                   <!-- Single Choice -->
                   <div v-if="question.typeQuestion === 'single_choice'" class="space-y-2">
                     <label
@@ -360,6 +361,7 @@ const prevSection = async () => {
                       :key="option.id"
                       :class="['q-choice', answers[question.id || question.uuid] === option.text && 'q-choice-active']"
                     >
+                      <!-- Exception ValidatedInput : réponses au questionnaire (cartes de choix, matrice), rendu propre au module. -->
                       <input
                         type="radio"
                         :name="`question_${question.id || question.uuid}`"
@@ -379,6 +381,7 @@ const prevSection = async () => {
                       :key="option.id"
                       :class="['q-choice', (answers[question.id || question.uuid] || []).includes(option.text) && 'q-choice-active']"
                     >
+                      <!-- Exception ValidatedInput : réponses au questionnaire (cartes de choix, matrice), rendu propre au module. -->
                       <input
                         type="checkbox"
                         class="q-check mt-0.5"
@@ -392,23 +395,25 @@ const prevSection = async () => {
 
                   <!-- Text Short -->
                   <div v-else-if="question.typeQuestion === 'text_short'">
-                    <input
-                      type="text"
-                      :value="answers[question.id || question.uuid] || ''"
-                      @input="setAnswer(question.id || question.uuid, ($event.target as HTMLInputElement).value)"
-                      class="q-input"
+                    <ValidatedInput
+                      :model-value="answers[question.id || question.uuid] || ''"
+                      :name="`apercu-reponse-${question.id || question.uuid}`"
                       placeholder="Votre réponse..."
+                      :input-attrs="{ 'aria-label': question.label }"
+                      @update:model-value="v => setAnswer(question.id || question.uuid, v)"
                     />
                   </div>
 
                   <!-- Text Long -->
                   <div v-else-if="question.typeQuestion === 'text_long'">
-                    <textarea
-                      :value="answers[question.id || question.uuid] || ''"
-                      @input="setAnswer(question.id || question.uuid, ($event.target as HTMLTextAreaElement).value)"
-                      class="q-input"
-                      rows="4"
+                    <ValidatedInput
+                      :model-value="answers[question.id || question.uuid] || ''"
+                      :name="`apercu-reponse-${question.id || question.uuid}`"
+                      type="textarea"
+                      :rows="4"
                       placeholder="Votre réponse..."
+                      :input-attrs="{ 'aria-label': question.label }"
+                      @update:model-value="v => setAnswer(question.id || question.uuid, v)"
                     />
                   </div>
 
@@ -451,6 +456,7 @@ const prevSection = async () => {
                         <tr v-for="row in ['Critère 1', 'Critère 2']" :key="row">
                           <td class="p-2.5 font-medium text-slate-800 dark:text-slate-200">{{ row }}</td>
                           <td v-for="n in 5" :key="n" class="p-2.5 text-center">
+                            <!-- Exception ValidatedInput : réponses au questionnaire (cartes de choix, matrice), rendu propre au module. -->
                             <input type="radio" :name="`matrix_${row}`" class="q-check !w-3.5 !h-3.5 mx-auto" />
                           </td>
                         </tr>

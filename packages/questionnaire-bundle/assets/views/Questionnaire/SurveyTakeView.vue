@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { HeaderComponent, ListSkeleton } from '@components';
+import { HeaderComponent, ListSkeleton, ValidatedInput } from '@components';
 import { showDanger } from '@helpers/toast.js';
 import { ref, computed, onMounted, onUnmounted } from 'vue';
 import { useRoute } from 'vue-router';
@@ -22,7 +22,7 @@ import {
   getInvitationSectionService, 
   saveInvitationAnswersService, 
   submitInvitationService 
-} from '@/requests/questionnaire_service';
+} from '@/service/questionnaire_service';
 
 const route = useRoute();
 const surveyStore = useSurveyStore();
@@ -650,6 +650,7 @@ onUnmounted(async () => {
               </div>
 
               <!-- Question Input -->
+              <!-- Exception ValidatedInput : choix (q-choice), échelle et matrice sont des rendus de réponse spécifiques ; les réponses texte utilisent ValidatedInput. -->
               <div class="space-y-2">
                 <!-- Single Choice -->
                 <div v-if="question.type === 'single_choice'" class="space-y-2">
@@ -658,6 +659,7 @@ onUnmounted(async () => {
                     :key="option.id"
                     :class="['q-choice', answers[question.id] === option.text && 'q-choice-active']"
                   >
+                    <!-- Exception ValidatedInput : réponses au questionnaire (cartes de choix, matrice), rendu propre au module. -->
                     <input
                       type="radio"
                       :name="`question_${question.id}`"
@@ -679,6 +681,7 @@ onUnmounted(async () => {
                     :key="option.id"
                     :class="['q-choice', (answers[question.id] as string[] || []).includes(option.text) && 'q-choice-active']"
                   >
+                    <!-- Exception ValidatedInput : réponses au questionnaire (cartes de choix, matrice), rendu propre au module. -->
                     <input
                       type="checkbox"
                       :checked="(answers[question.id] as string[] || []).includes(option.text)"
@@ -693,13 +696,12 @@ onUnmounted(async () => {
 
                 <!-- Text Short -->
                 <div v-else-if="question.type === 'text_short'">
-                  <input
-                    type="text"
-                    :value="answers[question.id] || ''"
-                    @input="setAnswer(question.id, ($event.target as HTMLInputElement).value)"
-                    class="q-input"
+                  <ValidatedInput
+                    :model-value="answers[question.id] || ''"
+                    :name="`reponse-${question.id}`"
                     placeholder="Votre réponse..."
-                    :maxlength="question.validation?.maxLength"
+                    :input-attrs="{ maxlength: question.validation?.maxLength, 'aria-label': question.title }"
+                    @update:model-value="v => setAnswer(question.id, v)"
                   />
                   <div
                     v-if="question.validation?.maxLength"
@@ -711,13 +713,14 @@ onUnmounted(async () => {
 
                 <!-- Text Long -->
                 <div v-else-if="question.type === 'text_long'">
-                  <textarea
-                    :value="answers[question.id] || ''"
-                    @input="setAnswer(question.id, ($event.target as HTMLTextAreaElement).value)"
-                    class="q-input"
-                    rows="4"
+                  <ValidatedInput
+                    :model-value="answers[question.id] || ''"
+                    :name="`reponse-${question.id}`"
+                    type="textarea"
+                    :rows="4"
                     placeholder="Votre réponse..."
-                    :maxlength="question.validation?.maxLength"
+                    :input-attrs="{ maxlength: question.validation?.maxLength, 'aria-label': question.title }"
+                    @update:model-value="v => setAnswer(question.id, v)"
                   />
                   <div
                     v-if="question.validation?.maxLength"
@@ -773,6 +776,7 @@ onUnmounted(async () => {
                       >
                         <td class="p-2.5 font-medium text-slate-800 dark:text-slate-200">{{ row }}</td>
                         <td v-for="(col) in ['Pas du tout', 'Peu', 'Moyennement', 'Beaucoup', 'Énormément']" :key="col" class="p-2.5 text-center">
+                          <!-- Exception ValidatedInput : réponses au questionnaire (cartes de choix, matrice), rendu propre au module. -->
                           <input
                             type="radio"
                             :name="`matrix_${question.id}_${row}`"

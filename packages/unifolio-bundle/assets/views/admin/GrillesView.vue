@@ -1,18 +1,15 @@
 <script setup>
 import SupprimerElement from '../../components/SupprimerElement.vue';
-import { showDanger, showSuccess } from '@helpers/toast';
+import { showDanger } from '@helpers/toast';
 import { computed, onMounted, reactive, ref } from 'vue';
 import { useRouter } from 'vue-router';
-import { HeaderComponent, EmptyState, Card, LoadingBar } from '@components';
+import { HeaderComponent, EmptyState, Card, LoadingBar, ValidatedInput } from '@components';
 import Button from 'primevue/button';
 import Dialog from 'primevue/dialog';
-import InputText from 'primevue/inputtext';
-import Textarea from 'primevue/textarea';
-import Select from 'primevue/select';
 import SelectButton from 'primevue/selectbutton';
 import Tag from 'primevue/tag';
-import adminService from '../../requests/adminService';
-import { messageErreur } from '../../requests/traceService';
+import adminService from '../../service/adminService';
+import { messageErreur } from '../../service/traceService';
 import { GRANULARITES, PORTEES, formatDate } from '../../components/grilles/options';
 
 const router = useRouter();
@@ -28,7 +25,7 @@ const form = reactive({ libelle: '', granularite: 'ac', portee: 'departement', d
 const charger = async () => {
   chargement.value = true;
   try {
-    const [{ data: g }, { data: f }] = await Promise.all([adminService.grilles(), adminService.formations()]);
+    const [g, f] = await Promise.all([adminService.grilles(), adminService.formations()]);
     grilles.value = g;
     formations.value = f.formations;
   } catch (e) {
@@ -49,11 +46,11 @@ const ouvrir = () => {
 const creer = async () => {
   envoi.value = true;
   try {
-    const { data } = await adminService.creerGrille(form);
+    const data = await adminService.creerGrille(form);
     dialogue.value = false;
     router.push(`/unifolio/admin/grilles/${data.uuid}`);
-  } catch (e) {
-    showDanger(messageErreur(e), 'Création impossible', 7000);
+  } catch {
+    // erreur déjà signalée par le service (apiCall)
   } finally {
     envoi.value = false;
   }
@@ -61,11 +58,10 @@ const creer = async () => {
 
 const adapter = async (grille) => {
   try {
-    const { data } = await adminService.dupliquer(grille.uuid, { portee: 'departement', libelle: `${grille.libelle} (département)` });
-    showSuccess('Adaptez-la puis publiez-la.', 'Copie créée', 4000);
+    const data = await adminService.dupliquer(grille.uuid, { portee: 'departement', libelle: `${grille.libelle} (département)` });
     router.push(`/unifolio/admin/grilles/${data.uuid}`);
-  } catch (e) {
-    showDanger(messageErreur(e), 'Copie impossible', 7000);
+  } catch {
+    // erreur déjà signalée par le service (apiCall)
   }
 };
 </script>
@@ -127,15 +123,14 @@ const adapter = async (grille) => {
   <Dialog v-model:visible="dialogue" header="Nouvelle grille" modal :style="{ width: '36rem' }" :breakpoints="{ '640px': '95vw' }">
     <div class="flex flex-col gap-4">
       <div class="flex flex-col gap-1">
-        <label for="g-libelle" class="font-medium">Libellé</label>
-        <InputText id="g-libelle" v-model="form.libelle" />
+        <ValidatedInput v-model="form.libelle" name="g-libelle" label="Libellé" compact />
       </div>
       <div class="flex flex-col gap-1">
-        <label for="g-gran" class="font-medium">Évalue</label>
-        <Select id="g-gran" v-model="form.granularite" :options="GRANULARITES" option-label="label" option-value="value" />
+        <ValidatedInput v-model="form.granularite" name="g-gran" label="Évalue" type="select" :options="GRANULARITES" compact />
       </div>
       <div class="flex flex-col gap-1">
         <span class="font-medium">Portée</span>
+        <!-- Exception ValidatedInput : SelectButton (bouton segmenté), non couvert par ValidatedInput. -->
         <SelectButton
           v-model="form.portee"
           :options="[{ value: 'departement', label: 'Mon département' }, { value: 'diplome', label: 'Une formation' }]"
@@ -143,19 +138,20 @@ const adapter = async (grille) => {
           option-value="value"
           :allow-empty="false"
         />
-        <Select
+        <ValidatedInput
           v-if="form.portee === 'diplome'"
           v-model="form.diplome"
-          :options="formations"
-          option-label="libelle"
-          option-value="id"
+          name="g-diplome"
+          type="select"
+          :options="formations.map(f => ({ label: f.libelle, value: f.id }))"
           placeholder="Choisir la formation"
+          :input-attrs="{ 'aria-label': 'Formation' }"
           class="mt-2"
+          compact
         />
       </div>
       <div class="flex flex-col gap-1">
-        <label for="g-desc" class="font-medium">Description</label>
-        <Textarea id="g-desc" v-model="form.description" rows="3" auto-resize />
+        <ValidatedInput v-model="form.description" name="g-desc" label="Description" type="textarea" :rows="3" :input-attrs="{ autoResize: true }" compact />
       </div>
     </div>
     <template #footer>

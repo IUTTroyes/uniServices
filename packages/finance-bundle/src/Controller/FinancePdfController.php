@@ -2,7 +2,6 @@
 
 namespace FinanceBundle\Controller;
 
-use App\Repository\EtablissementRepository;
 use App\Service\Pdf\PdfExportOptions;
 use App\Service\Pdf\PdfExportService;
 use Doctrine\ORM\EntityManagerInterface;
@@ -35,7 +34,6 @@ class FinancePdfController extends AbstractController
         private readonly EntityManagerInterface $em,
         private readonly PdfExportService $pdfExportService,
         private readonly FinanceDocumentStorage $storage,
-        private readonly EtablissementRepository $etablissements,
         private readonly FinanceWorkflow $workflow,
         private readonly FinanceNotifier $notifier,
     ) {
@@ -63,7 +61,7 @@ class FinancePdfController extends AbstractController
 
         return $this->pdfExportService->generateStreamedResponse(
             '@Finance/pdf/formulaire_bon_commande.html.twig',
-            ['commande' => $commande, 'step' => $step, 'etablissement' => $this->etablissement()],
+            ['commande' => $commande, 'step' => $step, 'etablissement' => $this->etablissement($commande)],
             $filename,
             $options
         );
@@ -148,9 +146,9 @@ class FinancePdfController extends AbstractController
     }
 
     /** En-tête du formulaire : données de l'établissement principal (aucun nom en dur dans le gabarit). */
-    private function etablissement(): array
+    private function etablissement(FinanceBonCommande $commande): array
     {
-        $etab = $this->etablissements->findPrincipal();
+        $etab = $commande->getDepartement()?->getEtablissement() ?? $commande->getService()?->getEtablissement();
 
         return [
             'libelle' => $etab?->getLibelle() ?? '',

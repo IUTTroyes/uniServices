@@ -18,7 +18,7 @@ import {
     updateQuestionnaireService,
     updateSectionService,
     publishQuestionnaireService
-} from '@/requests/questionnaire_service'
+} from '@/service/questionnaire_service'
 
 
 export const useSurveyStore = defineStore('survey', () => {

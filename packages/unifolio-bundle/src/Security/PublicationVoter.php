@@ -32,14 +32,17 @@ class PublicationVoter extends Voter
         if (!$user instanceof Personnel) {
             return false;
         }
-        if (!$this->contexte->isSuperAdmin($user) && !$this->permissions->hasAnyPermission($user, [UnifolioRoles::REFERENT, UnifolioRoles::PUBLICATION])) {
-            return false;
-        }
         $portfolio = $subject->getPortfolio();
         if ($portfolio->getScolarite() !== null) {
-            return $this->contexte->scolarite($user, $portfolio->getScolarite());
+            return $this->autorise($user, $portfolio->getScolarite());
         }
 
-        return $portfolio->getEtudiant()->getScolarites()->exists(fn ($key, $scolarite) => $this->contexte->scolarite($user, $scolarite));
+        return $portfolio->getEtudiant()->getScolarites()->exists(fn ($key, $scolarite) => $this->autorise($user, $scolarite));
     }
+    private function autorise(Personnel $user, \App\Entity\Etudiant\EtudiantScolarite $scolarite): bool
+    {
+        return $this->contexte->scolarite($user, $scolarite)
+            && ($this->contexte->isSuperAdmin($user) || $this->permissions->hasAnyPermissionInDepartment($user, [UnifolioRoles::REFERENT, UnifolioRoles::PUBLICATION], $scolarite->getDepartement()));
+    }
+
 }

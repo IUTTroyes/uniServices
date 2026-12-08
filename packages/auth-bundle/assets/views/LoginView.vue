@@ -2,7 +2,7 @@
 import { onMounted, ref, computed } from 'vue';
 import Logo from '@components/components/Logo.vue';
 import LogoIut from '@images/logo/logo_iut.png';
-import axios from 'axios';
+import { loginService, getLoginBrandingService } from '@requests';
 import { tools } from '@config/uniServices.js';
 import {ValidatedInput, validationRules} from "@components";
 import {resolveLogoEtablissementUrl} from "@helpers";
@@ -54,12 +54,7 @@ const handleSubmit = async () => {
   try {
     // Les cookies HTTP-only sont définis automatiquement par le serveur
     // Utilise le proxy Vite configuré pour /api
-    await axios.post('/api/login', {
-      username: username.value,
-      password: password.value
-    }, {
-      withCredentials: true // Important: permet la réception des cookies
-    });
+    await loginService(username.value, password.value);
 
     // Plus besoin de stocker le token dans localStorage
     // Le cookie HTTP-only est géré automatiquement par le navigateur
@@ -91,9 +86,7 @@ const handleValidation = (field, result) => {
 onMounted(async () => {
   try {
     // Client sans intercepteur d'authentification : un échec conserve le logo local.
-    const { data } = await axios.get('/api/public/login-branding', {
-      baseURL: import.meta.env.VITE_BASE_URL || '',
-    });
+    const data = await getLoginBrandingService();
     if (data?.logo_name) {
       logoUrl.value = resolveLogoEtablissementUrl(data.logo_name) || LogoIut;
     }
@@ -185,10 +178,7 @@ onMounted(async () => {
               @validation="result => handleValidation('password', result)"
           />
           <div class="flex flex-col justify-between gap-4">
-            <div class="flex items-center">
-              <Checkbox v-model="checked" id="rememberme1" binary class="mr-2"></Checkbox>
-              <label for="rememberme1">Se souvenir de moi</label>
-            </div>
+            <ValidatedInput v-model="checked" name="rememberme1" type="checkbox" label="Se souvenir de moi" compact />
             <div class="flex justify-end items-center">
               <router-link to="/reset-password" class="font-medium underline ml-2 text-right cursor-pointer text-surface-700 dark:text-surface-200">Mot de passe oublié ?</router-link>
             </div>

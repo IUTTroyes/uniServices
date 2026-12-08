@@ -1,6 +1,5 @@
 <script setup>
 import SupprimerElement from '../components/SupprimerElement.vue';
-import { showDanger, showSuccess, showWarn } from '@helpers/toast';
 import { formatDateFr } from '@helpers/date';
 import { computed, onMounted, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
@@ -11,8 +10,8 @@ import TracePreuves from '../components/traces/TracePreuves.vue';
 import AutoEvaluationPanel from '../components/autoeval/AutoEvaluationPanel.vue';
 import RetourEnseignant from '../components/evaluation/RetourEnseignant.vue';
 import CommentairesThread from '../components/commentaires/CommentairesThread.vue';
-import { pourcentage } from '../requests/autoEvaluationService';
-import traceService, { messageErreur } from '../requests/traceService';
+import { pourcentage } from '../service/autoEvaluationService';
+import traceService, { messageErreur } from '../service/traceService';
 import { couleurCompetence, texteSurCompetence } from '../components/traces/options';
 
 const route = useRoute();
@@ -26,7 +25,7 @@ const erreur = ref(null);
 const charger = async (silencieux = false) => {
   if (silencieux !== true) chargement.value = true;
   try {
-    const { data } = await traceService.lire(route.params.uuid);
+    const data = await traceService.lire(route.params.uuid);
     trace.value = data;
   } catch (e) {
     erreur.value = e?.response?.status === 404 ? 'Cette trace n\'existe pas ou plus.' : messageErreur(e);
@@ -67,13 +66,12 @@ const declarationIa = computed(() => (trace.value ? {
   detail: trace.value.usageIaDetail,
 } : null));
 
-const action = async (fn, succes) => {
+// Toasts de succès et d'erreur : affichés par le service (apiCall).
+const action = async (fn) => {
   try {
-    const { data } = await fn();
-    trace.value = data;
-    showSuccess(undefined, succes, 3000);
-  } catch (e) {
-    showWarn(messageErreur(e), 'Action impossible', 7000);
+    trace.value = await fn();
+  } catch {
+    // erreur déjà signalée par le service
   }
 };
 
@@ -102,7 +100,7 @@ const formatDate = (iso) => formatDateFr(iso, 'longue');
           icon="pi pi-send"
           severity="success"
           outlined
-          @click="action(() => traceService.deposer(trace.uuid), 'Trace déposée')"
+          @click="action(() => traceService.deposer(trace.uuid))"
         />
         <Button
           v-if="trace.statut.value === 'deposee'"
@@ -110,7 +108,7 @@ const formatDate = (iso) => formatDateFr(iso, 'longue');
           icon="pi pi-undo"
           severity="secondary"
           outlined
-          @click="action(() => traceService.remettreEnBrouillon(trace.uuid), 'Trace repassée en brouillon')"
+          @click="action(() => traceService.remettreEnBrouillon(trace.uuid))"
         />
         <SupprimerElement v-if="trace?.statut.value === 'brouillon'" titre="Supprimer la trace" :message="`Supprimer définitivement « ${trace.titre} » et toutes ses preuves ?`" :supprimer="() => traceService.supprimer(trace.uuid)" @supprime="router.push('/unifolio/traces')" />
       </template>

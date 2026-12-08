@@ -53,14 +53,7 @@ export const useUsersStore = defineStore('users', () => {
 
     const applications = computed(() => {
         if (userType.value === 'personnels') {
-            const packages = departementDefaut.value?.departementPersonnel?.packages;
-            if (!Array.isArray(packages)) return [];
-
-            const normalizedPackages = packages
-                .map(normalizePackageSlug)
-                .filter(Boolean);
-
-            return Array.from(new Set(normalizedPackages));
+            return useSecurity().activePackages;
         }
 
         if (!Array.isArray(user.value?.applications)) {
@@ -242,6 +235,12 @@ export const useUsersStore = defineStore('users', () => {
             }
             isLoaded.value = true;
             await useSecurity().loadSecurityContext();
+            if (userType.value === 'personnels') {
+                const security = useSecurity();
+                departements.value = security.departments;
+                departementDefaut.value = security.currentDepartment || {};
+                departementsNotDefaut.value = security.departments.filter(d => d.id !== security.currentDepartment?.id);
+            }
             return user.value;
         } catch (error) {
             console.error('Error fetching user:', error);
@@ -345,7 +344,7 @@ export const useUsersStore = defineStore('users', () => {
     // Le contexte résolu par le serveur est la source des rôles métier.
     const rolesActifs = computed(() => {
         const security = useSecurity();
-        return security.isLoaded && String(security.currentDepartment?.id) === String(departementDefaut.value?.id)
+        return security.isLoaded && String(security.currentDepartment?.id ?? '') === String(departementDefaut.value?.id ?? '')
             ? security.resolvedPermissions : [];
     });
 
@@ -355,16 +354,29 @@ export const useUsersStore = defineStore('users', () => {
         const scope = security.scopedPermissions?.ROLE_RESP_PARCOURS;
         return isPersonnel.value
             && security.isLoaded
-            && String(security.currentDepartment?.id) === String(departementDefaut.value?.id)
+            && String(security.currentDepartment?.id ?? '') === String(departementDefaut.value?.id ?? '')
             && (!isSimulatingRoles.value || temporaryRoles.value.includes('ROLE_RESP_PARCOURS'))
             && Array.isArray(scope?.diplomeIds) && id != null
             && scope.diplomeIds.some(diplomeId => String(id) === String(diplomeId));
+    };
+
+    // Direction d'un service : rôle porté par l'affectation au service, transmis par le serveur avec ses services.
+    const isResponsableService = (service = null) => {
+        const security = useSecurity();
+        const id = typeof service === 'object' ? service?.id : service;
+        const ids = security.scopedPermissions?.ROLE_RESP_SERVICE?.serviceIds;
+        return isPersonnel.value
+            && security.isLoaded
+            && (!isSimulatingRoles.value || temporaryRoles.value.includes('ROLE_RESP_SERVICE'))
+            && Array.isArray(ids) && ids.length > 0
+            && (id == null || ids.some(serviceId => String(id) === String(serviceId)));
     };
 
     // Types come from account identity; only personnel can hold business roles.
     const hasRole = (role, diplome = null) => {
         if (userType.value !== 'personnels' || ['ROLE_PERSONNEL', 'ROLE_ETUDIANT'].includes(role)) return false;
         if (role === 'ROLE_RESP_PARCOURS') return isResponsableParcours(diplome);
+        if (role === 'ROLE_RESP_SERVICE') return isResponsableService();
         if (isSimulatingRoles.value) return temporaryRoles.value.includes(role);
         return rolesActifs.value.includes(role);
     };
@@ -386,6 +398,7 @@ export const useUsersStore = defineStore('users', () => {
     const isDirection = computed(() => hasRole('ROLE_DIRECTION'));
     const isChefServiceGeneral = computed(() => hasRole('ROLE_CHEF_SERVICE_GENERAL'));
     const isChefDepartement = computed(() => hasRole('ROLE_CHEF_DEPARTEMENT'));
+    const isRespService = computed(() => isResponsableService());
     const isRespParcours = computed(() => isResponsableParcours(useSecurity().scopedPermissions?.ROLE_RESP_PARCOURS?.diplomeIds?.[0]));
     const isDirecteurEtudes = computed(() => hasRole('ROLE_DIRECTEUR_ETUDES'));
     const isAbsence = computed(() => hasRole('ROLE_ABSENCE'));
@@ -445,6 +458,8 @@ export const useUsersStore = defineStore('users', () => {
         isChefServiceGeneral,
         isChefDepartement,
         isRespParcours,
+        isRespService,
+        isResponsableService,
         isResponsableParcours,
         isReferentIntranet,
         isReferentPortfolio,

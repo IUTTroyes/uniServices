@@ -1,8 +1,8 @@
 <script setup>
+import { ValidatedInput } from '@components';
 import { computed, ref, watch } from 'vue';
 import Dialog from 'primevue/dialog';
 import Button from 'primevue/button';
-import InputText from 'primevue/inputtext';
 import { mediasProposes } from '../../blocs/donnees';
 
 /** Choix d'un média : une preuve déposée dans une trace, ou une adresse externe (https). */
@@ -52,7 +52,7 @@ const choisirAdresse = () => {
       <section class="flex flex-col gap-2">
         <h4 class="m-0 text-sm font-semibold">Ou une adresse externe</h4>
         <div class="flex gap-2">
-          <InputText v-model="adresse" placeholder="https://…" class="flex-1" aria-label="Adresse du média" @keydown.enter.prevent="choisirAdresse" />
+          <ValidatedInput v-model="adresse" name="media-picker-adresse" placeholder="https://…" class="flex-1" :input-attrs="{ 'aria-label': 'Adresse du média' }" @keydown.enter.prevent="choisirAdresse" compact />
           <Button label="Utiliser" icon="pi pi-link" :disabled="!/^https?:\/\//i.test(adresse.trim())" @click="choisirAdresse" />
         </div>
       </section>

@@ -68,6 +68,8 @@ abstract class QuestionnaireApiTestCase extends TestCase
         }
     }
 
+    private ?StructureAnneeUniversitaire $anneeTest = null;
+
     protected function setUp(): void
     {
         if (self::$noyau === null) {
@@ -75,6 +77,10 @@ abstract class QuestionnaireApiTestCase extends TestCase
         }
         $this->em = $this->service('doctrine')->getManager();
         $this->em->getConnection()->beginTransaction();
+        // Base de test vide : un établissement unique, comme sur une installation mono-établissement.
+        $this->em->persist((new \App\Entity\Etablissement())->setLibelle('Établissement de test'));
+        $this->anneeTest = $this->anneeUniversitaire();
+        $this->em->flush();
     }
 
     protected function tearDown(): void
@@ -125,7 +131,7 @@ abstract class QuestionnaireApiTestCase extends TestCase
     /** @param array<string, mixed>|null $json */
     protected function requete(string $methode, string $uri, ?UserInterface $user = null, ?array $json = null): Response
     {
-        $serveur = ['HTTP_ACCEPT' => 'application/json'];
+        $serveur = ['HTTP_ACCEPT' => 'application/json', 'HTTP_X_ANNEE_UNIVERSITAIRE' => (string) $this->anneeTest->getId()];
         if ($json !== null) {
             $serveur['CONTENT_TYPE'] = $methode === 'PATCH' ? 'application/merge-patch+json' : 'application/json';
         }
@@ -198,7 +204,7 @@ abstract class QuestionnaireApiTestCase extends TestCase
     protected function questionnaire(?StructureDepartement $departement, ?Personnel $auteur = null, bool $anonyme = true): Questionnaire
     {
         $q = (new Questionnaire())->setTitle($this->unique('Enquête'))->setStatus(QuestStatutEnum::DRAFT)
-            ->setDepartement($departement)->setAuthor($auteur);
+            ->setDepartement($departement)->setAuthor($auteur)->setAnneeUniversitaire($this->em->find(StructureAnneeUniversitaire::class, $this->anneeTest->getId()));
         $q->setOpt(['anonymous' => $anonyme]);
         $this->em->persist($q);
 

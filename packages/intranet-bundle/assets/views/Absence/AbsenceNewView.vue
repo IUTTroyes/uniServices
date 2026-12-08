@@ -586,6 +586,7 @@ const confirmAbsencesCreation = async () => {
         </Select>
     </div>
     <div class="flex flex-col gap-2"><label for="contexte-semestre" class="text-sm font-semibold text-muted-color">Semestre</label>
+      <!-- Sélecteur de contexte : Select PrimeVue, hors ValidatedInput comme les filtres. -->
       <Select :loading="isLoadingSemestres" :disabled="isLoadingSemestres" input-id="contexte-semestre"
             v-model="semestre" class="w-full sm:w-60"
             option-label="libelle"
@@ -834,22 +835,8 @@ const confirmAbsencesCreation = async () => {
           :style="{ width: '40rem' }"
       >
         <div class="flex flex-col gap-4">
-          <Select
-              v-model="editedEtudiantId"
-              :options="etudiantOptions"
-              option-label="label"
-              option-value="value"
-              placeholder="Sélectionner un étudiant"
-              class="w-full"
-          />
-          <Select
-              v-model="editedEventId"
-              :options="eventOptions"
-              option-label="label"
-              option-value="value"
-              placeholder="Sélectionner un cours"
-              class="w-full"
-          />
+          <ValidatedInput v-model="editedEtudiantId" name="absence-edit-etudiant" type="select" label="Étudiant" :options="etudiantOptions" placeholder="Sélectionner un étudiant" :filter="true" compact />
+          <ValidatedInput v-model="editedEventId" name="absence-edit-cours" type="select" label="Cours" :options="eventOptions" placeholder="Sélectionner un cours" compact />
         </div>
 
         <template #footer>

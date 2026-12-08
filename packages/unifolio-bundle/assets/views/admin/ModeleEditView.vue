@@ -1,20 +1,16 @@
 <script setup>
 import SupprimerElement from '../../components/SupprimerElement.vue';
-import { showSuccess } from '@helpers/toast';
 import { computed, onBeforeUnmount, onMounted, provide, reactive, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { useConfirmation } from '@composables/useConfirmation';
 import { VueDraggableNext as draggable } from 'vue-draggable-next';
-import { HeaderComponent, EmptyState, Card, Alert, LoadingBar } from '@components';
+import { HeaderComponent, EmptyState, Card, Alert, LoadingBar, ValidatedInput } from '@components';
 import Button from 'primevue/button';
-import InputText from 'primevue/inputtext';
-import Textarea from 'primevue/textarea';
-import ToggleSwitch from 'primevue/toggleswitch';
 import Tag from 'primevue/tag';
 import BlocEditor from '../../blocs/BlocEditor.vue';
 import { copie, nouveauBloc } from '../../blocs/schema';
 import { useChargement } from '../../composables/useChargement';
-import { modeleService, messagesErreur } from '../../requests/portfolioService';
+import { modeleService, messagesErreur } from '../../service/portfolioService';
 
 const route = useRoute();
 const router = useRouter();
@@ -69,9 +65,8 @@ const enregistrer = async () => {
   erreurs.value = [];
   try {
     await modeleService.modifier(modele.value.uuid, { libelle: meta.libelle, description: meta.description, actif: meta.actif });
-    const { data } = await modeleService.definirStructure(modele.value.uuid, pages.value.map(({ titre, verrouillee, blocs, verrouilles }) => ({ titre, verrouillee, blocs, verrouilles })));
+    const data = await modeleService.definirStructure(modele.value.uuid, pages.value.map(({ titre, verrouillee, blocs, verrouilles }) => ({ titre, verrouillee, blocs, verrouilles })));
     verser(data);
-    showSuccess(undefined, 'Modèle enregistré', 3000);
   } catch (e) {
     erreurs.value = messagesErreur(e);
   } finally {
@@ -103,7 +98,7 @@ const nbImposes = (p) => p.verrouilles.length + (p.verrouillee ? 1 : 0);
     </HeaderComponent>
 
     <Alert icon-native v-if="lectureSeule" severity="info" :closable="false">
-      Modèle en lecture seule. <Button label="Adapter pour mon département" icon="pi pi-copy" size="small" text @click="modeleService.dupliquer(modele.uuid, { portee: 'departement' }).then(({ data }) => router.push(`/unifolio/admin/modeles/${data.uuid}`))" />
+      Modèle en lecture seule. <Button label="Adapter pour mon département" icon="pi pi-copy" size="small" text @click="modeleService.dupliquer(modele.uuid, { portee: 'departement' }).then((data) => router.push(`/unifolio/admin/modeles/${data.uuid}`))" />
     </Alert>
     <Alert icon-native v-if="erreurs.length" severity="error" :closable="true" @close="erreurs = []">
       <ul class="m-0 pl-4"><li v-for="e in erreurs" :key="e">{{ e }}</li></ul>
@@ -111,14 +106,12 @@ const nbImposes = (p) => p.verrouilles.length + (p.verrouillee ? 1 : 0);
 
     <Card bare tag="section" class="p-4 grid gap-3 md:grid-cols-3">
       <div class="flex flex-col gap-1">
-        <label for="mo-libelle" class="font-medium">Libellé</label>
-        <InputText id="mo-libelle" v-model="meta.libelle" :disabled="lectureSeule" @input="modifie" />
+        <ValidatedInput v-model="meta.libelle" name="mo-libelle" label="Libellé" :disabled="lectureSeule" @input="modifie" compact />
       </div>
       <div class="flex flex-col gap-1 md:col-span-2">
-        <label for="mo-desc" class="font-medium">Description</label>
-        <Textarea id="mo-desc" v-model="meta.description" rows="2" auto-resize :disabled="lectureSeule" @input="modifie" />
+        <ValidatedInput v-model="meta.description" name="mo-desc" label="Description" type="textarea" :rows="2" :disabled="lectureSeule" :input-attrs="{ autoResize: true }" @input="modifie" compact />
       </div>
-      <label class="flex items-center gap-2 text-sm cursor-pointer"><ToggleSwitch v-model="meta.actif" :disabled="lectureSeule" @update:model-value="modifie" /> Modèle actif (proposé aux campagnes)</label>
+      <ValidatedInput v-model="meta.actif" name="mo-actif" type="toggle" label="Modèle actif (proposé aux campagnes)" :disabled="lectureSeule" @update:model-value="modifie" compact />
     </Card>
 
     <Alert icon-native severity="secondary" :closable="false">
@@ -143,8 +136,8 @@ const nbImposes = (p) => p.verrouilles.length + (p.verrouillee ? 1 : 0);
 
       <section v-if="page" class="flex flex-col gap-3 min-w-0">
         <Card bare class="p-3 flex flex-wrap items-center gap-3">
-          <InputText v-model="page.titre" maxlength="120" class="flex-1 min-w-48" aria-label="Titre de la page" :disabled="lectureSeule" @input="modifie" />
-          <label class="flex items-center gap-2 text-sm cursor-pointer"><ToggleSwitch v-model="page.verrouillee" :disabled="lectureSeule" @update:model-value="modifie" /> Page imposée</label>
+          <ValidatedInput v-model="page.titre" name="modele-page-titre" :disabled="lectureSeule" class="flex-1 min-w-48" :input-attrs="{ maxlength: 120, 'aria-label': 'Titre de la page' }" @input="modifie" compact />
+          <ValidatedInput v-model="page.verrouillee" name="mo-page-verrouillee" type="toggle" label="Page imposée" :disabled="lectureSeule" @update:model-value="modifie" compact />
         </Card>
         <Card bare class="p-3" @click="selection = null">
           <BlocEditor :key="page.cle" :blocs="page.blocs" :verrouilles="page.verrouilles" mode-modele :lecture-seule="lectureSeule" @change="modifie" />

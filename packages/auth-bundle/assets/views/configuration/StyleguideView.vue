@@ -320,7 +320,6 @@ const availableAppsList = computed(() => Object.keys(APPLICATION_REGISTRY));
 </script>
 
 <template>
-  <ConfirmDialog />
   <div class="flex flex-col xl:flex-row gap-8 min-h-screen">
     <!-- Navigation Sidebar -->
     <div class="w-full xl:w-64 shrink-0">

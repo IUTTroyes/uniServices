@@ -20,6 +20,12 @@ Composant prêt à l'emploi qui combine un champ de texte avec la validation. Il
 - `placeholder`: Le texte d'exemple dans le champ
 - `type`: Le type de champ (text, email, password, etc.)
 - `help-text`: Un texte d'aide affiché sous le champ
+- `input-attrs`: Attributs transmis au champ lui-même (`aria-label`, `autocomplete`, `spellcheck`…). Les attributs non déclarés (`class`, écouteurs natifs) restent sur le conteneur.
+- `compact`: Supprime la marge basse du conteneur (champ dans un tableau ou une ligne)
+- `display`: Pour `multiselect`, `comma` (défaut) ou `chip`
+- `rows`: Pour `textarea`, nombre de lignes
+- `disabled`: Pris en charge par tous les types, y compris `password` et `multiselect`
+- `suggestions`, `suggestion-label`, `force-selection`, `multiple` et l'événement `@complete`: Pour `autocomplete`
 
 Pour conserver une valeur de date sous forme de chaîne, utilisez `type="native-date"` (jour au format `YYYY-MM-DD`) ou `type="datetime-local"` (date et heure locales). Pour une heure à la seconde, passez `:step="1"`. Le type `date` conserve le sélecteur PrimeVue et son modèle `Date`.
 
@@ -107,6 +113,7 @@ Le système inclut plusieurs règles de validation prédéfinies dans le fichier
 
 - `email` : Valide les adresses email
 - `url` : Valide les URLs
+- `urlOuLocal` : Comme `url`, en acceptant aussi `localhost`, `127.0.0.1` et `[::1]` avec un port (adresses d'intégration)
 - `phone` : Valide les numéros de téléphone (format français)
 - `postalCode` : Valide les codes postaux (format français)
 - `required` : Vérifie qu'un champ est rempli
@@ -148,6 +155,10 @@ Le composant `ValidatedInput` supporte les types suivants:
 - **radio**: Bouton radio
 - **file**: Upload de fichier
 - **address**: Autocomplétion d'adresses (voir section AddressAutocomplete)
+- **toggle**: Interrupteur (valeur booléenne), libellé affiché à côté
+- **autocomplete**: Recherche avec propositions fournies par `@complete` (objet ou liste d'objets avec `multiple`)
+- **checkbox**: Case à cocher seule (valeur booléenne), libellé affiché à côté
+- **checkbox-group**: Cases à cocher multiples à partir de `options` (`{ label, value, disabled? }`), valeur = tableau des `value` cochées
 
 Exemples:
 

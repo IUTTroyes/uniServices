@@ -47,7 +47,7 @@ class GrilleVoter extends Voter
         if ($this->contexte->isSuperAdmin($user)) {
             return ($subject instanceof Grille && $subject->getDepartement() === null) || $this->contexte->administre($user, $subject->getDepartement());
         }
-        if (!$this->permissions->hasAnyPermission($user, [UnifolioRoles::REFERENT])) {
+        if (!($subject->getDepartement() === null ? $this->permissions->hasAnyPermission($user, [UnifolioRoles::REFERENT]) : $this->permissions->hasAnyPermissionInDepartment($user, [UnifolioRoles::REFERENT], $subject->getDepartement()))) {
             $vote?->addReason('Réservé aux référents portfolio.');
 
             return false;

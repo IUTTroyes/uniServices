@@ -20,13 +20,15 @@ use Symfony\Component\Serializer\Attribute\Groups;
 #[ORM\Entity(repositoryClass: DocumentCategoryRepository::class)]
 #[ApiResource(
     operations: [
-        new Get(normalizationContext: ['groups' => ['document_category:read']]),
+        new Get(security: "is_granted('CAN_VIEW_DOCUMENT', object)", normalizationContext: ['groups' => ['document_category:read']]),
         new GetCollection(normalizationContext: ['groups' => ['document_category:read']]),
         new Post(
+            processor: \DocumentBundle\State\DocumentProcessor::class,
             denormalizationContext: ['groups' => ['document_category:write']],
             securityPostDenormalize: "is_granted('CAN_MANAGE_DOCUMENT', object)"
         ),
         new Patch(
+            processor: \DocumentBundle\State\DocumentProcessor::class,
             denormalizationContext: ['groups' => ['document_category:write']],
             security: "is_granted('CAN_MANAGE_DOCUMENT', object)",
             securityPostDenormalize: "is_granted('CAN_MANAGE_DOCUMENT', object)"
@@ -41,6 +43,7 @@ use Symfony\Component\Serializer\Attribute\Groups;
 class DocumentCategory implements TimestampableInterface
 {
     use OldIdTrait;
+    use PerimetreDocumentTrait;
 
     #[ORM\Id]
     #[ORM\GeneratedValue]
@@ -69,7 +72,6 @@ class DocumentCategory implements TimestampableInterface
      * @var Collection<int, self>
      */
     #[ORM\OneToMany(targetEntity: self::class, mappedBy: 'parent')]
-    #[Groups(['document_category:read'])]
     private Collection $children;
 
     /**

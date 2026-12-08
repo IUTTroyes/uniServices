@@ -129,7 +129,7 @@ class PersonnelVoter extends Voter
         $assignments = $target->getDepartementsPersonnel();
         if ($assignments->isEmpty()) {
             return $target->getId() === null && $this->effectivePermissionService->hasAnyPermissionInDepartment(
-                $user, $roles, $this->effectivePermissionService->getActiveDepartementPersonnel($user)?->getDepartement(),
+                $user, $roles, $this->effectivePermissionService->getActiveDepartment($user),
             );
         }
 

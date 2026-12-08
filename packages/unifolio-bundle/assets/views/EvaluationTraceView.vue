@@ -7,8 +7,8 @@ import Tag from 'primevue/tag';
 import TracePreuves from '../components/traces/TracePreuves.vue';
 import EvaluationLot from '../components/evaluation/EvaluationLot.vue';
 import CommentairesThread from '../components/commentaires/CommentairesThread.vue';
-import evaluationService from '../requests/evaluationService';
-import { messageErreur } from '../requests/traceService';
+import evaluationService from '../service/evaluationService';
+import { messageErreur } from '../service/traceService';
 
 const route = useRoute();
 
@@ -19,7 +19,7 @@ const erreur = ref(null);
 const charger = async (silencieux = false) => {
   if (silencieux !== true) chargement.value = true;
   try {
-    const { data } = await evaluationService.trace(route.params.uuid);
+    const data = await evaluationService.trace(route.params.uuid);
     donnees.value = data;
   } catch (e) {
     erreur.value = e?.response?.status === 403 ? 'Vous n\'avez pas accès à cette trace.' : messageErreur(e, 'Impossible de charger la trace.');

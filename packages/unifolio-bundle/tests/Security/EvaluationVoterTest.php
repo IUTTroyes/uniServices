@@ -104,6 +104,7 @@ class EvaluationVoterTest extends TestCase
     {
         $permissions = $this->createMock(UserEffectivePermissionService::class);
         $permissions->method('hasAnyPermission')->willReturnCallback(static fn ($u, array $d) => array_intersect($d, $roles) !== []);
+        $permissions->method('hasAnyPermissionInDepartment')->willReturnCallback(static fn ($u, array $d) => array_intersect($d, $roles) !== []);
         $contexte = $this->createMock(ReferentContexte::class);
         $contexte->method('campagne')->willReturn($dansPerimetre);
         $contexte->method('isSuperAdmin')->willReturn(false);

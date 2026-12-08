@@ -10,6 +10,7 @@ export const  AVAILABLE_ROLES = [
   { property: 'isChefDepartement', label: 'Chef de département', role: 'ROLE_CHEF_DEPARTEMENT', scope: 'departement' },
   { property: 'isDirecteurEtudes', label: 'Directeur des études', role: 'ROLE_DIRECTEUR_ETUDES', scope: 'departement' },
   { property: 'isRespParcours', label: 'Responsable de parcours', role: 'ROLE_RESP_PARCOURS', scope: 'diplome' },
+  { property: 'isRespService', label: 'Responsable de service', role: 'ROLE_RESP_SERVICE', scope: 'service' },
   { property: 'isAssistant', label: 'Assistant de formation', role: 'ROLE_ASSISTANT', scope: 'departement' },
   { property: 'isReferent', label: 'Référent UniServices', role: 'ROLE_REFERENT', scope: 'departement' },
   { property: 'isEdusign', label: 'Référent Edusign', role: 'ROLE_EDUSIGN', scope: 'departement' },

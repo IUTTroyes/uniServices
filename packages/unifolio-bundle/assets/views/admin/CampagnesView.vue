@@ -1,19 +1,15 @@
 <script setup>
 import { useConfirmation } from '@composables/useConfirmation';
-import { showDanger, showSuccess } from '@helpers/toast';
+import { showDanger } from '@helpers/toast';
 import { formatDateFr } from '@helpers/date';
 import { onMounted, reactive, ref } from 'vue';
 import { useRouter } from 'vue-router';
-import { HeaderComponent, EmptyState, Card, LoadingBar } from '@components';
+import { HeaderComponent, EmptyState, Card, LoadingBar, ValidatedInput } from '@components';
 import Button from 'primevue/button';
 import Dialog from 'primevue/dialog';
-import InputText from 'primevue/inputtext';
-import Select from 'primevue/select';
-import DatePicker from 'primevue/datepicker';
-import ToggleSwitch from 'primevue/toggleswitch';
 import Tag from 'primevue/tag';
-import campagneService from '../../requests/campagneService';
-import { messageErreur } from '../../requests/traceService';
+import campagneService from '../../service/campagneService';
+import { messageErreur } from '../../service/traceService';
 
 const router = useRouter();
 
@@ -30,7 +26,7 @@ const form = reactive({ anneeFormation: null, libelle: '', ouvertureLe: null, de
 
 const charger = async () => {
   try {
-    const [{ data: liste }, { data: opt }] = await Promise.all([campagneService.liste(), campagneService.options()]);
+    const [liste, opt] = await Promise.all([campagneService.liste(), campagneService.options()]);
     campagnes.value = liste;
     options.value = opt;
   } catch (e) {
@@ -55,7 +51,7 @@ const iso = (d) => (d ? d.toISOString() : null);
 const creer = async () => {
   envoi.value = true;
   try {
-    const { data } = await campagneService.creer({
+    const data = await campagneService.creer({
       ...form,
       libelle: form.libelle.trim() || libelleAuto(),
       ouvertureLe: iso(form.ouvertureLe),
@@ -64,8 +60,8 @@ const creer = async () => {
     });
     dialogue.value = false;
     router.push(`/unifolio/admin/campagnes/${data.uuid}`);
-  } catch (e) {
-    showDanger(messageErreur(e), 'Création impossible', 8000);
+  } catch {
+    // erreur déjà signalée par le service (apiCall)
   } finally {
     envoi.value = false;
   }
@@ -86,9 +82,8 @@ const supprimer = (campagne) => confirmer({
     try {
       await campagneService.supprimer(campagne.uuid);
       campagnes.value = campagnes.value.filter((c) => c.uuid !== campagne.uuid);
-      showSuccess(undefined, 'Campagne supprimée', 3000);
-    } catch (e) {
-      showDanger(messageErreur(e), 'Suppression impossible', 7000);
+    } catch {
+      // erreur déjà signalée par le service (apiCall)
     }
   },
 });
@@ -158,31 +153,23 @@ const date = (iso) => formatDateFr(iso, 'moyenne', '—');
   <Dialog v-model:visible="dialogue" header="Nouvelle campagne" modal :style="{ width: '40rem' }" :breakpoints="{ '640px': '95vw' }">
     <div v-if="options" class="flex flex-col gap-4">
       <div class="flex flex-col gap-1">
-        <label for="c-but" class="font-medium">Année de BUT</label>
-        <Select input-id="c-but" v-model="form.anneeFormation" :options="options.annees" option-label="libelle" option-value="id" filter placeholder="Choisir une année" empty-message="Aucune année de BUT dans ce périmètre" />
+        <ValidatedInput v-model="form.anneeFormation" name="c-but" label="Année de BUT" type="select" :options="options.annees.map(o => ({ label: o.libelle, value: o.id }))" filter placeholder="Choisir une année" :input-attrs="{ emptyMessage: 'Aucune année de BUT dans ce périmètre' }" compact />
       </div>
       <div class="flex flex-col gap-1">
-        <label for="c-libelle" class="font-medium">Libellé</label>
-        <InputText id="c-libelle" v-model="form.libelle" :placeholder="libelleAuto() || 'Généré à partir de la formation'" />
+        <ValidatedInput v-model="form.libelle" name="c-libelle" label="Libellé" :placeholder="libelleAuto() || 'Généré à partir de la formation'" compact />
       </div>
       <div class="grid gap-4 sm:grid-cols-3">
         <div class="flex flex-col gap-1">
-          <label for="c-ouv" class="font-medium">Ouverture</label>
-          <DatePicker id="c-ouv" v-model="form.ouvertureLe" show-time hour-format="24" date-format="dd/mm/yy" show-icon />
+          <ValidatedInput v-model="form.ouvertureLe" name="c-ouv" label="Ouverture" type="date" :input-attrs="{ showTime: true, hourFormat: '24', showButtonBar: false }" compact />
         </div>
         <div class="flex flex-col gap-1">
-          <label for="c-depot" class="font-medium">Limite de dépôt</label>
-          <DatePicker id="c-depot" v-model="form.depotLimite" show-time hour-format="24" date-format="dd/mm/yy" show-icon show-button-bar />
+          <ValidatedInput v-model="form.depotLimite" name="c-depot" label="Limite de dépôt" type="date" :input-attrs="{ showTime: true, hourFormat: '24' }" compact />
         </div>
         <div class="flex flex-col gap-1">
-          <label for="c-eval" class="font-medium">Limite d'évaluation</label>
-          <DatePicker id="c-eval" v-model="form.evaluationLimite" show-time hour-format="24" date-format="dd/mm/yy" show-icon show-button-bar />
+          <ValidatedInput v-model="form.evaluationLimite" name="c-eval" label="Limite d'évaluation" type="date" :input-attrs="{ showTime: true, hourFormat: '24' }" compact />
         </div>
       </div>
-      <label class="flex items-center gap-3 cursor-pointer">
-        <ToggleSwitch v-model="form.autoEvaluationRequise" />
-        <span>Exiger l'auto-évaluation de l'étudiant avant l'évaluation</span>
-      </label>
+      <ValidatedInput v-model="form.autoEvaluationRequise" name="c-autoeval" type="toggle" label="Exiger l'auto-évaluation de l'étudiant avant l'évaluation" compact />
     </div>
     <template #footer>
       <Button label="Annuler" severity="secondary" outlined @click="dialogue = false" />

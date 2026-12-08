@@ -1,9 +1,7 @@
 <script setup>
 import { VueDraggableNext as draggable } from 'vue-draggable-next';
-import { Card } from '@components';
+import { Card, ValidatedInput } from '@components';
 import Button from 'primevue/button';
-import InputText from 'primevue/inputtext';
-import InputNumber from 'primevue/inputnumber';
 
 /**
  * Échelle d'une grille (niveaux communs à tous les critères « échelle »).
@@ -38,10 +36,11 @@ const retirerEchelon = (i) => { props.echelons.splice(i, 1); emit('modifie'); };
       <div v-for="(e, i) in (enEdition ? echelons : affiche ?? [])" :key="i" class="flex flex-wrap items-center gap-2">
         <i v-if="enEdition" class="pi pi-bars poignee cursor-move text-muted-color" />
         <template v-if="enEdition">
+          <!-- Exception ValidatedInput : sélecteur de couleur natif (type color non couvert). -->
           <input v-model="e.couleur" type="color" class="w-9 h-9 rounded cursor-pointer border-0 p-0" aria-label="Couleur" @input="emit('modifie')" />
-          <InputText v-model="e.libelle" placeholder="Libellé" class="w-48" @input="emit('modifie')" />
-          <InputNumber v-model="e.valeur" :min-fraction-digits="0" :max-fraction-digits="2" input-class="w-20" aria-label="Valeur" @input="emit('modifie')" />
-          <InputText v-model="e.descripteur" placeholder="Descripteur (facultatif)" class="flex-1 min-w-48" @input="emit('modifie')" />
+          <ValidatedInput v-model="e.libelle" :name="`grille-echelon-libelle-${i}`" placeholder="Libellé" class="w-48" @input="emit('modifie')" compact />
+          <ValidatedInput v-model="e.valeur" :name="`grille-echelon-valeur-${i}`" type="number" :input-attrs="{ 'aria-label': 'Valeur' }" @input="emit('modifie')" compact />
+          <ValidatedInput v-model="e.descripteur" :name="`grille-echelon-descripteur-${i}`" placeholder="Descripteur (facultatif)" class="flex-1 min-w-48" @input="emit('modifie')" compact />
           <Button icon="pi pi-trash" severity="danger" text rounded size="small" aria-label="Retirer le niveau" @click="retirerEchelon(i)" />
         </template>
         <template v-else>

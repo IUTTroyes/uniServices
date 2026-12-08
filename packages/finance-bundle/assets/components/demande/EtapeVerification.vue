@@ -2,7 +2,7 @@
 import { etapeParId, formatDate, nomPersonne } from '@/utils/finance';
 import Tag from 'primevue/tag';
 import Message from 'primevue/message';
-import { Card } from '@components';
+import { Card, ValidatedInput, validationRules } from '@components';
 import FournisseurChamp from '../FournisseurChamp.vue';
 import ActionsWorkflow from '../ActionsWorkflow.vue';
 
@@ -47,23 +47,11 @@ const etape = etapeParId(2);
                         :peut-creer="peutCreerFournisseur"
                     />
                 </div>
-                <div class="flex flex-col gap-1">
-                    <label for="verif-numero" class="q-label q-label-required">N° de bon de commande SIFAC</label>
-                    <input id="verif-numero" v-model="form.numeroBonCommande" type="text" maxlength="50" :disabled="!modifiable('numeroBonCommande')" class="q-input" />
-                </div>
-                <div class="flex flex-col gap-1">
-                    <label for="verif-cf" class="q-label">Centre financier</label>
-                    <input id="verif-cf" v-model="form.centreFinancier" type="text" maxlength="50" :disabled="!modifiable('centreFinancier')" class="q-input" />
-                </div>
-                <div class="flex flex-col gap-1">
-                    <label for="verif-colis" class="q-label">Colis attendu</label>
-                    <input id="verif-colis" v-model="form.colisAttendu" type="text" maxlength="100" :disabled="!modifiable('colisAttendu')" class="q-input" />
-                </div>
+                <ValidatedInput v-model="form.numeroBonCommande" name="verif-numero" label="N° de bon de commande SIFAC" :rules="[validationRules.required, validationRules.maxLength(50)]" :input-attrs="{ maxlength: 50 }" :disabled="!modifiable('numeroBonCommande')" compact />
+                <ValidatedInput v-model="form.centreFinancier" name="verif-cf" label="Centre financier" :rules="[validationRules.maxLength(50)]" :input-attrs="{ maxlength: 50 }" :disabled="!modifiable('centreFinancier')" compact />
+                <ValidatedInput v-model="form.colisAttendu" name="verif-colis" label="Colis attendu" :rules="[validationRules.maxLength(100)]" :input-attrs="{ maxlength: 100 }" :disabled="!modifiable('colisAttendu')" compact />
                 <div class="flex flex-col gap-2 md:col-span-2">
-                    <label v-for="c in CASES" :key="c.champ" :for="`verif-${c.champ}`" class="flex items-center gap-2 text-sm">
-                        <input :id="`verif-${c.champ}`" v-model="form[c.champ]" type="checkbox" :disabled="!modifiable(c.champ)" class="q-check" />
-                        <span>{{ c.libelle }}</span>
-                    </label>
+                    <ValidatedInput v-for="c in CASES" :key="c.champ" v-model="form[c.champ]" :name="`verif-${c.champ}`" type="checkbox" :label="c.libelle" :disabled="!modifiable(c.champ)" compact />
                 </div>
                 <dl class="md:col-span-2 grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
                     <div><dt class="q-label">Vérifiée par</dt><dd>{{ nomPersonne(commande.verificateurFinancier) }}</dd></div>

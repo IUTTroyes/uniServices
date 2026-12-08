@@ -6,11 +6,51 @@ use App\Entity\Etablissement;
 
 class EtablissementSettingsService
 {
+    public function __construct(
+        private readonly ?\Doctrine\ORM\EntityManagerInterface $em = null,
+        private readonly ?\App\Organisation\SecretCipher $cipher = null,
+    ) {}
+
+    /** Les secrets sont stockés chiffrés ; les valeurs historiques en clair restent lisibles. */
+    private function secret(?string $valeur): ?string
+    {
+        return $this->cipher?->dechiffrer($valeur) ?? (\App\Organisation\SecretCipher::estChiffre($valeur) ? null : $valeur);
+    }
+
     private const EDUSIGN_SCOPES = ['FI', 'FC'];
 
     public function getSettings(Etablissement $etablissement): array
     {
-        return $etablissement->getSettings();
+        $global = $this->em?->find(\App\Entity\InstanceConfiguration::class, 1)?->getSettings() ?? [];
+        $resolved = new Etablissement();
+        $resolved->setSettings(self::merge($global, $etablissement->getSettingsOverrides()));
+        return $resolved->getSettings();
+    }
+
+    /** Les objets fusionnent ; listes et valeurs explicites (false, null, []) remplacent. */
+    public static function merge(array $global, array $local): array
+    {
+        foreach ($local as $key => $value) {
+            $global[$key] = is_array($value) && $value !== [] && !array_is_list($value)
+                && isset($global[$key]) && is_array($global[$key])
+                ? self::merge($global[$key], $value) : $value;
+        }
+        return $global;
+    }
+
+    public function bundleActif(Etablissement $etablissement, string $bundle): bool
+    {
+        $bundle = \App\Security\UserPackageResolver::canonique($bundle);
+        if (in_array($bundle, ['auth', 'core'], true)) return true;
+        $global = $this->em?->find(\App\Entity\InstanceConfiguration::class, 1)?->getBundles() ?? [];
+        if (($global[$bundle] ?? true) === false) return false;
+        return $etablissement->getBundles()[$bundle]
+            ?? ($etablissement->isPedagogique() || !in_array($bundle, ['intranet', 'unifolio', 'stage', 'questionnaire'], true));
+    }
+
+    public function gratificationMinimale(Etablissement $etablissement): float
+    {
+        return (float) $this->getSettings($etablissement)['stage']['gratification_minimale'];
     }
 
     public function isEdusignEnabled(Etablissement $etablissement): bool
@@ -27,7 +67,7 @@ class EtablissementSettingsService
 
     public function getEdusignApiKey(Etablissement $etablissement): ?string
     {
-        return $this->getSettings($etablissement)['integrations']['edusign']['apiKey'] ?? null;
+        return $this->secret($this->getSettings($etablissement)['integrations']['edusign']['apiKey'] ?? null);
     }
 
     public function getEdusignApiUrl(Etablissement $etablissement): ?string
@@ -42,11 +82,21 @@ class EtablissementSettingsService
 
     public function getOrebutApiKey(Etablissement $etablissement): ?string
     {
-        return $this->getSettings($etablissement)['integrations']['orebut']['apiKey'] ?? null;
+        return $this->secret($this->getSettings($etablissement)['integrations']['orebut']['apiKey'] ?? null);
     }
 
     public function getOrebutApiUrl(Etablissement $etablissement): ?string
     {
         return $this->getSettings($etablissement)['integrations']['orebut']['apiUrl'] ?? null;
+    }
+
+    public function getEdtApiUrl(Etablissement $etablissement): ?string
+    {
+        return $this->getSettings($etablissement)['integrations']['edt']['apiUrl'] ?? null;
+    }
+
+    public function getMaquetteApiUrl(Etablissement $etablissement): ?string
+    {
+        return $this->getSettings($etablissement)['integrations']['maquette']['apiUrl'] ?? null;
     }
 }

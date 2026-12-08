@@ -6,8 +6,8 @@ import { ref, computed, onMounted } from 'vue';
 import { useToast } from 'primevue/usetoast';
 import { FilterMatchMode } from '@primevue/core/api';
 import { useUsersStore, useAnneeUnivStore } from '@stores';
-import { getStageEtudiantsService, updateStageEtudiantService, getStagePeriodesService, rapportStageUrl } from '@/requests/stage_service';
-import { HeaderComponent, Card, Kpi, EmptyState } from '@components';
+import { getStageEtudiantsService, updateStageEtudiantService, getStagePeriodesService, rapportStageUrl } from '@/service/stage_service';
+import { HeaderComponent, Card, Kpi, EmptyState, ValidatedInput } from '@components';
 import {
   UserIcon,
   UsersIcon,
@@ -748,26 +748,15 @@ const getInitials = (name) => {
 
             <div class="grid grid-cols-2 gap-4">
               <div class="flex flex-col gap-1.5">
-                <label class="text-[10px] font-bold text-slate-500">Date du suivi</label>
-                <input type="date" v-model="newFollowup.date"
-                  class="p-2 border border-slate-200 dark:border-slate-700 rounded-lg bg-slate-50 dark:bg-slate-900 text-slate-800 dark:text-slate-200 text-xs" />
+                <ValidatedInput v-model="newFollowup.date" name="suivi-date" label="Date du suivi" type="native-date" />
               </div>
               <div class="flex flex-col gap-1.5">
-                <label class="text-[10px] font-bold text-slate-500">Canal</label>
-                <select v-model="newFollowup.type"
-                  class="p-2 border border-slate-200 dark:border-slate-700 rounded-lg bg-slate-50 dark:bg-slate-900 text-slate-800 dark:text-slate-200 text-xs font-semibold">
-                  <option value="Appel Téléphonique">Appel Téléphonique</option>
-                  <option value="Visite Entreprise">Visite Entreprise</option>
-                  <option value="Visioconférence">Visioconférence</option>
-                  <option value="Échange d'E-mails">Échange d'E-mails</option>
-                </select>
+                <ValidatedInput v-model="newFollowup.type" name="suivi-type" label="Canal" type="select" :options="[{ label: 'Appel Téléphonique', value: 'Appel Téléphonique' }, { label: 'Visite Entreprise', value: 'Visite Entreprise' }, { label: 'Visioconférence', value: 'Visioconférence' }, { label: 'Échange d\'E-mails', value: 'Échange d\'E-mails' }]" />
               </div>
             </div>
 
             <div class="flex flex-col gap-1.5">
-              <label class="text-[10px] font-bold text-slate-500">Compte-rendu du suivi</label>
-              <textarea v-model="newFollowup.summary" rows="2" placeholder="Renseignez le déroulement de l'échange..."
-                class="w-full p-2.5 border border-slate-200 dark:border-slate-700 rounded-lg bg-slate-50 dark:bg-slate-900 text-xs text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-1 focus:ring-violet-500"></textarea>
+              <ValidatedInput v-model="newFollowup.summary" name="suivi-summary" label="Compte-rendu du suivi" type="textarea" :rows="2" placeholder="Renseignez le déroulement de l'échange..." />
             </div>
 
             <button @click="addFollowup"
@@ -792,9 +781,7 @@ const getInitials = (name) => {
 
             <div class="flex gap-4 items-end">
               <div class="flex flex-col gap-1.5 w-1/3">
-                <label class="text-[10px] font-bold text-slate-500">Note / 20</label>
-                <input type="text" v-model="gradingInput" placeholder="Ex: 15.5"
-                  class="p-2.5 border border-slate-200 dark:border-slate-700 rounded-lg bg-slate-50 dark:bg-slate-900 text-slate-800 dark:text-slate-200 text-xs font-bold text-center" />
+                <ValidatedInput v-model="gradingInput" name="note-stage" label="Note / 20" placeholder="Ex: 15.5" />
               </div>
               <div class="flex-1">
                 <span class="text-[10px] text-slate-400 block pb-1">
@@ -804,10 +791,7 @@ const getInitials = (name) => {
             </div>
 
             <div class="flex flex-col gap-1.5">
-              <label class="text-[10px] font-bold text-slate-500">Appréciations pédagogiques</label>
-              <textarea v-model="commentsInput" rows="3"
-                placeholder="Rédigez l'appréciation globale qui figurera sur le procès-verbal de stage..."
-                class="w-full p-2.5 border border-slate-200 dark:border-slate-700 rounded-lg bg-slate-50 dark:bg-slate-900 text-xs text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-1 focus:ring-violet-500"></textarea>
+              <ValidatedInput v-model="commentsInput" name="appreciation-stage" label="Appréciations pédagogiques" type="textarea" :rows="3" placeholder="Rédigez l'appréciation globale qui figurera sur le procès-verbal de stage..." />
             </div>
 
             <button @click="saveGrading"
