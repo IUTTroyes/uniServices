@@ -1,6 +1,5 @@
 <script setup>
 import { Alert, LoadingBar, ValidatedInput } from '@components';
-import { showSuccess, showWarn } from '@helpers/toast';
 import { computed, ref, watch } from 'vue';
 import Drawer from 'primevue/drawer';
 import Button from 'primevue/button';
@@ -43,10 +42,10 @@ watch(() => [props.visible, props.cible], async ([visible]) => {
   erreur.value = null;
   auto.value = null;
   try {
-    const { data } = await autoEvaluationService.ouvrir(props.cible);
+    const data = await autoEvaluationService.ouvrir(props.cible);
     appliquer(data);
   } catch (e) {
-    erreur.value = messageErreur(e, 'Auto-évaluation indisponible.');
+    erreur.value = messageErreur(e);
   } finally {
     chargement.value = false;
   }
@@ -54,16 +53,14 @@ watch(() => [props.visible, props.cible], async ([visible]) => {
 
 const surReponses = (v) => { reponses.value = v; modifie.value = true; };
 
-const executer = async (fn, succes) => {
+// Toasts de succès et d'erreur : affichés par le service (apiCall).
+const executer = async (fn) => {
   occupe.value = true;
   try {
-    const { data } = await fn();
-    appliquer(data);
+    appliquer(await fn());
     emit('change');
-    if (succes) showSuccess(undefined, succes, 3000);
     return true;
-  } catch (e) {
-    showWarn(messageErreur(e), 'Action impossible', 7000);
+  } catch {
     return false;
   } finally {
     occupe.value = false;
@@ -72,15 +69,14 @@ const executer = async (fn, succes) => {
 
 const enregistrer = () => executer(
   () => autoEvaluationService.enregistrer(auto.value.uuid, { reflexion: reflexion.value, reponses: Object.values(reponses.value) }),
-  'Auto-évaluation enregistrée',
 );
 
 const soumettre = async () => {
   if (!(await executer(() => autoEvaluationService.enregistrer(auto.value.uuid, { reflexion: reflexion.value, reponses: Object.values(reponses.value) })))) return;
-  await executer(() => autoEvaluationService.soumettre(auto.value.uuid), 'Auto-évaluation soumise');
+  await executer(() => autoEvaluationService.soumettre(auto.value.uuid));
 };
 
-const reprendre = () => executer(() => autoEvaluationService.reprendre(auto.value.uuid), 'Vous pouvez à nouveau modifier votre auto-évaluation');
+const reprendre = () => executer(() => autoEvaluationService.reprendre(auto.value.uuid));
 
 const fermer = () => emit('update:visible', false);
 const score = computed(() => pourcentage(auto.value?.score));

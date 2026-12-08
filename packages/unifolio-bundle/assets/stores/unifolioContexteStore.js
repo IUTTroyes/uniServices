@@ -28,7 +28,7 @@ export const useUnifolioContexteStore = defineStore('unifolioContexte', {
       this.isLoading = true;
       this.error = null;
       try {
-        const { data } = await unifolioService.getContexte();
+        const data = await unifolioService.getContexte();
         this.capacites = { ...CAPACITES_VIDES, ...(data?.capacites ?? {}) };
         this.scolarite = data?.scolarite ?? null;
         this.isLoaded = true;

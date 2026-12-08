@@ -1,5 +1,5 @@
 <script setup>
-import { showDanger, showSuccess } from '@helpers/toast';
+import { showDanger } from '@helpers/toast';
 import { computed, onMounted, reactive, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { useConfirmation } from '@composables/useConfirmation';
@@ -29,9 +29,9 @@ const verser = (c) => {
 
 onMounted(async () => {
   try {
-    const { data } = await campagneService.lire(route.params.uuid);
+    const data = await campagneService.lire(route.params.uuid);
     verser(data);
-    modeleService.liste().then(({ data: liste }) => { modeles.value = liste.filter((m) => m.actif); }).catch(() => {});
+    modeleService.liste().then((liste) => { modeles.value = liste.filter((m) => m.actif); }).catch(() => {});
   } catch (e) {
     showDanger(messageErreur(e), 'Campagne introuvable', 6000);
   } finally {
@@ -45,7 +45,7 @@ const iso = (d) => (d ? d.toISOString() : null);
 const enregistrer = async () => {
   occupe.value = true;
   try {
-    const { data } = await campagneService.modifier(campagne.value.uuid, {
+    const data = await campagneService.modifier(campagne.value.uuid, {
       libelle: form.libelle,
       ouvertureLe: iso(form.ouvertureLe),
       depotLimite: iso(form.depotLimite),
@@ -55,9 +55,8 @@ const enregistrer = async () => {
       modele: form.modele,
     });
     verser(data);
-    showSuccess(undefined, 'Campagne enregistrée', 3000);
-  } catch (e) {
-    showDanger(messageErreur(e), 'Enregistrement impossible', 8000);
+  } catch {
+    // erreur déjà signalée par le service (apiCall)
   } finally {
     occupe.value = false;
   }
@@ -71,11 +70,10 @@ const cloturer = () => confirmer({
   danger: true,
   accept: async () => {
     try {
-      const { data } = await campagneService.cloturer(campagne.value.uuid);
+      const data = await campagneService.cloturer(campagne.value.uuid);
       verser(data);
-      showSuccess(undefined, 'Campagne clôturée', 3000);
-    } catch (e) {
-      showDanger(messageErreur(e), 'Clôture impossible', 6000);
+    } catch {
+      // erreur déjà signalée par le service (apiCall)
     }
   },
 });
@@ -90,14 +88,14 @@ const supprimer = () => confirmer({
     try {
       await campagneService.supprimer(campagne.value.uuid);
       router.push('/unifolio/admin/campagnes');
-    } catch (e) {
-      showDanger(messageErreur(e), 'Suppression impossible', 7000);
+    } catch {
+      // erreur déjà signalée par le service (apiCall)
     }
   },
 });
 
 // Les compteurs d'affectation de la campagne se mettent à jour après une affectation ou un retrait.
-const rafraichir = async () => { campagne.value = (await campagneService.lire(route.params.uuid)).data; };
+const rafraichir = async () => { campagne.value = await campagneService.lire(route.params.uuid); };
 </script>
 
 <template>

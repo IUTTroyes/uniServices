@@ -21,7 +21,7 @@ const form = reactive({ libelle: '', description: '', portee: 'departement', dip
 
 const charger = async () => {
   try {
-    const [{ data: liste }, { data: options }] = await Promise.all([modeleService.liste(), adminService.formations()]);
+    const [liste, options] = await Promise.all([modeleService.liste(), adminService.formations()]);
     modeles.value = liste;
     formations.value = options.formations;
   } catch (e) {
@@ -40,11 +40,11 @@ const ouvrir = () => {
 const creer = async () => {
   envoi.value = true;
   try {
-    const { data } = await modeleService.creer(form);
+    const data = await modeleService.creer(form);
     dialogue.value = false;
     router.push(`/unifolio/admin/modeles/${data.uuid}`);
-  } catch (e) {
-    showDanger(messagesErreur(e).join(' '), 'Création impossible', 7000);
+  } catch {
+    // erreur déjà signalée par le service (apiCall)
   } finally {
     envoi.value = false;
   }
@@ -52,10 +52,10 @@ const creer = async () => {
 
 const adapter = async (m) => {
   try {
-    const { data } = await modeleService.dupliquer(m.uuid, { portee: 'departement', libelle: `${m.libelle} (département)` });
+    const data = await modeleService.dupliquer(m.uuid, { portee: 'departement', libelle: `${m.libelle} (département)` });
     router.push(`/unifolio/admin/modeles/${data.uuid}`);
-  } catch (e) {
-    showDanger(messagesErreur(e).join(' '), 'Copie impossible', 7000);
+  } catch {
+    // erreur déjà signalée par le service (apiCall)
   }
 };
 

@@ -25,7 +25,7 @@ const chargement = ref(true);
 
 const charger = async () => {
   try {
-    const { data } = await commentaireService.lister(props.traceUuid);
+    const data = await commentaireService.lister(props.traceUuid);
     commentaires.value = data;
   } catch (e) {
     showWarn(messageErreur(e), 'Commentaires indisponibles', 5000);
@@ -45,11 +45,10 @@ const envoyer = async (contenu, extra = {}) => {
   if (!contenu.trim()) return false;
   envoi.value = true;
   try {
-    const { data } = await commentaireService.ajouter(props.traceUuid, { contenu, ...extra });
+    const data = await commentaireService.ajouter(props.traceUuid, { contenu, ...extra });
     commentaires.value.push(data);
     return true;
   } catch (e) {
-    showWarn(messageErreur(e), 'Commentaire non envoyé', 6000);
     return false;
   } finally {
     envoi.value = false;

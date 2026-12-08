@@ -1,6 +1,5 @@
 <script setup>
 import { Card, Alert, LoadingBar, ValidatedInput } from '@components';
-import { showSuccess, showWarn } from '@helpers/toast';
 import { computed, reactive, ref, watch } from 'vue';
 import Button from 'primevue/button';
 import Tag from 'primevue/tag';
@@ -53,11 +52,11 @@ const charger = async () => {
   chargement.value = true;
   erreurChargement.value = null;
   try {
-    const { data } = await lotService.charger(props.portee);
+    const data = await lotService.charger(props.portee);
     initialiser(data);
     emit('charge', data);
   } catch (e) {
-    erreurChargement.value = messageErreur(e, 'Impossible de charger l\'évaluation.');
+    erreurChargement.value = messageErreur(e);
   } finally {
     chargement.value = false;
   }
@@ -110,22 +109,17 @@ const remplirPourTous = (critere, echelon) => {
 const remplissageOuvert = ref(false);
 
 // ---------- Actions ----------
-const executer = async (fn, succes) => {
+// Toasts de succès et d'erreur : affichés par le service (apiCall) ; la liste des points à corriger reste affichée ici.
+const executer = async (fn) => {
   occupe.value = true;
   erreurs.value = [];
   try {
-    const { data } = await fn();
-    initialiser(data);
+    initialiser(await fn());
     emit('change');
-    if (succes) {
-      const message = typeof succes === 'function' ? succes(data) : succes;
-      showSuccess(undefined, message, 3500);
-    }
     return true;
   } catch (e) {
     const liste = e?.response?.data?.erreurs;
     erreurs.value = Array.isArray(liste) && liste.length ? liste : [messageErreur(e, 'Action impossible.')];
-    showWarn(erreurs.value.length > 1 ? `${erreurs.value.length} points à corriger` : erreurs.value[0], 'Action impossible', 7000);
     return false;
   } finally {
     occupe.value = false;
@@ -139,22 +133,21 @@ const payload = () => sales.value.map((item) => ({
 }));
 
 const enregistrer = () => (sales.value.length
-  ? executer(() => lotService.enregistrer(props.portee, payload()), 'Évaluation enregistrée')
+  ? executer(() => lotService.enregistrer(props.portee, payload()))
   : Promise.resolve(true));
 
 const rendre = async () => {
   if (sales.value.length && !(await enregistrer())) return;
   await executer(
     () => lotService.rendre(props.portee, visibleEtudiant.value),
-    (d) => `${d.nbRendues} point(s) rendu(s)${visibleEtudiant.value ? ' à l\'étudiant' : ' (non communiqués)'}`,
   );
 };
 
-const rouvrirTout = () => executer(() => lotService.rouvrir(props.portee), (d) => `${d.nbRouvertes} point(s) rouvert(s)`);
-const rouvrirUn = (item) => executer(() => lotService.rouvrir(props.portee, [item.cle]), 'Point rouvert');
+const rouvrirTout = () => executer(() => lotService.rouvrir(props.portee));
+const rouvrirUn = (item) => executer(() => lotService.rouvrir(props.portee, [item.cle]));
 
 const envoyerRevision = async () => {
-  if (await executer(() => lotService.demanderRevision(props.portee, motif.value), 'Révision demandée à l\'étudiant')) {
+  if (await executer(() => lotService.demanderRevision(props.portee, motif.value))) {
     revisionOuverte.value = false;
     motif.value = '';
   }

@@ -1,6 +1,6 @@
 <script setup>
 import SupprimerElement from '../../components/SupprimerElement.vue';
-import { showDanger, showSuccess } from '@helpers/toast';
+import { showDanger } from '@helpers/toast';
 import { computed, onMounted, reactive, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import { HeaderComponent, EmptyState, Card, LoadingBar, ValidatedInput } from '@components';
@@ -25,7 +25,7 @@ const form = reactive({ libelle: '', granularite: 'ac', portee: 'departement', d
 const charger = async () => {
   chargement.value = true;
   try {
-    const [{ data: g }, { data: f }] = await Promise.all([adminService.grilles(), adminService.formations()]);
+    const [g, f] = await Promise.all([adminService.grilles(), adminService.formations()]);
     grilles.value = g;
     formations.value = f.formations;
   } catch (e) {
@@ -46,11 +46,11 @@ const ouvrir = () => {
 const creer = async () => {
   envoi.value = true;
   try {
-    const { data } = await adminService.creerGrille(form);
+    const data = await adminService.creerGrille(form);
     dialogue.value = false;
     router.push(`/unifolio/admin/grilles/${data.uuid}`);
-  } catch (e) {
-    showDanger(messageErreur(e), 'Création impossible', 7000);
+  } catch {
+    // erreur déjà signalée par le service (apiCall)
   } finally {
     envoi.value = false;
   }
@@ -58,11 +58,10 @@ const creer = async () => {
 
 const adapter = async (grille) => {
   try {
-    const { data } = await adminService.dupliquer(grille.uuid, { portee: 'departement', libelle: `${grille.libelle} (département)` });
-    showSuccess('Adaptez-la puis publiez-la.', 'Copie créée', 4000);
+    const data = await adminService.dupliquer(grille.uuid, { portee: 'departement', libelle: `${grille.libelle} (département)` });
     router.push(`/unifolio/admin/grilles/${data.uuid}`);
-  } catch (e) {
-    showDanger(messageErreur(e), 'Copie impossible', 7000);
+  } catch {
+    // erreur déjà signalée par le service (apiCall)
   }
 };
 </script>

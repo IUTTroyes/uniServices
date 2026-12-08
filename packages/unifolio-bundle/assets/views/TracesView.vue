@@ -25,7 +25,7 @@ const charger = async () => {
   chargement.value = true;
   erreur.value = null;
   try {
-    const { data } = await traceService.lister(filtres);
+    const data = await traceService.lister(filtres);
     traces.value = data;
   } catch (e) {
     erreur.value = messageErreur(e, 'Impossible de charger vos traces.');

@@ -1,8 +1,6 @@
 <script setup>
 import Button from 'primevue/button';
 import { useConfirmation } from '@composables/useConfirmation';
-import { showDanger, showSuccess } from '@helpers/toast';
-import { messageErreur } from '../service/traceService';
 
 const props = defineProps({
   titre: { type: String, required: true },
@@ -21,10 +19,8 @@ const demander = () => confirmer({
     try {
       await props.supprimer();
     } catch (e) {
-      showDanger(messageErreur(e), 'Suppression impossible', 6000);
       return;
     }
-    showSuccess(undefined, 'Suppression effectuée', 3000);
     emit('supprime');
   },
 });

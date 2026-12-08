@@ -44,7 +44,7 @@ const charger = async () => {
   chargement.value = true;
   erreurs.value = [];
   try {
-    const { data } = await portfolioService.partage(props.portfolio.uuid);
+    const data = await portfolioService.partage(props.portfolio.uuid);
     verser(data);
   } catch (e) {
     erreurs.value = messagesErreur(e, 'Impossible de charger les réglages de partage.');
@@ -69,7 +69,7 @@ const appliquer = async (extra = {}) => {
   try {
     const charge = { visibilite: form.visibilite, description: form.description, indexable: form.visibilite === 'public' && form.indexable, ...extra };
     if (form.visibilite === 'public' && form.slug) charge.slug = form.slug;
-    const { data } = await portfolioService.modifierPartage(props.portfolio.uuid, charge);
+    const data = await portfolioService.modifierPartage(props.portfolio.uuid, charge);
     verser(data);
     emit('change');
     return true;
@@ -86,10 +86,9 @@ const publier = async () => {
   publication.value = true;
   erreurs.value = [];
   try {
-    const { data } = await portfolioService.publier(props.portfolio.uuid);
+    const data = await portfolioService.publier(props.portfolio.uuid);
     verser(data);
     emit('change');
-    showSuccess(`Version ${data.publicationActive.numero} en ligne.`, 'Portfolio publié', 4000);
   } catch (e) {
     erreurs.value = messagesErreur(e, 'La publication a échoué.');
   } finally {
@@ -105,7 +104,7 @@ const depublier = () => confirmer({
   danger: true,
   accept: async () => {
     try {
-      const { data } = await portfolioService.depublier(props.portfolio.uuid);
+      const data = await portfolioService.depublier(props.portfolio.uuid);
       verser(data);
       emit('change');
     } catch (e) {

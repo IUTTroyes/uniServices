@@ -18,7 +18,7 @@ export const useTraceReferenceStore = defineStore('unifolioTraceReference', {
   actions: {
     async chargerScolarites() {
       if (this.scolaritesChargees) return this.scolarites;
-      const { data } = await traceService.scolarites();
+      const data = await traceService.scolarites();
       this.scolarites = data ?? [];
       this.scolaritesChargees = true;
       return this.scolarites;
@@ -27,7 +27,7 @@ export const useTraceReferenceStore = defineStore('unifolioTraceReference', {
     async referentiel(scolariteId) {
       if (!scolariteId) return [];
       if (!this.referentiels[scolariteId]) {
-        const { data } = await traceService.referentiel(scolariteId);
+        const data = await traceService.referentiel(scolariteId);
         this.referentiels[scolariteId] = data?.competences ?? [];
         this.granularites[scolariteId] = data?.granularite?.value ?? null;
       }

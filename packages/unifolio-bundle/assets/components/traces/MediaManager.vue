@@ -1,6 +1,6 @@
 <script setup>
 import { ValidatedInput } from '@components';
-import { showDanger, showWarn } from '@helpers/toast';
+import { showWarn } from '@helpers/toast';
 import { computed, ref, watch } from 'vue';
 import { useConfirmation } from '@composables/useConfirmation';
 import { VueDraggableNext as draggable } from 'vue-draggable-next';
@@ -37,7 +37,6 @@ const nouvelleUrl = ref('');
 const saisie = ref(null); // { type: 'texte'|'code', contenu, langage }
 const occupe = computed(() => envois.value.some((e) => e.erreur === null && e.progression < 100));
 
-const erreur = (summary, e) => showDanger(e?.response ? messageErreur(e) : (e?.message ?? String(e)), summary, 7000);
 
 // ---------- Fichiers ----------
 
@@ -50,7 +49,6 @@ const deposerFichiers = async (fichiers) => {
   try {
     uuid = await props.assurerTrace(liste_[0]);
   } catch (e) {
-    erreur('Trace non créée', e);
     return;
   }
 
@@ -109,8 +107,8 @@ const ajouterUrl = async (url = nouvelleUrl.value.trim()) => {
     await traceService.ajouterMedia(uuid, { type: estIntegrable(url) ? 'embed' : 'lien', url });
     nouvelleUrl.value = '';
     emit('change');
-  } catch (e) {
-    erreur('Lien non ajouté', e);
+  } catch {
+    // erreur déjà signalée par le service (apiCall)
   }
 };
 
@@ -125,8 +123,8 @@ const ajouterSaisie = async () => {
     await traceService.ajouterMedia(uuid, { type: saisie.value.type, contenu: saisie.value.contenu, langage: saisie.value.langage || null });
     saisie.value = null;
     emit('change');
-  } catch (e) {
-    erreur('Contenu non ajouté', e);
+  } catch {
+    // erreur déjà signalée par le service (apiCall)
   }
 };
 
@@ -137,7 +135,6 @@ const modifier = async (media, champs, rafraichir = false) => {
     await traceService.modifierMedia(props.uuid, media.id, champs);
     if (rafraichir) emit('change');
   } catch (e) {
-    erreur('Modification non enregistrée', e);
     emit('change');
   }
 };
@@ -153,8 +150,8 @@ const supprimer = (media) => {
       try {
         await traceService.supprimerMedia(props.uuid, media.id);
         emit('change');
-      } catch (e) {
-        erreur('Suppression impossible', e);
+      } catch {
+        // erreur déjà signalée par le service (apiCall)
       }
     },
   });
@@ -164,7 +161,6 @@ const reordonner = async () => {
   try {
     await traceService.ordonnerMedias(props.uuid, liste.value.map((m) => m.id));
   } catch (e) {
-    erreur('Ordre non enregistré', e);
     emit('change');
   }
 };

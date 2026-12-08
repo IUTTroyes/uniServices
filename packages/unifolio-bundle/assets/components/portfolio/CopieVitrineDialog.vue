@@ -1,6 +1,5 @@
 <script setup>
 import { Alert, ValidatedInput } from '@components';
-import { showSuccess } from '@helpers/toast';
 import { ref, watch } from 'vue';
 import { useRouter } from 'vue-router';
 import Dialog from 'primevue/dialog';
@@ -29,8 +28,7 @@ const copier = async () => {
   envoi.value = true;
   erreurs.value = [];
   try {
-    const { data } = await portfolioService.copierVersVitrine(props.portfolio.uuid, choisies.value);
-    showSuccess(undefined, `${data.copiees} page(s) copiée(s) dans votre vitrine`, 4000);
+    const data = await portfolioService.copierVersVitrine(props.portfolio.uuid, choisies.value);
     emit('update:visible', false);
     router.push(`/unifolio/portfolios/${data.vitrine.uuid}`);
   } catch (e) {

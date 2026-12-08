@@ -1,16 +1,17 @@
 import api from '@helpers/axios';
+import { ecrire, lire } from './appel';
 import { apiBaseUrl } from './traceService';
 
 export const suiviService = {
   /** Étudiant : progression sur tout le cursus. */
   progression() {
-    return api.get('/api/unifolio/progression');
+    return lire('suiviService.progression', api.get, ['/api/unifolio/progression']);
   },
   campagnes() {
-    return api.get('/api/unifolio/suivi/campagnes');
+    return lire('suiviService.campagnes', api.get, ['/api/unifolio/suivi/campagnes']);
   },
   campagne(uuid) {
-    return api.get(`/api/unifolio/suivi/campagnes/${uuid}`);
+    return lire('suiviService.campagne', api.get, [`/api/unifolio/suivi/campagnes/${uuid}`]);
   },
   urlExport: (uuid) => `${apiBaseUrl()}/api/unifolio/suivi/campagnes/${uuid}/export.csv`,
 };

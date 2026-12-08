@@ -19,7 +19,7 @@ const erreur = ref(null);
 const charger = async (silencieux = false) => {
   if (silencieux !== true) chargement.value = true;
   try {
-    const { data } = await evaluationService.etudiant(route.params.campagne, route.params.etudiant);
+    const data = await evaluationService.etudiant(route.params.campagne, route.params.etudiant);
     donnees.value = data;
   } catch (e) {
     erreur.value = e?.response?.status === 403 ? 'Vous n\'êtes pas chargé(e) de cet étudiant.' : messageErreur(e, 'Impossible de charger le suivi.');

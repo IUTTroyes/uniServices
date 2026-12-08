@@ -1,6 +1,6 @@
 <script setup>
 import { computed, onMounted, ref } from 'vue';
-import { showDanger, showSuccess } from '@helpers/toast';
+import { showDanger } from '@helpers/toast';
 import { EmptyState, Card, ValidatedInput } from '@components';
 import Button from 'primevue/button';
 import InputText from 'primevue/inputtext';
@@ -29,7 +29,7 @@ const filtre = ref('');
 const occupe = ref(false);
 
 const chargerAffectations = async () => {
-  const { data } = await campagneService.affectations(props.campagne.uuid);
+  const data = await campagneService.affectations(props.campagne.uuid);
   affectations.value = data;
 };
 onMounted(async () => {
@@ -54,16 +54,16 @@ const donneesAction = () => ({
   ...(portee.value === 'selection' ? { etudiants: cochees.value } : {}),
 });
 
-const appliquer = async (appel, succes, echec) => {
+// Toasts de succès et d'erreur : affichés par le service (apiCall).
+const appliquer = async (appel) => {
   occupe.value = true;
   try {
-    const { data } = await appel();
-    showSuccess(undefined, succes(data), 3000);
+    await appel();
     cochees.value = [];
     await chargerAffectations();
     emit('change');
-  } catch (e) {
-    showDanger(messageErreur(e), echec, 8000);
+  } catch {
+    // erreur déjà signalée par le service
   } finally {
     occupe.value = false;
   }
@@ -71,8 +71,6 @@ const appliquer = async (appel, succes, echec) => {
 
 const affecter = () => appliquer(
   () => campagneService.affecter(props.campagne.uuid, donneesAction()),
-  (data) => `${data.crees} affectation(s) créée(s)`,
-  'Affectation impossible',
 );
 
 const retirer = () => appliquer(
@@ -80,8 +78,6 @@ const retirer = () => appliquer(
     evaluateur: evaluateur.value,
     ...(portee.value === 'selection' ? { etudiants: cochees.value } : {}),
   }),
-  (data) => `${data.retirees} affectation(s) retirée(s)`,
-  'Retrait impossible',
 );
 
 const toutCocher = (coche) => { cochees.value = coche ? etudiants.value.map((e) => e.id) : []; };

@@ -1,5 +1,4 @@
 <script setup>
-import { showSuccess } from '@helpers/toast';
 import { onMounted, reactive, ref } from 'vue';
 import { HeaderComponent, EmptyState, Card, Alert, LoadingBar, ValidatedInput } from '@components';
 import Button from 'primevue/button';
@@ -39,9 +38,8 @@ const enregistrer = async () => {
   enregistrement.value = true;
   erreurs.value = [];
   try {
-    const { data } = await cvService.enregistrer(cv);
+    const data = await cvService.enregistrer(cv);
     verser(data);
-    showSuccess(undefined, 'CV enregistré', 3000);
   } catch (e) {
     erreurs.value = messagesErreur(e);
   } finally {

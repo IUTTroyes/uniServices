@@ -1,5 +1,4 @@
 <script setup>
-import { showDanger, showSuccess } from '@helpers/toast';
 import { computed, onMounted, ref } from 'vue';
 import { HeaderComponent, EmptyState, Card, Alert, LoadingBar, ValidatedInput } from '@components';
 import Button from 'primevue/button';
@@ -27,7 +26,7 @@ const versLigne = (f, anneeCourante) => ({
 const charger = async () => {
   chargement.value = true;
   try {
-    const { data } = await adminService.formations();
+    const data = await adminService.formations();
     donnees.value = data;
     lignes.value = data.formations.map((f) => versLigne(f, data.anneeCourante));
   } catch (e) {
@@ -59,13 +58,12 @@ const enregistrer = async (ligne) => {
   ligne.enregistrement = true;
   try {
     await adminService.parametrerFormation(ligne.id, ligne.form);
-    showSuccess(ligne.libelle, 'Paramétrage enregistré', 3000);
-    const { data } = await adminService.formations();
+    const data = await adminService.formations();
     donnees.value = data;
     const maj = data.formations.find((f) => f.id === ligne.id);
     if (maj) Object.assign(ligne, versLigne(maj, data.anneeCourante));
-  } catch (e) {
-    showDanger(messageErreur(e), 'Enregistrement impossible', 7000);
+  } catch {
+    // erreur déjà signalée par le service (apiCall)
   } finally {
     ligne.enregistrement = false;
   }

@@ -1,5 +1,4 @@
 <script setup>
-import { showDanger, showSuccess } from '@helpers/toast';
 import { formatDateFr } from '@helpers/date';
 import { onMounted, ref } from 'vue';
 import { HeaderComponent, EmptyState, Card, LoadingBar, ValidatedInput } from '@components';
@@ -17,7 +16,7 @@ const erreur = ref(null);
 
 const charger = async () => {
   try {
-    const { data } = await moderationService.liste();
+    const data = await moderationService.liste();
     publications.value = data;
   } catch (e) {
     erreur.value = messagesErreur(e, 'Chargement impossible.')[0];
@@ -33,9 +32,8 @@ const moderer = async () => {
     await moderationService.moderer(cible.value.uuid, motif.value);
     cible.value = null;
     await charger();
-    showSuccess(undefined, 'Publication retirée', 3000);
-  } catch (e) {
-    showDanger(messagesErreur(e).join(' '), 'Modération impossible', 6000);
+  } catch {
+    // erreur déjà signalée par le service (apiCall)
   } finally {
     envoi.value = false;
   }
@@ -45,9 +43,8 @@ const retablir = async (p) => {
   try {
     await moderationService.retablir(p.uuid);
     await charger();
-    showSuccess(undefined, 'Publication rétablie', 3000);
-  } catch (e) {
-    showDanger(messagesErreur(e).join(' '), 'Action impossible', 6000);
+  } catch {
+    // erreur déjà signalée par le service (apiCall)
   }
 };
 

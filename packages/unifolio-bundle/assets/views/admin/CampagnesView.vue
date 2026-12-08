@@ -1,6 +1,6 @@
 <script setup>
 import { useConfirmation } from '@composables/useConfirmation';
-import { showDanger, showSuccess } from '@helpers/toast';
+import { showDanger } from '@helpers/toast';
 import { formatDateFr } from '@helpers/date';
 import { onMounted, reactive, ref } from 'vue';
 import { useRouter } from 'vue-router';
@@ -26,7 +26,7 @@ const form = reactive({ anneeFormation: null, libelle: '', ouvertureLe: null, de
 
 const charger = async () => {
   try {
-    const [{ data: liste }, { data: opt }] = await Promise.all([campagneService.liste(), campagneService.options()]);
+    const [liste, opt] = await Promise.all([campagneService.liste(), campagneService.options()]);
     campagnes.value = liste;
     options.value = opt;
   } catch (e) {
@@ -51,7 +51,7 @@ const iso = (d) => (d ? d.toISOString() : null);
 const creer = async () => {
   envoi.value = true;
   try {
-    const { data } = await campagneService.creer({
+    const data = await campagneService.creer({
       ...form,
       libelle: form.libelle.trim() || libelleAuto(),
       ouvertureLe: iso(form.ouvertureLe),
@@ -60,8 +60,8 @@ const creer = async () => {
     });
     dialogue.value = false;
     router.push(`/unifolio/admin/campagnes/${data.uuid}`);
-  } catch (e) {
-    showDanger(messageErreur(e), 'Création impossible', 8000);
+  } catch {
+    // erreur déjà signalée par le service (apiCall)
   } finally {
     envoi.value = false;
   }
@@ -82,9 +82,8 @@ const supprimer = (campagne) => confirmer({
     try {
       await campagneService.supprimer(campagne.uuid);
       campagnes.value = campagnes.value.filter((c) => c.uuid !== campagne.uuid);
-      showSuccess(undefined, 'Campagne supprimée', 3000);
-    } catch (e) {
-      showDanger(messageErreur(e), 'Suppression impossible', 7000);
+    } catch {
+      // erreur déjà signalée par le service (apiCall)
     }
   },
 });

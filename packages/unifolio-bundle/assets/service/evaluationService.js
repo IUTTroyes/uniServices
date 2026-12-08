@@ -1,38 +1,39 @@
 import api from '@helpers/axios';
+import { ecrire, lire } from './appel';
 
 const base = '/api/unifolio/evaluations';
 
 export const evaluationService = {
   file() {
-    return api.get(`${base}/file`);
+    return lire('evaluationService.file', api.get, [`${base}/file`]);
   },
   etudiant(campagne, etudiant) {
-    return api.get(`${base}/etudiants/${campagne}/${etudiant}`);
+    return lire('evaluationService.etudiant', api.get, [`${base}/etudiants/${campagne}/${etudiant}`]);
   },
   trace(uuid) {
-    return api.get(`${base}/traces/${uuid}`);
+    return lire('evaluationService.trace', api.get, [`${base}/traces/${uuid}`]);
   },
   /** cible : { rattachement } pour une trace, { scolarite, type, id } pour un bilan */
   ouvrir(cible) {
-    return api.post(base, cible);
+    return lire('evaluationService.ouvrir', api.post, [base, cible]);
   },
   lire(uuid) {
-    return api.get(`${base}/${uuid}`);
+    return lire('evaluationService.lire', api.get, [`${base}/${uuid}`]);
   },
   enregistrer(uuid, donnees) {
-    return api.put(`${base}/${uuid}`, donnees);
+    return ecrire('evaluationService.enregistrer', api.put, [`${base}/${uuid}`, donnees], 'Évaluation enregistrée', 'Enregistrement impossible.');
   },
   rendre(uuid, visibleEtudiant = true) {
-    return api.post(`${base}/${uuid}/rendre`, { visibleEtudiant });
+    return ecrire('evaluationService.rendre', api.post, [`${base}/${uuid}/rendre`, { visibleEtudiant }], 'Évaluation rendue');
   },
   demanderRevision(uuid, motif) {
-    return api.post(`${base}/${uuid}/revision`, { motif });
+    return ecrire('evaluationService.demanderRevision', api.post, [`${base}/${uuid}/revision`, { motif }], 'Révision demandée à l\'étudiant');
   },
   rouvrir(uuid) {
-    return api.post(`${base}/${uuid}/rouvrir`);
+    return ecrire('evaluationService.rouvrir', api.post, [`${base}/${uuid}/rouvrir`], 'Évaluation rouverte');
   },
   supprimer(uuid) {
-    return api.delete(`${base}/${uuid}`);
+    return ecrire('evaluationService.supprimer', api.delete, [`${base}/${uuid}`], 'Évaluation supprimée', 'Suppression impossible.');
   },
 };
 
@@ -46,29 +47,29 @@ const lotUrl = (portee) => (portee.type === 'trace'
  */
 export const lotService = {
   charger(portee) {
-    return api.get(lotUrl(portee));
+    return lire('lotService.charger', api.get, [lotUrl(portee)]);
   },
   /** items : [{ cle, appreciation?, reponses? }] */
   enregistrer(portee, items) {
-    return api.put(lotUrl(portee), { items });
+    return ecrire('lotService.enregistrer', api.put, [lotUrl(portee), { items }], 'Évaluation enregistrée', 'Enregistrement impossible.');
   },
   rendre(portee, visibleEtudiant = true) {
-    return api.post(`${lotUrl(portee)}/rendre`, { visibleEtudiant });
+    return ecrire('lotService.rendre', api.post, [`${lotUrl(portee)}/rendre`, { visibleEtudiant }], 'Évaluation rendue');
   },
   rouvrir(portee, cles = null) {
-    return api.post(`${lotUrl(portee)}/rouvrir`, cles ? { cles } : {});
+    return ecrire('lotService.rouvrir', api.post, [`${lotUrl(portee)}/rouvrir`, cles ? { cles } : {}], 'Points rouverts');
   },
   demanderRevision(portee, motif) {
-    return api.post(`${lotUrl(portee)}/revision`, { motif });
+    return ecrire('lotService.demanderRevision', api.post, [`${lotUrl(portee)}/revision`, { motif }], 'Révision demandée à l\'étudiant');
   },
 };
 
 export const commentaireService = {
   lister(traceUuid) {
-    return api.get(`/api/unifolio/traces/${traceUuid}/commentaires`);
+    return lire('commentaireService.lister', api.get, [`/api/unifolio/traces/${traceUuid}/commentaires`]);
   },
   ajouter(traceUuid, { contenu, rattachement = null, parent = null }) {
-    return api.post(`/api/unifolio/traces/${traceUuid}/commentaires`, { contenu, rattachement, parent });
+    return ecrire('commentaireService.ajouter', api.post, [`/api/unifolio/traces/${traceUuid}/commentaires`, { contenu, rattachement, parent }], 'Commentaire envoyé', 'Commentaire non envoyé.');
   },
 };
 

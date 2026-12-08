@@ -1,8 +1,9 @@
 import api from '@helpers/axios';
+import { ecrire, lire } from './appel';
 
 export const unifolioService = {
   getContexte() {
-    return api.get('/api/unifolio/contexte');
+    return lire('unifolioService.getContexte', api.get, ['/api/unifolio/contexte']);
   },
 };
 

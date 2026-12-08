@@ -1,6 +1,5 @@
 <script setup>
 import { Alert } from '@components';
-import { showSuccess } from '@helpers/toast';
 import { computed, reactive, ref, watch } from 'vue';
 import Dialog from 'primevue/dialog';
 import Button from 'primevue/button';
@@ -44,9 +43,8 @@ const enregistrer = async () => {
   envoi.value = true;
   erreurs.value = [];
   try {
-    const { data } = await portfolioService.apparence(props.portfolio.uuid, { ...form });
+    const data = await portfolioService.apparence(props.portfolio.uuid, { ...form });
     emit('change', data);
-    showSuccess('Republiez le portfolio pour l\'appliquer à la version en ligne.', 'Apparence enregistrée', 5000);
     emit('update:visible', false);
   } catch (e) {
     erreurs.value = messagesErreur(e);
@@ -62,7 +60,7 @@ const choisirLogo = async (event) => {
   logoEnCours.value = true;
   erreurs.value = [];
   try {
-    const { data } = await portfolioService.definirLogo(props.portfolio.uuid, fichier);
+    const data = await portfolioService.definirLogo(props.portfolio.uuid, fichier);
     versionLogo.value++;
     emit('change', data);
   } catch (e) {
@@ -75,7 +73,7 @@ const choisirLogo = async (event) => {
 const retirerLogo = async () => {
   logoEnCours.value = true;
   try {
-    const { data } = await portfolioService.retirerLogo(props.portfolio.uuid);
+    const data = await portfolioService.retirerLogo(props.portfolio.uuid);
     emit('change', data);
   } catch (e) {
     erreurs.value = messagesErreur(e);

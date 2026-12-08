@@ -1,5 +1,4 @@
 <script setup>
-import { showDanger } from '@helpers/toast';
 import { formatDateFr } from '@helpers/date';
 import { computed, ref } from 'vue';
 import { useRouter } from 'vue-router';
@@ -7,7 +6,7 @@ import { HeaderComponent, EmptyState, Card, LoadingBar } from '@components';
 import Button from 'primevue/button';
 import Tag from 'primevue/tag';
 import { useChargement } from '../composables/useChargement';
-import { portfolioService, messagesErreur } from '../service/portfolioService';
+import { portfolioService } from '../service/portfolioService';
 
 const router = useRouter();
 const creation = ref(false);
@@ -17,10 +16,10 @@ const aVitrine = computed(() => portfolios.value.some((p) => p.type.value === 'v
 const creerVitrine = async () => {
   creation.value = true;
   try {
-    const { data } = await portfolioService.creerVitrine();
+    const data = await portfolioService.creerVitrine();
     router.push(`/unifolio/portfolios/${data.uuid}`);
-  } catch (e) {
-    showDanger(messagesErreur(e).join(' '), 'Création impossible', 6000);
+  } catch {
+    // erreur déjà signalée par le service (apiCall)
   } finally {
     creation.value = false;
   }

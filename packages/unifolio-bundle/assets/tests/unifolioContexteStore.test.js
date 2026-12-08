@@ -15,9 +15,7 @@ describe('unifolioContexteStore', () => {
   });
 
   it('charge les capacités une seule fois', async () => {
-    unifolioService.getContexte.mockResolvedValue({
-      data: { capacites: { acces: true, etudiant: true }, scolarite: { diplome: 'BUT MMI' } },
-    });
+    unifolioService.getContexte.mockResolvedValue({ capacites: { acces: true, etudiant: true }, scolarite: { diplome: 'BUT MMI' } });
     const store = useUnifolioContexteStore();
 
     await store.charger();

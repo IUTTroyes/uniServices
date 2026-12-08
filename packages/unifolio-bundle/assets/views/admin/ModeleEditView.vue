@@ -1,6 +1,5 @@
 <script setup>
 import SupprimerElement from '../../components/SupprimerElement.vue';
-import { showSuccess } from '@helpers/toast';
 import { computed, onBeforeUnmount, onMounted, provide, reactive, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { useConfirmation } from '@composables/useConfirmation';
@@ -66,9 +65,8 @@ const enregistrer = async () => {
   erreurs.value = [];
   try {
     await modeleService.modifier(modele.value.uuid, { libelle: meta.libelle, description: meta.description, actif: meta.actif });
-    const { data } = await modeleService.definirStructure(modele.value.uuid, pages.value.map(({ titre, verrouillee, blocs, verrouilles }) => ({ titre, verrouillee, blocs, verrouilles })));
+    const data = await modeleService.definirStructure(modele.value.uuid, pages.value.map(({ titre, verrouillee, blocs, verrouilles }) => ({ titre, verrouillee, blocs, verrouilles })));
     verser(data);
-    showSuccess(undefined, 'Modèle enregistré', 3000);
   } catch (e) {
     erreurs.value = messagesErreur(e);
   } finally {
@@ -100,7 +98,7 @@ const nbImposes = (p) => p.verrouilles.length + (p.verrouillee ? 1 : 0);
     </HeaderComponent>
 
     <Alert icon-native v-if="lectureSeule" severity="info" :closable="false">
-      Modèle en lecture seule. <Button label="Adapter pour mon département" icon="pi pi-copy" size="small" text @click="modeleService.dupliquer(modele.uuid, { portee: 'departement' }).then(({ data }) => router.push(`/unifolio/admin/modeles/${data.uuid}`))" />
+      Modèle en lecture seule. <Button label="Adapter pour mon département" icon="pi pi-copy" size="small" text @click="modeleService.dupliquer(modele.uuid, { portee: 'departement' }).then((data) => router.push(`/unifolio/admin/modeles/${data.uuid}`))" />
     </Alert>
     <Alert icon-native v-if="erreurs.length" severity="error" :closable="true" @close="erreurs = []">
       <ul class="m-0 pl-4"><li v-for="e in erreurs" :key="e">{{ e }}</li></ul>

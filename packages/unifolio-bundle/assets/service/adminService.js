@@ -1,43 +1,44 @@
 import api from '@helpers/axios';
+import { ecrire, lire } from './appel';
 
 const base = '/api/unifolio/admin';
 
 export const adminService = {
   grilles() {
-    return api.get(`${base}/grilles`);
+    return lire('adminService.grilles', api.get, [`${base}/grilles`]);
   },
   grille(uuid) {
-    return api.get(`${base}/grilles/${uuid}`);
+    return lire('adminService.grille', api.get, [`${base}/grilles/${uuid}`], 'Grille introuvable.');
   },
   creerGrille(donnees) {
-    return api.post(`${base}/grilles`, donnees);
+    return ecrire('adminService.creerGrille', api.post, [`${base}/grilles`, donnees], 'Grille créée', 'Création impossible.');
   },
   modifierGrille(uuid, donnees) {
-    return api.patch(`${base}/grilles/${uuid}`, donnees);
+    return ecrire('adminService.modifierGrille', api.patch, [`${base}/grilles/${uuid}`, donnees], 'Grille enregistrée', 'Enregistrement impossible.');
   },
   supprimerGrille(uuid) {
-    return api.delete(`${base}/grilles/${uuid}`);
+    return ecrire('adminService.supprimerGrille', api.delete, [`${base}/grilles/${uuid}`], 'Grille supprimée', 'Suppression impossible.');
   },
   nouvelleVersion(uuid) {
-    return api.post(`${base}/grilles/${uuid}/brouillon`);
+    return ecrire('adminService.nouvelleVersion', api.post, [`${base}/grilles/${uuid}/brouillon`], 'Nouvelle version en brouillon');
   },
   enregistrerBrouillon(uuid, contenu) {
-    return api.put(`${base}/grilles/${uuid}/brouillon`, contenu);
+    return ecrire('adminService.enregistrerBrouillon', api.put, [`${base}/grilles/${uuid}/brouillon`, contenu], 'Brouillon enregistré', 'Enregistrement impossible.');
   },
   abandonnerBrouillon(uuid) {
-    return api.delete(`${base}/grilles/${uuid}/brouillon`);
+    return ecrire('adminService.abandonnerBrouillon', api.delete, [`${base}/grilles/${uuid}/brouillon`], 'Brouillon abandonné');
   },
   publier(uuid) {
-    return api.post(`${base}/grilles/${uuid}/publier`);
+    return ecrire('adminService.publier', api.post, [`${base}/grilles/${uuid}/publier`], 'Grille publiée', 'Publication impossible.');
   },
   dupliquer(uuid, donnees) {
-    return api.post(`${base}/grilles/${uuid}/dupliquer`, donnees);
+    return ecrire('adminService.dupliquer', api.post, [`${base}/grilles/${uuid}/dupliquer`, donnees], 'Copie créée : adaptez-la puis publiez-la', 'Copie impossible.');
   },
   formations() {
-    return api.get(`${base}/formations`);
+    return lire('adminService.formations', api.get, [`${base}/formations`]);
   },
   parametrerFormation(id, donnees) {
-    return api.put(`${base}/formations/${id}`, donnees);
+    return ecrire('adminService.parametrerFormation', api.put, [`${base}/formations/${id}`, donnees], 'Paramétrage enregistré', 'Enregistrement impossible.');
   },
 };
 

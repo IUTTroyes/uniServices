@@ -26,7 +26,7 @@ const charger = async (silencieux = false) => {
   if (silencieux !== true) chargement.value = true;
   erreur.value = null;
   try {
-    const { data } = await autoEvaluationService.bilan(scolarite.value);
+    const data = await autoEvaluationService.bilan(scolarite.value);
     donnees.value = data;
   } catch (e) {
     erreur.value = messageErreur(e, 'Impossible de charger votre bilan.');

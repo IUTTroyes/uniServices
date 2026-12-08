@@ -33,7 +33,7 @@ watch(choix, async (uuid) => {
   chargementMatrice.value = true;
   erreurMatrice.value = null;
   try {
-    suivi.value = (await suiviService.campagne(uuid)).data;
+    suivi.value = await suiviService.campagne(uuid);
   } catch (e) {
     erreurMatrice.value = messageErreur(e, 'Impossible de charger le suivi de cette campagne.');
   } finally {
