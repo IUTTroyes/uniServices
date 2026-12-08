@@ -6,6 +6,13 @@ import Password from 'primevue/password';
 import ToggleSwitch from 'primevue/toggleswitch';
 import Checkbox from 'primevue/checkbox';
 import AutoComplete from 'primevue/autocomplete';
+import InputNumber from 'primevue/inputnumber';
+import Select from 'primevue/select';
+import MultiSelect from 'primevue/multiselect';
+import DatePicker from 'primevue/datepicker';
+import Textarea from 'primevue/textarea';
+import RadioButton from 'primevue/radiobutton';
+import FileUpload from 'primevue/fileupload';
 import AddressAutocomplete from './AddressAutocomplete.vue';
 import { validationRules } from '../../utils/formValidation';
 
