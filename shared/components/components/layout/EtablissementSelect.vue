@@ -2,7 +2,7 @@
 import { computed, onMounted, ref } from 'vue';
 import { useRoute } from 'vue-router';
 import Select from 'primevue/select';
-import api from '@helpers/axios';
+import { getContexteOrganisationService } from '@requests/organisationService.js';
 import { enregistrerEtablissement, etablissementSelectionne } from '@helpers/contexteEtablissement';
 
 const etablissements = ref([]);
@@ -14,7 +14,7 @@ const selection = ref(null);
 const erreur = ref('');
 onMounted(async () => {
   try {
-    const { data } = await api.get('/api/organisation/contexte');
+    const data = await getContexteOrganisationService();
     etablissements.value = data.etablissements;
     globaux.value = data.globaux || {};
     const saved = Number(etablissementSelectionne());

@@ -13,7 +13,7 @@ import NotificationBell from './NotificationBell.vue';
 import DepartementSelect from './DepartementSelect.vue';
 import EtablissementSelect from './EtablissementSelect.vue';
 import { normalizeAppSlug } from '@utils';
-import api from '@helpers/axios';
+import { getMessagesNonLusService } from '@requests/messagerieService.js';
 
 const anneeUnivStore = useAnneeUnivStore();
 const userStore = useUsersStore();
@@ -65,8 +65,8 @@ const unreadMessagesCount = ref(0);
 const fetchUnreadMessages = async () => {
   if (!userStore.user) return;
   try {
-    const res = await api.get('/api/messages/unread-count');
-    unreadMessagesCount.value = res.data?.unreadCount ?? 0;
+    const res = await getMessagesNonLusService();
+    unreadMessagesCount.value = res?.unreadCount ?? 0;
   } catch (_) {
     // Ignore silensieusement si non authentifié ou indisponible
   }

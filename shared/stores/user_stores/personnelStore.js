@@ -1,15 +1,14 @@
 // src/stores/personnelStore.js
 import { defineStore } from 'pinia'
 import { ref } from 'vue'
-import api from '@helpers/axios';
+import { getPersonnelsService } from '@requests/user_services/personnelService.js';
 
 export const useProfesseursStore = defineStore('professeurs', () => {
   const professeurs = ref([])
 
     const getProfesseurs = async () => {
       try {
-        const response = await api.get('/api/personnels')
-        professeurs.value = response.data['member']
+        professeurs.value = await getPersonnelsService({})
       } catch (error) {
         console.error('Error fetching professeurs:', error)
       }

@@ -1,6 +1,6 @@
 <script setup>
 import { computed, onMounted, ref } from 'vue';
-import api from '@helpers/axios';
+import { getNotificationPreferencesService, updateNotificationPreferencesService } from '@requests/notificationService.js';
 import { formatDateFr } from '@helpers/date';
 import { showDanger, showSuccess } from '@helpers/toast';
 import SelectButton from 'primevue/selectbutton';
@@ -15,7 +15,6 @@ import LoadingBar from '../components/LoadingBar.vue';
  * Préférences de notification par e-mail de la personne connectée, pour toute l'application.
  * La cloche reçoit toujours tout ; ces réglages ne concernent que les e-mails.
  */
-const base = '/api/notifications/preferences';
 const prefs = ref(null);
 const chargement = ref(true);
 const erreur = ref(null);
@@ -25,7 +24,7 @@ const messages = (e) => e?.response?.data?.erreurs?.join(' ') || e?.response?.da
 
 onMounted(async () => {
   try {
-    prefs.value = (await api.get(base)).data;
+    prefs.value = await getNotificationPreferencesService();
   } catch (e) {
     erreur.value = messages(e);
   } finally {
@@ -37,11 +36,11 @@ onMounted(async () => {
 const enregistrer = async (changement) => {
   enregistrement.value = true;
   try {
-    prefs.value = (await api.put(base, changement)).data;
+    prefs.value = await updateNotificationPreferencesService(changement);
     showSuccess(undefined, 'Préférences enregistrées', 2000);
   } catch (e) {
     showDanger(messages(e), 'Enregistrement impossible', 6000);
-    prefs.value = (await api.get(base)).data; // revient à l'état réel
+    prefs.value = await getNotificationPreferencesService(); // revient à l'état réel
   } finally {
     enregistrement.value = false;
   }

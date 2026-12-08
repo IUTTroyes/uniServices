@@ -1,5 +1,10 @@
 import { defineStore } from 'pinia';
-import api from '@helpers/axios';
+import {
+  getNotificationsCompteurService,
+  getNotificationsService,
+  marquerNotificationLueService,
+  marquerNotificationsLuesService,
+} from '@requests/notificationService.js';
 
 /**
  * Notifications de la personne connectée (cloche de la barre du haut).
@@ -16,7 +21,7 @@ export const useNotificationStore = defineStore('notifications', {
   actions: {
     async compter() {
       try {
-        const { data } = await api.get('/api/notifications/compteur');
+        const data = await getNotificationsCompteurService();
         this.nonLues = data.nonLues;
       } catch {
         // Cloche muette plutôt qu'une erreur : le compteur reviendra au prochain passage.
@@ -27,7 +32,7 @@ export const useNotificationStore = defineStore('notifications', {
       this.chargement = true;
       this.erreur = null;
       try {
-        const { data } = await api.get('/api/notifications', { params: { limite } });
+        const data = await getNotificationsService(limite);
         this.items = data.notifications;
         this.nonLues = data.nonLues;
       } catch {
@@ -41,7 +46,7 @@ export const useNotificationStore = defineStore('notifications', {
       if (notification.lue) return;
       notification.lue = true;
       try {
-        const { data } = await api.post(`/api/notifications/${notification.uuid}/lue`);
+        const data = await marquerNotificationLueService(notification.uuid);
         this.nonLues = data.nonLues;
       } catch {
         notification.lue = false;
@@ -50,7 +55,7 @@ export const useNotificationStore = defineStore('notifications', {
 
     async toutLire() {
       try {
-        await api.post('/api/notifications/lues');
+        await marquerNotificationsLuesService();
         this.items.forEach((n) => { n.lue = true; });
         this.nonLues = 0;
       } catch {

@@ -1,6 +1,5 @@
 import { defineStore } from 'pinia'
 import { ref } from 'vue'
-import api from '@helpers/axios';
 import { getSemestreService, getSemestresService, getDepartementSemestresService, getDiplomeSemestresService } from "@requests";
 
 export const useSemestreStore = defineStore('semestre', () => {

@@ -26,6 +26,22 @@ const getOrganisationAdministrationService = async (showToast = false) => {
     }
 }
 
+/** Établissements accessibles à la navigation : { etablissements, courant, globaux }. */
+const getContexteOrganisationService = async (showToast = false) => {
+    try {
+        return await apiCall(
+            api.get,
+            ['/api/organisation/contexte'],
+            'Établissements récupérés',
+            'Impossible de charger les établissements.',
+            showToast
+        );
+    } catch (error) {
+        console.error('Erreur dans getContexteOrganisationService:', error);
+        throw error;
+    }
+}
+
 /** Catalogue des permissions, regroupé par module : { module: [permissions…] }. */
 const getPermissionsParModuleService = async (showToast = false) => {
     try {
@@ -149,6 +165,7 @@ const deleteHabilitationPersonnelService = async (personnelId, perimetre, showTo
 }
 
 export {
+    getContexteOrganisationService,
     getOrganisationAdministrationService,
     getPermissionsCatalogueService,
     getPermissionsParModuleService,

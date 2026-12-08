@@ -30,7 +30,6 @@ const defaultOptions = {
   hasValidButton: true,
   textValidButton: 'Valider',
   autosave: false,
-  autosaveUrl: '',
   steps: [],
   readonly: false,
   buttons: {},
@@ -78,15 +77,9 @@ const handleFileUpload = (event, fieldName) => {
 
 // Autosave watch
 if (options.value.autosave) {
-  watch(formValues, async (newValues) => {
+  watch(formValues, (newValues) => {
+    // L'enregistrement est confié au parent (fonction xxxService) : pas de requête dans le composant.
     emit('autosave', newValues);
-    if (options.value.autosaveUrl) {
-      await fetch(options.value.autosaveUrl, {
-        method: 'POST',
-        body: JSON.stringify(newValues),
-        headers: { 'Content-Type': 'application/json' },
-      });
-    }
   }, { deep: true });
 }
 

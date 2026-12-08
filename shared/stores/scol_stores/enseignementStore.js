@@ -1,7 +1,6 @@
 // src/stores/enseignementStore.js
 import { defineStore } from 'pinia'
 import { ref } from 'vue'
-import api from '@helpers/axios';
 import { getAllEnseignementsService, getEnseignementsSemestreService } from "@requests";
 
 export const useEnseignementsStore = defineStore('enseignements', () => {
