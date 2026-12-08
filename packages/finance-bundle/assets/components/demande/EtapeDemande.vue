@@ -66,6 +66,7 @@ const couleurDepartement = (d) => (/^#[0-9a-f]{3,8}$/i.test(d?.couleur || '') ? 
 const tauxProposes = computed(() => props.tauxTva.filter(t => t.actif || Number(t.taux) === Number(props.form.tauxTva)));
 const optionsTaux = computed(() => tauxProposes.value.map(t => ({ label: t.libelle, value: t.taux })));
 const optionsPrestation = PRESTATIONS.map(p => ({ label: p, value: p }));
+const optionsDepartements = computed(() => props.departements.map(d => ({ label: d.libelle, value: d.id })));
 const optionsServices = computed(() => props.services.map(s => ({ label: s.libelle, value: s.id })));
 const montant = { min: 0, step: '0.01', inputmode: 'decimal', type: 'number' };
 const incoherents = computed(() => montantsIncoherents(props.form.montantHt, props.form.montantTtc, props.form.tauxTva));
@@ -179,6 +180,7 @@ const pdfASigner = computed(() => !props.nouvelle && ['SOUMIS', 'AVIS_DIRECTION'
                 </div>
                 <fieldset v-if="nouvelle" class="flex flex-col gap-2 md:col-span-8 min-w-0">
                     <legend class="q-label q-label-required mb-1">Imputation</legend>
+                    <!-- Radios natifs : ValidatedInput ne sait pas désactiver une seule option (« Un département » sans département). -->
                     <div class="flex flex-wrap items-center gap-x-4 gap-y-1">
                         <label class="flex items-center gap-2 text-sm">
                             <input v-model="imputation" type="radio" name="demande-imputation" value="departement" :disabled="!departements.length" />
@@ -189,25 +191,19 @@ const pdfASigner = computed(() => !props.nouvelle && ['SOUMIS', 'AVIS_DIRECTION'
                             Un service de l'établissement
                         </label>
                     </div>
-                    <!-- Départements de la personne connectée, à leur couleur : un clic pour choisir. -->
-                    <div v-if="imputation === 'departement'" id="demande-departement" class="flex flex-wrap gap-2" role="radiogroup" aria-label="Département d'imputation">
-                        <button
-                            v-for="d in departements"
-                            :key="d.id"
-                            type="button"
-                            role="radio"
-                            :aria-checked="form.departement === d.id"
-                            class="departement-pastille"
-                            :class="{ 'departement-pastille--active': form.departement === d.id }"
-                            :style="{ '--couleur-departement': couleurDepartement(d) }"
-                            @click="form.departement = d.id"
-                        >
-                            <span class="departement-pastille__point" aria-hidden="true" />
-                            {{ d.libelle }}
-                            <i v-if="form.departement === d.id && departements.length > 1" class="pi pi-check text-xs" aria-hidden="true" />
-                        </button>
-                        <span v-if="!departements.length" class="text-sm text-gray-500">Aucun département disponible</span>
-                    </div>
+                    <!-- Liste avec recherche : le nombre de départements peut être grand. -->
+                    <ValidatedInput
+                        v-if="imputation === 'departement'"
+                        v-model="form.departement"
+                        name="demande-departement"
+                        type="select"
+                        :options="optionsDepartements"
+                        :filter="true"
+                        placeholder="Choisir le département"
+                        :rules="[validationRules.required]"
+                        :input-attrs="{ 'aria-label': 'Département d\'imputation' }"
+                        compact
+                    />
                     <div v-else class="flex flex-col gap-1">
                         <ValidatedInput
                             v-model="form.service"
