@@ -27,17 +27,43 @@ const nomFichier = (response, defaut) => {
 
 /** Export Excel des statistiques (refusé en 409 sous le seuil d'anonymat). */
 /** Export Excel, éventuellement limité à des sections (restitution individuelle). */
-const exportExcelService = async (surveyUuid, sections = []) => {
+/** Requête qui garde la réponse entière (en-tête Content-Disposition) comme données d'apiCall. */
+const avecEntetes = (methode) => (...args) => methode(...args).then(response => ({ status: response.status, data: response }));
+
+/** Toast laissé à l'écran (message propre à chaque export). */
+const exportExcelService = async (surveyUuid, sections = [], showToast = false) => {
     const params = sections.length ? { sections: sections.join(',') } : {};
-    const response = await api.get(`/api/questionnaires/${surveyUuid}/export-excel`, { responseType: 'blob', params });
-    telecharger(new Blob([response.data]), nomFichier(response, `Statistiques_${surveyUuid}.xlsx`));
+    try {
+        const response = await apiCall(
+            avecEntetes(api.get),
+            [`/api/questionnaires/${surveyUuid}/export-excel`, { responseType: 'blob', params }],
+            'Export Excel téléchargé',
+            "Erreur lors de l'export Excel",
+            showToast
+        );
+        telecharger(new Blob([response.data]), nomFichier(response, `Statistiques_${surveyUuid}.xlsx`));
+    } catch (error) {
+        console.error('Erreur dans exportExcelService:', error);
+        throw error;
+    }
 };
 
 /** Export PDF : les graphiques rendus côté client sont transmis en images ({ cle: 'data:image/png;base64,…' }). */
-const exportPdfService = async (surveyUuid, charts = {}, sections = []) => {
+const exportPdfService = async (surveyUuid, charts = {}, sections = [], showToast = false) => {
     const params = sections.length ? { sections: sections.join(',') } : {};
-    const response = await api.post(`/api/questionnaires/${surveyUuid}/export-pdf`, { charts }, { responseType: 'blob', params });
-    telecharger(new Blob([response.data], { type: 'application/pdf' }), nomFichier(response, `Statistiques_${surveyUuid}.pdf`));
+    try {
+        const response = await apiCall(
+            avecEntetes(api.post),
+            [`/api/questionnaires/${surveyUuid}/export-pdf`, { charts }, { responseType: 'blob', params }],
+            'Export PDF téléchargé',
+            "Erreur lors de l'export PDF",
+            showToast
+        );
+        telecharger(new Blob([response.data], { type: 'application/pdf' }), nomFichier(response, `Statistiques_${surveyUuid}.pdf`));
+    } catch (error) {
+        console.error('Erreur dans exportPdfService:', error);
+        throw error;
+    }
 };
 
 export {
