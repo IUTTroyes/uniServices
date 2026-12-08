@@ -133,7 +133,7 @@ async function rechercher() {
     resultats.value = await enregistrerParcautoService('/infractions', {
       vehicule: recherche.value.vehicule,
       date: instant(recherche.value.date),
-    });
+    }, false, false);
   } catch (e) {
     erreurRecherche.value = messageErreur(e);
   } finally {
