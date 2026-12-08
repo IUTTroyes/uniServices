@@ -13,8 +13,8 @@ import {
 import { useAnneeStore, useAnneeUnivStore, useUsersStore } from '@stores';
 import { getAnneesService, getSemestresService } from '@requests';
 import {
-  getCommissionSemestre,
-  validerCommission, rouvrirCommission, restaurerCommission, getHistoriqueCommission,
+  getCommissionSemestreService,
+  validerCommissionService, rouvrirCommissionService, restaurerCommissionService, getHistoriqueCommissionService,
   type CommissionRevision,
   type CommissionViewData,
   type CommissionRow,
@@ -76,7 +76,7 @@ const valider = async () => {
   saving.value = true;
   try {
     const decisions = Object.entries(decisionsJury.value).map(([id, d]) => ({ inscriptionId: Number(id), decision: d.decision as boolean, motif: d.motif || null }));
-    commissionData.value = await validerCommission(selectedSemestre.value.id, commissionData.value.empreinte, decisions);
+    commissionData.value = await validerCommissionService(selectedSemestre.value.id, commissionData.value.empreinte, decisions);
     validationDialog.value = false;
     errorMessage.value = null;
   } catch (e) { errorMessage.value = messageErreur(e); }
@@ -87,7 +87,7 @@ const rouvrir = async () => {
   if (!revision || !selectedSemestre.value) return;
   saving.value = true;
   try {
-    commissionData.value = await rouvrirCommission(selectedSemestre.value.id, revision.numero, motifReouverture.value);
+    commissionData.value = await rouvrirCommissionService(selectedSemestre.value.id, revision.numero, motifReouverture.value);
     reouvertureDialog.value = false;
     motifReouverture.value = '';
     errorMessage.value = null;
@@ -98,7 +98,7 @@ const voirHistorique = async () => {
   if (!selectedSemestre.value) return;
   saving.value = true;
   try {
-    historique.value = await getHistoriqueCommission(selectedSemestre.value.id);
+    historique.value = await getHistoriqueCommissionService(selectedSemestre.value.id);
     historiqueSelection.value = null;
     revisionARestaurer.value = null;
     motifRestauration.value = '';
@@ -120,7 +120,7 @@ const restaurer = async () => {
   saving.value = true;
   erreurRestauration.value = null;
   try {
-    commissionData.value = await restaurerCommission(selectedSemestre.value.id, revisionARestaurer.value.numero, numeroRevision, motifRestauration.value.trim());
+    commissionData.value = await restaurerCommissionService(selectedSemestre.value.id, revisionARestaurer.value.numero, numeroRevision, motifRestauration.value.trim());
     historiqueDialog.value = false;
     errorMessage.value = null;
   } catch (e) {
@@ -203,7 +203,7 @@ const loadCommission = async () => {
   errorMessage.value = null;
 
   try {
-    const data = await getCommissionSemestre(semestreId);
+    const data = await getCommissionSemestreService(semestreId);
     if (requestId === commissionRequestId && sameId(selectedSemestre.value?.id, semestreId)) {
       commissionData.value = data;
     }

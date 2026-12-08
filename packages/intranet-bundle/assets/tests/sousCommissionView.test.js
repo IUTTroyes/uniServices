@@ -33,11 +33,11 @@ vi.mock('vue-router', () => ({
 }));
 
 vi.mock('@/service/commissionService', () => ({
-  getCommissionSemestre: mocks.getCommissionSemestre,
-  validerCommission: mocks.validerCommission,
-  rouvrirCommission: mocks.rouvrirCommission,
-  restaurerCommission: mocks.restaurerCommission,
-  getHistoriqueCommission: mocks.getHistoriqueCommission,
+  getCommissionSemestreService: mocks.getCommissionSemestre,
+  validerCommissionService: mocks.validerCommission,
+  rouvrirCommissionService: mocks.rouvrirCommission,
+  restaurerCommissionService: mocks.restaurerCommission,
+  getHistoriqueCommissionService: mocks.getHistoriqueCommission,
 }));
 
 vi.mock('@components', async () => {

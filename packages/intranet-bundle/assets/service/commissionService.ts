@@ -1,4 +1,15 @@
 import api from '@helpers/axios';
+import apiCall from '@helpers/apiCall';
+
+/** apiCall dans un try/catch qui journalise puis relance. */
+const appel = async <T>(nom: string, methode: any, args: any[], succes: string, erreur: string, showToast: boolean): Promise<T> => {
+  try {
+    return await apiCall(methode, args, succes, erreur, showToast);
+  } catch (error) {
+    console.error(`Erreur dans ${nom}:`, error);
+    throw error;
+  }
+};
 
 export interface CommissionColumnUeLink {
   id: number;
@@ -69,13 +80,15 @@ export interface CommissionViewData {
   statistiques: CommissionStatistiques;
 }
 
+// ----------------------------------------------
+// ------------------- GET ----------------------
+// ----------------------------------------------
+
 /**
  * Récupère les données de la sous-commission pour un semestre donné.
  */
-export const getCommissionSemestre = async (semestreId: number | string): Promise<CommissionViewData> => {
-  const response = await api.get(`/api/intranet/commissions/semestre/${semestreId}`);
-  return response.data;
-};
+export const getCommissionSemestreService = async (semestreId: number | string, showToast = false): Promise<CommissionViewData> =>
+  appel('getCommissionSemestreService', api.get, [`/api/intranet/commissions/semestre/${semestreId}`], 'Sous-commission chargée', 'Impossible de charger la commission pour ce semestre.', showToast);
 
 export interface JuryDecision { inscriptionId: number; decision: boolean; motif?: string | null }
 export interface CommissionRevision {
@@ -84,11 +97,17 @@ export interface CommissionRevision {
   invalideeLe: string | null; motifReouverture: string | null; vue: CommissionViewData;
   restaureeDepuis: number | null; motifRestauration: string | null;
 }
-export const validerCommission = async (id: number, empreinte: string, decisions: JuryDecision[]): Promise<CommissionViewData> =>
-  (await api.post(`/api/intranet/commissions/semestre/${id}/valider`, { empreinte, decisions })).data;
-export const rouvrirCommission = async (id: number, numeroRevision: number, motif: string): Promise<CommissionViewData> =>
-  (await api.post(`/api/intranet/commissions/semestre/${id}/rouvrir`, { numeroRevision, motif })).data;
-export const restaurerCommission = async (id: number, numeroSource: number, numeroRevision: number, motif: string): Promise<CommissionViewData> =>
-  (await api.post(`/api/intranet/commissions/semestre/${id}/restaurer`, { numeroSource, numeroRevision, motif })).data;
-export const getHistoriqueCommission = async (id: number): Promise<CommissionRevision[]> =>
-  (await api.get(`/api/intranet/commissions/semestre/${id}/historique`)).data;
+export const getHistoriqueCommissionService = async (id: number, showToast = false): Promise<CommissionRevision[]> =>
+  appel('getHistoriqueCommissionService', api.get, [`/api/intranet/commissions/semestre/${id}/historique`], 'Historique chargé', "Impossible de charger l'historique.", showToast);
+
+// ----------------------------------------------
+// ------------------- UPDATE -------------------
+// ----------------------------------------------
+// Actions métier du jury : l'écran affiche l'erreur dans le dialogue concerné (empreinte périmée, motif…), d'où showToast false par défaut.
+
+export const validerCommissionService = async (id: number, empreinte: string, decisions: JuryDecision[], showToast = false): Promise<CommissionViewData> =>
+  appel('validerCommissionService', api.post, [`/api/intranet/commissions/semestre/${id}/valider`, { empreinte, decisions }], 'Sous-commission validée', 'Impossible de valider la sous-commission.', showToast);
+export const rouvrirCommissionService = async (id: number, numeroRevision: number, motif: string, showToast = false): Promise<CommissionViewData> =>
+  appel('rouvrirCommissionService', api.post, [`/api/intranet/commissions/semestre/${id}/rouvrir`, { numeroRevision, motif }], 'Sous-commission rouverte', 'Impossible de rouvrir la sous-commission.', showToast);
+export const restaurerCommissionService = async (id: number, numeroSource: number, numeroRevision: number, motif: string, showToast = false): Promise<CommissionViewData> =>
+  appel('restaurerCommissionService', api.post, [`/api/intranet/commissions/semestre/${id}/restaurer`, { numeroSource, numeroRevision, motif }], 'Révision restaurée', 'Impossible de restaurer la révision.', showToast);
