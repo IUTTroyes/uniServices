@@ -38,6 +38,8 @@ use Symfony\Component\Serializer\Attribute\Groups;
         new Post(
             uriTemplate: '/manage-groupes/synchro-semestre-previous/etudiant_scolarite_semestres',
             processor: SynchroSemestrePreviousProcessor::class,
+            // Pas d'objet lu (read: false) : le processor contrôle CAN_EDIT_SEMESTRE sur le semestre visé.
+            security: "is_granted('IS_PERSONNEL')",
             read: false,
             deserialize: false,
             validate: false,
