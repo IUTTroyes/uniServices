@@ -495,8 +495,8 @@ onMounted(async () => {
             </div>
 
             <div class="flex flex-wrap items-center gap-2 p-2.5 rounded-xl border border-slate-200 dark:border-slate-700/80 bg-white dark:bg-slate-800">
+              <!-- Exception ValidatedInput : sélection en puces (chips) cliquables, design non couvert par ValidatedInput. -->
               <label
-                <!-- Exception ValidatedInput : sélection en puces (chips) cliquables, design non couvert par ValidatedInput. -->
                 v-for="semestre in semestresList"
                 :key="semestre.id"
                 :class="[
@@ -537,8 +537,8 @@ onMounted(async () => {
             <EmptyState v-else-if="availableElements.length === 0" compact icon="pi pi-inbox" title="Aucun élément disponible" description="Aucun élément pour les semestres sélectionnés." />
 
             <div v-else class="grid grid-cols-1 md:grid-cols-2 gap-2 max-h-60 overflow-y-auto border border-slate-200 dark:border-slate-700/80 rounded-xl p-3 bg-white dark:bg-slate-800">
-              <label 
-                <!-- Exception ValidatedInput : cartes sélectionnables avec code, design non couvert par ValidatedInput. -->
+              <!-- Exception ValidatedInput : cartes sélectionnables avec code, design non couvert par ValidatedInput. -->
+              <label
                 v-for="avail in availableElements" 
                 :key="avail.id" 
                 :class="[

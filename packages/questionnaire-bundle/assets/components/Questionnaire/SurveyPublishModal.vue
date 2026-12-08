@@ -717,8 +717,8 @@ onMounted(async () => {
 
             <ListSkeleton v-if="semesters.length === 0 && isLoadingData" />
             <div v-else-if="semesters.length > 0" class="flex flex-wrap items-center gap-2 p-2.5 rounded-xl border border-slate-200 dark:border-slate-700/80 bg-white dark:bg-slate-800">
+              <!-- Exception ValidatedInput : sélection en puces (chips) cliquables, design non couvert par ValidatedInput. -->
               <label
-                <!-- Exception ValidatedInput : sélection en puces (chips) cliquables, design non couvert par ValidatedInput. -->
                 v-for="sem in semesters"
                 :key="sem.id"
                 :class="[
