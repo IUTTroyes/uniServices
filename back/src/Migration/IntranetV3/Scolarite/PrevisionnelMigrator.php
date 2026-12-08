@@ -67,12 +67,31 @@ WHERE au.annee = 2026
 ORDER BY p.id
 SQL;
 
-        foreach ($this->source->executeQuery($sql)->iterateAssociative() as $row) {
+        // La V3 additionne les lignes d'un même enseignant sur un même
+        // enseignement ; la V4 n'en a qu'une, qui doit porter leur cumul.
+        $sourceRows = $this->source->fetchAllAssociative($sql);
+        $sourceEligible = count($sourceRows);
+        $grouped = [];
+        $mergedRows = 0;
+        foreach ($sourceRows as $row) {
+            $grouped[implode('|', [
+                (int) $row['personnel_id'],
+                (int) $row['annee'],
+                (string) $row['type_matiere'],
+                (int) $row['id_matiere'],
+            ])][] = $row;
+        }
+        unset($sourceRows);
+
+        foreach ($grouped as $lignes) {
+            $row = $lignes[0];
+            $count = count($lignes);
+
             try {
                 $personnel = $this->entityManager->getRepository(Personnel::class)
                     ->findOneBy(['oldId' => (int) $row['personnel_id']]);
                 if (null === $personnel) {
-                    ++$skipped;
+                    $skipped += $count;
                     ++$diagnostics['personnel'];
                     $this->sample($messages, $sampleCount, sprintf('Prévisionnel V3 #%s ignoré: personnel #%s non résolu.', $row['id'], $row['personnel_id']));
                     ++$processed;
@@ -83,7 +102,7 @@ SQL;
                 $anneeUniversitaire = $this->entityManager->getRepository(StructureAnneeUniversitaire::class)
                     ->findOneBy(['annee' => 2026]);
                 if (null === $anneeUniversitaire) {
-                    ++$skipped;
+                    $skipped += $count;
                     ++$diagnostics['annee'];
                     ++$processed;
                     $this->flushBatch($context, $processed);
@@ -92,7 +111,7 @@ SQL;
 
                 $type = TypeEnseignementEnum::tryFrom(strtolower((string) $row['type_matiere']));
                 if (null === $type) {
-                    ++$skipped;
+                    $skipped += $count;
                     ++$diagnostics['type'];
                     ++$processed;
                     $this->flushBatch($context, $processed);
@@ -101,7 +120,7 @@ SQL;
 
                 $enseignements = $this->findActiveTeachings((int) $row['id_matiere'], $type, $anneeUniversitaire);
                 if ([] === $enseignements) {
-                    ++$skipped;
+                    $skipped += $count;
                     ++$diagnostics['enseignement'];
                     $this->sample($messages, $sampleCount, sprintf(
                         'Prévisionnel V3 #%s ignoré: enseignement %s #%s non résolu dans l’année active.',
@@ -115,7 +134,7 @@ SQL;
                 }
 
                 if (1 !== count($enseignements)) {
-                    ++$skipped;
+                    $skipped += $count;
                     ++$diagnostics['enseignementAmbigu'];
                     $this->sample($messages, $sampleCount, sprintf(
                         'Prévisionnel V3 #%s ignoré: enseignement %s #%s correspond à %d snapshots actifs.',
@@ -138,23 +157,14 @@ SQL;
                 $isNew = null === $entity;
                 $entity ??= new Previsionnel();
 
+                $cumul = CumulPrevisionnelV3::cumuler($lignes);
                 $entity
                     ->setPersonnel($personnel)
                     ->setAnneeUniversitaire($anneeUniversitaire)
                     ->setEnseignement($enseignement)
-                    ->setReferent((bool) $row['referent'])
-                    ->setHeures([
-                        'CM' => (float) ($row['nb_hcm'] ?? 0),
-                        'TD' => (float) ($row['nb_htd'] ?? 0),
-                        'TP' => (float) ($row['nb_htp'] ?? 0),
-                        'Projet' => 0.0,
-                    ])
-                    ->setGroupes([
-                        'CM' => (int) ($row['nb_gr_cm'] ?? 0),
-                        'TD' => (int) ($row['nb_gr_td'] ?? 0),
-                        'TP' => (int) ($row['nb_gr_tp'] ?? 0),
-                        'Projet' => 0,
-                    ]);
+                    ->setReferent($cumul['referent'])
+                    ->setHeures($cumul['heures'])
+                    ->setGroupes($cumul['groupes']);
 
                 if ($isNew) {
                     $this->entityManager->persist($entity);
@@ -162,8 +172,11 @@ SQL;
                 } else {
                     ++$updated;
                 }
+                // Les lignes suivantes complètent la même affectation.
+                $updated += $count - 1;
+                $mergedRows += $count - 1;
             } catch (\Throwable $e) {
-                ++$failed;
+                $failed += $count;
                 $this->sample($messages, $sampleCount, sprintf('Prévisionnel V3 #%s: %s', $row['id'], $e->getMessage()));
             }
 
@@ -172,6 +185,19 @@ SQL;
         }
 
         $this->flushAndClear($context);
+
+        $messages[] = sprintf(
+            'Prévisionnels V3 2026-2027 : lignes source=%d, lignes cumulées dans une affectation existante=%d.',
+            $sourceEligible,
+            $mergedRows,
+        );
+        if ($created + $updated + $skipped + $failed !== $sourceEligible) {
+            $messages[] = sprintf(
+                'ALERTE : prévisionnels comptabilisés=%d / source=%d.',
+                $created + $updated + $skipped + $failed,
+                $sourceEligible,
+            );
+        }
 
         if (array_sum($diagnostics) > 0) {
             $messages[] = sprintf(

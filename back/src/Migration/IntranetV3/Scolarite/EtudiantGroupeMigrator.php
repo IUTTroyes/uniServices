@@ -201,7 +201,10 @@ SQL;
         }
 
         $hasCurrentScolarite = (bool) $this->source->fetchOne(
-            'SELECT COUNT(*) FROM scolarite WHERE etudiant_id = :etudiant AND semestre_id = :semestre AND annee_universitaire_id IS NOT NULL',
+            sprintf(
+                'SELECT COUNT(*) FROM (%s) lignes WHERE etudiant_id = :etudiant AND semestre_id = :semestre AND annee_universitaire_id IS NOT NULL',
+                InscriptionsCourantesV3::lignesScolariteSql(),
+            ),
             ['etudiant' => $etudiantOldId, 'semestre' => $semestreCourantOldId],
         );
 

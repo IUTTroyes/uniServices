@@ -54,8 +54,11 @@ final readonly class ScolariteIntegrityListener
                 }
             }
             if ($entity instanceof EtudiantScolariteSemestre && !$this->context->isActive()) {
-                if (array_intersect(array_keys($changes), ['moyenne', 'rang', 'decision'])) {
-                    throw new ConflictHttpException('Les résultats semestriels sont écrits uniquement lors de la validation.');
+                $insertion = in_array($entity, $uow->getScheduledEntityInsertions(), true);
+                foreach (['moyenne', 'rang', 'decision'] as $champ) {
+                    if (isset($changes[$champ]) && (!$insertion || $changes[$champ][1] !== null)) {
+                        throw new ConflictHttpException('Les résultats semestriels sont écrits uniquement lors de la validation.');
+                    }
                 }
             }
             if ($this->context->isActive()) continue;

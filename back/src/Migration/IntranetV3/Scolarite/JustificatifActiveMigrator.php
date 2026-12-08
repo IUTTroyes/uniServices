@@ -4,6 +4,7 @@ namespace App\Migration\IntranetV3\Scolarite;
 
 use App\Entity\Etudiant\EtudiantScolariteSemestre;
 use App\Entity\Users\Etudiant;
+use App\Migration\IntranetV3\IdentifiantV3;
 use App\Migration\IntranetV3\AbstractMigrator;
 use App\Migration\IntranetV3\Contract\MigratorInterface;
 use App\Migration\IntranetV3\MigrationContext;
@@ -11,7 +12,6 @@ use App\Migration\IntranetV3\MigrationResult;
 use IntranetBundle\Entity\Etudiant\EtudiantAbsence;
 use IntranetBundle\Entity\Etudiant\EtudiantAbsenceJustificatif;
 use IntranetBundle\Enum\EtatJustificatifEnum;
-use Symfony\Component\Uid\Uuid;
 
 final class JustificatifActiveMigrator extends AbstractMigrator
 {
@@ -39,10 +39,18 @@ final class JustificatifActiveMigrator extends AbstractMigrator
             'scolariteSemestre' => 0,
         ];
 
+        // Comme les notes, les justificatifs des étudiants sortis ne sont pas repris.
+        $excludedFormerStudents = (int) $this->source->fetchOne(<<<'SQL'
+SELECT COUNT(*)
+FROM absence_justificatif x
+INNER JOIN annee_universitaire au ON au.id = x.annee_universitaire_id AND au.annee = 2026
+INNER JOIN etudiant etu ON etu.id = x.etudiant_id
+WHERE etu.annee_sortie <> 0
+SQL);
+
         $sql = <<<'SQL'
 SELECT
     j.id,
-    HEX(j.uuid) AS uuid_hex,
     j.date_heure_debut,
     j.date_heure_fin,
     j.motif,
@@ -53,7 +61,9 @@ SELECT
     j.semestre_id
 FROM absence_justificatif j
 INNER JOIN annee_universitaire au ON au.id = j.annee_universitaire_id
+INNER JOIN etudiant etu ON etu.id = j.etudiant_id
 WHERE au.annee = 2026
+  AND etu.annee_sortie = 0
 ORDER BY j.id
 SQL;
 
@@ -84,7 +94,7 @@ SQL;
                     continue;
                 }
 
-                $uuid = $this->resolveUuid($row['uuid_hex'] ?? $row['uuid'] ?? null);
+                $uuid = IdentifiantV3::uuid('absence_justificatif', (int) $row['id']);
                 $justificatif = $this->entityManager->getRepository(EtudiantAbsenceJustificatif::class)
                     ->findOneBy(['uuid' => $uuid]);
                 $isNew = null === $justificatif;
@@ -112,19 +122,25 @@ SQL;
                     'scolariteSemestre' => $scolariteSemestre,
                 ]) as $absence) {
                     $event = $absence->getEvent();
-                    if (null === $event?->getDate() || null === $event->getDebut()) {
+                    if (null !== $event?->getDate() && null !== $event->getDebut()) {
+                        $eventDebut = $this->combineDateTime($event->getDate(), $event->getDebut());
+                        $eventFin = null !== $event->getFin()
+                            ? $this->combineDateTime($event->getDate(), $event->getFin())
+                            : clone $eventDebut;
+                    } elseif (null !== $absence->getDateReference()) {
+                        // Source V3 sans EDT : conserver les justificatifs grâce
+                        // à l'instant réel de l'absence, sans événement inventé.
+                        $eventDebut = \DateTime::createFromInterface($absence->getDateReference());
+                        $eventFin = clone $eventDebut;
+                    } else {
                         continue;
                     }
-
-                    $eventDebut = $this->combineDateTime($event->getDate(), $event->getDebut());
-                    $eventFin = null !== $event->getFin()
-                        ? $this->combineDateTime($event->getDate(), $event->getFin())
-                        : clone $eventDebut;
 
                     if ($justificatif->couvre($eventDebut, $eventFin)) {
                         if ($absence->getAbsenceJustificatif() !== $justificatif) {
                             $absence->setAbsenceJustificatif($justificatif);
-                            $absence->setDateJustification($justificatif->getEtat() === EtatJustificatifEnum::VALIDE ? $fin : null);
+                            // La date de justification V3 appartient à l'absence ;
+                            // ne pas la remplacer par la fin de période du justificatif.
                             ++$linkedAbsences;
                         }
                     }
@@ -152,6 +168,9 @@ SQL;
             );
         }
         $messages[] = sprintf('Absences actives rattachées à un justificatif: %d.', $linkedAbsences);
+        if ($excludedFormerStudents > 0) {
+            $messages[] = sprintf('Justificatifs 2026 volontairement exclus pour les étudiants sortis (annee_sortie != 0): %d.', $excludedFormerStudents);
+        }
 
         return new MigrationResult($created, $updated, $skipped, $failed, $messages);
     }
@@ -187,22 +206,6 @@ SQL;
     private function combineDateTime(\DateTimeInterface $date, \DateTimeInterface $time): \DateTime
     {
         return new \DateTime($date->format('Y-m-d') . ' ' . $time->format('H:i:s'));
-    }
-
-    private function uuidFromHex(?string $hex): Uuid
-    {
-        if (null === $hex || 32 !== strlen($hex)) {
-            return Uuid::v4();
-        }
-        $hex = strtolower($hex);
-        return Uuid::fromString(sprintf(
-            '%s-%s-%s-%s-%s',
-            substr($hex, 0, 8),
-            substr($hex, 8, 4),
-            substr($hex, 12, 4),
-            substr($hex, 16, 4),
-            substr($hex, 20, 12),
-        ));
     }
 
     private function sourceYearDistribution(): string

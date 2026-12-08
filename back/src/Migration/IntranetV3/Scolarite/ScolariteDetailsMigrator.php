@@ -11,10 +11,32 @@ use App\Migration\IntranetV3\AbstractMigrator;
 use App\Migration\IntranetV3\Contract\MigratorInterface;
 use App\Migration\IntranetV3\MigrationContext;
 use App\Migration\IntranetV3\MigrationResult;
+use Doctrine\DBAL\Connection;
+use Doctrine\ORM\EntityManagerInterface;
+use IntranetBundle\Commission\Service\CommissionWriteContext;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
 final class ScolariteDetailsMigrator extends AbstractMigrator
 {
     private const MAX_DIAGNOSTIC_SAMPLES = 20;
+
+    public function __construct(
+        #[Autowire(service: 'doctrine.dbal.copy_connection')]
+        Connection $source,
+        EntityManagerInterface $entityManager,
+        private readonly CommissionWriteContext $resultsWriteContext,
+    ) {
+        parent::__construct($source, $entityManager);
+    }
+
+    /**
+     * La reprise V3 renseigne moyenne, rang et décision, réservés en V4 à la
+     * validation en sous-commission : l'écriture est autorisée le temps du flush.
+     */
+    protected function flush(MigrationContext $context): void
+    {
+        $this->resultsWriteContext->run(fn () => parent::flush($context));
+    }
 
     public function getName(): string
     {
@@ -51,12 +73,21 @@ SELECT
     sc.moyennes_matieres,
     sc.moyennes_ues,
     sc.rang
-FROM scolarite sc
+FROM (
+    SELECT original.*,
+           ROW_NUMBER() OVER (
+               PARTITION BY original.etudiant_id, original.annee_universitaire_id, original.semestre_id
+               ORDER BY original.id DESC
+           ) AS source_rank
+    FROM scolarite original
+) sc
 INNER JOIN semestre s ON s.id = sc.semestre_id
 INNER JOIN annee a ON a.id = s.annee_id
+WHERE sc.source_rank = 1
 ORDER BY sc.id
 SQL;
 
+        $libelles = new LibellesMoyennesV3($this->source);
         $etudiantRepository = $this->entityManager->getRepository(Etudiant::class);
         $anneeUniversitaireRepository = $this->entityManager->getRepository(StructureAnneeUniversitaire::class);
         $diplomeRepository = $this->entityManager->getRepository(StructureDiplome::class);
@@ -137,10 +168,12 @@ SQL;
                     'decision' => $this->mapDecision($row['decision']),
                     'codeDecision' => $row['decision'],
                     'rang' => null !== $row['rang'] ? (int) $row['rang'] : null,
-                    'moyennesMatieres' => $this->decodeLegacyArray($row['moyennes_matieres']),
-                    'moyennesUes' => $this->decodeLegacyArray($row['moyennes_ues']),
+                    'moyennesMatieres' => $libelles->enseignements($this->decodeLegacyArray($row['moyennes_matieres'])),
+                    'moyennesUes' => $libelles->ues($this->decodeLegacyArray($row['moyennes_ues'])),
                 ];
                 $scolariteSemestre->setLegacyContext($legacyContext);
+                $scolariteSemestre->setDecision($this->mapDecision($row['decision']));
+                $scolariteSemestre->setRang((int) ($row['rang'] ?? 0) > 0 ? (int) $row['rang'] : null);
 
                 if (null !== $row['proposition'] && '' !== trim((string) $row['proposition'])) {
                     $proposition = null !== $pn ? $this->resolveProposition((string) $row['proposition'], $pn) : null;
@@ -149,11 +182,9 @@ SQL;
                         ++$propositionsMigrees;
                     } elseif (!in_array(strtoupper(trim((string) $row['proposition'])), ['?', 'E.C.', 'EC'], true)) {
                         ++$propositionsNonMigrees;
-                        if (!$isNativeV4Year) {
-                            $legacyContext = $scolariteSemestre->getLegacyContext() ?? ['source' => 'intranet-v3'];
-                            $legacyContext['proposition'] = (string) $row['proposition'];
-                            $scolariteSemestre->setLegacyContext($legacyContext);
-                        }
+                        $legacyContext = $scolariteSemestre->getLegacyContext() ?? ['source' => 'intranet-v3'];
+                        $legacyContext['proposition'] = (string) $row['proposition'];
+                        $scolariteSemestre->setLegacyContext($legacyContext);
                         $this->addSample($messages, $sampleCount, sprintf(
                             'Scolarite V3 #%s: proposition "%s" non résolue vers un semestre du même snapshot.',
                             $row['id'],

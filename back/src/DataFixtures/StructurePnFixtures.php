@@ -3,6 +3,7 @@
 namespace App\DataFixtures;
 
 use App\Entity\Structure\StructurePn;
+use App\Entity\Structure\StructureAnneeUniversitaire;
 use App\Repository\Structure\StructureDiplomeRepository;
 use Doctrine\Bundle\FixturesBundle\Fixture;
 use Doctrine\Common\DataFixtures\OrderedFixtureInterface;
@@ -24,7 +25,7 @@ class StructurePnFixtures extends Fixture implements OrderedFixtureInterface
      */
     public function getOrder(): int
     {
-        return 4;
+        return 5;
     }
 
     public function load(ObjectManager $manager): void
@@ -32,23 +33,17 @@ class StructurePnFixtures extends Fixture implements OrderedFixtureInterface
         $diplome1 = $this->diplomeRepository->findOneBy(['sigle' => 'MMI']);
         $diplome2 = $this->diplomeRepository->findOneBy(['sigle' => 'MMI DWeb-Di FC']);
 
-        $pn1 = new StructurePn(
-            $diplome1
-        );
-        $pn1->setLibelle('PN BUT MMI ')
-            ->setAnneePublication(2022)
-            ->setDiplome($diplome1)
-        ;
-        $manager->persist($pn1);
-
-        $pn2 = new StructurePn(
-            $diplome2
-        );
-        $pn2->setLibelle('PN BUT MMI DWEB')
-            ->setAnneePublication(2024)
-            ->setDiplome($diplome2)
-        ;
-        $manager->persist($pn2);
+        foreach ([2023, 2024] as $annee) {
+            $anneeUniversitaire = $this->getReference('annee-univ-'.$annee, StructureAnneeUniversitaire::class);
+            foreach ([['mmi', $diplome1, 'PN BUT MMI', 2022], ['dweb', $diplome2, 'PN BUT MMI DWEB', 2024]] as [$cle, $diplome, $libelle, $publication]) {
+                $pn = new StructurePn($diplome);
+                $pn->setLibelle($libelle)
+                    ->setAnneePublication($publication)
+                    ->setAnneeUniversitaire($anneeUniversitaire);
+                $manager->persist($pn);
+                $this->addReference('pn-'.$cle.'-'.$annee, $pn);
+            }
+        }
 
         $manager->flush();
     }

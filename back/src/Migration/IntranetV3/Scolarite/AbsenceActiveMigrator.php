@@ -6,13 +6,13 @@ use App\Entity\Edt\EdtEvent;
 use App\Entity\Etudiant\EtudiantScolariteSemestre;
 use App\Entity\Users\Etudiant;
 use App\Entity\Users\Personnel;
+use App\Migration\IntranetV3\IdentifiantV3;
 use App\Migration\IntranetV3\AbstractMigrator;
 use App\Migration\IntranetV3\Contract\MigratorInterface;
 use App\Migration\IntranetV3\Edt\EdtEventMigrator;
 use App\Migration\IntranetV3\MigrationContext;
 use App\Migration\IntranetV3\MigrationResult;
 use IntranetBundle\Entity\Etudiant\EtudiantAbsence;
-use Symfony\Component\Uid\Uuid;
 
 final class AbsenceActiveMigrator extends AbstractMigrator
 {
@@ -40,10 +40,18 @@ final class AbsenceActiveMigrator extends AbstractMigrator
             'event' => 0,
         ];
 
+        // Comme les notes, les absences des étudiants sortis ne sont pas repris.
+        $excludedFormerStudents = (int) $this->source->fetchOne(<<<'SQL'
+SELECT COUNT(*)
+FROM absence x
+INNER JOIN annee_universitaire au ON au.id = x.annee_universitaire_id AND au.annee = 2026
+INNER JOIN etudiant etu ON etu.id = x.etudiant_id
+WHERE etu.annee_sortie <> 0
+SQL);
+
         $sql = <<<'SQL'
 SELECT
     a.id,
-    HEX(a.uuid) AS uuid_hex,
     a.etudiant_id,
     a.personnel_id,
     a.`dateHeure` AS date_heure,
@@ -70,7 +78,9 @@ SELECT
     ) AS edt_planning_id
 FROM absence a
 INNER JOIN annee_universitaire au ON au.id = a.annee_universitaire_id
+INNER JOIN etudiant etu ON etu.id = a.etudiant_id
 WHERE au.annee = 2026
+  AND etu.annee_sortie = 0
 ORDER BY a.id
 SQL;
 
@@ -105,15 +115,14 @@ SQL;
                     ? $this->entityManager->getRepository(EdtEvent::class)->findOneBy(['oldId' => (int) $row['edt_planning_id']])
                     : null;
                 if (null === $event) {
-                    ++$skipped;
                     ++$diagnostics['event'];
-                    $this->addSample($messages, $sampleCount, sprintf('Absence V3 #%s ignorée: événement EDT correspondant non résolu.', $row['id']));
-                    ++$processed;
-                    $this->flushBatch($context, $processed);
-                    continue;
+                    $this->addSample($messages, $sampleCount, sprintf(
+                        'Absence V3 #%s conservée sans EDT (date et enseignement V3 archivés).',
+                        $row['id']
+                    ));
                 }
 
-                $uuid = $this->resolveUuid($row['uuid_hex'] ?? $row['uuid'] ?? null);
+                $uuid = IdentifiantV3::uuid('absence', (int) $row['id']);
                 $absence = $this->entityManager->getRepository(EtudiantAbsence::class)->findOneBy(['uuid' => $uuid]);
                 $isNew = null === $absence;
                 $absence ??= new EtudiantAbsence();
@@ -127,6 +136,15 @@ SQL;
                     ->setPersonnel($personnel)
                     ->setScolariteSemestre($scolariteSemestre)
                     ->setEvent($event)
+                    ->setLegacyContext(null === $event ? [
+                        'source' => 'intranet-v3',
+                        'oldId' => (int) $row['id'],
+                        'dateHeure' => (string) $row['date_heure'],
+                        'semestreOldId' => (int) $row['semestre_id'],
+                        'anneeUniversitaireOldId' => (int) $row['annee_universitaire_id'],
+                        'enseignementOldId' => (int) $row['id_matiere'],
+                        'typeMatiere' => (string) $row['type_matiere'],
+                    ] : null)
                     ->setDateJustification(!empty($row['date_justifie']) ? new \DateTime((string) $row['date_justifie']) : null);
 
                 $absence->setKeyEduSign($row['id_edu_sign'] ?: null);
@@ -151,11 +169,15 @@ SQL;
 
         if (array_sum($diagnostics) > 0) {
             $messages[] = sprintf(
-                'Résumé absences actives non migrées: étudiants=%d, scolarités semestrielles=%d, événements EDT=%d.',
+                'Résumé absences actives: étudiants non résolus=%d, inscriptions non résolues=%d, absences conservées sans EDT=%d.',
                 $diagnostics['etudiant'],
                 $diagnostics['scolariteSemestre'],
                 $diagnostics['event'],
             );
+        }
+
+        if ($excludedFormerStudents > 0) {
+            $messages[] = sprintf('Absences 2026 volontairement exclues pour les étudiants sortis (annee_sortie != 0): %d.', $excludedFormerStudents);
         }
 
         return new MigrationResult($created, $updated, $skipped, $failed, $messages);
@@ -178,22 +200,6 @@ SQL;
             ->setMaxResults(1)
             ->getQuery()
             ->getOneOrNullResult();
-    }
-
-    private function uuidFromHex(?string $hex): Uuid
-    {
-        if (null === $hex || 32 !== strlen($hex)) {
-            return Uuid::v4();
-        }
-        $hex = strtolower($hex);
-        return Uuid::fromString(sprintf(
-            '%s-%s-%s-%s-%s',
-            substr($hex, 0, 8),
-            substr($hex, 8, 4),
-            substr($hex, 12, 4),
-            substr($hex, 16, 4),
-            substr($hex, 20, 12),
-        ));
     }
 
     /** @param list<string> $messages */

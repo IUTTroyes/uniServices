@@ -10,6 +10,7 @@ use App\Entity\Structure\StructureAnneeUniversitaire;
 use App\Entity\Users\Etudiant;
 use App\Entity\Users\Personnel;
 use App\Enum\TypeEnseignementEnum;
+use App\Migration\IntranetV3\IdentifiantV3;
 use App\Migration\IntranetV3\AbstractMigrator;
 use App\Migration\IntranetV3\Contract\MigratorInterface;
 use App\Migration\IntranetV3\MigrationContext;
@@ -17,7 +18,6 @@ use App\Migration\IntranetV3\MigrationResult;
 use App\Migration\IntranetV3\Structure\SalleMigrator;
 use App\Migration\IntranetV3\Users\EtudiantMigrator;
 use App\Migration\IntranetV3\Users\PersonnelMigrator;
-use Symfony\Component\Uid\Uuid;
 
 final class RattrapageMigrator extends AbstractMigrator
 {
@@ -42,7 +42,6 @@ final class RattrapageMigrator extends AbstractMigrator
         $diagnostics = [
             'etudiant' => 0,
             'evaluation' => 0,
-            'uuid' => 0,
             'salle' => 0,
         ];
 
@@ -56,7 +55,6 @@ final class RattrapageMigrator extends AbstractMigrator
         $sql = <<<'SQL'
 SELECT
     r.id,
-    HEX(r.uuid) AS uuid_hex,
     r.etudiant_id,
     r.personnel_id,
     r.semestre_id,
@@ -78,7 +76,7 @@ SQL;
 
         foreach ($this->source->executeQuery($sql)->iterateAssociative() as $row) {
             try {
-                $uuid = $this->resolveUuid($row['uuid_hex'] ?? $row['uuid'] ?? null);
+                $uuid = IdentifiantV3::uuid('rattrapage', (int) $row['id']);
 
                 $etudiant = $this->entityManager->getRepository(Etudiant::class)
                     ->findOneBy(['oldId' => (int) $row['etudiant_id']]);
@@ -171,10 +169,9 @@ SQL;
 
         if (array_sum($diagnostics) > 0) {
             $messages[] = sprintf(
-                'Résumé rattrapages non migrés (2026-2027): étudiants=%d, évaluations=%d, UUID=%d, salles non résolues=%d.',
+                'Résumé rattrapages non migrés (2026-2027): étudiants=%d, évaluations=%d, salles non résolues=%d.',
                 $diagnostics['etudiant'],
                 $diagnostics['evaluation'],
-                $diagnostics['uuid'],
                 $diagnostics['salle'],
             );
         }
@@ -284,23 +281,6 @@ SQL;
         }
 
         return $end;
-    }
-
-    private function uuidFromHex(?string $hex): ?Uuid
-    {
-        if (null === $hex || 32 !== strlen($hex)) {
-            return null;
-        }
-
-        $hex = strtolower($hex);
-        return Uuid::fromString(sprintf(
-            '%s-%s-%s-%s-%s',
-            substr($hex, 0, 8),
-            substr($hex, 8, 4),
-            substr($hex, 12, 4),
-            substr($hex, 16, 4),
-            substr($hex, 20, 12),
-        ));
     }
 
     /** @param list<string> $messages */

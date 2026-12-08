@@ -172,7 +172,6 @@ class StructureAnneeUniversitaire implements TimestampableInterface
         $this->annee = (int) date('Y');
         $this->previsionnels = new ArrayCollection();
         $this->enseignantHrs = new ArrayCollection();
-        $this->legacyDiplomes = new ArrayCollection();
     }
 
     public function getId(): ?int

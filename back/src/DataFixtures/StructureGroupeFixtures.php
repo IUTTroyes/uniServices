@@ -5,15 +5,16 @@ namespace App\DataFixtures;
 use App\Entity\Etudiant\EtudiantScolarite;
 use App\Entity\Etudiant\EtudiantScolariteSemestre;
 use App\Entity\Structure\StructureGroupe;
+use App\Entity\Structure\StructureSemestre;
 use App\Entity\Users\Etudiant;
 use App\Enum\TypeGroupeEnum;
 use App\Repository\Structure\StructureAnneeUniversitaireRepository;
 use App\Repository\Structure\StructureDepartementRepository;
-use App\Repository\Structure\StructureSemestreRepository;
 use Doctrine\Bundle\FixturesBundle\Fixture;
 use Doctrine\Common\DataFixtures\OrderedFixtureInterface;
 use Doctrine\Persistence\ObjectManager;
 use Symfony\Component\Uid\UuidV4;
+use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 
 class StructureGroupeFixtures extends Fixture implements OrderedFixtureInterface
 {
@@ -26,14 +27,14 @@ class StructureGroupeFixtures extends Fixture implements OrderedFixtureInterface
     }
 
     public function __construct(
-        private readonly StructureSemestreRepository $structureSemestreRepository,
         private readonly StructureAnneeUniversitaireRepository $structureAnneeUniversitaireRepository,
         private readonly StructureDepartementRepository $structureDepartementRepository,
+        private readonly UserPasswordHasherInterface $passwordHasher,
     ){}
 
     public function load(ObjectManager $manager): void
     {
-        $s1 = $this->structureSemestreRepository->findOneBy(['libelle' => 'S1']);
+        $s1 = $this->getReference('semestre-s1-2024', StructureSemestre::class);
         $anneeU = $this->structureAnneeUniversitaireRepository->findOneBy(['libelle' => '2024/2025']);
         $departement = $this->structureDepartementRepository->findOneBy(['libelle' => 'MMI']);
 
@@ -143,7 +144,7 @@ class StructureGroupeFixtures extends Fixture implements OrderedFixtureInterface
             $etudiant->setPrenom('Prenom ' . $i);
             $etudiant->setMailUniv('etudiant'.$i.'@mail.com');
             $etudiant->setUsername('etudiant'.$i);
-            $etudiant->setPassword('test');
+            $etudiant->setPassword($this->passwordHasher->hashPassword($etudiant, 'test'));
             $etudiant->setPhotoName('noimage.png');
             $etudiant->setApplications(['Intranet']);
             $etudiant->setNumEtudiant('123456789'.$i);
@@ -169,12 +170,14 @@ class StructureGroupeFixtures extends Fixture implements OrderedFixtureInterface
             $scol->setUuid(UuidV4::v4());
             $scol->setActif(true);
             $scol->setDepartement($departement);
-            $scol->addScolariteSemestre($s1->getScolariteSemestre()[0]);
             $etudiant->addScolarite($scol);
 
             $scolS1 = new EtudiantScolariteSemestre();
             $scolS1->setScolarite($scol);
             $scolS1->setSemestre($s1);
+            $scolS1->addGroupe($groupe1);
+            $scolS1->addGroupe($groupe2);
+            $scolS1->addGroupe($i % 2 === 0 ? $groupe4 : $groupe5);
 
             $manager->persist($etudiant);
             $manager->persist($scolS1);
