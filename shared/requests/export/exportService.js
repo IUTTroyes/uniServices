@@ -1,4 +1,9 @@
 import api from '@helpers/axios';
+import apiCall from '@helpers/apiCall';
+
+/** Requête qui garde la réponse entière (en-têtes du fichier) comme données d'apiCall. Toasts laissés à l'écran par défaut. */
+const avecEntetes = (methode) => (...args) => methode(...args).then(response => ({ status: response.status, data: response }));
+
 
 const getFilenameFromDisposition = (disposition) => {
     if (!disposition) return null;
@@ -7,9 +12,9 @@ const getFilenameFromDisposition = (disposition) => {
     return match && match[1] ? decodeURIComponent(match[1]) : null;
 };
 
-const exportService = async (data, scope, filename) => {
+const exportService = async (data, scope, filename, showToast = false) => {
     try {
-        const response = await api.post(`/api/export/${scope}`, data, { responseType: 'blob' });
+        const response = await apiCall(avecEntetes(api.post), [`/api/export/${scope}`, data, { responseType: 'blob' }], 'Export généré', 'Erreur lors de l’export', showToast);
         const contentType = response.headers?.['content-type'] || 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
         const blob = new Blob([response.data], { type: contentType });
         const url = window.URL.createObjectURL(blob);
