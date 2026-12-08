@@ -12,6 +12,7 @@ import { useToast } from 'primevue/usetoast';
 import { HeaderComponent, Card, ListSkeleton, ErrorState } from '@components';
 import { useConfirmation } from '@composables/useConfirmation';
 import { useUsersStore } from '@stores';
+import { hasPermission } from '@utils/permissions';
 import { getAllDepartementsService } from '@requests';
 import {
     getFinanceBonCommandeDetailService,
@@ -51,7 +52,7 @@ const userStore = useUsersStore();
 /** Champs saisissables à la création (identique à FinanceWorkflow::champsCreation côté serveur). */
 const CHAMPS_CREATION = ['prestation', 'objetDemande', 'montantHt', 'montantTtc', 'tauxTva', 'noteExplicative', 'centreFinancier', 'fournisseur', 'fournisseurPropose', 'departement', 'service'];
 const CHAMPS_DATE = ['dateBonCommande', 'dateArriveeFacture', 'datePaiement'];
-const ROLES_CREATION = ['ROLE_FINANCE_DEMANDEUR', 'ROLE_FINANCE_MANAGER', 'SUPER_ADMIN'];
+const ROLES_CREATION = ['ROLE_FINANCE_DEMANDEUR', 'ROLE_FINANCE_MANAGER'];
 
 const nouvelle = computed(() => !route.params.id);
 const chargement = ref(false);
@@ -269,18 +270,23 @@ async function enregistrerReception(id, donnees) {
     }
 }
 
-/** Départements où l'on peut créer une demande (le serveur le vérifie de toute façon). */
+/**
+ * Départements où l'on peut créer une demande (le serveur le vérifie de toute façon).
+ * SUPER_ADMIN est un rôle global, absent des permissions de département : il voit tous les départements.
+ */
 async function chargerDepartements() {
     const miens = (userStore.departements || []).filter(d => (d.departementPersonnel?.permissions || []).some(p => ROLES_CREATION.includes(p)));
-    if (miens.some(d => (d.departementPersonnel?.permissions || []).includes('SUPER_ADMIN'))) {
+    if (hasPermission('isSuperAdmin')) {
         try {
-            const res = await getAllDepartementsService();
-            departements.value = res.data || res || [];
+            const tous = await getAllDepartementsService();
+            departements.value = Array.isArray(tous) ? tous : [];
             return;
         } catch { /* repli sur ses départements */ }
     }
     departements.value = miens;
 }
+// Accès direct à l'URL : les départements de la personne connectée arrivent parfois après le montage.
+watch(() => [userStore.isLoaded, userStore.departements], () => { if (nouvelle.value) chargerDepartements(); });
 
 watch(() => route.params.id, charger);
 
