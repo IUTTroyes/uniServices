@@ -78,6 +78,7 @@ const ouvrir = (l) => router.push(`/unifolio/evaluations/etudiants/${choix.value
 
   <template v-else>
     <div class="flex flex-wrap items-center gap-3">
+      <!-- Sélecteur de contexte et filtre : composants PrimeVue, hors ValidatedInput. -->
       <Select v-model="choix" :options="campagnes" option-value="uuid" :option-label="libelleCampagne" class="min-w-80" aria-label="Campagne" />
       <Tag v-if="campagnes.find((c) => c.uuid === choix)" :value="campagnes.find((c) => c.uuid === choix).perimetre === 'promo' ? 'Toute la promo' : 'Vos étudiants'" severity="secondary" />
       <label class="flex items-center gap-2 text-sm cursor-pointer ml-auto"><ToggleSwitch v-model="seulementAlertes" /> Uniquement les étudiants à surveiller</label>

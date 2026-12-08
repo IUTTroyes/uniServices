@@ -361,6 +361,7 @@ const prevSection = async () => {
                       :key="option.id"
                       :class="['q-choice', answers[question.id || question.uuid] === option.text && 'q-choice-active']"
                     >
+                      <!-- Exception ValidatedInput : réponses au questionnaire (cartes de choix, matrice), rendu propre au module. -->
                       <input
                         type="radio"
                         :name="`question_${question.id || question.uuid}`"
@@ -380,6 +381,7 @@ const prevSection = async () => {
                       :key="option.id"
                       :class="['q-choice', (answers[question.id || question.uuid] || []).includes(option.text) && 'q-choice-active']"
                     >
+                      <!-- Exception ValidatedInput : réponses au questionnaire (cartes de choix, matrice), rendu propre au module. -->
                       <input
                         type="checkbox"
                         class="q-check mt-0.5"
@@ -454,6 +456,7 @@ const prevSection = async () => {
                         <tr v-for="row in ['Critère 1', 'Critère 2']" :key="row">
                           <td class="p-2.5 font-medium text-slate-800 dark:text-slate-200">{{ row }}</td>
                           <td v-for="n in 5" :key="n" class="p-2.5 text-center">
+                            <!-- Exception ValidatedInput : réponses au questionnaire (cartes de choix, matrice), rendu propre au module. -->
                             <input type="radio" :name="`matrix_${row}`" class="q-check !w-3.5 !h-3.5 mx-auto" />
                           </td>
                         </tr>

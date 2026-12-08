@@ -73,6 +73,7 @@ function confirmDuplicate() {
           </label>
 
           <label :class="['q-choice', copyRulesMode === 'none' && 'q-choice-active']">
+            <!-- Exception ValidatedInput : radios en cartes de choix avec description. -->
             <input v-model="copyRulesMode" type="radio" value="none" class="q-check mt-0.5" />
             <div>
               <span class="q-choice-title">Ne pas copier les règles</span>

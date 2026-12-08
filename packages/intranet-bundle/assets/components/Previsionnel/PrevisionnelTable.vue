@@ -127,6 +127,7 @@ const setFieldValue = (data, field, value) => {
                 autofocus
             />
 
+            <!-- Exception ValidatedInput : édition en ligne dans les cellules du tableau. -->
             <Select v-else-if="col.formType === 'select'"
                     :modelValue="getFieldValue(slotProps.data, col.field)"
                     :options="col.formOptions"
@@ -171,6 +172,7 @@ const setFieldValue = (data, field, value) => {
         <Column v-for="d in data" :colspan="d.colspan" :rowspan="d.rowspan" :class="d.class">
           <template #footer="slotProps">
             <slot :name="`footer-${d.field}`" :value="d.footer">
+              <!-- Exception ValidatedInput : édition en ligne dans les cellules du tableau. -->
               <InputText
                   v-if="d.form && d.formType === 'text'"
                   v-model="d.footer"

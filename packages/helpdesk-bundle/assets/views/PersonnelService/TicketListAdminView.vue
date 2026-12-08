@@ -115,6 +115,7 @@ onMounted(() => {
         <template #body="slotProps">
           <Skeleton v-if="isLoading" width="100%" height="1.5rem" />
           <template v-else>
+            <!-- Exception ValidatedInput : édition en ligne dans une cellule du tableau. -->
             <Select
                 v-model="slotProps.data.priority"
                 :options="priorities"
@@ -162,6 +163,7 @@ onMounted(() => {
 
       <Column header="Assigner un personnel" style="width: 10%">
         <template #body="">
+          <!-- Exception ValidatedInput : édition en ligne dans une cellule du tableau. -->
           <Select placeholder="Selectionnez un personnel"></Select>
         </template>
       </Column>

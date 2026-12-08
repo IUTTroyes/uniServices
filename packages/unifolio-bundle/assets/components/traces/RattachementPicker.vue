@@ -122,6 +122,7 @@ const vide = computed(() => props.competences.length === 0);
             <span><strong>Niveau {{ niveau.ordre }}</strong> — {{ niveau.libelle }}</span>
           </label>
           <span v-else class="text-sm"><strong>Niveau {{ niveau.ordre }}</strong> — {{ niveau.libelle }}</span>
+          <!-- Exception ValidatedInput : arbre de rattachement (cases et argumentaires stockés dans une Map). -->
           <Textarea
             v-if="estChoisi('niveau', niveau.id)"
             :model-value="selection.get(cle('niveau', niveau.id))?.argumentaire"
@@ -150,6 +151,7 @@ const vide = computed(() => props.competences.length === 0);
               >{{ ac.code }}</span>
               {{ ac.libelle }}
             </span>
+            <!-- Exception ValidatedInput : arbre de rattachement (cases et argumentaires stockés dans une Map). -->
             <Textarea
               v-if="estChoisi('ac', ac.id)"
               :model-value="selection.get(cle('ac', ac.id))?.argumentaire"
@@ -166,6 +168,7 @@ const vide = computed(() => props.competences.length === 0);
           <Checkbox :model-value="estChoisi('competence', competence.id)" binary :disabled="disabled" @update:model-value="basculer('competence', competence.id, competence.libelle)" />
           <span>Rattacher à la compétence dans son ensemble</span>
         </label>
+        <!-- Exception ValidatedInput : arbre de rattachement (cases et argumentaires stockés dans une Map). -->
         <Textarea
           v-if="estChoisi('competence', competence.id)"
           :model-value="selection.get(cle('competence', competence.id))?.argumentaire"

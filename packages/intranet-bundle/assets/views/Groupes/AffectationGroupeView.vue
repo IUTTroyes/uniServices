@@ -704,6 +704,7 @@ onUnmounted(() => {
           <!-- Entête : checkbox pour cocher/décocher ce groupe pour toutes les lignes -->
           <template #header>
             <div class="flex items-center gap-2">
+              <!-- Exception ValidatedInput : affectation en ligne dans le tableau (radio par groupe, case d'en-tête). -->
               <input
               type="checkbox"
               :ref="el => registerHeaderCheckbox(el, g)"
@@ -730,6 +731,7 @@ onUnmounted(() => {
         <Column>
           <template #header>
             <div class="flex items-center gap-2">
+              <!-- Exception ValidatedInput : affectation en ligne dans le tableau (radio par groupe, case d'en-tête). -->
               <input
               type="checkbox"
               :ref="el => registerHeaderCheckbox(el, { id: 'none' })"

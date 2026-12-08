@@ -629,6 +629,7 @@ onMounted(async () => {
               <label class="inline-flex items-center gap-1.5 px-2.5 py-1 text-sm font-medium rounded-lg text-primary-700 dark:text-primary-300 bg-primary-50 dark:bg-primary-950/60 hover:bg-primary-100 dark:hover:bg-primary-900/60 border border-primary-200 dark:border-primary-800/80 cursor-pointer transition-colors shadow-2xs">
                 <ArrowUpTrayIcon class="w-3.5 h-3.5 shrink-0" />
                 <span>Importer CSV / XLSX</span>
+                <!-- Exception ValidatedInput : champ fichier caché, déclenché par un bouton. -->
                 <input
                   type="file"
                   accept=".csv,.xlsx,.xls,.tsv,.txt"

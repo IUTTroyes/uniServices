@@ -83,6 +83,7 @@ const libelleScolarite = (s) => [s.annee, s.anneeUniversitaire].filter(Boolean).
     color="emerald"
   >
     <template #actions>
+      <!-- Sélecteur de contexte : Select PrimeVue, hors ValidatedInput comme les filtres. -->
       <Select
         v-if="references.scolarites.length > 1"
         v-model="scolarite"

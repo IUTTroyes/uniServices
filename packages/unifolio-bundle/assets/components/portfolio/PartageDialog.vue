@@ -202,6 +202,7 @@ const date = (iso) => formatDateFr(iso, 'moyenneHeure', '');
           Publier fige une copie du contenu enregistré : le public voit cette version jusqu'à votre prochaine publication.
         </p>
         <div v-if="url && actif" class="flex gap-2">
+          <!-- Exception ValidatedInput : adresse en lecture seule, à copier (pas une saisie). -->
           <InputText :model-value="url" readonly class="flex-1" aria-label="Adresse de partage" @focus="$event.target.select()" />
           <Button icon="pi pi-copy" severity="secondary" outlined aria-label="Copier le lien" @click="copier" />
           <a :href="url" target="_blank" rel="noopener"><Button icon="pi pi-external-link" severity="secondary" outlined aria-label="Ouvrir" /></a>

@@ -586,6 +586,7 @@ const confirmAbsencesCreation = async () => {
         </Select>
     </div>
     <div class="flex flex-col gap-2"><label for="contexte-semestre" class="text-sm font-semibold text-muted-color">Semestre</label>
+      <!-- Sélecteur de contexte : Select PrimeVue, hors ValidatedInput comme les filtres. -->
       <Select :loading="isLoadingSemestres" :disabled="isLoadingSemestres" input-id="contexte-semestre"
             v-model="semestre" class="w-full sm:w-60"
             option-label="libelle"

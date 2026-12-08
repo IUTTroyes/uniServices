@@ -32,6 +32,7 @@ const emit = defineEmits<{ 'update:modelValue': [value: boolean] }>();
         </span>
       </div>
     </div>
+    <!-- Exception ValidatedInput : composant de carte réutilisable qui encapsule son propre interrupteur. -->
     <ToggleSwitch
       v-if="control === 'switch'"
       :modelValue="modelValue"

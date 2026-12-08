@@ -35,6 +35,7 @@ const changer = (id) => {
 </script>
 
 <template>
+  <!-- Sélecteur de contexte : Select PrimeVue, hors ValidatedInput comme les filtres. -->
   <Select v-if="options.length > 1" v-model="selection" :options="options"
     option-label="libelle" option-value="id" aria-label="Établissement actif" @change="changer($event.value)" />
   <span v-if="erreur" role="alert">{{ erreur }}</span>

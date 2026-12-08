@@ -211,6 +211,7 @@ const getBadgeSeverity = (etat) => {
       <div class="card p-5 rounded-2xl border border-surface-200 dark:border-surface-700 flex flex-col md:flex-row items-center justify-between gap-4">
         <div class="flex items-center gap-3 w-full md:w-auto">
           <label for="diplomeSelect" class="font-bold text-sm text-surface-900 dark:text-surface-0 whitespace-nowrap">Diplôme :</label>
+          <!-- Filtre de liste : Select PrimeVue, hors ValidatedInput. -->
           <Select
             id="diplomeSelect"
             v-model="selectedDiplome"

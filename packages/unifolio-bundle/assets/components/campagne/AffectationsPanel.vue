@@ -133,6 +133,7 @@ const toutCocher = (coche) => { cochees.value = coche ? etudiants.value.map((e) 
         <table class="w-full text-left border-collapse text-sm">
           <thead>
             <tr class="text-muted-color text-xs border-b border-surface-200">
+              <!-- Exception ValidatedInput : sélection de lignes du tableau. -->
               <th class="p-2 w-10"><Checkbox binary :model-value="cochees.length > 0 && cochees.length === etudiants.length" aria-label="Tout cocher" @update:model-value="toutCocher" /></th>
               <th class="font-medium p-2">Étudiant</th>
               <th class="font-medium p-2">Année</th>

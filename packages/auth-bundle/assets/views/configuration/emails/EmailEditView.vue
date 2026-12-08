@@ -203,6 +203,7 @@ onMounted(charger);
             <div class="flex flex-wrap gap-1.5 mb-2">
               <Button v-for="f in FRAGMENTS" :key="f.libelle" :label="f.libelle" size="small" severity="secondary" outlined @click="inserer(f.code)" />
             </div>
+            <!-- Exception ValidatedInput : éditeur de code avec insertion au curseur (ref sur le textarea natif). -->
             <textarea id="email-corps" ref="zoneCorps" v-model="bodyHtml" rows="18" spellcheck="false" class="q-input font-mono !text-xs leading-relaxed"></textarea>
           </div>
         </Card>

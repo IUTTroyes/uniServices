@@ -316,6 +316,7 @@ const selectAnneeUniversitaire = (annee) => {
               <p class="m-0! text-xs text-muted-color" aria-live="polite">{{ userStore.isSimulatingRoles ? `${selectedRoles.length} rôle(s) simulé(s)` : 'Droits réels du compte actifs' }}</p>
               <div class="max-h-80 overflow-y-auto flex flex-col gap-1" role="group" aria-label="Rôles à simuler">
                 <label v-for="role in selectableRoles" :key="role.role" :for="`simulate-${role.role}`" class="flex items-center gap-3 p-2 rounded-lg hover:bg-surface-100 dark:hover:bg-surface-800 cursor-pointer">
+                  <!-- Exception ValidatedInput : simulation de rôles dans un menu de la barre. -->
                   <Checkbox v-model="selectedRoles" :input-id="`simulate-${role.role}`" :value="role.role" />
                   <span class="text-sm">{{ role.label }}</span>
                 </label>

@@ -77,6 +77,7 @@ const groupes = computed(() => {
     <div class="xl:col-span-2 flex flex-col gap-4">
       <Card bare tag="section" class="p-4 flex flex-col gap-4">
         <label class="flex items-center gap-3 cursor-pointer">
+          <!-- Exception ValidatedInput : réglage enregistré immédiatement au changement. -->
           <ToggleSwitch :model-value="prefs.actif" :disabled="enregistrement" @update:model-value="enregistrer({ actif: $event })" />
           <span class="flex flex-col">
             <span class="font-semibold">Recevoir des notifications par e-mail</span>

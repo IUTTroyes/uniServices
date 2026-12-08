@@ -628,6 +628,7 @@ function getRuleTypeLabel(type: string): string {
                 </label>
 
                 <label :class="['q-choice', rule.action === 'hide' && 'q-choice-active']">
+                  <!-- Exception ValidatedInput : radios en cartes de choix avec description. -->
                   <input v-model="rule.action" type="radio" value="hide" class="q-check mt-0.5" />
                   <div>
                     <span class="q-choice-title">Masquer les questions cibles</span>
@@ -668,6 +669,7 @@ function getRuleTypeLabel(type: string): string {
             <div v-else-if="logicMode === 'trigger' && selectedRuleType === 'set_required'" class="space-y-3">
               <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                 <label :class="['q-choice', rule.action === 'require' && 'q-choice-active']">
+                  <!-- Exception ValidatedInput : radios en cartes de choix avec description. -->
                   <input v-model="rule.action" type="radio" value="require" class="q-check mt-0.5" />
                   <div>
                     <span class="q-choice-title">Rendre obligatoire</span>
@@ -698,6 +700,7 @@ function getRuleTypeLabel(type: string): string {
               </label>
 
               <label :class="['q-choice', rule.action === 'hide' && 'q-choice-active']">
+                <!-- Exception ValidatedInput : radios en cartes de choix avec description. -->
                 <input v-model="rule.action" type="radio" value="hide" class="q-check mt-0.5" />
                 <div>
                   <span class="q-choice-title">Masquer la question</span>

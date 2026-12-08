@@ -180,7 +180,7 @@ const pdfASigner = computed(() => !props.nouvelle && ['SOUMIS', 'AVIS_DIRECTION'
                 </div>
                 <fieldset v-if="nouvelle" class="flex flex-col gap-2 md:col-span-8 min-w-0">
                     <legend class="q-label q-label-required mb-1">Imputation</legend>
-                    <!-- Radios natifs : ValidatedInput ne sait pas désactiver une seule option (« Un département » sans département). -->
+                    <!-- Exception ValidatedInput : radios natifs, ValidatedInput ne sait pas désactiver une seule option (« Un département » sans département). -->
                     <div class="flex flex-wrap items-center gap-x-4 gap-y-1">
                         <label class="flex items-center gap-2 text-sm">
                             <input v-model="imputation" type="radio" name="demande-imputation" value="departement" :disabled="!departements.length" />

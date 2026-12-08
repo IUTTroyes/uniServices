@@ -141,6 +141,7 @@ onMounted(() => {
         <Column field="active" header="Statut" sortable style="width: 10%">
           <template #body="{ data }">
             <div class="flex items-center gap-2">
+              <!-- Exception ValidatedInput : bascule en ligne dans le tableau, enregistrée au changement. -->
               <ToggleSwitch v-model="data.active" @change="toggleActive(data)" />
               <Tag :severity="data.active ? 'success' : 'secondary'" :value="data.active ? 'Actif' : 'Inactif'" />
             </div>

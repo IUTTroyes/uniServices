@@ -375,6 +375,7 @@ const save = async () => {
         >
           <!-- Checkbox -->
           <div class="pt-0.5" @click.stop>
+            <!-- Exception ValidatedInput : sélection dans une liste de cartes. -->
             <Checkbox
               :modelValue="isAppSelected(tool.slug)"
               :binary="true"

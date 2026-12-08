@@ -273,6 +273,7 @@ onMounted(async () => {
           <!-- Sélecteur Département -->
           <div class="flex items-center gap-2">
             <span class="text-xs font-bold uppercase tracking-wider text-muted-color">Département :</span>
+            <!-- Sélecteur de contexte : Select PrimeVue, hors ValidatedInput comme les filtres. -->
             <Select
               v-model="selectedDepartementId"
               :options="departements"
@@ -287,6 +288,7 @@ onMounted(async () => {
           <!-- Sélecteur Année / Promo -->
           <div class="flex items-center gap-2">
             <span class="text-xs font-bold uppercase tracking-wider text-muted-color">Promotion :</span>
+            <!-- Sélecteur de contexte : Select PrimeVue, hors ValidatedInput comme les filtres. -->
             <Select
               v-model="selectedAnneeId"
               :options="anneesList"

@@ -659,6 +659,7 @@ onUnmounted(async () => {
                     :key="option.id"
                     :class="['q-choice', answers[question.id] === option.text && 'q-choice-active']"
                   >
+                    <!-- Exception ValidatedInput : réponses au questionnaire (cartes de choix, matrice), rendu propre au module. -->
                     <input
                       type="radio"
                       :name="`question_${question.id}`"
@@ -680,6 +681,7 @@ onUnmounted(async () => {
                     :key="option.id"
                     :class="['q-choice', (answers[question.id] as string[] || []).includes(option.text) && 'q-choice-active']"
                   >
+                    <!-- Exception ValidatedInput : réponses au questionnaire (cartes de choix, matrice), rendu propre au module. -->
                     <input
                       type="checkbox"
                       :checked="(answers[question.id] as string[] || []).includes(option.text)"
@@ -774,6 +776,7 @@ onUnmounted(async () => {
                       >
                         <td class="p-2.5 font-medium text-slate-800 dark:text-slate-200">{{ row }}</td>
                         <td v-for="(col) in ['Pas du tout', 'Peu', 'Moyennement', 'Beaucoup', 'Énormément']" :key="col" class="p-2.5 text-center">
+                          <!-- Exception ValidatedInput : réponses au questionnaire (cartes de choix, matrice), rendu propre au module. -->
                           <input
                             type="radio"
                             :name="`matrix_${question.id}_${row}`"
