@@ -183,8 +183,9 @@ const props = defineProps({
     type: Array,
     default: () => []
   },
+  // Propriété affichée ou fonction (suggestion) => libellé, comme optionLabel de PrimeVue.
   suggestionLabel: {
-    type: String,
+    type: [String, Function],
     default: undefined
   },
   forceSelection: {

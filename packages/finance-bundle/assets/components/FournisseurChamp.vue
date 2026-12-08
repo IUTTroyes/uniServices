@@ -1,7 +1,7 @@
 <script setup>
 import { ref } from 'vue';
-import AutoComplete from 'primevue/autocomplete';
 import Button from 'primevue/button';
+import { ValidatedInput, validationRules } from '@components';
 import { searchFinanceFournisseursService, createFinanceFournisseurService } from '@/service/financeService';
 
 /**
@@ -46,30 +46,40 @@ async function ajouterAuReferentiel() {
 
 <template>
     <div class="flex flex-col gap-3">
-        <div class="flex flex-col gap-1">
-            <label :for="`${idPrefixe}-referentiel`" class="q-label">Fournisseur (référentiel)</label>
-            <AutoComplete
-                v-model="fournisseur"
-                :input-id="`${idPrefixe}-referentiel`"
-                :suggestions="suggestions"
-                :option-label="libelle"
-                :disabled="!modifiable"
-                force-selection
-                dropdown
-                placeholder="Rechercher par raison sociale"
-                class="w-full"
-                @complete="rechercher"
-            />
-        </div>
-        <div v-if="proposable || propose" class="flex flex-col gap-1">
-            <label :for="`${idPrefixe}-propose`" class="q-label">Fournisseur proposé (s'il n'est pas dans la liste)</label>
-            <input :id="`${idPrefixe}-propose`" v-model="propose" type="text" maxlength="255" :disabled="!proposable" class="q-input" placeholder="Raison sociale, site, contact…" />
-        </div>
+        <ValidatedInput
+            v-model="fournisseur"
+            :name="`${idPrefixe}-referentiel`"
+            label="Fournisseur (référentiel)"
+            type="autocomplete"
+            :suggestions="suggestions"
+            :suggestion-label="libelle"
+            :force-selection="true"
+            :input-attrs="{ dropdown: true }"
+            :disabled="!modifiable"
+            placeholder="Rechercher par raison sociale"
+            compact
+            @complete="rechercher"
+        />
+        <ValidatedInput
+            v-if="proposable || propose"
+            v-model="propose"
+            :name="`${idPrefixe}-propose`"
+            label="Fournisseur proposé (s'il n'est pas dans la liste)"
+            :rules="[validationRules.maxLength(255)]"
+            :input-attrs="{ maxlength: 255 }"
+            :disabled="!proposable"
+            placeholder="Raison sociale, site, contact…"
+            compact
+        />
         <div v-if="peutCreer && modifiable && propose && !fournisseur" class="flex flex-wrap items-end gap-2">
-            <div class="flex flex-col gap-1">
-                <label :for="`${idPrefixe}-numero`" class="q-label">N° fournisseur SIFAC</label>
-                <input :id="`${idPrefixe}-numero`" v-model="numero" type="text" maxlength="50" class="q-input" />
-            </div>
+            <ValidatedInput
+                v-model="numero"
+                :name="`${idPrefixe}-numero`"
+                label="N° fournisseur SIFAC"
+                :rules="[validationRules.maxLength(50)]"
+                :input-attrs="{ maxlength: 50 }"
+                compact
+            />
             <Button label="Ajouter au référentiel" icon="pi pi-plus" size="small" severity="secondary" outlined :loading="creation" @click="ajouterAuReferentiel" />
         </div>
     </div>
