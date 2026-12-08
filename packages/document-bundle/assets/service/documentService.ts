@@ -1,18 +1,30 @@
 import api from '@helpers/axios';
+import apiCall from '@helpers/apiCall';
 import type { Category, Document } from '@types';
 
 const defaultHeaders = {
   'Accept': 'application/ld+json, application/json'
 };
 
-export const documentService = {
-  async fetchCategories(options?: { activePackages?: string[]; currentDepartmentId?: string }): Promise<Category[]> {
-    try {
-      const response = await api.get('/api/document_categories', { headers: defaultHeaders });
-      const data = response.data;
-      const rawItems = Array.isArray(data)
-        ? data
-        : (data['hydra:member'] || data['member'] || data['data'] || []);
+/** apiCall dans un try/catch qui journalise puis relance. */
+const appel = async (nom: string, methode: any, args: any[], succes: string, erreur: string, showToast: boolean): Promise<any> => {
+  try {
+    return await apiCall(methode, args, succes, erreur, showToast);
+  } catch (error) {
+    console.error(`Erreur dans ${nom}:`, error);
+    throw error;
+  }
+};
+
+/** Éléments d'une réponse de collection normalisée par apiCall (ou d'une réponse { data: [...] }). */
+const elements = (reponse: any): any[] => reponse?.member ?? reponse?.data ?? [];
+
+// ----------------------------------------------
+// ------------------- GET ----------------------
+// ----------------------------------------------
+
+export const getDocumentCategoriesService = async (options?: { activePackages?: string[]; currentDepartmentId?: string }, showToast = false): Promise<Category[]> => {
+      const rawItems = elements(await appel('getDocumentCategoriesService', api.get, ['/api/document_categories', { headers: defaultHeaders }], 'Catégories récupérées', 'Impossible de charger les catégories', showToast));
 
       if (!Array.isArray(rawItems)) return [];
 
@@ -87,19 +99,10 @@ export const documentService = {
       }
 
       return rootCategories;
-    } catch (e) {
-      console.error('API Error fetching document categories:', e);
-      return [];
-    }
-  },
+};
 
-  async fetchDocuments(params?: { categoryId?: string; isFavorite?: boolean; query?: string }): Promise<Document[]> {
-    try {
-      const response = await api.get('/api/documents', { headers: defaultHeaders });
-      const data = response.data;
-      const rawItems = Array.isArray(data)
-        ? data
-        : (data['hydra:member'] || data['member'] || data['data'] || []);
+export const getDocumentsService = async (params?: { categoryId?: string; isFavorite?: boolean; query?: string }, showToast = false): Promise<Document[]> => {
+      const rawItems = elements(await appel('getDocumentsService', api.get, ['/api/documents', { headers: defaultHeaders }], 'Documents récupérés', 'Impossible de charger les documents', showToast));
 
       if (!Array.isArray(rawItems)) return [];
 
@@ -160,22 +163,27 @@ export const documentService = {
         );
       }
       return docs;
-    } catch (e) {
-      console.error('API Error fetching documents:', e);
-      return [];
-    }
-  },
+};
 
-  async toggleFavorite(documentId: string, currentStatus: boolean): Promise<boolean> {
-    const response = await api.patch(`/api/documents/${documentId}`, {
+// ----------------------------------------------
+// ------------------- UPDATE -------------------
+// ----------------------------------------------
+
+/** Toast laissé à l'écran (ajouté ou retiré des favoris). */
+export const toggleFavoriteDocumentService = async (documentId: string, currentStatus: boolean, showToast = false): Promise<boolean> => {
+    const document = await appel('toggleFavoriteDocumentService', api.patch, [`/api/documents/${documentId}`, {
       isFavorite: !currentStatus
     }, {
       headers: { ...defaultHeaders, 'Content-Type': 'application/merge-patch+json' }
-    });
-    return !!response.data.isFavorite;
-  },
+    }], 'Favoris mis à jour', 'Échec de la mise à jour des favoris', showToast);
+    return !!document.isFavorite;
+};
 
-  async createDocument(newDoc: {
+// ----------------------------------------------
+// ------------------- CREATE -------------------
+// ----------------------------------------------
+
+export const createDocumentService = async (newDoc: {
     titre: string;
     description?: string;
     type: string;
@@ -184,8 +192,8 @@ export const documentService = {
     tags?: string[];
     author?: string;
     partageInstance?: boolean;
-  }): Promise<Document> {
-    const response = await api.post('/api/documents', {
+  }, showToast = true): Promise<Document> => {
+    const item = await appel('createDocumentService', api.post, ['/api/documents', {
       titre: newDoc.titre,
       description: newDoc.description || '',
       filename: newDoc.titre.toLowerCase().replace(/[^a-z0-9]/g, '_') + '.' + (newDoc.type === 'excel' ? 'xlsx' : 'pdf'),
@@ -202,9 +210,8 @@ export const documentService = {
       departement: newDoc.departementId ? `/api/structure_departements/${newDoc.departementId}` : null
     }, {
       headers: { ...defaultHeaders, 'Content-Type': 'application/ld+json' }
-    });
+    }], 'Document créé', 'Impossible de créer le document', showToast);
 
-    const item = response.data;
     let categoryId = newDoc.categoryId || '';
     if (item.category) {
       if (typeof item.category === 'object' && item.category.id) {
@@ -228,13 +235,18 @@ export const documentService = {
       version: item.version,
       tags: item.tags || []
     };
-  },
+};
 
-  async deleteDocument(documentId: string): Promise<void> {
-    await api.delete(`/api/documents/${documentId}`, { headers: defaultHeaders });
-  },
+// ----------------------------------------------
+// ------------------- DELETE -------------------
+// ----------------------------------------------
 
-  updateCategoryCounts(categories: Category[], documents: Document[]): void {
+export const deleteDocumentService = async (documentId: string, showToast = true): Promise<void> => {
+    await appel('deleteDocumentService', api.delete, [`/api/documents/${documentId}`, { headers: defaultHeaders }], 'Document supprimé', 'Impossible de supprimer le document', showToast);
+};
+
+/** Recalcule le nombre de documents de chaque catégorie (sous-catégories comprises). */
+export const updateCategoryCounts = (categories: Category[], documents: Document[]): void => {
     const computeCount = (cat: Category): number => {
       const categoryIds = new Set<string>([cat.id]);
       const collectSubIds = (subs?: Category[]) => {
@@ -260,5 +272,4 @@ export const documentService = {
     for (const category of categories) {
       computeCount(category);
     }
-  }
 };

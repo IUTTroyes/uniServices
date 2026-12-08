@@ -108,7 +108,14 @@ import DocumentGrid from '@/components/Documents/DocumentGrid.vue';
 import DocumentList from '@/components/Documents/DocumentList.vue';
 import DocumentUploadModal from '@/components/Documents/DocumentUploadModal.vue';
 import DocumentDetailDrawer from '@/components/Documents/DocumentDetailDrawer.vue';
-import { documentService } from '@/service/documentService';
+import {
+  getDocumentCategoriesService,
+  getDocumentsService,
+  toggleFavoriteDocumentService,
+  createDocumentService,
+  deleteDocumentService,
+  updateCategoryCounts,
+} from '@/service/documentService';
 import { HeaderComponent, CardSkeleton, ListSkeleton } from '@components';
 import { useSecurity } from '@stores';
 import type { Category, Document, SortField, SortOrder, PaginationInfo, ViewMode } from '@types';
@@ -256,12 +263,12 @@ const loadData = async () => {
     const currentDepartmentId = security.currentDepartment?.id ? String(security.currentDepartment.id) : undefined;
 
     const [fetchedCategories, fetchedDocs] = await Promise.all([
-      documentService.fetchCategories({ activePackages, currentDepartmentId }),
-      documentService.fetchDocuments()
+      getDocumentCategoriesService({ activePackages, currentDepartmentId }),
+      getDocumentsService()
     ]);
     categories.value = fetchedCategories;
     documentsList.value = fetchedDocs;
-    documentService.updateCategoryCounts(categories.value, documentsList.value);
+    updateCategoryCounts(categories.value, documentsList.value);
   } catch (e) {
     console.error('Error loading documents:', e);
     toast.add({ severity: 'error', summary: 'Erreur', detail: 'Impossible de charger les documents depuis l\'API', life: 4000 });
@@ -310,7 +317,7 @@ const toggleFavorite = async (documentId: string) => {
   const doc = documentsList.value.find(d => d.id === documentId);
   if (doc) {
     try {
-      const newStatus = await documentService.toggleFavorite(documentId, doc.isFavorite);
+      const newStatus = await toggleFavoriteDocumentService(documentId, doc.isFavorite);
       doc.isFavorite = newStatus;
       toast.add({
         severity: 'info',
@@ -343,16 +350,15 @@ const confirmDeleteDocument = (doc: Document) => {
     acceptClass: 'p-button-danger',
     accept: async () => {
       try {
-        await documentService.deleteDocument(doc.id);
+        await deleteDocumentService(doc.id);
         documentsList.value = documentsList.value.filter(d => d.id !== doc.id);
-        documentService.updateCategoryCounts(categories.value, documentsList.value);
+        updateCategoryCounts(categories.value, documentsList.value);
         if (selectedDocument.value?.id === doc.id) {
           showDetailDrawer.value = false;
           selectedDocument.value = null;
         }
-        toast.add({ severity: 'success', summary: 'Supprimé', detail: 'Document supprimé avec succès', life: 3000 });
-      } catch (e) {
-        toast.add({ severity: 'error', summary: 'Erreur', detail: 'Impossible de supprimer le document', life: 3000 });
+      } catch {
+        // Erreur affichée par apiCall.
       }
     }
   });
@@ -362,15 +368,14 @@ const handleCreateDocument = async (docData: { titre: string; description?: stri
   try {
     const security = useSecurity();
     const currentDepartmentId = security.currentDepartment?.id ? String(security.currentDepartment.id) : undefined;
-    const created = await documentService.createDocument({
+    const created = await createDocumentService({
       ...docData,
       departementId: currentDepartmentId
     });
     documentsList.value.unshift(created);
-    documentService.updateCategoryCounts(categories.value, documentsList.value);
-    toast.add({ severity: 'success', summary: 'Document créé', detail: `"${created.title}" a été ajouté`, life: 3000 });
-  } catch (e) {
-    toast.add({ severity: 'error', summary: 'Erreur', detail: 'Impossible de créer le document sur l\'API', life: 3000 });
+    updateCategoryCounts(categories.value, documentsList.value);
+  } catch {
+    // Erreur affichée par apiCall.
   }
 };
 
