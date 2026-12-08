@@ -1,7 +1,7 @@
 <script setup>
 import { onMounted, ref } from 'vue'
 import { useAnneeUnivStore, useUsersStore } from '@stores'
-import { ErrorState, SimpleSkeleton, ListSkeleton, PermissionGuard, HeaderComponent } from '@components'
+import { ErrorState, SimpleSkeleton, ListSkeleton, PermissionGuard, HeaderComponent, ValidatedInput } from '@components'
 import { getDiplomesService, deleteAnneeService, deletePnService, deleteDiplomeService, deleteSemestreService, deleteUeService, deleteEnseignementUeService } from '@requests'
 import { synchronisationProgrameOreofService } from '@/service/oreofService.ts'
 import FicheRessource from '../../components/Pn/FicheRessource.vue'
@@ -438,8 +438,7 @@ const deleteObject = async (objectType, id) => {
     </template>
     <div class="flex flex-col gap-4">
       <div>
-        <label for="oreofId" class="font-bold mb-2 block">Id ORéOF associé</label>
-        <InputText v-model="oreofId" id="oreofId" placeholder="Saisir l'id ORéOF"/>
+        <ValidatedInput v-model="oreofId" name="oreofId" label="Id ORéOF associé" placeholder="Saisir l'id ORéOF" compact />
         <a
             v-if="oreofId"
             :href="`https://www.oreof.fr/formation/${oreofId}`"

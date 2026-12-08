@@ -113,6 +113,7 @@ const setFieldValue = (data, field, value) => {
     <Column v-for="(col, index) in props.columns" :key="index" :field="col.field" :header="col.header" :sortable="col.sortable" :class="col.class" :style="col.style">
       <template #body="slotProps">
         <slot :name="`body-${col.field}`" :data="slotProps.data" :value="getFieldValue(slotProps.data, col.field)">
+          <!-- Exception ValidatedInput : édition en ligne dans les cellules du tableau (raccourcis clavier, autofocus, actions par colonne). -->
           <div v-if="props.editingRowId === slotProps.data.id && col.form" class="relative group">
             <InputText
                 v-if="col.formType === 'text'"

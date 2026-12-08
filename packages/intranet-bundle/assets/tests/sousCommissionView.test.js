@@ -43,7 +43,18 @@ vi.mock('@/service/commissionService', () => ({
 vi.mock('@components', async () => {
   const { defineComponent, h } = await import('vue');
   const stub = defineComponent({ setup: () => () => h('div') });
-  return { HeaderComponent: stub, SimpleSkeleton: stub, Kpi: stub };
+  // ValidatedInput simplifié : un champ natif portant l'id (= name) et relayant la saisie.
+  const ValidatedInput = defineComponent({
+    props: { modelValue: null, name: String, type: String, disabled: Boolean },
+    emits: ['update:modelValue'],
+    setup: (props, { emit }) => () => h(props.type === 'textarea' ? 'textarea' : 'input', {
+      id: props.name,
+      value: props.modelValue,
+      disabled: props.disabled,
+      onInput: (event) => emit('update:modelValue', event.target.value),
+    }),
+  });
+  return { HeaderComponent: stub, SimpleSkeleton: stub, Kpi: stub, ValidatedInput, validationRules: { required: {} } };
 });
 
 vi.mock('@heroicons/vue/24/outline', () => ({

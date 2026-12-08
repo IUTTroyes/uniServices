@@ -1,8 +1,8 @@
 <script setup>
-import { ref } from "vue";
+import { computed, ref } from "vue";
 import { useRouter } from "vue-router";
 import { createDepartementService } from "@requests";
-import { ErrorState, HeaderComponent, Card } from "@components";
+import { ErrorState, HeaderComponent, Card, ValidatedInput, validationRules } from "@components";
 import { useToast } from "primevue/usetoast";
 
 const router = useRouter();
@@ -20,7 +20,15 @@ const form = ref({
   actif: true
 });
 
+const couleurHex = { pattern: /^#?[0-9a-fA-F]{6}$/, message: 'Six caractères hexadécimaux attendus (ex. 3B82F6)' };
+const formErrors = ref({});
+const formValid = computed(() => Object.values(formErrors.value).every(error => error === null));
+const handleValidation = (field, result) => {
+  formErrors.value = { ...formErrors.value, [field]: result.isValid ? null : result.errorMessage };
+};
+
 const save = async () => {
+  if (!formValid.value) return;
   if (!form.value.libelle || !form.value.libelle.trim()) {
     toast.add({
       severity: 'warn',
@@ -81,16 +89,7 @@ const save = async () => {
     <div v-else class="max-w-2xl">
       <form @submit.prevent="save" class="flex flex-col gap-6">
         <div class="flex flex-col gap-2">
-          <label for="libelle" class="font-semibold text-sm">Libellé <span class="text-red-500">*</span></label>
-          <InputText
-            id="libelle"
-            v-model="form.libelle"
-            placeholder="Ex: Informatique, MMI, GEII, TC..."
-            class="w-full"
-            required
-            autofocus
-          />
-          <small class="text-muted-color">Nom officiel ou usuel du département.</small>
+          <ValidatedInput v-model="form.libelle" name="libelle" label="Libellé" placeholder="Ex: Informatique, MMI, GEII, TC..." help-text="Nom officiel ou usuel du département." :input-attrs="{ autofocus: true }" :rules="[validationRules.required]" @validation="r => handleValidation('libelle', r)" />
         </div>
 
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -100,11 +99,16 @@ const save = async () => {
               <ColorPicker id="couleur" v-model="form.couleur" />
               <div class="relative flex-1">
                 <span class="absolute inset-y-0 left-0 flex items-center pl-3 pointer-events-none text-muted-color font-mono text-sm">#</span>
-                <InputText
+                <ValidatedInput
                   :model-value="form.couleur ? form.couleur.replace('#', '') : ''"
                   @update:model-value="val => form.couleur = val ? val.replace('#', '') : ''"
+                  name="couleur-hex"
                   placeholder="3B82F6"
-                  class="w-full font-mono text-sm pl-7"
+                  input-class="w-full font-mono text-sm pl-7"
+                  :rules="[couleurHex]"
+                  :input-attrs="{ 'aria-label': 'Couleur hexadécimale' }"
+                  compact
+                  @validation="r => handleValidation('couleur', r)"
                 />
               </div>
             </div>
@@ -112,48 +116,19 @@ const save = async () => {
           </div>
 
           <div class="flex flex-col gap-2">
-            <label for="telContact" class="font-semibold text-sm">Téléphone de contact</label>
-            <InputText
-              id="telContact"
-              v-model="form.telContact"
-              placeholder="Ex: 03 25 42 46 00"
-              class="w-full"
-            />
-            <small class="text-muted-color">Numéro du secrétariat.</small>
+            <ValidatedInput v-model="form.telContact" name="telContact" label="Téléphone de contact" placeholder="Ex: 03 25 42 46 00" help-text="Numéro du secrétariat." :rules="[validationRules.phone]" @validation="r => handleValidation('telContact', r)" />
           </div>
         </div>
 
         <div class="flex flex-col gap-2">
-          <label for="siteWeb" class="font-semibold text-sm">Site Web</label>
-          <InputText
-            id="siteWeb"
-            v-model="form.siteWeb"
-            placeholder="Ex: https://iut-troyes.univ-reims.fr"
-            class="w-full"
-          />
+          <ValidatedInput v-model="form.siteWeb" name="siteWeb" label="Site Web" placeholder="Ex: https://iut-troyes.univ-reims.fr" :rules="[validationRules.url]" @validation="r => handleValidation('siteWeb', r)" />
         </div>
 
         <div class="flex flex-col gap-2">
-          <label for="description" class="font-semibold text-sm">Description</label>
-          <Textarea
-            id="description"
-            v-model="form.description"
-            rows="3"
-            placeholder="Description du département..."
-            class="w-full"
-          />
+          <ValidatedInput v-model="form.description" name="description" label="Description" type="textarea" :rows="3" placeholder="Description du département..." />
         </div>
 
-        <div class="flex items-center gap-3 pt-2">
-          <Checkbox
-            id="actif"
-            v-model="form.actif"
-            :binary="true"
-          />
-          <label for="actif" class="font-medium text-sm cursor-pointer select-none">
-            Département actif
-          </label>
-        </div>
+        <ValidatedInput v-model="form.actif" name="actif" type="checkbox" label="Département actif" compact />
 
         <div class="flex items-center gap-3 pt-4 border-t border-surface-200 dark:border-surface-700">
           <Button
@@ -162,6 +137,7 @@ const save = async () => {
             icon="pi pi-check"
             severity="primary"
             :loading="isSubmitting"
+            :disabled="!formValid"
           />
           <Button
             type="button"

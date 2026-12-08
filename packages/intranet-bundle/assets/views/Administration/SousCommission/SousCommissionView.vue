@@ -2,7 +2,7 @@
 import ContexteSelection from '@/components/Structure/ContexteSelection.vue';
 import { ref, computed, onMounted, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { HeaderComponent, SimpleSkeleton, Kpi } from '@components';
+import { HeaderComponent, SimpleSkeleton, Kpi, ValidatedInput, validationRules } from '@components';
 import {
   UsersIcon,
   ChartBarIcon,
@@ -21,6 +21,8 @@ import {
 } from '@/service/commissionService';
 import SousCommissionApcTable from './components/SousCommissionApcTable.vue';
 import SousCommissionClassiqueTable from './components/SousCommissionClassiqueTable.vue';
+
+const OPTIONS_DECISION = [{ label: 'Validé', value: true }, { label: 'Non validé', value: false }];
 
 const route = useRoute();
 const router = useRouter();
@@ -596,10 +598,11 @@ watch([departementId, selectedAnneeUnivId], async () => {
         <thead><tr><th class="text-left">Étudiant</th><th>Proposition calculée</th><th>Décision du jury</th><th>Motif de dérogation</th></tr></thead>
         <tbody><tr v-for="row in commissionData?.rows ?? []" :key="row.scolariteSemestreId">
           <td>{{ row.nom }} {{ row.prenom }}</td><td>{{ row.decisionLibelle }}</td>
-          <td class="p-2"><select v-if="decisionsJury[row.scolariteSemestreId]" v-model="decisionsJury[row.scolariteSemestreId].decision" class="border rounded p-2" :disabled="saving">
-            <option :value="null">Choisir</option><option :value="true">Validé</option><option :value="false">Non validé</option>
-          </select></td>
-          <td><input v-if="decisionsJury[row.scolariteSemestreId]" v-model="decisionsJury[row.scolariteSemestreId].motif" class="border rounded p-2 w-full" aria-label="Motif de dérogation" :disabled="saving" /></td>
+          <td class="p-2"><ValidatedInput v-if="decisionsJury[row.scolariteSemestreId]" v-model="decisionsJury[row.scolariteSemestreId].decision"
+            :name="`decision-jury-${row.scolariteSemestreId}`" type="select" :options="OPTIONS_DECISION" placeholder="Choisir"
+            :disabled="saving" :input-attrs="{ 'aria-label': 'Décision du jury' }" compact /></td>
+          <td><ValidatedInput v-if="decisionsJury[row.scolariteSemestreId]" v-model="decisionsJury[row.scolariteSemestreId].motif"
+            :name="`motif-derogation-${row.scolariteSemestreId}`" :disabled="saving" :input-attrs="{ 'aria-label': 'Motif de dérogation' }" compact /></td>
         </tr></tbody>
       </table>
       <Message v-if="errorMessage" severity="error" class="mt-4">{{ errorMessage }}</Message>
@@ -607,8 +610,7 @@ watch([departementId, selectedAnneeUnivId], async () => {
     </Dialog>
     <Dialog v-model:visible="reouvertureDialog" modal header="Rouvrir la sous-commission" :closable="!saving">
       <p class="mb-4">La révision actuelle sera invalidée et conservée dans l’historique. Les résultats redeviendront provisoires.</p>
-      <label for="motif-reouverture" class="block mb-2">Motif obligatoire</label>
-      <textarea id="motif-reouverture" v-model="motifReouverture" class="border rounded p-2 w-full" :disabled="saving" />
+      <ValidatedInput v-model="motifReouverture" name="motif-reouverture" label="Motif" type="textarea" :rows="3" :disabled="saving" :rules="[validationRules.required]" />
       <Message v-if="errorMessage" severity="error">{{ errorMessage }}</Message>
       <template #footer><Button label="Annuler" severity="secondary" :disabled="saving" @click="reouvertureDialog = false" /><Button label="Rouvrir et invalider" severity="warn" :loading="saving" :disabled="!motifReouverture.trim()" @click="rouvrir" /></template>
     </Dialog>
@@ -623,8 +625,7 @@ watch([departementId, selectedAnneeUnivId], async () => {
       </div>
       <form v-if="revisionARestaurer" class="border rounded p-3 mb-3" @submit.prevent="restaurer">
         <p class="mb-3">Les résultats de la révision {{ revisionARestaurer.numero }} deviendront officiels dans une nouvelle révision validée.</p>
-        <label for="motif-restauration" class="block">Motif de restauration</label>
-        <InputText id="motif-restauration" v-model="motifRestauration" class="w-full mb-3" required :disabled="saving" />
+        <ValidatedInput v-model="motifRestauration" name="motif-restauration" label="Motif de restauration" class="mb-3" :disabled="saving" :rules="[validationRules.required]" />
         <Message v-if="erreurRestauration" severity="error" class="mb-3">{{ erreurRestauration }}</Message>
         <Button type="button" label="Annuler" text :disabled="saving" @click="revisionARestaurer = null" />
         <Button type="submit" label="Confirmer la restauration" :loading="saving" :disabled="saving || !motifRestauration.trim()" />

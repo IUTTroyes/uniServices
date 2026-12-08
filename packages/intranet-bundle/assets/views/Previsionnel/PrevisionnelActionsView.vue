@@ -113,6 +113,7 @@ const telechargerModele = () => {
       <p class="text-muted-color">Renseignez l’identifiant du personnel, le code de l’enseignement, les heures totales et le nombre de groupes.</p>
       <Button label="Télécharger le modèle CSV" icon="pi pi-download" outlined class="self-start" @click="telechargerModele" />
       <label for="previ-import">Fichier CSV</label>
+      <!-- Exception ValidatedInput : champ fichier natif (CSV) piloté par ref. -->
       <input id="previ-import" ref="fichierInput" type="file" accept=".csv,text/csv" :disabled="enregistrement" @change="fichier = $event.target.files[0] ?? null">
       <Button label="Importer" icon="pi pi-upload" :disabled="!fichier || enregistrement" class="self-start" @click="importer" />
     </section>

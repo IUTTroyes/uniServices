@@ -699,6 +699,7 @@ onUnmounted(() => {
           </template>
         </Column>
         <Column field="etudiant.bac" header="Bac" />
+        <!-- Exception ValidatedInput : grille d'affectation (radio par cellule, case « tout sélectionner » à état indéterminé via ref). -->
         <Column v-for="g in groupes[selectedGroupe]" :key="g.id">
           <!-- Entête : checkbox pour cocher/décocher ce groupe pour toutes les lignes -->
           <template #header>

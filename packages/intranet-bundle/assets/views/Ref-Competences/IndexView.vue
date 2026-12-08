@@ -9,7 +9,9 @@ import {
   ErrorState,
   ListSkeleton,
   SimpleSkeleton,
-  HeaderComponent
+  HeaderComponent,
+  ValidatedInput,
+  validationRules
 } from "@components";
 import AfficheReferentielCompetences from "@/components/Pn/AfficheReferentielCompetences.vue";
 
@@ -358,55 +360,21 @@ const handleCreateReferentiel = async () => {
     >
       <div class="space-y-4 pt-2">
         <div class="flex flex-col gap-1.5">
-          <label for="ref-libelle" class="font-medium text-sm text-surface-700 dark:text-surface-200">
-            Libellé du référentiel <span class="text-red-500">*</span>
-          </label>
-          <InputText
-            id="ref-libelle"
-            v-model="newReferentiel.libelle"
-            placeholder="Ex : Référentiel de compétences du B.U.T. MMI"
-            class="w-full"
-          />
+          <ValidatedInput v-model="newReferentiel.libelle" name="ref-libelle" label="Libellé du référentiel" placeholder="Ex : Référentiel de compétences du B.U.T. MMI" :rules="[validationRules.required]" />
         </div>
 
         <div class="grid grid-cols-2 gap-3">
           <div class="flex flex-col gap-1.5">
-            <label for="ref-annee" class="font-medium text-sm text-surface-700 dark:text-surface-200">
-              Année de publication
-            </label>
-            <InputText
-              id="ref-annee"
-              v-model="newReferentiel.anneePublication"
-              type="number"
-              placeholder="Ex : 2024"
-              class="w-full"
-            />
+            <ValidatedInput v-model="newReferentiel.anneePublication" name="ref-annee" label="Année de publication" placeholder="Ex : 2024" :input-attrs="{ type: 'number' }" />
           </div>
 
           <div class="flex flex-col gap-1.5">
-            <label for="ref-oreof" class="font-medium text-sm text-surface-700 dark:text-surface-200">
-              ID ORéOF (optionnel)
-            </label>
-            <InputText
-              id="ref-oreof"
-              v-model="newReferentiel.oreofId"
-              placeholder="Ex : 687"
-              class="w-full"
-            />
+            <ValidatedInput v-model="newReferentiel.oreofId" name="ref-oreof" label="ID ORéOF (optionnel)" placeholder="Ex : 687" />
           </div>
         </div>
 
         <div class="flex flex-col gap-1.5">
-          <label for="ref-desc" class="font-medium text-sm text-surface-700 dark:text-surface-200">
-            Description
-          </label>
-          <Textarea
-            id="ref-desc"
-            v-model="newReferentiel.description"
-            rows="3"
-            placeholder="Description succincte du référentiel..."
-            class="w-full"
-          />
+          <ValidatedInput v-model="newReferentiel.description" name="ref-desc" label="Description" type="textarea" :rows="3" placeholder="Description succincte du référentiel..." />
         </div>
 
         <div class="p-3 rounded-xl bg-surface-50 dark:bg-surface-800 text-xs text-muted-color">

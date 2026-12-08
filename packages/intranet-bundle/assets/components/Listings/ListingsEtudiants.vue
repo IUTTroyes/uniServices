@@ -11,7 +11,7 @@ import {
   exportTrombinoscopeSemestreService,
   exportPersonnaliseService,
 } from '@requests';
-import { EmptyState } from '@components';
+import { EmptyState, ValidatedInput } from '@components';
 
 const props = withDefaults(
   defineProps<{
@@ -53,6 +53,19 @@ const isExportingCustom = ref(false);
 const departementId = computed(() => usersStore.departementDefaut?.id ?? null);
 const selectedAnneeUnivId = computed(() => anneeUnivStore.selectedAnneeUniv?.id ?? null);
 
+const COLONNES_EXPORT = [
+  { label: 'N° Étudiant', value: 'numEtudiant' },
+  { label: 'Nom', value: 'nom' },
+  { label: 'Prénom', value: 'prenom' },
+  { label: 'Email Universitaire', value: 'mailUniv' },
+  { label: 'Bac / Origine', value: 'bac' },
+  { label: "Groupes d'affectation", value: 'groupes' },
+];
+const optionsPerimetre = computed(() => [
+  { label: `Tout le semestre (${selectedSemestre.value?.libelle ?? ''})`, value: 'semestre' },
+  { label: 'Un groupe précis', value: 'groupe' },
+]);
+const optionsGroupes = computed(() => groupes.value.map(g => ({ label: g.libelle, value: g.id })));
 const selectedSemestre = computed(() => {
   return semestres.value.find((s) => s.id === selectedSemestreId.value) || null;
 });
@@ -538,46 +551,12 @@ const trombiMenuItems = computed(() => {
       <div class="flex flex-col gap-4 py-2">
         <!-- Périmètre -->
         <div class="flex flex-col gap-1.5">
-          <label class="text-xs font-semibold text-neutral-700 dark:text-neutral-200 uppercase tracking-wide">
-            Périmètre d'export
-          </label>
-          <div class="flex items-center gap-4 text-sm">
-            <label class="flex items-center gap-2 cursor-pointer">
-              <input
-                type="radio"
-                name="customScope"
-                value="semestre"
-                v-model="customScope"
-                class="accent-primary-600"
-              />
-              <span>Tout le semestre ({{ selectedSemestre?.libelle }})</span>
-            </label>
-            <label class="flex items-center gap-2 cursor-pointer">
-              <input
-                type="radio"
-                name="customScope"
-                value="groupe"
-                v-model="customScope"
-                class="accent-primary-600"
-              />
-              <span>Un groupe précis</span>
-            </label>
-          </div>
+          <ValidatedInput v-model="customScope" name="custom-scope" label="Périmètre d'export" type="radio" :options="optionsPerimetre" compact />
         </div>
 
         <!-- Choix du groupe si périmètre groupe -->
         <div v-if="customScope === 'groupe'" class="flex flex-col gap-1.5">
-          <label class="text-xs font-semibold text-neutral-700 dark:text-neutral-200">
-            Sélectionner le groupe
-          </label>
-          <Select
-            v-model="customGroupeId"
-            :options="groupes"
-            option-label="libelle"
-            option-value="id"
-            placeholder="Choisir un groupe"
-            class="w-full text-sm"
-          />
+          <ValidatedInput v-model="customGroupeId" name="custom-groupe" label="Sélectionner le groupe" type="select" :options="optionsGroupes" placeholder="Choisir un groupe" compact />
         </div>
 
         <!-- Format de sortie -->
@@ -624,34 +603,9 @@ const trombiMenuItems = computed(() => {
 
         <!-- Colonnes à inclure -->
         <div class="flex flex-col gap-1.5">
-          <label class="text-xs font-semibold text-neutral-700 dark:text-neutral-200 uppercase tracking-wide">
-            Colonnes à exporter
-          </label>
-          <div class="grid grid-cols-2 gap-2 text-sm bg-neutral-50 dark:bg-neutral-800/60 p-3 rounded-lg border border-neutral-200/60 dark:border-neutral-700/60">
-            <label class="flex items-center gap-2 cursor-pointer">
-              <input type="checkbox" value="numEtudiant" v-model="customChamps" class="accent-primary-600 rounded" />
-              <span>N° Étudiant</span>
-            </label>
-            <label class="flex items-center gap-2 cursor-pointer">
-              <input type="checkbox" value="nom" v-model="customChamps" class="accent-primary-600 rounded" />
-              <span>Nom</span>
-            </label>
-            <label class="flex items-center gap-2 cursor-pointer">
-              <input type="checkbox" value="prenom" v-model="customChamps" class="accent-primary-600 rounded" />
-              <span>Prénom</span>
-            </label>
-            <label class="flex items-center gap-2 cursor-pointer">
-              <input type="checkbox" value="mailUniv" v-model="customChamps" class="accent-primary-600 rounded" />
-              <span>Email Universitaire</span>
-            </label>
-            <label class="flex items-center gap-2 cursor-pointer">
-              <input type="checkbox" value="bac" v-model="customChamps" class="accent-primary-600 rounded" />
-              <span>Bac / Origine</span>
-            </label>
-            <label class="flex items-center gap-2 cursor-pointer">
-              <input type="checkbox" value="groupes" v-model="customChamps" class="accent-primary-600 rounded" />
-              <span>Groupes d'affectation</span>
-            </label>
+          <p class="q-label">Colonnes à exporter</p>
+          <div class="bg-neutral-50 dark:bg-neutral-800/60 p-3 rounded-lg border border-neutral-200/60 dark:border-neutral-700/60">
+            <ValidatedInput v-model="customChamps" name="custom-champs" type="checkbox-group" :options="COLONNES_EXPORT" :input-attrs="{ 'aria-label': 'Colonnes à exporter' }" compact />
           </div>
         </div>
       </div>
