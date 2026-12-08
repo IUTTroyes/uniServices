@@ -3,7 +3,7 @@ import { computed } from 'vue';
 import {ErrorState} from "@components";
 import { hasPermission } from "@utils/permissions";
 
-const isSuperAdmin = computed(() => hasPermission('SUPER_ADMIN'));
+const isSuperAdmin = computed(() => hasPermission('isSuperAdmin'));
 
 // La configuration des établissements (identité, structures, applications, intégrations) est réservée au super administrateur.
 const panelMenuEtablissementItems = computed(() => isSuperAdmin.value ? [

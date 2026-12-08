@@ -64,9 +64,11 @@
         ></textarea>
       </div>
 
-      <label v-if="security.hasInstancePermission('ROLE_DOCUMENT_MANAGER')" class="flex items-center gap-2">
-        <ToggleSwitch v-model="form.partageInstance" /> Partager avec tous les établissements
-      </label>
+      <PermissionGuard permission="instance:ROLE_DOCUMENT_MANAGER">
+        <label class="flex items-center gap-2">
+          <ToggleSwitch v-model="form.partageInstance" /> Partager avec tous les établissements
+        </label>
+      </PermissionGuard>
       <!-- Tags -->
       <div>
         <label class="block text-sm font-medium text-gray-700 mb-1">Tags (séparés par des virgules)</label>
@@ -112,8 +114,7 @@
 <script setup lang="ts">
 import { ref, computed } from 'vue';
 import ToggleSwitch from 'primevue/toggleswitch';
-import { useSecurity } from '@stores/securityStore';
-const security = useSecurity();
+import { PermissionGuard } from '@components';
 import type { Category } from '@types';
 
 interface Props {

@@ -42,7 +42,7 @@ const PERIMETRES = [
     { valeur: 'en_cours', libelle: 'En cours' },
 ];
 
-const peutCreer = computed(() => hasPermission('ROLE_FINANCE_DEMANDEUR'));
+const peutCreer = computed(() => hasPermission('canCreateFinanceDemande'));
 const monId = computed(() => userStore.user?.id ?? null);
 const statutOptions = Object.entries(STATUS_WORKFLOW_MAP).map(([valeur, info]) => ({ valeur, libelle: info.label }));
 const libelleFournisseur = (d) => d.fournisseur?.nomFournisseur || d.fournisseurPropose || '';

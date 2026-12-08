@@ -6,6 +6,7 @@ import { ref, computed, onMounted, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { useToast } from 'primevue/usetoast';
 import { useUsersStore } from '@stores';
+import { hasPermission } from '@utils/permissions';
 
 const userStore = useUsersStore();
 import {
@@ -524,7 +525,7 @@ const loadAllData = async () => {
     dbAnneeUnivs.value = years || [];
 
     const semestresParams = { limit: 100 };
-    if (!userStore.isSuperAdmin && userStore.departementDefaut?.id) {
+    if (!hasPermission('canViewAllDepartements') && userStore.departementDefaut?.id) {
       semestresParams.departement = userStore.departementDefaut.id;
     }
     const semestres = await getSemestresService(semestresParams);

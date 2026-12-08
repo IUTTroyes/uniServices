@@ -45,19 +45,10 @@ const showDuplicateModal = ref(false);
 const selectedSurveyToDuplicate = ref<Survey | null>(null);
 
 // Scope management
-const isGlobalQuality = computed(() => {
-  return (
-    hasPermission('isQualite') ||
-    hasPermission('isSuperAdmin') ||
-    hasPermission('isDirection') ||
-    Boolean(userStore?.isQualite) ||
-    Boolean(userStore?.isSuperAdmin) ||
-    Boolean(userStore?.isDirection)
-  );
-});
+const isGlobalQuality = computed(() => hasPermission('canViewAllQuestionnaires'));
 
 const isChefDepartement = computed(() => {
-  return hasPermission('isChefDepartement') || Boolean(userStore?.isChefDepartement);
+  return hasPermission('isChefDepartement');
 });
 
 const currentDepartmentName = computed(() => {

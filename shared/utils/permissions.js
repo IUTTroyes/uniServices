@@ -72,8 +72,21 @@ const compositePermissions = {
   canManageCommunication: ['isRelaiComm'],
   canAccessInformatique: ['isInformatique'],
   canAccessComptabilite: ['isCompta'],
-  canAccessQualite: ['isQualite']
+  canAccessQualite: ['isQualite'],
+  // Les rôles propres à un module (hors catalogue de simulation) s'écrivent tels quels (ROLE_…).
+  canCreateFinanceDemande: ['ROLE_FINANCE_DEMANDEUR'],
+  // Pilotage des questionnaires : mêmes rôles que côté serveur (QuestionnaireAccess).
+  canManageQuestionnaires: [
+    'isQualite', 'ROLE_QUESTIONNAIRE_MANAGER', 'isChefDepartement',
+    'isDirecteurEtudes', 'isDirection', 'ROLE_ADMIN', 'isSuperAdmin',
+  ],
+  canViewAllQuestionnaires: ['isQualite', 'isDirection', 'isSuperAdmin'],
+  canCoordinateStages: ['isStage', 'isChefDepartement', 'isSuperAdmin'],
+  canViewAllDepartements: ['isSuperAdmin']
 };
+
+const roleDeComposite = (roleKey) => ROLE_MAP[roleKey]
+  ?? (roleKey.startsWith('ROLE_') || roleKey === 'SUPER_ADMIN' ? roleKey : null);
 
 // Handlers de permissions contextuelles nommées
 // Permet d'écrire: hasPermission({ permission: 'canManageEvaluation', context: { evaluation } })
@@ -235,6 +248,11 @@ function checkSinglePermission(permission, userStore, context = {}) {
     return security.hasPackage(packageName);
   }
 
+  // Permission d'instance (tous établissements), ex: 'instance:ROLE_DOCUMENT_MANAGER'
+  if (typeof permission === 'string' && permission.startsWith('instance:')) {
+    return security.hasInstancePermission(permission.slice(9));
+  }
+
   // Vérifier les types d'utilisateurs
   if (permission === 'isPersonnel') {
     return userStore.isPersonnel;
@@ -274,7 +292,7 @@ function checkSinglePermission(permission, userStore, context = {}) {
   if (permission in compositePermissions) {
     // Vérifier si l'utilisateur possède l'un des rôles qui accordent cette permission
     return compositePermissions[permission].some(roleKey => {
-      const mappedRole = ROLE_MAP[roleKey];
+      const mappedRole = roleDeComposite(roleKey);
       return mappedRole ? userStore.hasRole(mappedRole, context?.diplome) : false;
     });
   }

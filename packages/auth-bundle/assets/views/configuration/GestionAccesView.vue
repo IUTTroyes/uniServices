@@ -9,7 +9,7 @@ import AccessPersonnelDialog from "./components/AccessPersonnelDialog.vue";
 import CreatePersonnelDialog from "./components/CreatePersonnelDialog.vue";
 import { usePersonnelFilters } from '@composables/filters/usersFilters/usePersonnelFilters.ts';
 
-const isSuperAdmin = computed(() => hasPermission('SUPER_ADMIN'))
+const isSuperAdmin = computed(() => hasPermission('isSuperAdmin'))
 const anneeUnivStore = useAnneeUnivStore();
 const selectedAnneeUniversitaireId = computed(() => anneeUnivStore.selectedAnneeUniv?.id ?? null);
 const etablissementStore = useEtablissementStore()
