@@ -13,8 +13,7 @@ import ButtonInfo from '@components/components/Buttons/ButtonInfo.vue'
 import ButtonEdit from '@components/components/Buttons/ButtonEdit.vue'
 import ButtonDelete from '@components/components/Buttons/ButtonDelete.vue'
 import { FilterMatchMode } from '@primevue/core/api'
-import api from '@helpers/axios.js'
-import { normalizeCollectionResponse } from '@helpers/collectionResponse.js'
+import { getCollectionService } from '@requests/collectionService.js'
 
 /**
  * Tableau générique.
@@ -186,8 +185,7 @@ const fetchData = async () => {
   })
 
   try {
-    const response = await api.get(endpoint, { params })
-    const normalized = normalizeCollectionResponse(response.data)
+    const normalized = await getCollectionService(endpoint, params)
     totalRecords.value = normalized.totalRecords
     data.value = normalized.items
   } finally {

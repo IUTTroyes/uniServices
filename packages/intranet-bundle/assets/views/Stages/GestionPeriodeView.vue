@@ -1,12 +1,10 @@
 <script setup>
 import { ref } from 'vue'
 import CustomDataTable from '@components/components/CustomDataTable.vue'
-import apiCall from '@helpers/apiCall.js'
 import ModalCrud from '@components/components/ModalCrud.vue'
 import fields from '@/forms/stagePeriodeForm.js'
 
-import createApiService from '@requests/apiService'
-const stagePeriodeService = createApiService('/api/stage_periodes')
+import { createStagePeriodeService, updateStagePeriodeService, deleteStagePeriodeService } from '@/service/stagePeriodeService'
 
 const selectedPeriode = ref(null)
 const updateDialog = ref(false)
@@ -42,7 +40,7 @@ const handleSuccess = () => {
 }
 
 const deleteDiplome = async (id) => {
-  await apiCall(stagePeriodeService.delete, [id.id], 'Période de stage supprimée', 'Une erreur est survenue lors de la suppression de la période de stage')
+  await deleteStagePeriodeService(id.id)
   refreshKey.value++
 }
 </script>
@@ -73,7 +71,7 @@ const deleteDiplome = async (id) => {
       :params="{
         departement: departement
       }"
-      :serviceMethod="(data) => apiCall(stagePeriodeService.update, [selectedPeriode.id, data], 'Péride de stage mise à jour', 'Une erreur est survenue lors de la mise à jour de la période de stage')"
+      :serviceMethod="(data) => updateStagePeriodeService(selectedPeriode.id, data)"
       :onClose="hideDialog"
       :onSuccess="handleSuccess"
   >
@@ -87,7 +85,7 @@ const deleteDiplome = async (id) => {
         departement: departement
       }"
       mode="new"
-      :serviceMethod="(data) => apiCall(stagePeriodeService.create, [data], 'Période de stage créée', 'Une erreur est survenue lors de la création de la période de stage')"
+      :serviceMethod="(data) => createStagePeriodeService(data)"
       :onClose="hideDialog"
       :onSuccess="handleSuccess"
       @hide="hideDialog"

@@ -3,6 +3,7 @@ export * from './organisationService.js';
 export * from './connexionService.js';
 export * from './notificationService.js';
 export * from './messagerieService.js';
+export * from './collectionService.js';
 export * from './emailTemplateService.js';
 export * from './addressService.js';
 

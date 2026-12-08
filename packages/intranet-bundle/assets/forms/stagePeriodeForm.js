@@ -1,5 +1,5 @@
 import { reactive } from 'vue';
-import api from '@helpers/axios.js'
+import { getAnneesUniversitairesService, getSemestresService } from '@requests'
 
 const fields = (params) => reactive({
   libelle: {
@@ -20,8 +20,8 @@ const fields = (params) => reactive({
     fluid: true,
     as: 'Select',
     fetchData: async () => {
-      const response = await api.get('/api/structure_annee_universitaires');
-      return response.data;
+      // DynamicFormControl lit la propriété member.
+      return { member: await getAnneesUniversitairesService() };
     },
     optionLabel: 'libelle',
     validation: {
@@ -36,8 +36,7 @@ const fields = (params) => reactive({
     fluid: true,
     as: 'Select',
     fetchData: async () => {
-      const response = await api.get(`/api/structure_semestres?departement=${params.departement}`);
-      return response.data;
+      return { member: await getSemestresService({ departement: params.departement }) };
     },
     optionLabel: 'libelle',
     // schema: userNameSchema
@@ -85,8 +84,7 @@ const fields = (params) => reactive({
     fluid: true,
     as: 'Checkbox',
     fetchData: async () => {
-      const response = await api.get(`/api/structure_semestres?departement=${params.departement}`);
-      return response.data;
+      return { member: await getSemestresService({ departement: params.departement }) };
     },
     optionLabel: 'libelle',
     layout: 'row'
