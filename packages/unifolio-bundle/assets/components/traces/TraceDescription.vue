@@ -1,5 +1,5 @@
 <script setup>
-import { Card, ValidatedInput } from '@components';
+import { Card, ValidatedInput, validationRules } from '@components';
 import Select from 'primevue/select';
 import { TYPES_ACTIVITE } from './options';
 
@@ -24,7 +24,7 @@ const libelleScolarite = (s) => [s.annee, s.anneeUniversitaire].filter(Boolean).
   <Card bare tag="section" class="p-4 flex flex-col gap-4">
     <h3 class="text-base font-semibold m-0">Description</h3>
     <div class="flex flex-col gap-2">
-      <ValidatedInput v-model="titre" name="trace-titre" label="Titre" :disabled="!modifiable" :input-attrs="{ maxlength: 255 }" compact />
+      <ValidatedInput v-model="titre" name="trace-titre" label="Titre" :rules="[validationRules.required]" validate-on-blur :disabled="!modifiable" :input-attrs="{ maxlength: 255 }" compact />
     </div>
     <div class="grid gap-4 sm:grid-cols-3">
       <div class="flex flex-col gap-2">

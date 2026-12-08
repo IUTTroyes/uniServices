@@ -75,7 +75,7 @@ const action = async (fn) => {
   }
 };
 
-const formatDate = (iso) => formatDateFr(iso);
+const formatDate = (iso) => formatDateFr(iso, 'longue');
 </script>
 
 <template>
