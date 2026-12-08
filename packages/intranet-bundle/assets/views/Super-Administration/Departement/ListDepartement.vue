@@ -6,7 +6,7 @@ import {
   updateDepartementService,
   deleteDepartementService
 } from "@requests";
-import { EmptyState, ErrorState, ListSkeleton, ButtonDelete, ButtonEdit, ButtonSave, HeaderComponent, Card } from "@components";
+import { EmptyState, ErrorState, ListSkeleton, ButtonDelete, ButtonEdit, ButtonSave, HeaderComponent, Card, ValidatedInput, validationRules } from "@components";
 import { useToast } from "primevue/usetoast";
 
 const toast = useToast();
@@ -96,16 +96,15 @@ const openEditDialog = (dept) => {
   dialogVisible.value = true;
 };
 
+const couleurHex = { pattern: /^#?[0-9a-fA-F]{6}$/, message: 'Six caractères hexadécimaux attendus (ex. 3B82F6)' };
+const formErrors = ref({});
+const formValid = computed(() => Object.values(formErrors.value).every(error => error === null));
+const handleValidation = (field, result) => {
+  formErrors.value = { ...formErrors.value, [field]: result.isValid ? null : result.errorMessage };
+};
+
 const saveDepartement = async () => {
-  if (!formDepartement.value.libelle || !formDepartement.value.libelle.trim()) {
-    toast.add({
-      severity: 'warn',
-      summary: 'Validation',
-      detail: 'Le libellé du département est obligatoire.',
-      life: 3000
-    });
-    return;
-  }
+  if (!formValid.value) return;
 
   isSubmitting.value = true;
   try {
@@ -120,32 +119,14 @@ const saveDepartement = async () => {
 
     if (isEditing.value) {
       await updateDepartementService(formDepartement.value.id, payload);
-      toast.add({
-        severity: 'success',
-        summary: 'Succès',
-        detail: 'Département mis à jour avec succès.',
-        life: 3000
-      });
     } else {
       await createDepartementService(payload);
-      toast.add({
-        severity: 'success',
-        summary: 'Succès',
-        detail: 'Département créé avec succès.',
-        life: 3000
-      });
     }
 
     dialogVisible.value = false;
     await getDepartements();
   } catch (error) {
     console.error("Erreur lors de l'enregistrement du département:", error);
-    toast.add({
-      severity: 'error',
-      summary: 'Erreur',
-      detail: "Une erreur est survenue lors de l'enregistrement.",
-      life: 3000
-    });
   } finally {
     isSubmitting.value = false;
   }
@@ -156,7 +137,7 @@ const toggleActif = async (departement) => {
     const data = {
       actif: !departement.actif,
     };
-    await updateDepartementService(departement.id, data);
+    await updateDepartementService(departement.id, data, false); // message contextuel ci-dessous
     departement.actif = !departement.actif;
     toast.add({
       severity: 'success',
@@ -172,28 +153,15 @@ const toggleActif = async (departement) => {
       detail: 'Une erreur est survenue lors de la mise à jour.',
       life: 3000
     });
-    hasError.value = true;
   }
 };
 
 const deleteDepartement = async (dept) => {
   try {
     await deleteDepartementService(dept.id);
-    toast.add({
-      severity: 'success',
-      summary: 'Succès',
-      detail: 'Département supprimé avec succès.',
-      life: 3000
-    });
     await getDepartements();
   } catch (error) {
     console.error("Erreur lors de la suppression du département:", error);
-    toast.add({
-      severity: 'error',
-      summary: 'Erreur',
-      detail: 'Impossible de supprimer ce département. Des diplômes ou personnels y sont rattachés.',
-      life: 4000
-    });
   }
 };
 </script>
@@ -331,16 +299,16 @@ const deleteDepartement = async (dept) => {
     :style="{ width: '520px' }"
   >
     <div class="flex flex-col gap-4 py-2">
-      <div class="flex flex-col gap-2">
-        <label for="dept-libelle" class="font-semibold text-sm">Libellé <span class="text-red-500">*</span></label>
-        <InputText
-          id="dept-libelle"
-          v-model="formDepartement.libelle"
-          placeholder="Ex: Informatique, MMI, GEII, TC..."
-          class="w-full"
-          autofocus
-        />
-      </div>
+      <ValidatedInput
+        v-model="formDepartement.libelle"
+        name="libelle"
+        label="Libellé *"
+        placeholder="Ex: Informatique, MMI, GEII, TC..."
+        :rules="[validationRules.required]"
+        :input-attrs="{ autofocus: true }"
+        compact
+        @validation="result => handleValidation('libelle', result)"
+      />
 
       <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
         <div class="flex flex-col gap-2">
@@ -349,58 +317,51 @@ const deleteDepartement = async (dept) => {
             <ColorPicker id="dept-couleur" v-model="formDepartement.couleur" />
             <div class="relative flex-1">
               <span class="absolute inset-y-0 left-0 flex items-center pl-3 pointer-events-none text-muted-color font-mono text-sm">#</span>
-              <InputText
+              <ValidatedInput
                 :model-value="formDepartement.couleur ? formDepartement.couleur.replace('#', '') : ''"
                 @update:model-value="val => formDepartement.couleur = val ? val.replace('#', '') : ''"
+                name="couleur"
                 placeholder="3B82F6"
-                class="w-full font-mono text-sm pl-7"
+                input-class="w-full font-mono text-sm pl-7"
+                :rules="[couleurHex]"
+                :input-attrs="{ 'aria-label': 'Couleur hexadécimale' }"
+                compact
+                @validation="result => handleValidation('couleur', result)"
               />
             </div>
           </div>
         </div>
 
-        <div class="flex flex-col gap-2">
-          <label for="dept-tel" class="font-semibold text-sm">Téléphone de contact</label>
-          <InputText
-            id="dept-tel"
-            v-model="formDepartement.telContact"
-            placeholder="Ex: 03 25 42 46 00"
-            class="w-full"
-          />
-        </div>
-      </div>
-
-      <div class="flex flex-col gap-2">
-        <label for="dept-site" class="font-semibold text-sm">Site Web</label>
-        <InputText
-          id="dept-site"
-          v-model="formDepartement.siteWeb"
-          placeholder="Ex: https://iut-troyes.univ-reims.fr"
-          class="w-full"
+        <ValidatedInput
+          v-model="formDepartement.telContact"
+          name="telContact"
+          label="Téléphone de contact"
+          placeholder="Ex: 03 25 42 46 00"
+          :rules="[validationRules.phone]"
+          compact
+          @validation="result => handleValidation('telContact', result)"
         />
       </div>
 
-      <div class="flex flex-col gap-2">
-        <label for="dept-desc" class="font-semibold text-sm">Description</label>
-        <Textarea
-          id="dept-desc"
-          v-model="formDepartement.description"
-          rows="3"
-          placeholder="Description du département d'enseignement..."
-          class="w-full"
-        />
-      </div>
-
-      <div class="flex items-center gap-3 pt-2">
-        <Checkbox
-          id="dept-actif"
-          v-model="formDepartement.actif"
-          :binary="true"
-        />
-        <label for="dept-actif" class="font-medium text-sm cursor-pointer select-none">
-          Département actif
-        </label>
-      </div>
+      <ValidatedInput
+        v-model="formDepartement.siteWeb"
+        name="siteWeb"
+        label="Site Web"
+        placeholder="Ex: https://iut-troyes.univ-reims.fr"
+        :rules="[validationRules.url]"
+        compact
+        @validation="result => handleValidation('siteWeb', result)"
+      />
+      <ValidatedInput
+        v-model="formDepartement.description"
+        name="description"
+        label="Description"
+        type="textarea"
+        :rows="3"
+        placeholder="Description du département d'enseignement..."
+        compact
+      />
+      <ValidatedInput v-model="formDepartement.actif" name="actif" type="checkbox" label="Département actif" compact />
     </div>
 
     <template #footer>
@@ -418,6 +379,7 @@ const deleteDepartement = async (dept) => {
           icon="pi pi-check"
           severity="primary"
           @click="saveDepartement"
+          :disabled="!formValid"
           :loading="isSubmitting"
         />
       </div>
