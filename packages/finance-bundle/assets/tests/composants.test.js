@@ -148,6 +148,7 @@ describe('DemandeAchatDetailView', () => {
         api.get.mockImplementation(async (url) => {
             if (url === '/api/finance_taux_tvas') return { data: { member: TAUX, totalItems: TAUX.length } };
             if (url === '/api/finance_bon_commandes/42') return { data: c };
+            if (url === '/api/mini/structure_services') return { data: { member: [] } };
             throw new Error('URL inattendue ' + url);
         });
     };
