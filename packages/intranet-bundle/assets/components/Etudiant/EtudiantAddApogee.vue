@@ -237,7 +237,6 @@ onMounted(async() => {
             Récupérez les photos (format .zip) sur le bureau virtuel de l'URCA (enseignement > trombinoscope) et importez les ici.
           </Message>
         </div>
-        <Toast />
         <FileUpload
             name="zipUpload"
             :multiple="false"

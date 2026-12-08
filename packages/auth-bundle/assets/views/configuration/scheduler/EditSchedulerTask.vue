@@ -3,7 +3,7 @@ import { ref, onMounted, computed } from 'vue';
 import { useRouter, useRoute } from 'vue-router';
 import { getSchedulerCommandsService, getSchedulerTaskService, createSchedulerTaskService, updateSchedulerTaskService } from '@/service/schedulerService';
 import { useToast } from 'primevue/usetoast';
-import Toast from 'primevue/toast';
+import { ListSkeleton } from '@components';
 
 const router = useRouter();
 const route = useRoute();
@@ -137,7 +137,6 @@ onMounted(async () => {
 
 <template>
   <div class="h-full p-4 max-w-4xl mx-auto">
-    <Toast />
 
     <div class="flex items-center gap-4 mb-6">
       <Button icon="pi pi-arrow-left" severity="secondary" rounded @click="router.push('/auth/configuration/scheduler')" />
@@ -152,10 +151,7 @@ onMounted(async () => {
       </div>
     </div>
 
-    <div v-if="loading" class="card p-8 text-center bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 shadow-sm">
-      <i class="pi pi-spin pi-spinner text-4xl text-primary"></i>
-      <p class="mt-4 text-slate-500">Chargement de la tâche...</p>
-    </div>
+    <ListSkeleton v-if="loading" />
 
     <div v-else class="card p-6 bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col gap-6">
       <!-- Nom de la tâche -->

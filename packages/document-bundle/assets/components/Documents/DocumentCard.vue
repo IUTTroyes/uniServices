@@ -77,14 +77,14 @@
         >
           📥
         </button>
-        <button
-          v-permission="'isPersonnel'"
-          @click.stop="$emit('deleteDocument', document)"
-          class="p-1.5 text-surface-500 dark:text-surface-400 hover:text-red-600 hover:bg-red-50 rounded transition-colors"
-          title="Supprimer"
-        >
-          🗑️
-        </button>
+        <span v-permission="'isPersonnel'" @click.stop>
+          <ButtonDelete
+            size="small"
+            tooltip="Supprimer"
+            :message="`Voulez-vous vraiment supprimer définitivement « ${document.title} » ?`"
+            @confirm-delete="$emit('deleteDocument', document)"
+          />
+        </span>
       </div>
     </div>
   </div>
@@ -92,6 +92,7 @@
 
 <script setup lang="ts">
 import type { Document } from '@types';
+import { ButtonDelete } from '@components';
 import { getFileIcon, getFileIconColor, formatFileSize, formatDate, getFileExtension } from '@/service/utils/fileUtils';
 
 interface Props {

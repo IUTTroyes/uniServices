@@ -3,7 +3,7 @@ import ContexteSelection from '@/components/Structure/ContexteSelection.vue';
 import { onMounted, ref, computed, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { useAnneeUnivStore, useUsersStore } from '@stores'
-import { EmptyState, HeaderComponent } from '@components'
+import { EmptyState, HeaderComponent, ListSkeleton } from '@components'
 import { getDiplomesService, getPlansCoursService, getPlanCoursService, createPlanCoursService } from '@requests'
 import { showSuccess, showDanger } from '@helpers/toast'
 import PlanCoursShowDialog from '@/components/PlanCours/PlanCoursShowDialog.vue'
@@ -204,9 +204,7 @@ const getBadgeSeverity = (etat) => {
     />
 
     <!-- Loader initial -->
-    <div v-if="isLoadingDiplomes" class="flex justify-center p-12">
-      <ProgressSpinner />
-    </div>
+    <ListSkeleton v-if="isLoadingDiplomes" />
 
     <div v-else class="flex flex-col gap-6">
       <!-- Sélecteur de diplôme & Filtres -->

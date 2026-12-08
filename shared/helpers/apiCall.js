@@ -8,7 +8,7 @@ const messageErreur = (error, defaut) => {
     const messages = [...new Set(data.violations.map(v => v.message).filter(Boolean))]
     if (messages.length > 0) return messages.join('\n')
   }
-  return data?.message || data?.detail || data?.['hydra:description'] || defaut || error?.message
+  return data?.message || data?.detail || data?.['hydra:description'] || data?.error || defaut || error?.message
 }
 
 const apiCall = async (serviceMethod, args = [], successMessage = 'Operation Successful', errorMessage = 'An error occurred', showToast = true) => {

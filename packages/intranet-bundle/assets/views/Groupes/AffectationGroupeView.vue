@@ -1,7 +1,7 @@
 <script setup>
 import ContexteSelection from '@/components/Structure/ContexteSelection.vue';
 import {computed, onMounted, onUnmounted, ref, watch, nextTick} from 'vue'
-import { EmptyState, SimpleSkeleton, HeaderComponent} from "@components";
+import { EmptyState, ListSkeleton, SimpleSkeleton, HeaderComponent} from "@components";
 import {typesGroupes} from '@config/uniServices.js';
 import {useSemestreStore, useUsersStore, useAnneeUnivStore} from "@stores";
 import {
@@ -622,9 +622,7 @@ onUnmounted(() => {
       </div>
     </div>
     <div class="card-body">
-      <div v-if="isLoadingGroupes" class="flex items-center justify-center my-12">
-        <ProgressSpinner style="width: 50px; height: 50px" />
-      </div>
+      <ListSkeleton v-if="isLoadingGroupes" />
       <div v-else class="flex flex-col gap-4">
         <Tabs :value="selectedGroupe" scrollable>
           <TabList>

@@ -1,7 +1,7 @@
 <script setup>
 import { onMounted, ref, computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { HeaderComponent } from '@components'
+import { HeaderComponent, ListSkeleton } from '@components'
 import { getPlanCoursService, updatePlanCoursService, getPersonnelsService } from '@requests'
 import { showSuccess, showDanger } from '@helpers/toast'
 import PlanCoursShowDialog from '@/components/PlanCours/PlanCoursShowDialog.vue'
@@ -215,9 +215,7 @@ const savePlan = async (etat = 'EN_COURS', redirect = false) => {
     />
 
     <!-- Loader -->
-    <div v-if="isLoading" class="flex justify-center p-12">
-      <ProgressSpinner />
-    </div>
+    <ListSkeleton v-if="isLoading" />
 
     <div v-else class="flex flex-col gap-6">
       <!-- Barre d'état & retour -->

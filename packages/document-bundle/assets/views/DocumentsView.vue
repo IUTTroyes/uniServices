@@ -1,7 +1,5 @@
 <template>
   <div class="space-y-6">
-    <Toast />
-    <ConfirmDialog />
 
     <HeaderComponent titre="Documents" description="Retrouvez, classez et partagez vos documents." icon="pi pi-folder" color="blue" :show-back="false" />
     <div class="flex flex-col lg:flex-row gap-4 items-start">
@@ -35,6 +33,8 @@
         </div>
       </div>
 
+      <ErrorState v-else-if="hasError" message="Impossible de charger les documents. Veuillez réessayer plus tard." />
+
       <!-- Content -->
       <main v-else class="flex-1 min-w-0">
         <DocumentGrid
@@ -48,7 +48,7 @@
             :empty-message="getEmptyMessage()"
             @selectDocument="openDetailDrawer"
             @downloadDocument="handleDownloadDocument"
-            @deleteDocument="confirmDeleteDocument"
+            @deleteDocument="deleteDocument"
             @toggleFavorite="toggleFavorite"
             @sort="handleSort"
             @pageChange="handlePageChange"
@@ -66,7 +66,7 @@
             :empty-message="getEmptyMessage()"
             @selectDocument="openDetailDrawer"
             @downloadDocument="handleDownloadDocument"
-            @deleteDocument="confirmDeleteDocument"
+            @deleteDocument="deleteDocument"
             @toggleFavorite="toggleFavorite"
             @sort="handleSort"
             @pageChange="handlePageChange"
@@ -83,7 +83,7 @@
       :document="selectedDocument"
       :category-name="selectedDocumentCategoryName"
       @download="handleDownloadDocument"
-      @delete="confirmDeleteDocument"
+      @delete="deleteDocument"
       @toggleFavorite="toggleFavorite"
     />
 
@@ -98,10 +98,7 @@
 
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue';
-import Toast from 'primevue/toast';
-import ConfirmDialog from 'primevue/confirmdialog';
 import { useToast } from 'primevue/usetoast';
-import { useConfirm } from 'primevue/useconfirm';
 
 import Sidebar from '@/components/Documents/Sidebar.vue';
 import DocumentGrid from '@/components/Documents/DocumentGrid.vue';
@@ -116,12 +113,11 @@ import {
   deleteDocumentService,
   updateCategoryCounts,
 } from '@/service/documentService';
-import { HeaderComponent, CardSkeleton, ListSkeleton } from '@components';
+import { HeaderComponent, CardSkeleton, ErrorState, ListSkeleton } from '@components';
 import { useSecurity } from '@stores';
 import type { Category, Document, SortField, SortOrder, PaginationInfo, ViewMode } from '@types';
 
 const toast = useToast();
-const confirm = useConfirm();
 
 // State
 const loading = ref(true);
@@ -255,8 +251,11 @@ const paginationInfo = computed((): PaginationInfo => {
 });
 
 // Methods
+const hasError = ref(false);
+
 const loadData = async () => {
   loading.value = true;
+  hasError.value = false;
   try {
     const security = useSecurity();
     const activePackages = security.activePackages || [];
@@ -271,7 +270,7 @@ const loadData = async () => {
     updateCategoryCounts(categories.value, documentsList.value);
   } catch (e) {
     console.error('Error loading documents:', e);
-    toast.add({ severity: 'error', summary: 'Erreur', detail: 'Impossible de charger les documents depuis l\'API', life: 4000 });
+    hasError.value = true;
   } finally {
     loading.value = false;
   }
@@ -340,28 +339,19 @@ const handleDownloadDocument = (doc: Document) => {
   });
 };
 
-const confirmDeleteDocument = (doc: Document) => {
-  confirm.require({
-    message: `Voulez-vous vraiment supprimer définitivement "${doc.title}" ?`,
-    header: 'Confirmation de suppression',
-    icon: 'pi pi-exclamation-triangle',
-    acceptLabel: 'Oui, supprimer',
-    rejectLabel: 'Annuler',
-    acceptClass: 'p-button-danger',
-    accept: async () => {
-      try {
-        await deleteDocumentService(doc.id);
-        documentsList.value = documentsList.value.filter(d => d.id !== doc.id);
-        updateCategoryCounts(categories.value, documentsList.value);
-        if (selectedDocument.value?.id === doc.id) {
-          showDetailDrawer.value = false;
-          selectedDocument.value = null;
-        }
-      } catch {
-        // Erreur affichée par apiCall.
-      }
+/** La confirmation est portée par ButtonDelete dans la carte, la ligne ou le panneau de détail. */
+const deleteDocument = async (doc: Document) => {
+  try {
+    await deleteDocumentService(doc.id);
+    documentsList.value = documentsList.value.filter(d => d.id !== doc.id);
+    updateCategoryCounts(categories.value, documentsList.value);
+    if (selectedDocument.value?.id === doc.id) {
+      showDetailDrawer.value = false;
+      selectedDocument.value = null;
     }
-  });
+  } catch {
+    // Erreur affichée par apiCall.
+  }
 };
 
 const handleCreateDocument = async (docData: { titre: string; description?: string; type: string; categoryId?: string; tags?: string[]; partageInstance?: boolean }) => {

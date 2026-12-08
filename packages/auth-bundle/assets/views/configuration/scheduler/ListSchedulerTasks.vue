@@ -1,16 +1,12 @@
 <script setup lang="ts">
-import { EmptyState } from '@components';
+import { ButtonDelete, EmptyState } from '@components';
 import { ref, onMounted } from 'vue';
 import { useRouter } from 'vue-router';
 import { getSchedulerTasksService, updateSchedulerTaskService, deleteSchedulerTaskService } from '@/service/schedulerService';
 import { useToast } from 'primevue/usetoast';
-import { useConfirm } from 'primevue/useconfirm';
-import Toast from 'primevue/toast';
-import ConfirmDialog from 'primevue/confirmdialog';
 
 const router = useRouter();
 const toast = useToast();
-const confirm = useConfirm();
 
 const tasks = ref<any[]>([]);
 const loading = ref(true);
@@ -53,23 +49,13 @@ const toggleActive = async (task: any) => {
   }
 };
 
-const deleteTask = (task: any) => {
-  confirm.require({
-    message: `Voulez-vous vraiment supprimer définitivement la tâche planifiée "${task.name}" ?`,
-    header: 'Confirmation de suppression',
-    icon: 'pi pi-exclamation-triangle',
-    acceptLabel: 'Oui, supprimer',
-    rejectLabel: 'Annuler',
-    acceptClass: 'p-button-danger',
-    accept: async () => {
-      try {
-        await deleteSchedulerTaskService(task.id);
-        tasks.value = tasks.value.filter(t => t.id !== task.id);
-      } catch {
-        // Erreur affichée par apiCall.
-      }
-    }
-  });
+const deleteTask = async (task: any) => {
+  try {
+    await deleteSchedulerTaskService(task.id);
+    tasks.value = tasks.value.filter(t => t.id !== task.id);
+  } catch {
+    // Erreur affichée par apiCall.
+  }
 };
 
 const formatDate = (dateStr: string | null) => {
@@ -91,8 +77,6 @@ onMounted(() => {
 
 <template>
   <div class="h-full p-4">
-    <Toast />
-    <ConfirmDialog />
 
     <div class="flex justify-between items-center mb-6">
       <div>
@@ -179,7 +163,7 @@ onMounted(() => {
           <template #body="{ data }">
             <div class="flex gap-2 justify-end">
               <Button icon="pi pi-pencil" severity="secondary" rounded @click="router.push(`/auth/configuration/scheduler/${data.id}/edit`)" />
-              <Button icon="pi pi-trash" severity="danger" rounded @click="deleteTask(data)" />
+              <ButtonDelete tooltip="Supprimer la tâche" :message="`Voulez-vous vraiment supprimer définitivement la tâche planifiée « ${data.name} » ?`" @confirm-delete="deleteTask(data)" />
             </div>
           </template>
         </Column>
