@@ -3,7 +3,7 @@ import { formatDateFr } from '@helpers/date';
 import { useRouter } from 'vue-router';
 import { HeaderComponent, EmptyState, Card, LoadingBar } from '@components';
 import Tag from 'primevue/tag';
-import evaluationService from '../requests/evaluationService';
+import evaluationService from '../service/evaluationService';
 import { useChargement } from '../composables/useChargement';
 
 const router = useRouter();

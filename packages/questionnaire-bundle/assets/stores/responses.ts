@@ -7,7 +7,7 @@ import {
   exportExcelService,
   sendRemindersService,
   inviteParticipantsService,
-} from '@/requests/questionnaire_service';
+} from '@/service/questionnaire_service';
 
 /**
  * Suivi des participants d'un questionnaire : uniquement des données du serveur (invitations, relances, statistiques).

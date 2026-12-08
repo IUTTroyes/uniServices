@@ -9,7 +9,7 @@ import {
   SparklesIcon
 } from '@heroicons/vue/24/outline';
 import type { Section, Survey } from '@/types/survey';
-import { getPreviewQuestionnaireService, getPreviewSectionService } from '@/requests/questionnaire_service';
+import { getPreviewQuestionnaireService, getPreviewSectionService } from '@/service/questionnaire_service';
 import { ListSkeleton } from '@components';
 import { DialogHeader } from '../Form';
 const { libelleGlobal } = useEtablissement();

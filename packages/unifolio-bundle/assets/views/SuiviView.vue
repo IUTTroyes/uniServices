@@ -6,8 +6,8 @@ import Button from 'primevue/button';
 import Select from 'primevue/select';
 import Tag from 'primevue/tag';
 import ToggleSwitch from 'primevue/toggleswitch';
-import { suiviService, pourcent, teinteScore, ALERTES } from '../requests/suiviService';
-import { messageErreur } from '../requests/traceService';
+import { suiviService, pourcent, teinteScore, ALERTES } from '../service/suiviService';
+import { messageErreur } from '../service/traceService';
 import { useChargement } from '../composables/useChargement';
 import { couleurCompetence, texteSurCompetence } from '../components/traces/options';
 

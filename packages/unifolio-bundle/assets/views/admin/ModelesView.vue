@@ -11,8 +11,8 @@ import Textarea from 'primevue/textarea';
 import Select from 'primevue/select';
 import SelectButton from 'primevue/selectbutton';
 import Tag from 'primevue/tag';
-import { modeleService, messagesErreur } from '../../requests/portfolioService';
-import adminService from '../../requests/adminService';
+import { modeleService, messagesErreur } from '../../service/portfolioService';
+import adminService from '../../service/adminService';
 
 const router = useRouter();
 const modeles = ref([]);

@@ -7,8 +7,8 @@ import Select from 'primevue/select';
 import Tag from 'primevue/tag';
 import ProgressBar from 'primevue/progressbar';
 import AutoEvaluationPanel from '../components/autoeval/AutoEvaluationPanel.vue';
-import autoEvaluationService, { pourcentage } from '../requests/autoEvaluationService';
-import { messageErreur } from '../requests/traceService';
+import autoEvaluationService, { pourcentage } from '../service/autoEvaluationService';
+import { messageErreur } from '../service/traceService';
 import { useTraceReferenceStore } from '../stores/traceReferenceStore';
 import { couleurCompetence, texteSurCompetence } from '../components/traces/options';
 

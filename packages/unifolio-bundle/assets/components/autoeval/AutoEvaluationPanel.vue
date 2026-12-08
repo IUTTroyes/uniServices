@@ -8,8 +8,8 @@ import Textarea from 'primevue/textarea';
 import Tag from 'primevue/tag';
 import GrilleSaisie from './GrilleSaisie.vue';
 import RetourEnseignant from '../evaluation/RetourEnseignant.vue';
-import autoEvaluationService, { pourcentage } from '../../requests/autoEvaluationService';
-import { messageErreur } from '../../requests/traceService';
+import autoEvaluationService, { pourcentage } from '../../service/autoEvaluationService';
+import { messageErreur } from '../../service/traceService';
 import { couleurCompetence, texteSurCompetence } from '../traces/options';
 
 /**

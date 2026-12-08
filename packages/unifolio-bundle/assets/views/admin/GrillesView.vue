@@ -11,8 +11,8 @@ import Textarea from 'primevue/textarea';
 import Select from 'primevue/select';
 import SelectButton from 'primevue/selectbutton';
 import Tag from 'primevue/tag';
-import adminService from '../../requests/adminService';
-import { messageErreur } from '../../requests/traceService';
+import adminService from '../../service/adminService';
+import { messageErreur } from '../../service/traceService';
 import { GRANULARITES, PORTEES, formatDate } from '../../components/grilles/options';
 
 const router = useRouter();

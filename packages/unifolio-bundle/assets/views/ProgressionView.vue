@@ -5,7 +5,7 @@ import { useRouter } from 'vue-router';
 import { HeaderComponent, EmptyState, Card, LoadingBar } from '@components';
 import Button from 'primevue/button';
 import Tag from 'primevue/tag';
-import { suiviService, pourcent } from '../requests/suiviService';
+import { suiviService, pourcent } from '../service/suiviService';
 import { useChargement } from '../composables/useChargement';
 import { couleurCompetence } from '../components/traces/options';
 

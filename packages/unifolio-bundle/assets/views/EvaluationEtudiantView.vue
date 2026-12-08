@@ -4,9 +4,9 @@ import { useRoute, useRouter } from 'vue-router';
 import { HeaderComponent, EmptyState, Card, LoadingBar } from '@components';
 import Button from 'primevue/button';
 import Tag from 'primevue/tag';
-import evaluationService from '../requests/evaluationService';
-import { messageErreur } from '../requests/traceService';
-import { pourcentage } from '../requests/autoEvaluationService';
+import evaluationService from '../service/evaluationService';
+import { messageErreur } from '../service/traceService';
+import { pourcentage } from '../service/autoEvaluationService';
 import { couleurCompetence, texteSurCompetence } from '../components/traces/options';
 
 const route = useRoute();

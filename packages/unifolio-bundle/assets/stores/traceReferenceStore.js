@@ -1,5 +1,5 @@
 import { defineStore } from 'pinia';
-import traceService from '../requests/traceService';
+import traceService from '../service/traceService';
 
 /** Données de référence des traces : années de BUT de l'étudiant et référentiel par année (cache). */
 export const useTraceReferenceStore = defineStore('unifolioTraceReference', {

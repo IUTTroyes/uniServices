@@ -1,9 +1,9 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { setActivePinia, createPinia } from 'pinia';
 import { useMessageStore } from '../stores/messageStore';
-import messageService from '../requests/messageService';
+import messageService from '../service/messageService';
 
-vi.mock('../requests/messageService', () => ({
+vi.mock('../service/messageService', () => ({
   default: {
     getUnreadCount: vi.fn(),
     getInbox: vi.fn(),

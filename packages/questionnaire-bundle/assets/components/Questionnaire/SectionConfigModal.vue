@@ -20,7 +20,7 @@ import {
   getSemestrePreviService,
   getEnseignementsService
 } from '@requests';
-import { getMiniSemestresService } from '@/requests/questionnaire_service';
+import { getMiniSemestresService } from '@/service/questionnaire_service';
 import { v4 as uuidv4 } from 'uuid';
 import { DialogHeader, FormField, FormSection } from '../Form';
 

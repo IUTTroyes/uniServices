@@ -5,7 +5,7 @@ import Button from 'primevue/button';
 import { Card, EmptyState, HeaderComponent, ListSkeleton } from '@components';
 import { showDanger } from '@helpers/toast.js';
 import ResultatsSection from '@/components/Resultats/ResultatsSection.vue';
-import { exportExcelService, exportPdfService, getAnalyticsService, getRetoursService, saveRetourService } from '@/requests/questionnaire_service';
+import { exportExcelService, exportPdfService, getAnalyticsService, getRetoursService, saveRetourService } from '@/service/questionnaire_service';
 
 /**
  * Restitution web des résultats pour un collègue destinataire : seulement les sections qui le concernent (le serveur

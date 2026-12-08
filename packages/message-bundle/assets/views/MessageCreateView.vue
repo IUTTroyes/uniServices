@@ -4,7 +4,7 @@ import { ref, computed, onMounted } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { HeaderComponent, EmptyState, Alert } from '@components';
 import { useMessageStore } from '../stores/messageStore';
-import messageService from '../requests/messageService';
+import messageService from '../service/messageService';
 import Button from 'primevue/button';
 import InputText from 'primevue/inputtext';
 import Textarea from 'primevue/textarea';

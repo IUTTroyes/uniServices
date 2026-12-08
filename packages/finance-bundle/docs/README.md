@@ -114,7 +114,7 @@ déplacés puis le dossier public supprimé. Le fichier est supprimé avec la de
 
 ## Front
 
-Appels API dans `assets/requests/financeService.js` (suffixe `Service`), outils sans Vue dans `assets/utils/finance.js`
+Appels API dans `assets/service/financeService.js` (suffixe `Service`), outils sans Vue dans `assets/utils/finance.js`
 (étapes et couleurs, montants, IRI, formats), présentation des statuts dans `assets/utils/workflowConstants.js`.
 Chaque étape du circuit a sa couleur (`ETAPES` : bordure gauche des cartes, frise, onglets) ; une carte « Résumé » reste
 visible à côté des étapes. Les confirmations passent par `useConfirmation`, les statuts par `<Tag>`.

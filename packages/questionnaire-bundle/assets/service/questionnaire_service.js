@@ -1,4 +1,4 @@
-/** Point d'entrée des requêtes du package : import { … } from '@/requests/questionnaire_service'. */
+/** Point d'entrée des requêtes du package : import { … } from '@/service/questionnaire_service'. */
 export * from './questionnaire';
 export * from './structure';
 export * from './participation';

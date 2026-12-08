@@ -31,7 +31,7 @@ import { HeaderComponent, Kpi, Card, EmptyState } from '@components';
 import { CheckCircleIcon } from '@heroicons/vue/24/outline';
 import { DocumentArrowDownIcon, TableCellsIcon } from '@heroicons/vue/24/outline';
 import { showSuccess, showDanger } from '@helpers/toast';
-import { exportExcelService, exportPdfService } from '@/requests/questionnaire_service';
+import { exportExcelService, exportPdfService } from '@/service/questionnaire_service';
 
 // Register Chart.js components
 ChartJS.register(

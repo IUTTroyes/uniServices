@@ -3,7 +3,7 @@ import { ref, onMounted, computed } from 'vue';
 import { HeaderComponent, Kpi, Card, ConfigOptionItem, ListSkeleton, ErrorState } from '@components';
 import { useUsersStore } from '@stores';
 import { getPersonnelsService } from '@requests';
-import { getReglagesService, updateReglagesService } from '@/requests/questionnaire_service';
+import { getReglagesService, updateReglagesService } from '@/service/questionnaire_service';
 
 /**
  * Réglages des questionnaires du département actif, enregistrés dans les options du département (clé « questionnaire »).

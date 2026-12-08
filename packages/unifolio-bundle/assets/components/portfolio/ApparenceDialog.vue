@@ -5,7 +5,7 @@ import { computed, reactive, ref, watch } from 'vue';
 import Dialog from 'primevue/dialog';
 import Button from 'primevue/button';
 import SelectButton from 'primevue/selectbutton';
-import { portfolioService, messagesErreur } from '../../requests/portfolioService';
+import { portfolioService, messagesErreur } from '../../service/portfolioService';
 import { COINS, ENTETES, LARGEURS, PALETTES, POLICES, THEME_DEFAUT, couleurLisible, texteSur } from './theme';
 
 const props = defineProps({

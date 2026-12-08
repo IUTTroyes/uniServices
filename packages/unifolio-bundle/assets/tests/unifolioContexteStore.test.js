@@ -1,11 +1,11 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { setActivePinia, createPinia } from 'pinia';
 
-vi.mock('../requests/unifolioService', () => ({
+vi.mock('../service/unifolioService', () => ({
   default: { getContexte: vi.fn() },
 }));
 
-import unifolioService from '../requests/unifolioService';
+import unifolioService from '../service/unifolioService';
 import { useUnifolioContexteStore } from '../stores/unifolioContexteStore';
 
 describe('unifolioContexteStore', () => {

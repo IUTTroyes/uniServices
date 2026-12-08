@@ -8,7 +8,7 @@ import {
   CheckIcon,
   ChartBarIcon
 } from '@heroicons/vue/24/outline';
-import { getMesInvitationsService, getMesResultatsService } from '@/requests/questionnaire_service';
+import { getMesInvitationsService, getMesResultatsService } from '@/service/questionnaire_service';
 import { EmptyState, ListSkeleton } from '@components';
 import { hasPermission } from '@utils/permissions';
 import { formatDate } from '@/utils/date';

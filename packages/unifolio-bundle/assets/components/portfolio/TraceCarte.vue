@@ -1,7 +1,7 @@
 <script setup>
 import { formatDateFr } from '@helpers/date';
 import { computed } from 'vue';
-import { urlFichier } from '../../requests/traceService';
+import { urlFichier } from '../../service/traceService';
 import { couleurCompetence, texteSurCompetence, urlIntegrable } from '../traces/options';
 
 /** Une trace dans un portfolio : carte compacte ou vue détaillée avec ses preuves. */

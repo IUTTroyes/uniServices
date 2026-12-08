@@ -3,7 +3,7 @@ import { ref, onMounted } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { HeaderComponent, CardSkeleton, ArticleSkeleton, EmptyState } from '@components';
 import { useMessageStore } from '../stores/messageStore';
-import messageService from '../requests/messageService';
+import messageService from '../service/messageService';
 import Button from 'primevue/button';
 import ProgressBar from 'primevue/progressbar';
 import Dialog from 'primevue/dialog';

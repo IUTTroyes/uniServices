@@ -6,7 +6,7 @@ import { useRouter } from 'vue-router';
 import Dialog from 'primevue/dialog';
 import Button from 'primevue/button';
 import Checkbox from 'primevue/checkbox';
-import { portfolioService, messagesErreur } from '../../requests/portfolioService';
+import { portfolioService, messagesErreur } from '../../service/portfolioService';
 
 const props = defineProps({
   visible: { type: Boolean, default: false },

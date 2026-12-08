@@ -26,7 +26,7 @@ import {
     getFinanceTauxTvaService,
     getStructureServicesService,
     telechargerBlob,
-} from '@/requests/financeService';
+} from '@/service/financeService';
 import { ETAPES, etapeCourante, etapeTerminee, montantApi, iri, dateSaisie, messageErreurApi } from '@/utils/finance';
 import BonCommandeWorkflowTimeline from '@/components/BonCommandeWorkflowTimeline.vue';
 import PdfApercuDialog from '@/components/PdfApercuDialog.vue';

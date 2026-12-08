@@ -11,7 +11,7 @@ import { HeaderComponent, Kpi, Card, EmptyState, ListSkeleton, ActionButtonVerti
 import CustomDataTable from '@components/components/CustomDataTable.vue';
 import { useUsersStore } from '@stores';
 import { hasPermission } from '@utils/permissions';
-import { getFinanceBonsCommandeService, exportFinanceBonsCommandeExcelService, telechargerBlob } from '@/requests/financeService';
+import { getFinanceBonsCommandeService, exportFinanceBonsCommandeExcelService, telechargerBlob } from '@/service/financeService';
 import { formatDate, formatMontant, nomPersonne, nombre, estFinalisee, messageErreurApi } from '@/utils/finance';
 import {
     STATUS_WORKFLOW_MAP,

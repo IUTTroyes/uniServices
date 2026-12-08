@@ -1,5 +1,5 @@
 import { defineStore } from 'pinia';
-import unifolioService from '../requests/unifolioService';
+import unifolioService from '../service/unifolioService';
 
 const CAPACITES_VIDES = {
   acces: false,

@@ -7,7 +7,7 @@ import InputText from 'primevue/inputtext';
 import Textarea from 'primevue/textarea';
 import ChampTags from '../components/portfolio/ChampTags.vue';
 import { useChargement } from '../composables/useChargement';
-import { cvService, messagesErreur } from '../requests/portfolioService';
+import { cvService, messagesErreur } from '../service/portfolioService';
 
 const cv = reactive({ poste: '', description: '', langues: [], softSkills: [], hardSkills: [], reseaux: [], experiences: [], formations: [] });
 const enregistrement = ref(false);

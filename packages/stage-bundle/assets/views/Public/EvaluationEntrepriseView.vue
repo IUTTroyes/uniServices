@@ -7,7 +7,7 @@ import { computed, onMounted, ref } from 'vue';
 import { useRoute } from 'vue-router';
 import Button from 'primevue/button';
 import { Card, HeaderComponent, ListSkeleton } from '@components';
-import { getFormulaireEvaluationService, soumettreEvaluationService } from '@/requests/stage_service';
+import { getFormulaireEvaluationService, soumettreEvaluationService } from '@/service/stage_service';
 import { messageErreurApi } from '@/utils/erreurApi';
 
 const route = useRoute();

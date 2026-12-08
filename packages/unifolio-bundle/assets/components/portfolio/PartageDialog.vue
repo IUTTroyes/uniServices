@@ -11,7 +11,7 @@ import Textarea from 'primevue/textarea';
 import ToggleSwitch from 'primevue/toggleswitch';
 import RadioButton from 'primevue/radiobutton';
 import Tag from 'primevue/tag';
-import { portfolioService, messagesErreur } from '../../requests/portfolioService';
+import { portfolioService, messagesErreur } from '../../service/portfolioService';
 
 const props = defineProps({
   visible: { type: Boolean, default: false },

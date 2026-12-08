@@ -11,8 +11,8 @@ import TracePreuves from '../components/traces/TracePreuves.vue';
 import AutoEvaluationPanel from '../components/autoeval/AutoEvaluationPanel.vue';
 import RetourEnseignant from '../components/evaluation/RetourEnseignant.vue';
 import CommentairesThread from '../components/commentaires/CommentairesThread.vue';
-import { pourcentage } from '../requests/autoEvaluationService';
-import traceService, { messageErreur } from '../requests/traceService';
+import { pourcentage } from '../service/autoEvaluationService';
+import traceService, { messageErreur } from '../service/traceService';
 import { couleurCompetence, texteSurCompetence } from '../components/traces/options';
 
 const route = useRoute();

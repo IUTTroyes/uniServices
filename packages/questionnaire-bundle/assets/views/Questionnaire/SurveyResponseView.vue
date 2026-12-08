@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { useConfirmation } from '@composables/useConfirmation';
-import { cloturerQuestionnaireService } from '@/requests/questionnaire_service';
+import { cloturerQuestionnaireService } from '@/service/questionnaire_service';
 import { showDanger, showInfo, showSuccess, showWarn } from '@helpers/toast.js';
 import { ref, computed, onMounted, watch } from 'vue';
 import { useRoute } from 'vue-router';

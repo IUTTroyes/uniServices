@@ -12,8 +12,8 @@ import Select from 'primevue/select';
 import DatePicker from 'primevue/datepicker';
 import ToggleSwitch from 'primevue/toggleswitch';
 import Tag from 'primevue/tag';
-import campagneService from '../../requests/campagneService';
-import { messageErreur } from '../../requests/traceService';
+import campagneService from '../../service/campagneService';
+import { messageErreur } from '../../service/traceService';
 
 const router = useRouter();
 

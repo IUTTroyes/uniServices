@@ -12,7 +12,7 @@ import {
     getBonLivraisonBlobService,
     supprimerBonLivraisonService,
     viserReceptionService,
-} from '@/requests/financeService';
+} from '@/service/financeService';
 
 /**
  * Étape 4 : service fait, en deux temps.

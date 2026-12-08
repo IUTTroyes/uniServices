@@ -13,7 +13,7 @@ import {
     createFinanceTauxTvaService,
     updateFinanceTauxTvaService,
     deleteFinanceTauxTvaService,
-} from '@/requests/financeService';
+} from '@/service/financeService';
 import { messageErreurApi } from '@/utils/finance';
 
 /**

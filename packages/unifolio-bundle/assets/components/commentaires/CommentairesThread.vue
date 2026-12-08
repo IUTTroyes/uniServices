@@ -6,8 +6,8 @@ import Button from 'primevue/button';
 import Textarea from 'primevue/textarea';
 import Select from 'primevue/select';
 import Tag from 'primevue/tag';
-import { commentaireService } from '../../requests/evaluationService';
-import { messageErreur } from '../../requests/traceService';
+import { commentaireService } from '../../service/evaluationService';
+import { messageErreur } from '../../service/traceService';
 
 /** Fil de discussion d'une trace entre l'étudiant et ses évaluateurs. */
 const props = defineProps({

@@ -7,8 +7,8 @@ import Tag from 'primevue/tag';
 import TracePreuves from '../components/traces/TracePreuves.vue';
 import EvaluationLot from '../components/evaluation/EvaluationLot.vue';
 import CommentairesThread from '../components/commentaires/CommentairesThread.vue';
-import evaluationService from '../requests/evaluationService';
-import { messageErreur } from '../requests/traceService';
+import evaluationService from '../service/evaluationService';
+import { messageErreur } from '../service/traceService';
 
 const route = useRoute();
 

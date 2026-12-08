@@ -5,8 +5,8 @@ import { HeaderComponent, EmptyState, Card, Alert, LoadingBar } from '@component
 import Button from 'primevue/button';
 import Select from 'primevue/select';
 import Tag from 'primevue/tag';
-import adminService from '../../requests/adminService';
-import { messageErreur } from '../../requests/traceService';
+import adminService from '../../service/adminService';
+import { messageErreur } from '../../service/traceService';
 import { GRANULARITES, libelleGranularite, PORTEES } from '../../components/grilles/options';
 
 const donnees = ref(null);

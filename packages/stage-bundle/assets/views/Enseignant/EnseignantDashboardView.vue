@@ -6,7 +6,7 @@ import { ref, computed, onMounted } from 'vue';
 import { useToast } from 'primevue/usetoast';
 import { FilterMatchMode } from '@primevue/core/api';
 import { useUsersStore, useAnneeUnivStore } from '@stores';
-import { getStageEtudiantsService, updateStageEtudiantService, getStagePeriodesService, rapportStageUrl } from '@/requests/stage_service';
+import { getStageEtudiantsService, updateStageEtudiantService, getStagePeriodesService, rapportStageUrl } from '@/service/stage_service';
 import { HeaderComponent, Card, Kpi, EmptyState } from '@components';
 import {
   UserIcon,

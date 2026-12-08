@@ -14,7 +14,7 @@ import Tag from 'primevue/tag';
 import BlocEditor from '../../blocs/BlocEditor.vue';
 import { copie, nouveauBloc } from '../../blocs/schema';
 import { useChargement } from '../../composables/useChargement';
-import { modeleService, messagesErreur } from '../../requests/portfolioService';
+import { modeleService, messagesErreur } from '../../service/portfolioService';
 
 const route = useRoute();
 const router = useRouter();

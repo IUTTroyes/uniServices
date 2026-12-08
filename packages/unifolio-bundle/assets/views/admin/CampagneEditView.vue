@@ -10,10 +10,10 @@ import Select from 'primevue/select';
 import DatePicker from 'primevue/datepicker';
 import ToggleSwitch from 'primevue/toggleswitch';
 import Tag from 'primevue/tag';
-import campagneService from '../../requests/campagneService';
+import campagneService from '../../service/campagneService';
 import AffectationsPanel from '../../components/campagne/AffectationsPanel.vue';
-import { modeleService } from '../../requests/portfolioService';
-import { messageErreur } from '../../requests/traceService';
+import { modeleService } from '../../service/portfolioService';
+import { messageErreur } from '../../service/traceService';
 
 const route = useRoute();
 const router = useRouter();

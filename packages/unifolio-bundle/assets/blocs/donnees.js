@@ -1,4 +1,4 @@
-import { urlFichier } from '../requests/traceService';
+import { urlFichier } from '../service/traceService';
 
 /** Média d'une trace de l'étudiant, retrouvé dans les données de rendu. */
 export const trouverMediaTrace = (donnees, traceUuid, mediaId) => {

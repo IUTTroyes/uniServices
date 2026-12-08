@@ -22,7 +22,7 @@ import {
   getInvitationSectionService, 
   saveInvitationAnswersService, 
   submitInvitationService 
-} from '@/requests/questionnaire_service';
+} from '@/service/questionnaire_service';
 
 const route = useRoute();
 const surveyStore = useSurveyStore();

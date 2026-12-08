@@ -3,7 +3,7 @@ import { ref } from 'vue';
 import AutoComplete from 'primevue/autocomplete';
 import Button from 'primevue/button';
 import { useToast } from 'primevue/usetoast';
-import { searchFinanceFournisseursService, createFinanceFournisseurService } from '@/requests/financeService';
+import { searchFinanceFournisseursService, createFinanceFournisseurService } from '@/service/financeService';
 import { messageErreurApi } from '@/utils/finance';
 
 /**

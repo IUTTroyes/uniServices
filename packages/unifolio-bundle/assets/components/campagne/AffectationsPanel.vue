@@ -8,8 +8,8 @@ import Select from 'primevue/select';
 import SelectButton from 'primevue/selectbutton';
 import Checkbox from 'primevue/checkbox';
 import Tag from 'primevue/tag';
-import campagneService from '../../requests/campagneService';
-import { messageErreur } from '../../requests/traceService';
+import campagneService from '../../service/campagneService';
+import { messageErreur } from '../../service/traceService';
 
 /**
  * Affectation des évaluateurs d'une campagne : par étudiants cochés, par groupe ou pour toute la campagne.

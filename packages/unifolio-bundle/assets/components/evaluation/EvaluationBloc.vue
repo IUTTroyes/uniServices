@@ -5,7 +5,7 @@ import Textarea from 'primevue/textarea';
 import Tag from 'primevue/tag';
 import GrilleSaisie from '../autoeval/GrilleSaisie.vue';
 import ComparaisonAutoEval from './ComparaisonAutoEval.vue';
-import { pourcentage } from '../../requests/autoEvaluationService';
+import { pourcentage } from '../../service/autoEvaluationService';
 import { couleurCompetence, texteSurCompetence } from '../traces/options';
 
 /**

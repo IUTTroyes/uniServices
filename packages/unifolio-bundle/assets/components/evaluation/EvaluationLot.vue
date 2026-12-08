@@ -7,8 +7,8 @@ import Textarea from 'primevue/textarea';
 import ToggleSwitch from 'primevue/toggleswitch';
 import Tag from 'primevue/tag';
 import EvaluationBloc from './EvaluationBloc.vue';
-import { lotService } from '../../requests/evaluationService';
-import { messageErreur } from '../../requests/traceService';
+import { lotService } from '../../service/evaluationService';
+import { messageErreur } from '../../service/traceService';
 import { couleurCompetence, texteSurCompetence } from '../traces/options';
 
 /**

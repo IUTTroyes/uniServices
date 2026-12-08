@@ -8,7 +8,7 @@ import Tag from 'primevue/tag';
 import { ActionButtonVertical, Card, EmptyState, HeaderComponent, ListSkeleton } from '@components';
 import { useUsersStore } from '@stores';
 import { useConfirmation } from '@composables/useConfirmation';
-import { createQuestionnaireService, deleteQuestionnaireService, getModelesService, instancierModeleService } from '@/requests/questionnaire_service';
+import { createQuestionnaireService, deleteQuestionnaireService, getModelesService, instancierModeleService } from '@/service/questionnaire_service';
 import { useEtablissement } from '@/composables/useEtablissement';
 
 /**

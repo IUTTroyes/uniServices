@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import messageService from '../requests/messageService';
+import messageService from '../service/messageService';
 import api from '@helpers/axios';
 
 vi.mock('@helpers/axios', () => {

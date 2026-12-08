@@ -10,7 +10,7 @@ import TraceDescription from '../components/traces/TraceDescription.vue';
 import TraceDeclarationIa from '../components/traces/TraceDeclarationIa.vue';
 import MediaManager from '../components/traces/MediaManager.vue';
 import RattachementPicker from '../components/traces/RattachementPicker.vue';
-import traceService, { messageErreur } from '../requests/traceService';
+import traceService, { messageErreur } from '../service/traceService';
 import { useTraceReferenceStore } from '../stores/traceReferenceStore';
 import {
   CONCEPTION_IA_NON_RENSEIGNE, REALISATION_IA_NON_RENSEIGNE, titreDepuisNomFichier,

@@ -17,7 +17,7 @@ import {
   createStageEtudiantService,
   updateStageEtudiantService,
   deleteStageEtudiantService
-} from '@/requests/stage_service';
+} from '@/service/stage_service';
 import { getPersonnelsService } from '@requests/user_services/personnelService';
 import { getAnneesUniversitairesService } from '@requests/structure_services/anneeUnivService';
 import { getSemestresService } from '@requests/structure_services/semestreService';

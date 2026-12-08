@@ -1,5 +1,5 @@
 import { defineStore } from 'pinia';
-import messageService from '../requests/messageService';
+import messageService from '../service/messageService';
 
 export const useMessageStore = defineStore('message', {
   state: () => ({

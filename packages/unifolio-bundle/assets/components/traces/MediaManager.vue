@@ -10,7 +10,7 @@ import Select from 'primevue/select';
 import ProgressBar from 'primevue/progressbar';
 import MediaPreview from './MediaPreview.vue';
 import { estIntegrable, estUrl } from './options';
-import traceService, { messageErreur } from '../../requests/traceService';
+import traceService, { messageErreur } from '../../service/traceService';
 
 /**
  * Preuves d'une trace : dépôt de plusieurs fichiers (glisser-déposer, sélection, collage),

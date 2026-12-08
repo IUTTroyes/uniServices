@@ -1,5 +1,5 @@
 import { onMounted, ref } from 'vue';
-import { messageErreur } from '../requests/traceService';
+import { messageErreur } from '../service/traceService';
 
 /**
  * Schéma « chargement → erreur → contenu » commun aux écrans : état réactif + rechargement.

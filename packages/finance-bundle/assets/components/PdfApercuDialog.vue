@@ -4,7 +4,7 @@ import Dialog from 'primevue/dialog';
 import Button from 'primevue/button';
 import { useToast } from 'primevue/usetoast';
 import { ListSkeleton, EmptyState } from '@components';
-import { getFinancePdfBlobService, telechargerBlob } from '@/requests/financeService';
+import { getFinancePdfBlobService, telechargerBlob } from '@/service/financeService';
 import { messageErreurApi } from '@/utils/finance';
 
 /** Aperçu du formulaire PDF d'une demande (étape 1 à 5), avec téléchargement. */

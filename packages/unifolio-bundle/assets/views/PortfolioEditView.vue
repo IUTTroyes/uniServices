@@ -15,7 +15,7 @@ import { copie, incomplets } from '../blocs/schema';
 import PartageDialog from '../components/portfolio/PartageDialog.vue';
 import ApparenceDialog from '../components/portfolio/ApparenceDialog.vue';
 import CopieVitrineDialog from '../components/portfolio/CopieVitrineDialog.vue';
-import { portfolioService, messagesErreur } from '../requests/portfolioService';
+import { portfolioService, messagesErreur } from '../service/portfolioService';
 
 const route = useRoute();
 const { confirmer } = useConfirmation();

@@ -24,7 +24,7 @@ import {
   getStatutsService, 
   getPersonnelsDepartementService, 
   getEtudiantsSemestreService 
-} from '@/requests/questionnaire_service';
+} from '@/service/questionnaire_service';
 import { getDepartementSemestresService } from '@requests';
 import { DialogHeader, FormField, FormSection, ToggleCard } from '../Form';
 import { calculateEstimatedTime, formatEstimatedTime } from '@/utils/survey';

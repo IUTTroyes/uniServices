@@ -9,7 +9,7 @@ import Button from 'primevue/button';
 import Dialog from 'primevue/dialog';
 import Tag from 'primevue/tag';
 import { EmptyState } from '@components';
-import { createStageAvenantService } from '@/requests/stage_service';
+import { createStageAvenantService } from '@/service/stage_service';
 import { messageErreurApi } from '@/utils/erreurApi';
 import { dateFr } from '@/utils/stage';
 

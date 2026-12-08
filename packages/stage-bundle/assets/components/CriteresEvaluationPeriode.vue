@@ -12,7 +12,7 @@ import {
   createCritereEvaluationService,
   updateCritereEvaluationService,
   deleteCritereEvaluationService
-} from '@/requests/stage_service';
+} from '@/service/stage_service';
 import { useConfirmation } from '@composables/useConfirmation';
 import { messageErreurApi } from '@/utils/erreurApi';
 

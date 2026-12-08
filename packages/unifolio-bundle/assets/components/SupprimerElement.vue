@@ -2,7 +2,7 @@
 import Button from 'primevue/button';
 import { useConfirmation } from '@composables/useConfirmation';
 import { showDanger, showSuccess } from '@helpers/toast';
-import { messageErreur } from '../requests/traceService';
+import { messageErreur } from '../service/traceService';
 
 const props = defineProps({
   titre: { type: String, required: true },

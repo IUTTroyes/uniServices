@@ -7,7 +7,7 @@ import { HeaderComponent, EmptyState, Card, LoadingBar } from '@components';
 import Button from 'primevue/button';
 import Tag from 'primevue/tag';
 import { useChargement } from '../composables/useChargement';
-import { portfolioService, messagesErreur } from '../requests/portfolioService';
+import { portfolioService, messagesErreur } from '../service/portfolioService';
 
 const router = useRouter();
 const creation = ref(false);

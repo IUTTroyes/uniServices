@@ -7,7 +7,7 @@ import Button from 'primevue/button';
 import Dialog from 'primevue/dialog';
 import Textarea from 'primevue/textarea';
 import Tag from 'primevue/tag';
-import { moderationService, messagesErreur } from '../../requests/portfolioService';
+import { moderationService, messagesErreur } from '../../service/portfolioService';
 
 const publications = ref([]);
 const chargement = ref(true);
