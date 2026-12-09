@@ -3,7 +3,7 @@ import { computed, ref } from 'vue';
 import { Card, EmptyState, PermissionGuard } from '@components';
 import PageParcauto from '../components/PageParcauto.vue';
 import FormulaireParcauto from '../components/FormulaireParcauto.vue';
-import { messageErreur } from '../components/parcautoDates';
+import { erreurLocale } from '../components/parcautoDates';
 import { enregistrerParcautoService, supprimerValeurReferentielService } from '../service/parcautoService';
 
 const groupes = [
@@ -41,7 +41,7 @@ async function enregistrer(actualiser) {
     action.value = null;
     await actualiser();
   } catch (e) {
-    erreur.value = messageErreur(e);
+    erreur.value = erreurLocale(e);
   } finally {
     enCours.value = false;
   }

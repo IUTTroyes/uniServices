@@ -1,16 +1,16 @@
 <script setup>
 import ContenuParcauto from '../components/ContenuParcauto.vue';
 import { computed, onMounted, ref } from 'vue';
-import { ActionButtonVertical, Card, EmptyState, HeaderComponent, Kpi, ListSkeleton, PermissionGuard } from '@components';
+import { ActionButtonVertical, Card, EmptyState, ErrorState, HeaderComponent, Kpi, ListSkeleton, PermissionGuard } from '@components';
 import { useUsersStore } from '@stores';
 import ReservationsAccueil from '../components/ReservationsAccueil.vue';
-import { dateHeure, messageErreur } from '../components/parcautoDates';
+import { dateHeure } from '../components/parcautoDates';
 import { getAccueilService, getParcService } from '../service/parcautoService';
 
 const utilisateur = useUsersStore();
 const accueil = ref(null);
 const chargement = ref(false);
-const erreur = ref('');
+const hasError = ref(false);
 const vehicules = computed(() => new Map(accueil.value?.parc.vehicules.map(v => [v.id, v])));
 const bloques = computed(() => (accueil.value?.parc.vehicules ?? []).filter(v => v.blocage));
 const bornes = computed(() => (accueil.value?.parc.equipements ?? []).filter(e => e.type === 'borne' && e.actif));
@@ -32,13 +32,14 @@ const sectionsPersonnellesVisibles = computed(() => {
 
 async function charger() {
   chargement.value = true;
-  erreur.value = '';
+  hasError.value = false;
   try {
     const [parc, reservations] = await Promise.all([getParcService(), getAccueilService()]);
     accueil.value = { parc, reservations };
   } catch (e) {
     accueil.value = null;
-    erreur.value = messageErreur(e);
+    console.error('Erreur lors du chargement du tableau de bord :', e);
+    hasError.value = true;
   } finally {
     chargement.value = false;
   }
@@ -59,8 +60,8 @@ onMounted(charger);
       </div>
     </template>
   </HeaderComponent>
-  <Message v-if="erreur" severity="error">{{ erreur }}</Message>
-  <ListSkeleton v-if="!accueil && chargement" />
+  <ErrorState v-if="hasError" />
+  <ListSkeleton v-else-if="!accueil && chargement" />
   <ContenuParcauto v-if="accueil" class="grid w-full min-w-0 grid-cols-1 gap-5 [overflow-wrap:anywhere]">
     <PermissionGuard :permission="Boolean(gestion) && 'canManageParcauto'">
       <h2 class="text-lg font-semibold">À traiter aujourd’hui</h2>

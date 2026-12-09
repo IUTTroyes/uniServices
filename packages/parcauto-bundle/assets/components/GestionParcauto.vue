@@ -1,12 +1,12 @@
 <script setup>
 import { computed, ref, watch } from 'vue';
 import { useRoute } from 'vue-router';
-import { Card, EmptyState, ListSkeleton, PermissionGuard } from '@components';
+import { Card, EmptyState, ErrorState, ListSkeleton, PermissionGuard } from '@components';
 import { hasPermission } from '@utils/permissions';
 import { champEuros, champLitres, enCentimes, enMillilitres } from './parcautoUnites';
 import FormulaireParcauto from './FormulaireParcauto.vue';
 import { enregistrerParcautoService, getSuiviService } from '../service/parcautoService';
-import { dateHeure, jourLocal, messageErreur } from './parcautoDates';
+import { dateHeure, erreurLocale, jourLocal } from './parcautoDates';
 
 const props = defineProps({ vehicules: Array, equipements: Array, referentiels: Array, gestion: Boolean, entretien: Boolean, gestionInstance: Boolean, etablissements: Array, etablissementCourant: Number });
 const emit = defineEmits(['actualiser']);
@@ -17,6 +17,7 @@ const suivi = ref(null);
 const chargement = ref(false);
 const sauvegarde = ref(false);
 const erreur = ref('');
+const hasErrorSuivi = ref(false);
 const dialogue = ref(null);
 const formulaire = ref({});
 
@@ -42,18 +43,20 @@ async function chargerSuivi() {
   const version = ++requete;
   if (!selection.value || !peutEntretenir.value) return;
   chargement.value = true;
+  hasErrorSuivi.value = false;
   try {
     const resultat = await getSuiviService(selection.value);
     if (version === requete) suivi.value = resultat;
   } catch (e) {
-    if (version === requete) erreur.value = messageErreur(e);
+    console.error('Erreur lors du chargement du suivi :', e);
+    if (version === requete) hasErrorSuivi.value = true;
   } finally {
     if (version === requete) chargement.value = false;
   }
 }
 
 watch(selection, () => {
-  erreur.value = '';
+  hasErrorSuivi.value = false;
   suivi.value = null;
   chargerSuivi();
 });
@@ -172,7 +175,7 @@ async function enregistrer() {
     emit('actualiser');
     await chargerSuivi();
   } catch (e) {
-    erreur.value = messageErreur(e);
+    erreur.value = erreurLocale(e);
   } finally {
     sauvegarde.value = false;
   }
@@ -181,7 +184,6 @@ async function enregistrer() {
 
 <template>
   <div class="grid gap-5">
-    <Message v-if="erreur && !dialogue" severity="error">{{ erreur }}</Message>
     <Card title="Véhicules" icon="pi pi-car">
       <template #header-actions>
         <div class="flex flex-wrap gap-2">
@@ -220,7 +222,8 @@ async function enregistrer() {
             <Button label="Ajouter au journal" :disabled="!suivi" size="small" severity="secondary" @click="ouvrirJournal" />
           </div>
         </template>
-        <ListSkeleton v-if="chargement" />
+        <ErrorState v-if="hasErrorSuivi" compact />
+        <ListSkeleton v-else-if="chargement" />
         <div v-else-if="suivi" class="grid gap-5">
           <DataTable :value="suivi.echeances" data-key="id">
             <template #empty><EmptyState title="Aucune échéance renseignée" icon="pi pi-wrench" compact /></template>
