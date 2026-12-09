@@ -1,6 +1,6 @@
 <script setup>
 import { ref, onMounted, computed } from 'vue'
-import { HeaderComponent, ButtonEdit, PhotoUser, PermissionGuard } from '@components'
+import { EmptyState, ErrorState, HeaderComponent, ButtonEdit, PhotoUser, PermissionGuard } from '@components'
 import { getPersonnelsService, getPermissionsParModuleService, updateDepartementPersonnelAccesService } from '@requests'
 import { useEtablissementStore, useAnneeUnivStore, useUsersStore } from '@stores'
 import { normalizeIutDirectionRoles } from '@utils/roleCatalog'
@@ -19,6 +19,7 @@ const accessDialogVisible = ref(false)
 const createDialogVisible = ref(false)
 const permissionCatalog = ref({})
 const isLoading = ref(false)
+const hasError = ref(false)
 const isSaving = ref(false)
 const page = ref(0)
 const rowOptions = [30, 60, 120]
@@ -31,6 +32,7 @@ const flattenUnique = (values = []) => [...new Set((Array.isArray(values) ? valu
 
 const getPersonnels = async () => {
   isLoading.value = true
+  hasError.value = false
   try {
     const params = {
       anneeUniversitaire: selectedAnneeUniversitaireId.value,
@@ -52,6 +54,9 @@ const getPersonnels = async () => {
           }))
         : [],
     }))
+  } catch (error) {
+    console.error('Erreur lors du chargement des personnels :', error)
+    hasError.value = true
   } finally {
     isLoading.value = false
   }
@@ -166,7 +171,9 @@ watchChanges(async() => {
       <Message severity="info" :closable="false" icon="pi pi-info-circle" class="mb-2">
       Maintenez Ctrl ou Cmd et cliquez sur plusieurs colonnes pour trier par plusieurs champs à la fois.
       </Message>
+      <ErrorState v-if="hasError" compact />
       <DataTable
+        v-else
         :value="personnels"
         v-model:expandedRows="expandedRows"
         dataKey="_rowKey"
@@ -189,6 +196,7 @@ watchChanges(async() => {
         @page="onPageChange($event)"
         @sort="onSortChange($event)"
         @update:rows="limit = $event">
+        <template #empty><EmptyState compact icon="pi pi-users" title="Aucun personnel trouvé." /></template>
         <Column expander style="width: 3rem" />
         <Column field="photo" :showFilterMenu="false" header="" style="width: 4rem">
           <template #body="{ data }">
@@ -272,14 +280,12 @@ watchChanges(async() => {
               </span>
             </div>
 
-            <Message
+            <EmptyState
               v-if="!slotProps.data.departements?.length"
-              severity="info"
-              :closable="false"
-              icon="pi pi-info-circle"
-            >
-              Aucun département affecté.
-            </Message>
+              compact
+              icon="pi pi-building"
+              title="Aucun département affecté."
+            />
 
             <DataTable
               v-else

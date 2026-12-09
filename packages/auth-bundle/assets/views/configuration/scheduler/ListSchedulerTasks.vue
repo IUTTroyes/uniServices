@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ButtonDelete, EmptyState } from '@components';
+import { ButtonDelete, EmptyState, ErrorState, ListSkeleton } from '@components';
 import { ref, onMounted } from 'vue';
 import { useRouter } from 'vue-router';
 import { getSchedulerTasksService, updateSchedulerTaskService, deleteSchedulerTaskService } from '@/service/schedulerService';
@@ -10,18 +10,16 @@ const toast = useToast();
 
 const tasks = ref<any[]>([]);
 const loading = ref(true);
+const hasError = ref(false);
 
 const loadTasks = async () => {
   loading.value = true;
+  hasError.value = false;
   try {
     tasks.value = await getSchedulerTasksService();
   } catch (error) {
-    toast.add({
-      severity: 'error',
-      summary: 'Erreur',
-      detail: 'Impossible de charger la liste des tâches.',
-      life: 3000
-    });
+    console.error('Erreur lors du chargement des tâches planifiées :', error);
+    hasError.value = true;
   } finally {
     loading.value = false;
   }
@@ -109,7 +107,9 @@ onMounted(() => {
     </div>
 
     <div class="card p-4 shadow-sm border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 rounded-xl">
-      <DataTable :value="tasks" :loading="loading" responsiveLayout="scroll" :rows="10" :paginator="true"
+      <ErrorState v-if="hasError" compact />
+      <ListSkeleton v-else-if="loading" />
+      <DataTable v-else :value="tasks" responsiveLayout="scroll" :rows="10" :paginator="true"
                  paginatorTemplate="FirstPageLink PrevPageLink PageLinks NextPageLink LastPageLink CurrentPageReport RowsPerPageDropdown"
                  currentPageReportTemplate="Affichage de {first} à {last} sur {totalRecords} tâches">
         <template #empty>

@@ -11,7 +11,7 @@ import { useConfirm } from 'primevue/useconfirm';
 import Button from 'primevue/button';
 import Tag from 'primevue/tag';
 import { CheckIcon, EyeIcon, PaperAirplaneIcon, ArrowUturnLeftIcon } from '@heroicons/vue/24/outline';
-import { ActionButtonVertical, Card, EmptyState, HeaderComponent, ListSkeleton, ValidatedInput, validationRules } from '@components';
+import { ActionButtonVertical, Card, EmptyState, ErrorState, HeaderComponent, ListSkeleton, ValidatedInput, validationRules } from '@components';
 import {
   getEmailTemplateService,
   saveEmailTemplateService,
@@ -29,6 +29,7 @@ const emailKey = computed(() => decodeURIComponent(String(route.params.key)));
 const departementId = computed(() => (route.query.departement ? Number(route.query.departement) : null));
 
 const chargement = ref(true);
+const hasError = ref(false);
 const enCours = ref('');            // action en cours : enregistrer | apercu | test | reinitialiser
 const modele = ref(null);           // réponse de l'API
 const subject = ref('');
@@ -53,6 +54,7 @@ const FILTRES = ['default', 'upper', 'lower', 'trim', 'date', 'nl2br', 'length',
 
 const charger = async () => {
   chargement.value = true;
+  hasError.value = false;
   try {
     modele.value = await getEmailTemplateService(emailKey.value, departementId.value);
     subject.value = modele.value.subject;
@@ -60,7 +62,7 @@ const charger = async () => {
     bodyHtml.value = modele.value.bodyHtml ?? modele.value.defaultBodyHtml ?? '<p>Bonjour {{ destinataire_nom }},</p>';
     enregistre.value = { subject: modele.value.isCustomized ? subject.value : '', bodyHtml: modele.value.isCustomized ? bodyHtml.value : '' };
   } catch {
-    toast.add({ severity: 'error', summary: 'Erreur', detail: 'Impossible de charger ce modèle.', life: 4000 });
+    hasError.value = true;
   } finally {
     chargement.value = false;
   }
@@ -173,7 +175,8 @@ onMounted(charger);
       </template>
     </HeaderComponent>
 
-    <ListSkeleton v-if="chargement" />
+    <ErrorState v-if="hasError" />
+    <ListSkeleton v-else-if="chargement" />
 
     <template v-else-if="modele">
       <div class="flex flex-wrap items-center gap-2">
