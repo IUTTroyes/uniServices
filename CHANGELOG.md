@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.14.0](https://github.com/IUTTroyes/uniServices/compare/v0.13.0...v0.14.0) (2026-12-09)
+
+
+### ✨ Fonctionnalités
+
+* Création d'un wizard d'installation de l'application ([#285](https://github.com/IUTTroyes/uniServices/issues/285)) ([1eb1f19](https://github.com/IUTTroyes/uniServices/commit/1eb1f19d586bea26d35e78bef0f20ff8b13e9ea7))
+
 ## [0.13.0](https://github.com/IUTTroyes/uniServices/compare/v0.12.0...v0.13.0) (2026-12-08)
 
 
