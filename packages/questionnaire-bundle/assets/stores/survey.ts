@@ -27,6 +27,8 @@ export const useSurveyStore = defineStore('survey', () => {
     const currentSection = ref<Section | null>(null);
     const currentSections = ref([]);
     const surveyCount = ref(0)
+    const isLoadingSurveys = ref(false);
+    const hasLoadError = ref(false);
 
     // Getters
     const publishedSurveys = computed(() =>
@@ -418,6 +420,8 @@ console.log(questionId)
     // }
 
     async function loadQuestionnaires() {
+        isLoadingSurveys.value = true;
+        hasLoadError.value = false;
         try {
             // Tous les questionnaires visibles (la liste est filtrée côté serveur) : pas de troncature à 30.
             const _questionnaires = await getQuestionnairesService(1, { pagination: false, estModele: false });
@@ -440,6 +444,9 @@ console.log(questionId)
             }
         } catch (e) {
             console.error('Failed to load surveys :', e);
+            hasLoadError.value = true;
+        } finally {
+            isLoadingSurveys.value = false;
         }
     }
 
@@ -449,6 +456,8 @@ console.log(questionId)
         currentSurvey,
         currentSection,
         currentSections,
+        isLoadingSurveys,
+        hasLoadError,
 
         // Getters
         surveyCount,

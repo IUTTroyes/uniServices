@@ -20,6 +20,7 @@ vi.mock('vue-router', () => ({ useRoute: () => ({ params: { id: 'uuid-1' }, quer
 vi.mock('@components', async () => ({
   Card: (await import('@components/components/Card.vue')).default,
   EmptyState: (await import('@components/components/EmptyState.vue')).default,
+  ErrorState: (await import('@components/components/ErrorState.vue')).default,
   ListSkeleton: (await import('@components/loader/ListSkeleton.vue')).default,
   SimpleSkeleton: (await import('@components/loader/SimpleSkeleton.vue')).default,
   ValidatedInput: (await import('@components/components/Forms/ValidatedInput.vue')).default,

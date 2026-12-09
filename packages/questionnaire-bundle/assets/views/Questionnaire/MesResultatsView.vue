@@ -2,7 +2,7 @@
 import { computed, onMounted, ref } from 'vue';
 import { useRoute } from 'vue-router';
 import Button from 'primevue/button';
-import { Card, EmptyState, HeaderComponent, ListSkeleton, ValidatedInput, validationRules } from '@components';
+import { Card, EmptyState, ErrorState, HeaderComponent, ListSkeleton, ValidatedInput, validationRules } from '@components';
 import { showDanger } from '@helpers/toast.js';
 import ResultatsSection from '@/components/Resultats/ResultatsSection.vue';
 import { exportExcelService, exportPdfService, getAnalyticsService, getRetoursService, saveRetourService } from '@/service/questionnaire_service';
@@ -16,6 +16,7 @@ const route = useRoute();
 const uuid = route.params.id as string;
 
 const chargement = ref(true);
+const hasError = ref(false);
 const resultats = ref<any>(null);
 const retours = ref<Record<number, { commentaire: string; planAction: string }>>({});
 const enregistrement = ref<number | null>(null);
@@ -25,6 +26,7 @@ const sections = computed(() => resultats.value?.sections ?? []);
 
 async function charger() {
   chargement.value = true;
+  hasError.value = false;
   try {
     resultats.value = await getAnalyticsService(uuid);
     const liste = await getRetoursService(uuid);
@@ -32,8 +34,14 @@ async function charger() {
       const r = (liste || []).find((x: any) => x.section === s.sectionInstanceId);
       retours.value[s.sectionInstanceId] = { commentaire: r?.commentaire ?? '', planAction: r?.planAction ?? '' };
     }
-  } catch (e) {
+  } catch (e: any) {
     resultats.value = null;
+    // 403 / 404 : résultats non publiés ou personne non destinataire (état vide) ; sinon erreur.
+    const statut = e?.response?.status;
+    if (statut !== 403 && statut !== 404) {
+      console.error('Erreur lors du chargement des résultats :', e);
+      hasError.value = true;
+    }
   } finally {
     chargement.value = false;
   }
@@ -76,7 +84,8 @@ onMounted(charger);
       color="green"
     />
 
-    <ListSkeleton v-if="chargement" />
+    <ErrorState v-if="hasError" />
+    <ListSkeleton v-else-if="chargement" />
 
     <EmptyState
       v-else-if="!resultats"

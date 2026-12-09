@@ -10,7 +10,7 @@ import {
 } from '@heroicons/vue/24/outline';
 import type { Section, Survey } from '@/types/survey';
 import { getPreviewQuestionnaireService, getPreviewSectionService } from '@/service/questionnaire_service';
-import { ListSkeleton, ValidatedInput } from '@components';
+import { ErrorState, ListSkeleton, ValidatedInput } from '@components';
 import { DialogHeader } from '../Form';
 const { libelleGlobal } = useEtablissement();
 
@@ -29,6 +29,7 @@ const emit = defineEmits<Emits>();
 const survey = ref<Survey>();
 const currentSection = ref<Section>();
 const isLoadingSection = ref<boolean>(true);
+const hasError = ref<boolean>(false);
 const currentSectionIndex = ref(0);
 
 const answers = ref<Record<string | number, any>>({});
@@ -212,27 +213,35 @@ const visibleQuestions = computed(() => {
   });
 });
 
-onMounted(async () => {
-  survey.value = await getPreviewQuestionnaireService(props.uuid);
-  currentSection.value = await getPreviewSectionService(props.uuid, survey.value.sections[currentSectionIndex.value].key);
-  isLoadingSection.value = false;
-});
+const chargerSection = async () => {
+  isLoadingSection.value = true;
+  hasError.value = false;
+  try {
+    if (!survey.value) {
+      survey.value = await getPreviewQuestionnaireService(props.uuid);
+    }
+    currentSection.value = await getPreviewSectionService(props.uuid, survey.value.sections[currentSectionIndex.value].key);
+  } catch (error) {
+    console.error('Erreur lors du chargement de l\'aperçu :', error);
+    hasError.value = true;
+  } finally {
+    isLoadingSection.value = false;
+  }
+};
+
+onMounted(chargerSection);
 
 const nextSection = async () => {
   if (survey.value && currentSectionIndex.value < survey.value.sections.length - 1) {
-    isLoadingSection.value = true;
     currentSectionIndex.value++;
-    currentSection.value = await getPreviewSectionService(props.uuid, survey.value.sections[currentSectionIndex.value].key);
-    isLoadingSection.value = false;
+    await chargerSection();
   }
 };
 
 const prevSection = async () => {
   if (currentSectionIndex.value > 0 && survey.value) {
-    isLoadingSection.value = true;
     currentSectionIndex.value--;
-    currentSection.value = await getPreviewSectionService(props.uuid, survey.value.sections[currentSectionIndex.value].key);
-    isLoadingSection.value = false;
+    await chargerSection();
   }
 };
 </script>
@@ -264,7 +273,9 @@ const prevSection = async () => {
       </div>
 
       <!-- Preview Content -->
-      <div v-if="survey" class="space-y-5">
+      <ErrorState v-if="hasError && !survey" compact :show-navigation="false" />
+      <ListSkeleton v-else-if="!survey" />
+      <div v-else class="space-y-5">
         <!-- Survey Header -->
         <div class="text-center py-2 border-b border-slate-200 dark:border-slate-700/80">
           <div class="flex items-center justify-center gap-2 mb-1">
@@ -313,7 +324,8 @@ const prevSection = async () => {
         </div>
 
         <!-- Current Section -->
-        <ListSkeleton v-if="isLoadingSection" />
+        <ErrorState v-if="hasError" compact :show-navigation="false" />
+        <ListSkeleton v-else-if="isLoadingSection" />
         <template v-else>
           <div v-if="currentSection" class="space-y-4">
             <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-900/40 border border-slate-200 dark:border-slate-700/80">

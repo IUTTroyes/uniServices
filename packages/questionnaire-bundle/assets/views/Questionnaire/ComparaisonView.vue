@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue';
 import { useRoute } from 'vue-router';
-import { Card, EmptyState, HeaderComponent, ListSkeleton } from '@components';
+import { Card, EmptyState, ErrorState, HeaderComponent, ListSkeleton } from '@components';
 import { getComparaisonService } from '@/service/questionnaire_service';
 
 /**
@@ -12,6 +12,7 @@ const route = useRoute();
 const uuid = route.params.id as string;
 
 const chargement = ref(true);
+const hasError = ref(false);
 const donnees = ref<any>(null);
 const campagnes = computed(() => donnees.value?.campagnes ?? []);
 const questions = computed(() => donnees.value?.questions ?? []);
@@ -28,6 +29,9 @@ function cellule(valeur: any, question: any): string {
 onMounted(async () => {
   try {
     donnees.value = await getComparaisonService(uuid);
+  } catch (error) {
+    console.error('Erreur lors du chargement de la comparaison :', error);
+    hasError.value = true;
   } finally {
     chargement.value = false;
   }
@@ -43,7 +47,8 @@ onMounted(async () => {
       color="green"
     />
 
-    <ListSkeleton v-if="chargement" />
+    <ErrorState v-if="hasError" />
+    <ListSkeleton v-else-if="chargement" />
 
     <EmptyState
       v-else-if="campagnes.length < 2"

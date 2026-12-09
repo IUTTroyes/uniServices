@@ -4,7 +4,7 @@ import { useRouter } from 'vue-router';
 import Button from 'primevue/button';
 import Dialog from 'primevue/dialog';
 import Tag from 'primevue/tag';
-import { ActionButtonVertical, Card, EmptyState, HeaderComponent, ListSkeleton, ValidatedInput, validationRules } from '@components';
+import { ActionButtonVertical, Card, EmptyState, ErrorState, HeaderComponent, ListSkeleton, ValidatedInput, validationRules } from '@components';
 import { useUsersStore } from '@stores';
 import { useConfirmation } from '@composables/useConfirmation';
 import { createQuestionnaireService, deleteQuestionnaireService, getModelesService, instancierModeleService } from '@/service/questionnaire_service';
@@ -21,6 +21,7 @@ const { confirmer } = useConfirmation();
 const { libelleGlobal } = useEtablissement();
 
 const chargement = ref(true);
+const hasError = ref(false);
 const modeles = ref<any[]>([]);
 const choisi = ref<any>(null);
 const titre = ref('');
@@ -31,9 +32,13 @@ const departements = computed(() => (userStore.departements || []).map((d: any) 
 
 async function charger() {
   chargement.value = true;
+  hasError.value = false;
   try {
     const res = await getModelesService();
     modeles.value = res?.member || res || [];
+  } catch (error) {
+    console.error('Erreur lors du chargement des modèles :', error);
+    hasError.value = true;
   } finally {
     chargement.value = false;
   }
@@ -95,7 +100,8 @@ onMounted(charger);
       </template>
     </HeaderComponent>
 
-    <ListSkeleton v-if="chargement" />
+    <ErrorState v-if="hasError" />
+    <ListSkeleton v-else-if="chargement" />
 
     <EmptyState
       v-else-if="modeles.length === 0"

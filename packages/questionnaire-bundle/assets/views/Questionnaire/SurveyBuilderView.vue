@@ -15,7 +15,7 @@ import {
   ClockIcon
 } from '@heroicons/vue/24/outline';
 import ActionDropdown from '@components/components/ActionDropdown.vue';
-import { EmptyState, HeaderComponent, ValidatedInput } from '@components';
+import { EmptyState, ErrorState, HeaderComponent, ListSkeleton, ValidatedInput } from '@components';
 import { VueDraggableNext as draggable } from 'vue-draggable-next';
 
 import { useSurveyStore } from '@/stores/survey';
@@ -91,6 +91,8 @@ const actionsSection = [
 ];
 
 const currentSurvey = computed(() => surveyStore.currentSurvey);
+const isLoadingSurvey = ref(false);
+const hasError = ref(false);
 const currentSection = computed(() => surveyStore.currentSection);
 const sections = computed(() => surveyStore.currentSections);
 
@@ -339,7 +341,16 @@ onMounted(async () => {
   const surveyId = route.params.id as string;
 
   if (surveyId && surveyId !== 'new') {
-    surveyStore.selectSurvey(surveyId);
+    isLoadingSurvey.value = true;
+    hasError.value = false;
+    try {
+      await surveyStore.selectSurvey(surveyId);
+    } catch (error) {
+      console.error('Erreur lors du chargement du questionnaire :', error);
+      hasError.value = true;
+    } finally {
+      isLoadingSurvey.value = false;
+    }
   } else {
     // Create new survey
     console.log('Creating new survey');
@@ -371,7 +382,9 @@ onMounted(async () => {
       description="Concevez, configurez et publiez vos enquêtes d'évaluation"
     />
 
-  <div class="flex dark:bg-gray-900">
+  <ErrorState v-if="hasError" />
+  <ListSkeleton v-else-if="isLoadingSurvey" />
+  <div v-else class="flex dark:bg-gray-900">
     <!-- Left Panel - Survey Structure -->
     <div class="w-80 bg-white dark:bg-gray-800 border-r border-gray-200 dark:border-gray-700 flex flex-col me-3">
       <!-- Survey Info -->

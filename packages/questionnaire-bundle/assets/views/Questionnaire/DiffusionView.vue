@@ -4,7 +4,7 @@ import { useRoute } from 'vue-router';
 import Button from 'primevue/button';
 import MultiSelect from 'primevue/multiselect';
 import Tag from 'primevue/tag';
-import { ActionButtonVertical, Card, EmptyState, HeaderComponent, Kpi, ListSkeleton } from '@components';
+import { ActionButtonVertical, Card, EmptyState, ErrorState, HeaderComponent, Kpi, ListSkeleton } from '@components';
 import { getPersonnelsService } from '@requests';
 import { useConfirmation } from '@composables/useConfirmation';
 import { formatDate } from '@/utils/date';
@@ -27,6 +27,7 @@ const uuid = route.params.id as string;
 const { confirmer } = useConfirmation();
 
 const chargement = ref(true);
+const hasError = ref(false);
 const questionnaire = ref<any>(null);
 const etat = ref<any>(null);
 const choix = ref<Record<number, number[]>>({});
@@ -70,6 +71,7 @@ function appliquer(nouvelEtat: any) {
 
 async function charger() {
   chargement.value = true;
+  hasError.value = false;
   try {
     questionnaire.value = await getQuestionnaireService(uuid);
     appliquer(await getDiffusionService(uuid));
@@ -80,6 +82,9 @@ async function charger() {
     ]);
     personnels.value = liste?.member || liste || [];
     retours.value = r || [];
+  } catch (error) {
+    console.error('Erreur lors du chargement de la diffusion :', error);
+    hasError.value = true;
   } finally {
     chargement.value = false;
   }
@@ -135,7 +140,8 @@ onMounted(charger);
       </template>
     </HeaderComponent>
 
-    <ListSkeleton v-if="chargement" />
+    <ErrorState v-if="hasError" />
+    <ListSkeleton v-else-if="chargement" />
 
     <template v-else-if="etat">
       <div class="grid grid-cols-1 md:grid-cols-4 gap-4">

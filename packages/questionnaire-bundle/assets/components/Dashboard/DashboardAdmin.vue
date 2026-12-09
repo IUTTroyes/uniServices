@@ -30,7 +30,7 @@ import { useResponseStore } from '@/stores/responses';
 import { useUsersStore } from '@stores';
 import { hasPermission } from '@utils/permissions';
 import { formatDate, formatRelativeTime } from '@/utils/date';
-import { Card, EmptyState, Kpi, QuickActionCard } from '@components';
+import { Card, EmptyState, ErrorState, Kpi, ListSkeleton, QuickActionCard } from '@components';
 import DuplicateSurveyModal from '@/components/Questionnaire/DuplicateSurveyModal.vue';
 import { getAllDepartementsService } from '@requests';
 import type { Survey } from '@types';
@@ -383,7 +383,9 @@ function getSurveyStats(surveyUuid: string) {
             </router-link>
           </template>
 
-          <div v-if="scopedSurveys.length > 0" class="overflow-x-auto -mx-5 -mb-5">
+          <ErrorState v-if="surveyStore.hasLoadError" compact />
+          <ListSkeleton v-else-if="surveyStore.isLoadingSurveys" :count="5" />
+          <div v-else-if="scopedSurveys.length > 0" class="overflow-x-auto -mx-5 -mb-5">
             <table class="w-full text-left text-sm border-collapse">
               <thead>
                 <tr class="border-b border-gray-200 dark:border-gray-700 text-sm font-bold text-gray-500 dark:text-gray-400 uppercase tracking-wider bg-gray-50/70 dark:bg-gray-800/40">

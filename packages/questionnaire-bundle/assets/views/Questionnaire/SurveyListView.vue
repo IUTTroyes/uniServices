@@ -23,7 +23,7 @@ import { useSurveyStore } from '@/stores/survey';
 import SurveyPreviewModal from '@/components/Questionnaire/SurveyPreviewModal.vue';
 import DuplicateSurveyModal from '@/components/Questionnaire/DuplicateSurveyModal.vue';
 import { formatDate } from '@/utils/date';
-import { Card, EmptyState, HeaderComponent, Kpi, ListSkeleton } from '@components';
+import { Card, EmptyState, ErrorState, HeaderComponent, Kpi, ListSkeleton } from '@components';
 import ActionButtonVertical from '@components/components/ActionButtonVertical.vue';
 import { getAllDepartementsService } from '@requests';
 import { useUsersStore } from '@stores';
@@ -68,6 +68,7 @@ const statuts = [
 const questionnaires = ref<any[]>([]);
 const nbQuestionnaires = ref(0);
 const loading = ref(true);
+const hasError = ref(false);
 const showPreviewDialog = ref(false);
 const selectedQuestionnaire = ref<any>(null);
 const page = ref(0);
@@ -96,6 +97,7 @@ const filters = ref({
 
 const fetchQuestionnaires = async () => {
   loading.value = true;
+  hasError.value = false;
   try {
     // Les modèles ont leur propre page (bibliothèque).
     const apiParams: Record<string, any> = { estModele: false };
@@ -124,6 +126,7 @@ const fetchQuestionnaires = async () => {
     questionnaires.value = data['member'];
   } catch (error) {
     console.error('Erreur lors du chargement des questionnaires:', error);
+    hasError.value = true;
   } finally {
     loading.value = false;
   }
@@ -246,7 +249,8 @@ const exportSurvey = async (survey: any) => {
 
     <!-- Main List Card -->
     <Card body-class="overflow-hidden">
-      <DataTable v-model:filters="filters" :value="questionnaires" lazy stripedRows paginator :first="offset"
+      <ErrorState v-if="hasError" compact />
+      <DataTable v-else v-model:filters="filters" :value="questionnaires" lazy stripedRows paginator :first="offset"
         :rows="limit" :rowsPerPageOptions="rowOptions" :totalRecords="nbQuestionnaires" dataKey="id" filterDisplay="row"
         :loading="loading" @page="onPageChange($event)" @update:rows="limit = $event" :globalFilterFields="['titre']"
         class="p-datatable-responsive ui-table-compact">
