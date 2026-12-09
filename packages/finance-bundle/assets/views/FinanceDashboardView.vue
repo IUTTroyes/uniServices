@@ -8,7 +8,7 @@ import InputText from 'primevue/inputtext';
 import Select from 'primevue/select';
 import { useToast } from 'primevue/usetoast';
 import { DocumentTextIcon, BanknotesIcon, ClockIcon, ShoppingBagIcon, PlusIcon } from '@heroicons/vue/24/outline';
-import { HeaderComponent, Kpi, Card, EmptyState, ListSkeleton, ActionButtonVertical } from '@components';
+import { HeaderComponent, Kpi, Card, EmptyState, ErrorState, ListSkeleton, ActionButtonVertical } from '@components';
 import CustomDataTable from '@components/components/CustomDataTable.vue';
 import { useUsersStore } from '@stores';
 import { hasPermission } from '@utils/permissions';
@@ -27,6 +27,7 @@ const toast = useToast();
 const userStore = useUsersStore();
 
 const chargement = ref(true);
+const erreurChargement = ref(false);
 const demandes = ref([]);
 const perimetre = ref('toutes'); // 'toutes' | 'miennes' | 'en_cours'
 const departement = ref(null);
@@ -94,11 +95,12 @@ const montantEngage = computed(() => visibles.value
 
 async function charger() {
     chargement.value = true;
+    erreurChargement.value = false;
     try {
         demandes.value = await getFinanceBonsCommandeService();
-    } catch (e) {
+    } catch {
         demandes.value = [];
-        toast.add({ severity: 'error', summary: 'Chargement impossible', detail: messageErreurApi(e, 'Impossible de charger les demandes d\'achat.'), life: 5000 });
+        erreurChargement.value = true;
     } finally {
         chargement.value = false;
     }
@@ -169,6 +171,7 @@ onMounted(charger);
             </template>
 
             <ListSkeleton v-if="chargement" />
+            <ErrorState v-else-if="erreurChargement" compact />
             <CustomDataTable
                 v-else
                 ref="tableau"

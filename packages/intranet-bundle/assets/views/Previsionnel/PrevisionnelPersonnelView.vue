@@ -84,7 +84,6 @@ const getPreviPersonnels = async () => {
 
   } catch (error) {
     hasError.value = true;
-    toast.add({ severity: 'error', summary: 'Erreur', detail: 'Une erreur est survenue lors du chargement des données.' });
   } finally {
     isLoadingPrevisionnel.value = false;
   }
@@ -126,7 +125,7 @@ const getPreviPersonnel = async () => {
     previPersonnelOriginal.value = JSON.parse(JSON.stringify(resultat));
   } catch {
     if (requete === chargementPersonnel) {
-      toast.add({ severity: 'error', summary: 'Erreur', detail: 'Impossible de charger le prévisionnel de cet intervenant.' });
+      hasError.value = true;
     }
   } finally {
     if (requete === chargementPersonnel) isLoadingPrevisionnel.value = false;
@@ -159,7 +158,6 @@ const getPersonnels = async () => {
     if (!selection || props.gestionHrs) isLoadingPrevisionnel.value = false;
   } catch (error) {
     hasError.value = true;
-    toast.add({ severity: 'error', summary: 'Erreur', detail: 'Une erreur est survenue lors du chargement des données.' });
   } finally {
     isLoadingPersonnels.value = false;
   }
@@ -210,8 +208,6 @@ const getEnseignements = async () => {
     }));
   } catch (error) {
     hasError.value = true;
-    toast.add({ severity: 'error', summary: 'Erreur', detail: 'Une erreur est survenue lors du chargement des données.' });
-  } finally {
   }
 }
 
@@ -233,8 +229,6 @@ const getSemestres = async () => {
     selectedSemestre.value = semestres.value[0];
   } catch (error) {
     hasError.value = true;
-    toast.add({ severity: 'error', summary: 'Erreur', detail: 'Une erreur est survenue lors du chargement des données.' });
-  } finally {
   }
 }
 
@@ -585,7 +579,8 @@ const saveRow = async (previId) => {
     editingRowId.value = null;
     await getPreviPersonnel();
   } catch (error) {
-    toast.add({ severity: 'error', summary: 'Erreur', detail: error instanceof RangeError ? error.message : 'Erreur lors de la sauvegarde de la ligne.' });
+    // Erreur de l'API : affichée par apiCall ; erreur de saisie (RangeError) : toast local.
+    if (error instanceof RangeError) toast.add({ severity: 'error', summary: 'Erreur', detail: error.message });
   }
 };
 
@@ -618,8 +613,8 @@ const addPrevi = async (personnel, enseignement) => {
 
     await getPreviPersonnel();
     await getPreviPersonnels();
-  } catch (error) {
-    toast.add({ severity: 'error', summary: 'Erreur', detail: 'Erreur lors de l\'ajout de la ligne.' });
+  } catch {
+    // Erreur affichée par apiCall.
   }
 };
 
@@ -640,7 +635,8 @@ const duplicatePrevi = async (previId) => {
     await getPreviPersonnel();
     await getPreviPersonnels();
   } catch (error) {
-    toast.add({ severity: 'error', summary: 'Erreur', detail: 'Erreur lors de la duplication.' });
+    // Erreur de l'API : affichée par apiCall ; erreur de saisie (RangeError) : toast local.
+    if (error instanceof RangeError) toast.add({ severity: 'error', summary: 'Erreur', detail: error.message });
   }
 };
 
@@ -649,8 +645,8 @@ const deletePrevi = async (previId) => {
     await deletePreviService(previId);
     await getPreviPersonnel();
     await getPreviPersonnels();
-  } catch (error) {
-    toast.add({ severity: 'error', summary: 'Erreur', detail: 'Erreur lors de la suppression.' });
+  } catch {
+    // Erreur affichée par apiCall.
   }
 };
 
@@ -726,8 +722,8 @@ const deleteHrs = async (hrsId) => {
   try {
     await deletePersonnelEnseignantHrsService(hrsId, true);
     await getEnseignantHrs(selectedPersonnel.value?.id);
-  } catch (error) {
-    toast.add({ severity: 'error', summary: 'Erreur', detail: 'Erreur lors de la suppression de la HRS.' });
+  } catch {
+    // Erreur affichée par apiCall.
   }
 };
 </script>

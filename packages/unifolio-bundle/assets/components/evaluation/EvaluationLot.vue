@@ -1,5 +1,5 @@
 <script setup>
-import { Card, Alert, LoadingBar, ValidatedInput } from '@components';
+import { Card, Alert, ValidatedInput, ListSkeleton } from '@components';
 import { computed, reactive, ref, watch } from 'vue';
 import Button from 'primevue/button';
 import Tag from 'primevue/tag';
@@ -158,7 +158,7 @@ const traceARevoir = computed(() => lot.value?.traceStatut?.value === 'a_reviser
 
 <template>
   <section class="flex flex-col gap-4" aria-label="Évaluation">
-    <LoadingBar v-if="chargement" />
+    <ListSkeleton v-if="chargement" />
     <Alert icon-native v-else-if="erreurChargement" severity="warn" :closable="false">{{ erreurChargement }}</Alert>
 
     <template v-else-if="lot">

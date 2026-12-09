@@ -2,10 +2,11 @@
 import { computed, onMounted, ref } from 'vue';
 import Chart from 'primevue/chart';
 import { addDays, startOfMonth, subMonths } from 'date-fns';
-import { Card, EmptyState, Kpi, ListSkeleton, ValidatedInput, validationRules, validateField } from '@components';
+import { Card, EmptyState, ErrorState, Kpi, ListSkeleton, ValidatedInput, validationRules, validateField } from '@components';
+import { showDanger } from '@helpers/toast.js';
 import { enregistrerParcautoService, exporterParcautoService, getTableauBordService } from '../service/parcautoService';
 import { libelleOrdreMission } from './ordreMission';
-import { dateHeure, instant, jourLocal, messageErreur } from './parcautoDates';
+import { dateHeure, erreurLocale, instant, jourLocal, messageErreur } from './parcautoDates';
 
 const props = defineProps({ vehicules: Array });
 const choixVehicules = computed(() => props.vehicules.map(v => ({
@@ -22,6 +23,8 @@ const exportEnCours = ref(false);
 const rechercheEnCours = ref(false);
 const erreur = ref('');
 const erreurRecherche = ref('');
+const hasError = ref(false);
+const hasErrorRecherche = ref(false);
 const euros = new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR' });
 const total = (champ) => rapport.value?.vehicules.reduce((somme, v) => somme + v[champ], 0) ?? 0;
 const colonnes = [
@@ -98,12 +101,14 @@ async function charger() {
   }
   chargement.value = true;
   erreur.value = '';
+  hasError.value = false;
   try {
     rapport.value = await getTableauBordService(dates);
     periodeChargee.value = dates;
   } catch (e) {
     rapport.value = null;
-    erreur.value = messageErreur(e);
+    console.error('Erreur lors du chargement du tableau de bord :', e);
+    hasError.value = true;
   } finally {
     chargement.value = false;
   }
@@ -111,11 +116,11 @@ async function charger() {
 
 async function exporter() {
   exportEnCours.value = true;
-  erreur.value = '';
   try {
     await exporterParcautoService(periodeChargee.value);
   } catch (e) {
-    erreur.value = messageErreur(e);
+    // Export sans toast côté service : le résultat d'une action passe par un toast.
+    showDanger(messageErreur(e));
   } finally {
     exportEnCours.value = false;
   }
@@ -129,13 +134,18 @@ async function rechercher() {
   }
   rechercheEnCours.value = true;
   erreurRecherche.value = '';
+  hasErrorRecherche.value = false;
   try {
     resultats.value = await enregistrerParcautoService('/infractions', {
       vehicule: recherche.value.vehicule,
       date: instant(recherche.value.date),
     }, false, false);
   } catch (e) {
-    erreurRecherche.value = messageErreur(e);
+    erreurRecherche.value = erreurLocale(e);
+    if (!erreurRecherche.value) {
+      console.error('Erreur lors de la recherche du conducteur :', e);
+      hasErrorRecherche.value = true;
+    }
   } finally {
     rechercheEnCours.value = false;
   }
@@ -156,7 +166,8 @@ onMounted(charger);
         <Button type="submit" label="Actualiser" :loading="chargement" />
       </form>
       <Message v-if="erreur" severity="error">{{ erreur }}</Message>
-      <ListSkeleton v-if="chargement" />
+      <ErrorState v-if="hasError" compact :show-navigation="false" />
+      <ListSkeleton v-else-if="chargement" />
       <template v-else-if="rapport">
         <div class="mb-5 grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
           <Kpi label="Missions terminées" :value="total('missions')" icon="pi pi-calendar" color="violet" />
@@ -232,7 +243,8 @@ onMounted(charger);
         <Button type="submit" label="Rechercher" :loading="rechercheEnCours" />
       </form>
       <Message v-if="erreurRecherche" severity="error">{{ erreurRecherche }}</Message>
-      <EmptyState v-if="resultats && !resultats.length" title="Aucun départ enregistré pour cet instant" icon="pi pi-search" compact />
+      <ErrorState v-if="hasErrorRecherche" compact :show-navigation="false" />
+      <EmptyState v-else-if="resultats && !resultats.length" title="Aucun départ enregistré pour cet instant" icon="pi pi-search" compact />
       <ul v-else-if="resultats" class="grid gap-2">
         <li v-for="mission in resultats" :key="mission.id">
           <strong>{{ mission.nomConducteur }}</strong> · {{ libelleOrdreMission(mission) }} · {{ dateHeure(mission.departLe) }}

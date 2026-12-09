@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { EmptyState, ListSkeleton, SimpleSkeleton, ValidatedInput } from '@components';
+import { EmptyState, ErrorState, ListSkeleton, SimpleSkeleton, ValidatedInput } from '@components';
 import { ref, computed, watch, onMounted } from 'vue';
 import Button from 'primevue/button';
 import Dialog from 'primevue/dialog';
@@ -316,6 +316,7 @@ const TYPES_PERSONNEL = [
 ];
 const personnelFilterStatut = ref('');
 const isLoadingData = ref(false);
+const hasErrorData = ref(false);
 
 function selectAllTargetSemestres() {
   selectedSemestres.value = semesters.value.map(s => s.id);
@@ -331,6 +332,7 @@ async function selectMode(mode: string) {
   activeMode.value = mode;
   if (mode === 'personnels' && personnels.value.length === 0) {
     isLoadingData.value = true;
+    hasErrorData.value = false;
     try {
       const deptId = surveyDeptId.value;
       const [resPers, resStats] = await Promise.all([
@@ -341,11 +343,13 @@ async function selectMode(mode: string) {
       statuses.value = resStats || [];
     } catch (e) {
       console.error(e);
+      hasErrorData.value = true;
     } finally {
       isLoadingData.value = false;
     }
   } else if (mode === 'etudiants' && semesters.value.length === 0) {
     isLoadingData.value = true;
+    hasErrorData.value = false;
     try {
       let resSem: any;
       if (surveyDeptId.value) {
@@ -369,6 +373,7 @@ async function selectMode(mode: string) {
       }
     } catch (e) {
       console.error(e);
+      hasErrorData.value = true;
     } finally {
       isLoadingData.value = false;
     }
@@ -381,6 +386,7 @@ async function loadSemesterStudents() {
     return;
   }
   isLoadingData.value = true;
+  hasErrorData.value = false;
   try {
     const responses = await Promise.all(
       selectedSemestres.value.map(semId => getEtudiantsSemestreService(semId))
@@ -397,6 +403,7 @@ async function loadSemesterStudents() {
     students.value = Array.from(map.values());
   } catch (e) {
     console.error(e);
+    hasErrorData.value = true;
     students.value = [];
   } finally {
     isLoadingData.value = false;
@@ -689,7 +696,8 @@ onMounted(async () => {
               <Select v-model="personnelFilterStatut" input-id="publish-pers-statut" :options="statuses" placeholder="Tous les statuts" show-clear filter class="w-full" />
             </FormField>
           </div>
-          <SimpleSkeleton v-if="isLoadingData" width="220px" />
+          <ErrorState v-if="hasErrorData" compact :show-navigation="false" />
+          <SimpleSkeleton v-else-if="isLoadingData" width="220px" />
           <p v-else class="text-sm text-slate-700 dark:text-slate-300">
             <strong>{{ filteredPersonnels.length }}</strong> personnels sélectionnés.
           </p>
@@ -716,7 +724,8 @@ onMounted(async () => {
               </div>
             </div>
 
-            <ListSkeleton v-if="semesters.length === 0 && isLoadingData" />
+            <ErrorState v-if="hasErrorData" compact :show-navigation="false" />
+            <ListSkeleton v-else-if="semesters.length === 0 && isLoadingData" />
             <div v-else-if="semesters.length > 0" class="flex flex-wrap items-center gap-2 p-2.5 rounded-xl border border-slate-200 dark:border-slate-700/80 bg-white dark:bg-slate-800">
               <!-- Exception ValidatedInput : sélection en puces (chips) cliquables, design non couvert par ValidatedInput. -->
               <label
@@ -743,7 +752,7 @@ onMounted(async () => {
           </div>
 
           <SimpleSkeleton v-if="isLoadingData" width="220px" />
-          <p v-else-if="selectedSemestres.length > 0" class="text-sm text-slate-700 dark:text-slate-300">
+          <p v-else-if="!hasErrorData && selectedSemestres.length > 0" class="text-sm text-slate-700 dark:text-slate-300">
             <strong>{{ filteredStudents.length }}</strong> étudiants sélectionnés ({{ selectedSemestres.length }} semestre{{ selectedSemestres.length > 1 ? 's' : '' }}).
           </p>
         </div>

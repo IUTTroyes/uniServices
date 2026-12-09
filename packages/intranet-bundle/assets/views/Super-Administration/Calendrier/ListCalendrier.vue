@@ -1,7 +1,7 @@
 <script setup>
 import { ref, onMounted, watch } from 'vue';
 import { getAnneesUniversitairesService, getCalendrierUniversitaireService, updateAnneeUniversitaireService } from '@requests';
-import { HeaderComponent, ErrorState, ListSkeleton, ValidatedInput } from '@components';
+import { EmptyState, HeaderComponent, ErrorState, ListSkeleton, ValidatedInput } from '@components';
 import Select from 'primevue/select';
 
 const annees = ref([]);
@@ -68,7 +68,7 @@ onMounted(async () => {
     </div>
     <ListSkeleton v-if="loading" />
     <ErrorState v-else-if="error" :message="error" />
-    <Message v-else-if="!semaines.length" severity="info">Renseignez le lundi de la semaine n°1 pour configurer le calendrier.</Message>
+    <EmptyState v-else-if="!semaines.length" compact icon="pi pi-calendar" title="Calendrier non configuré" description="Renseignez le lundi de la semaine n°1 pour configurer le calendrier." />
     <DataTable v-else :value="semaines" paginator :rows="15" data-key="dateLundi">
       <Column field="semaineFormation" header="Semaine de formation" />
       <Column field="dateLundi" header="Lundi" />

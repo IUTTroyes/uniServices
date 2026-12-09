@@ -24,6 +24,12 @@ vi.mock('@components', async () => ({
     setup: (p) => () => h('div', { class: 'empty' }, [h('strong', p.title), h('span', p.description)]),
   }),
   registerWidgetComponent: vi.fn(),
+  ButtonDelete: defineComponent({
+    props: ['tooltip', 'label', 'message'], emits: ['confirm-delete'],
+    setup: (p, { emit }) => () => h('button', { 'aria-label': p.tooltip, onClick: () => emit('confirm-delete') }, p.label),
+  }),
+  ErrorState: defineComponent({ props: ['message', 'compact', 'showNavigation'], setup: (p) => () => h('div', { class: 'erreur' }, p.message) }),
+  ListSkeleton: defineComponent({ setup: () => () => h('div', { class: 'squelette' }) }),
   // Composants partagés réels (rendu identique à la production) ; seuls les composants de page sont simplifiés.
   Card: (await import('@components/components/Card.vue')).default,
   Alert: (await import('@components/components/Alert.vue')).default,

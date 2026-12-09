@@ -6,7 +6,7 @@ import Column from 'primevue/column';
 import Dialog from 'primevue/dialog';
 import Message from 'primevue/message';
 import Tag from 'primevue/tag';
-import { ButtonDelete, ErrorState, ValidatedInput, validationRules } from '@components';
+import { ButtonDelete, ErrorState, ValidatedInput, validationRules, ListSkeleton } from '@components';
 import {
   getEtablissementStructuresService, searchOrganisationPersonnelsService, updateDirectionStructureService,
   createDepartementService, updateDepartementService, deleteDepartementService,
@@ -98,8 +98,9 @@ const supprimer = async (t, structure) => {
         <Button :label="`Ajouter un ${t.singulier}`" icon="pi pi-plus" size="small" outlined :disabled="chargement" @click="ouvrir(t)" />
       </div>
       <div class="card-body">
-        <ErrorState v-if="hasError" compact :show-navigation="false" message="Impossible de charger les structures." />
-        <DataTable v-else :value="structures[t.cle]" :loading="chargement" data-key="id" size="small" striped-rows
+        <ListSkeleton v-if="chargement" />
+        <ErrorState v-else-if="hasError" compact :show-navigation="false" message="Impossible de charger les structures." />
+        <DataTable v-else :value="structures[t.cle]" data-key="id" size="small" striped-rows
           paginator :rows="10">
           <template #empty>Aucun {{ t.singulier }}.</template>
           <Column field="libelle" header="Libellé" />

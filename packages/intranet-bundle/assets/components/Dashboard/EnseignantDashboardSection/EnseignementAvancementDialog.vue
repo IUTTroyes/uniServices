@@ -1,5 +1,5 @@
 <script setup>
-import { ErrorState, EmptyState } from '@components';
+import { ErrorState, EmptyState, ListSkeleton } from '@components';
 import {useRouter} from 'vue-router';
 import {useEnseignementPage} from './useEnseignementPage';
 import { computed, ref, watch } from 'vue';
@@ -118,7 +118,7 @@ async function enregistrer(groupe) {
     const result = await saveAvancementEnseignementService({
       repere: draft.repere, prochaineEtape: draft.prochaineEtape, versionId: draft.versionId,
       sequenceId: draft.sequenceId, etatSequence: draft.etatSequence,
-    }, { enseignement: props.enseignement.id, groupe: groupe.id, anneeUniversitaire: anneeChargee.value });
+    }, { enseignement: props.enseignement.id, groupe: groupe.id, anneeUniversitaire: anneeChargee.value }, '', false);
 
     groupe.avancement = result;
     delete drafts.value[groupe.id];
@@ -204,9 +204,9 @@ const {destination, accessible} = useEnseignementPage('avancement', () => props.
           :closable="saving === null" :close-on-escape="saving === null" class="w-[90vw] md:w-[75vw] lg:w-[75vw]">
     <p class="mt-0! mb-1! font-semibold">{{ enseignement?.libelle }}</p>
     <p class="mt-0! text-sm text-muted-color">Un repère partagé par groupe, visible et modifiable par les enseignants de cet enseignement. Entrée pour enregistrer, Maj + Entrée pour revenir à la ligne.</p>
-    <p v-if="loading" role="status" class="text-muted-color">Chargement des groupes et de leurs repères…</p>
-    <div v-else-if="error" role="alert" class="flex flex-col items-start gap-3">
-      <p class="m-0!">{{ error }}</p><Button label="Réessayer" icon="pi pi-refresh" severity="secondary" @click="charger" />
+    <ListSkeleton v-if="loading" />
+    <div v-else-if="error" class="flex flex-col items-start gap-3">
+      <ErrorState compact :show-navigation="false" :message="error" /><Button label="Réessayer" icon="pi pi-refresh" severity="secondary" @click="charger" />
     </div>
     <template v-else>
       <p v-if="anneeLibelle" class="text-xs text-muted-color">Année universitaire {{ anneeLibelle }}</p>
@@ -289,6 +289,6 @@ const {destination, accessible} = useEnseignementPage('avancement', () => props.
     <ErrorState v-if="historiqueErreur" class="text-sm" compact :show-navigation="false" :message="historiqueErreur" />
     <EmptyState v-if="!historiqueLoading && !historique.length && !historiqueErreur" compact title="Aucune modification enregistrée." />
     <Button v-if="historiqueAvant || historiqueErreur" :label="historiqueErreur ? 'Réessayer' : 'Voir les modifications précédentes'" severity="secondary" size="small" :loading="historiqueLoading" class="mt-4" @click="chargerHistorique" />
-    <p v-else-if="historiqueLoading" role="status" class="text-sm text-muted-color">Chargement…</p>
+    <ListSkeleton v-else-if="historiqueLoading" />
   </Dialog>
 </template>

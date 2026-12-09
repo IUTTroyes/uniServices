@@ -13,3 +13,8 @@ export const dateHeure = (date) => date ? new Date(date).toLocaleString('fr-FR',
 export const periodePlanning = (date = new Date()) => ({ debut: jourLocal(date), fin: jourLocal(addDays(date, 14)) });
 /** Message d'erreur lisible (violations, message, détail…) : délègue au helper partagé. */
 export const messageErreur = (erreur) => messageErreurApi(erreur);
+/**
+ * Erreur à afficher dans le formulaire : seulement les erreurs locales (saisie, conversion).
+ * Une erreur de l'API est déjà affichée en toast par apiCall.
+ */
+export const erreurLocale = (erreur) => (erreur?.isAxiosError ? '' : messageErreurApi(erreur));

@@ -2,7 +2,8 @@
 import ContexteSelection from '@/components/Structure/ContexteSelection.vue';
 import { ref, computed, onMounted, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { HeaderComponent, SimpleSkeleton, Kpi, ValidatedInput, validationRules } from '@components';
+import { ErrorState, HeaderComponent, ListSkeleton, SimpleSkeleton, Kpi, ValidatedInput, validationRules } from '@components';
+import { showDanger } from '@helpers/toast.js';
 import {
   UsersIcon,
   ChartBarIcon,
@@ -52,6 +53,7 @@ const isLoadingSemestres = ref(true);
 const commissionData = ref<CommissionViewData | null>(null);
 const isLoadingCommission = ref(false);
 const errorMessage = ref<string | null>(null);
+const erreurChargement = ref<string | null>(null);
 
 const validationDialog = ref(false);
 const reouvertureDialog = ref(false);
@@ -106,7 +108,7 @@ const voirHistorique = async () => {
     motifRestauration.value = '';
     erreurRestauration.value = null;
     historiqueDialog.value = true;
-  } catch (e) { errorMessage.value = messageErreur(e); }
+  } catch (e) { showDanger(messageErreur(e)); }
   finally { saving.value = false; }
 };
 
@@ -203,6 +205,7 @@ const loadCommission = async () => {
 
   isLoadingCommission.value = true;
   errorMessage.value = null;
+  erreurChargement.value = null;
 
   try {
     const data = await getCommissionSemestreService(semestreId);
@@ -212,7 +215,7 @@ const loadCommission = async () => {
   } catch (e: any) {
     console.error('Erreur chargement commission:', e);
     if (requestId === commissionRequestId) {
-      errorMessage.value = e?.response?.data?.error || 'Impossible de charger la commission pour ce semestre.';
+      erreurChargement.value = e?.response?.data?.error || 'Impossible de charger la commission pour ce semestre.';
       commissionData.value = null;
     }
   } finally {
@@ -527,17 +530,8 @@ watch([departementId, selectedAnneeUnivId], async () => {
       />
     </div>
 
-    <!-- Message d'erreur -->
-    <div v-if="errorMessage" class="p-4 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 text-rose-700 dark:text-rose-300 text-sm flex items-center gap-3">
-      <i class="pi pi-exclamation-circle text-lg"></i>
-      <span>{{ errorMessage }}</span>
-    </div>
-
-    <!-- Loader de commission -->
-    <div v-if="isLoadingCommission" class="card p-8 rounded-xl border border-surface-200 dark:border-surface-800 bg-surface-0 dark:bg-surface-900 flex flex-col items-center justify-center gap-3">
-      <i class="pi pi-spin pi-spinner text-3xl text-primary-500"></i>
-      <span class="text-sm text-surface-500">Calcul et chargement des moyennes de la sous-commission en cours...</span>
-    </div>
+    <ErrorState v-if="erreurChargement" :message="erreurChargement" />
+    <ListSkeleton v-else-if="isLoadingCommission" />
 
     <section v-if="commissionData && !isLoadingCommission" class="card space-y-4">
       <p v-if="estValidee" class="font-medium">

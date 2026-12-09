@@ -32,7 +32,7 @@ const getStagePeriodeService = async (id, showToast = false) => {
     }
 };
 
-const createStagePeriodeService = async (data, showToast = false) => {
+const createStagePeriodeService = async (data, showToast = true) => {
     try {
         return await apiCall(
             api.post,
@@ -47,7 +47,7 @@ const createStagePeriodeService = async (data, showToast = false) => {
     }
 };
 
-const updateStagePeriodeService = async (id, data, showToast = false) => {
+const updateStagePeriodeService = async (id, data, showToast = true) => {
     try {
         return await apiCall(
             api.patch,
@@ -62,7 +62,7 @@ const updateStagePeriodeService = async (id, data, showToast = false) => {
     }
 };
 
-const deleteStagePeriodeService = async (id, showToast = false) => {
+const deleteStagePeriodeService = async (id, showToast = true) => {
     try {
         return await apiCall(
             api.delete,

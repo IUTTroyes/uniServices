@@ -53,6 +53,7 @@ const supprimer = async () => {
     </template>
     <template v-else>
       <p class="m-0">La suppression efface définitivement l’établissement et toutes ses données : structures, formations, scolarités, notes, documents, véhicules et comptes rattachés uniquement à lui.</p>
+      <!-- Exception ButtonDelete : suppression irréversible, confirmée par la saisie du libellé après l’inventaire des données supprimées. -->
       <div><Button label="Supprimer l’établissement" icon="pi pi-trash" severity="danger" outlined data-test="ouvrir-suppression" @click="ouvrir" /></div>
     </template>
 

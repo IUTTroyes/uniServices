@@ -7,7 +7,7 @@ import { useToast } from 'primevue/usetoast';
 import { getStagePeriodesService } from '../../service/stage_service';
 import { getStageEtudiantsService, createStageEtudiantService, updateStageEtudiantService } from '../../service/stage_etudiant';
 import { useUsersStore, useEtablissementStore } from '@stores';
-import { HeaderComponent, ValidatedInput, validationRules } from '@components';
+import { HeaderComponent, ErrorState, ListSkeleton, ValidatedInput, validationRules } from '@components';
 import { FormSection, ToggleCard } from '../../components/Form';
 import {
   UserIcon,
@@ -28,7 +28,8 @@ const totalSteps = 4;
 const stagePeriodes = ref([]);
 const existingStageId = ref(null);
 const allStudentStages = ref([]);
-const loading = ref(false);
+const loading = ref(true);
+const hasError = ref(false);
 
 // Validation errors tracking
 const formErrors = ref({});
@@ -323,7 +324,7 @@ onMounted(async () => {
     populateFromExistingStage();
   } catch (error) {
     console.error('Erreur de chargement:', error);
-    toast.add({ severity: 'error', summary: 'Erreur', detail: 'Erreur lors du chargement des données initiales.', life: 3000 });
+    hasError.value = true;
   } finally {
     loading.value = false;
   }
@@ -563,9 +564,9 @@ const submitRequest = async () => {
     };
 
     if (existingStageId.value) {
-      await updateStageEtudiantService(existingStageId.value, payload);
+      await updateStageEtudiantService(existingStageId.value, payload, false);
     } else {
-      await createStageEtudiantService(payload);
+      await createStageEtudiantService(payload, false);
     }
 
     toast.add({
@@ -595,6 +596,11 @@ const submitRequest = async () => {
       :description="existingStageId
         ? 'Modifiez et déposez à nouveau votre convention de stage auprès du responsable pédagogique.'
         : 'Remplissez les informations nécessaires pour la validation et l\'édition de votre convention de stage.'" />
+
+    <ListSkeleton v-if="loading" />
+    <ErrorState v-else-if="hasError" compact message="Impossible de charger les données de la demande de convention." />
+
+    <template v-else>
 
     <!-- ── Stepper ─────────────────────────────────────────────────────────── -->
     <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
@@ -1238,6 +1244,7 @@ const submitRequest = async () => {
         </div>
       </div>
     </div>
+    </template>
   </div>
 </template>
 

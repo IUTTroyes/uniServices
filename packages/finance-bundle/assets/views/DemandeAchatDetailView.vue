@@ -9,7 +9,7 @@ import Tab from 'primevue/tab';
 import TabPanels from 'primevue/tabpanels';
 import TabPanel from 'primevue/tabpanel';
 import { useToast } from 'primevue/usetoast';
-import { HeaderComponent, Card, ListSkeleton, ErrorState } from '@components';
+import { HeaderComponent, Card, ListSkeleton, ErrorState, ButtonDelete } from '@components';
 import { useConfirmation } from '@composables/useConfirmation';
 import { useUsersStore } from '@stores';
 import { hasPermission } from '@utils/permissions';
@@ -194,7 +194,7 @@ async function envoyerAction(action, donnees) {
     if (champsModifiables.value.length && !(await enregistrer({ silencieux: true }))) return;
     envoi.value = action.action;
     try {
-        const resultat = await transitionFinanceBonCommandeService(route.params.id, action.action, donnees);
+        const resultat = await transitionFinanceBonCommandeService(route.params.id, action.action, donnees, false);
         toast.add({ severity: 'success', summary: action.libelle, detail: `Statut : ${resultat.statutLibelle}`, life: 3000 });
         dialogueAction.value = false;
         await charger();
@@ -206,7 +206,6 @@ async function envoyerAction(action, donnees) {
 }
 
 async function supprimer() {
-    if (!(await confirmer({ titre: 'Supprimer la demande', message: 'Supprimer définitivement cette demande d\'achat ?', libelle: 'Supprimer', danger: true }))) return;
     try {
         await deleteFinanceBonCommandeService(route.params.id);
         router.push({ name: 'finance_dashboard' });
@@ -228,7 +227,7 @@ async function deposer({ fichier, decision = null, commentaire = '' }) {
     if (commentaire) donnees.append('commentaire', commentaire);
     depot.value = true;
     try {
-        const resultat = await uploadFinanceSignedPdfService(route.params.id, donnees);
+        const resultat = await uploadFinanceSignedPdfService(route.params.id, donnees, false);
         const detail = decision === 'favorable' ? 'Avis favorable enregistré : la demande passe au service financier.'
             : (decision === 'defavorable' ? 'Refus enregistré : la demande est rejetée.' : 'Le PDF signé est enregistré.');
         toast.add({ severity: 'success', summary: decision ? 'Décision enregistrée' : 'Document déposé', detail, life: 3500 });
@@ -318,7 +317,7 @@ onMounted(async () => {
             <template #actions>
                 <div class="flex flex-wrap items-center gap-2">
                     <Button v-if="!nouvelle && commande" label="Aperçu PDF" icon="pi pi-file-pdf" severity="secondary" outlined size="small" @click="etapePdf = 5; apercu = true" />
-                    <Button v-if="droits.supprimer" label="Supprimer" icon="pi pi-trash" severity="danger" outlined size="small" @click="supprimer" />
+                    <ButtonDelete v-if="droits.supprimer" label="Supprimer" tooltip="Supprimer la demande" message="Supprimer définitivement cette demande d'achat ?" @confirm-delete="supprimer" />
                     <Button v-if="champsModifiables.length" :label="nouvelle ? 'Créer la demande' : 'Enregistrer'" icon="pi pi-save" size="small" :loading="enregistrement" @click="enregistrer()" />
                 </div>
             </template>

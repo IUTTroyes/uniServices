@@ -6,14 +6,13 @@
 import { onMounted, ref, watch } from 'vue';
 import { useToast } from 'primevue/usetoast';
 import Button from 'primevue/button';
-import { EmptyState, ListSkeleton, ValidatedInput, validationRules } from '@components';
+import { ButtonDelete, EmptyState, ErrorState, ListSkeleton, ValidatedInput, validationRules } from '@components';
 import {
   getCriteresEvaluationService,
   createCritereEvaluationService,
   updateCritereEvaluationService,
   deleteCritereEvaluationService
 } from '@/service/stage_service';
-import { useConfirmation } from '@composables/useConfirmation';
 import { messageErreurApi } from '@/utils/erreurApi';
 
 const props = defineProps({
@@ -21,10 +20,10 @@ const props = defineProps({
   modifiable: { type: Boolean, default: true }
 });
 const toast = useToast();
-const { confirmer } = useConfirmation();
 
 const criteres = ref([]);
 const chargement = ref(false);
+const erreurChargement = ref(false);
 const nouveau = ref({ libelle: '', description: '' });
 const edition = ref(null); // { id, libelle, description }
 
@@ -32,10 +31,11 @@ const erreur = (error, defaut) => toast.add({ severity: 'error', summary: 'Erreu
 
 const charger = async () => {
   chargement.value = true;
+  erreurChargement.value = false;
   try {
     criteres.value = await getCriteresEvaluationService(props.periodeId);
-  } catch (error) {
-    erreur(error, 'Impossible de charger la grille.');
+  } catch {
+    erreurChargement.value = true;
   } finally {
     chargement.value = false;
   }
@@ -69,7 +69,6 @@ const enregistrer = async () => {
 };
 
 const supprimer = async (c) => {
-  if (!await confirmer({ message: `Supprimer le critère « ${c.libelle} » ?`, titre: 'Supprimer le critère', libelle: 'Supprimer', danger: true })) return;
   try {
     await deleteCritereEvaluationService(c.id);
     await charger();
@@ -103,6 +102,7 @@ watch(() => props.periodeId, charger);
     </p>
 
     <ListSkeleton v-if="chargement" />
+    <ErrorState v-else-if="erreurChargement" compact message="Impossible de charger la grille." />
     <EmptyState v-else-if="criteres.length === 0" compact color="amber" icon="pi pi-list-check" title="Aucun critère"
       description="L'évaluation par l'entreprise ne pourra pas être envoyée tant que la grille est vide." />
 
@@ -125,7 +125,7 @@ watch(() => props.periodeId, charger);
             <Button icon="pi pi-arrow-up" text rounded size="small" severity="secondary" :disabled="i === 0" aria-label="Monter" v-tooltip.top="'Monter'" @click="deplacer(i, -1)" />
             <Button icon="pi pi-arrow-down" text rounded size="small" severity="secondary" :disabled="i === criteres.length - 1" aria-label="Descendre" v-tooltip.top="'Descendre'" @click="deplacer(i, 1)" />
             <Button icon="pi pi-pencil" text rounded size="small" severity="secondary" aria-label="Modifier" v-tooltip.top="'Modifier'" @click="edition = { id: c.id, libelle: c.libelle, description: c.description || '' }" />
-            <Button icon="pi pi-trash" text rounded size="small" severity="danger" aria-label="Supprimer" v-tooltip.top="'Supprimer'" @click="supprimer(c)" />
+            <ButtonDelete tooltip="Supprimer" :message="`Supprimer le critère « ${c.libelle} » ?`" @confirm-delete="supprimer(c)" />
           </div>
         </div>
       </li>

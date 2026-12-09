@@ -1,7 +1,7 @@
 <script setup>
 import { formatDateFr } from '@helpers/date';
 import { useRouter } from 'vue-router';
-import { HeaderComponent, EmptyState, Card, LoadingBar } from '@components';
+import { HeaderComponent, EmptyState, Card, ListSkeleton, ErrorState } from '@components';
 import Tag from 'primevue/tag';
 import evaluationService from '../service/evaluationService';
 import { useChargement } from '../composables/useChargement';
@@ -24,8 +24,8 @@ const aFaire = (e) => e.aEvaluer + e.enCours + e.aReprendre;
     color="emerald"
   />
 
-  <LoadingBar v-if="chargement" />
-  <EmptyState v-else-if="erreur" icon="pi pi-exclamation-triangle" color="rose" title="Erreur" :description="erreur" />
+  <ListSkeleton v-if="chargement" />
+  <ErrorState v-else-if="erreur" compact :message="erreur" />
   <EmptyState
     v-else-if="file.length === 0"
     icon="pi pi-inbox"

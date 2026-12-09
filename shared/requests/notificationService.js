@@ -37,14 +37,16 @@ const getNotificationPreferencesService = async (showToast = false) =>
 // ----------------------------------------------
 
 /** { nonLues } */
+// Écriture technique sans toast par défaut (aperçu, export, contrôle ou marquage automatique).
 const marquerNotificationLueService = async (uuid, showToast = false) =>
     appel('marquerNotificationLueService', api.post, [`/api/notifications/${uuid}/lue`], 'Notification lue', 'Erreur lors du marquage de la notification', showToast);
 
+// Écriture technique sans toast par défaut (aperçu, export, contrôle ou marquage automatique).
 const marquerNotificationsLuesService = async (showToast = false) =>
     appel('marquerNotificationsLuesService', api.post, ['/api/notifications/lues'], 'Notifications lues', 'Erreur lors du marquage des notifications', showToast);
 
 /** Changement partiel des préférences ; renvoie l'état complet. */
-const updateNotificationPreferencesService = async (changement, showToast = false) =>
+const updateNotificationPreferencesService = async (changement, showToast = true) =>
     appel('updateNotificationPreferencesService', api.put, ['/api/notifications/preferences', changement], 'Préférences enregistrées', 'Enregistrement impossible', showToast);
 
 export {

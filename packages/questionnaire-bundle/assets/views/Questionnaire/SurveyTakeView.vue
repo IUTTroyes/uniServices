@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { HeaderComponent, ListSkeleton, ValidatedInput } from '@components';
+import { EmptyState, ErrorState, HeaderComponent, ListSkeleton, ValidatedInput } from '@components';
 import { showDanger } from '@helpers/toast.js';
 import { ref, computed, onMounted, onUnmounted } from 'vue';
 import { useRoute } from 'vue-router';
@@ -30,6 +30,7 @@ const responseStore = useResponseStore();
 
 const token = route.params.token as string;
 const loading = ref(true);
+const hasError = ref(false);
 const currentSectionIndex = ref(0);
 const answers = ref<Record<string, any>>({});
 const errors = ref<Record<string, string>>({});
@@ -375,6 +376,7 @@ async function loadSectionQuestions(index: number) {
   const sec = survey.value.sections[index];
   
   loading.value = true;
+  hasError.value = false;
   try {
     const secDetails = await getInvitationSectionService(token, sec.id);
     const questionsList = Array.isArray(secDetails.questions) ? secDetails.questions : (secDetails.questions?.member || secDetails.questions || []);
@@ -400,6 +402,7 @@ async function loadSectionQuestions(index: number) {
     initializeRankingItems();
   } catch (error) {
     console.error('Failed to load section questions:', error);
+    hasError.value = true;
   } finally {
     loading.value = false;
   }
@@ -465,7 +468,7 @@ async function completeSurvey() {
   if (!survey.value) return;
 
   try {
-    await submitInvitationService(token);
+    await submitInvitationService(token, false);
     isCompleted.value = true;
     // Le serveur dit si les réponses restent modifiables (réglage du questionnaire).
     modifiable.value = !!(await getInvitationService(token).catch(() => null))?.modifiable;
@@ -537,8 +540,12 @@ onMounted(async () => {
       }
     }
   } catch (error) {
-    console.error('Failed to load survey invitation:', error);
     survey.value = null;
+    // 403 / 404 / 410 : lien invalide ou questionnaire fermé (état vide) ; sinon erreur.
+    if (![403, 404, 410].includes((error as any)?.response?.status)) {
+      console.error('Failed to load survey invitation:', error);
+      hasError.value = true;
+    }
   } finally {
     loading.value = false;
     startTime.value = new Date();
@@ -580,18 +587,17 @@ onUnmounted(async () => {
       </div>
 
       <!-- Loading State -->
-      <ListSkeleton v-if="loading" />
+      <ErrorState v-if="hasError" :show-navigation="false" />
+      <ListSkeleton v-else-if="loading" />
 
       <!-- Survey Not Found -->
-      <div v-else-if="!survey" class="text-center py-12">
-        <ExclamationTriangleIcon class="w-16 h-16 text-yellow-500 mx-auto mb-4" />
-        <h2 class="text-2xl font-bold text-gray-900 dark:text-white mb-2">
-          Questionnaire introuvable
-        </h2>
-        <p class="text-gray-600 dark:text-gray-400">
-          Le lien que vous avez suivi n'est pas valide ou le questionnaire n'est plus disponible.
-        </p>
-      </div>
+      <EmptyState
+        v-else-if="!survey"
+        :icon="ExclamationTriangleIcon"
+        color="amber"
+        title="Questionnaire introuvable"
+        description="Le lien que vous avez suivi n'est pas valide ou le questionnaire n'est plus disponible."
+      />
 
       <!-- Survey Completed -->
       <div v-else-if="isCompleted" class="text-center py-12">

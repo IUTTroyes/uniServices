@@ -16,10 +16,12 @@ use FinanceBundle\Entity\FinanceBonCommande;
 use FinanceBundle\Entity\FinanceReception;
 use HelpdeskBundle\Entity\HelpdeskTicket;
 use QuestionnaireBundle\Entity\Questionnaires\QuestionnaireInvitation;
+use QuestionnaireBundle\Entity\Questionnaires\QuestionnaireSectionInstance;
 use StageBundle\Entity\Stages\StageAvenant;
 use StageBundle\Entity\Stages\StageEtudiant;
 use StageBundle\Entity\Stages\StagePeriode;
 use QuestionnaireBundle\Entity\Questionnaires\Questionnaire;
+use QuestionnaireBundle\Security\QuestionnaireVoter;
 use StageBundle\Entity\Stages\StageSoutenance;
 use Symfony\Bundle\SecurityBundle\Security;
 
@@ -128,8 +130,8 @@ final class DepartmentCollectionAccessExtension implements QueryCollectionExtens
 
         $roles = match (true) {
             $finance => ['ROLE_FINANCE_VIEW'],
-            $invitation => ['ROLE_ADMIN', 'ROLE_CHEF_DEPT', 'ROLE_QUALITE', 'ROLE_QUESTIONNAIRE_MANAGER'],
-            $questionnaire => ['ROLE_ADMIN', 'ROLE_CHEF_DEPT', 'ROLE_QUALITE', 'ROLE_QUESTIONNAIRE_MANAGER', 'ROLE_DIRECTEUR_ETUDES', 'ROLE_PERMANENT'],
+            $invitation => QuestionnaireVoter::ROLES_GESTION,
+            $questionnaire => QuestionnaireVoter::ROLES_RESULTATS,
             $period => ['ROLE_STAGE_MANAGER', 'ROLE_ADMIN', 'ROLE_CHEF_DEPT', 'ROLE_SCOLARITE'],
             $resourceClass === EtudiantNote::class => ['ROLE_ADMIN', 'ROLE_CHEF_DEPT', 'ROLE_NOTES_MANAGER', 'ROLE_PERMANENT'],
             $studentRecord => ['ROLE_ADMIN', 'ROLE_CHEF_DEPT', 'ROLE_SCOLARITE', 'ROLE_ASSISTANT', 'ROLE_DIRECTEUR_ETUDES', 'ROLE_PERMANENT'],
@@ -146,7 +148,11 @@ final class DepartmentCollectionAccessExtension implements QueryCollectionExtens
         }
         $etablissementIds = $user instanceof Personnel ? $this->permissions->etablissementIdsAvecRoles($user, $roles) : [];
         if ($user instanceof Personnel && $this->permissions->hasAnyInstancePermission($user, $roles)) return;
-        if ($departmentIds === [] && $etablissementIds === []) {
+        // L'auteur d'un questionnaire le voit toujours, même sans rôle dans le département.
+        $auteur = $questionnaire && $user instanceof Personnel;
+        // Le responsable de parcours voit les questionnaires évaluant un enseignement de ses diplômes.
+        $diplomesParcours = $questionnaire && $user instanceof Personnel ? $this->diplomesResponsableParcours($user) : [];
+        if ($departmentIds === [] && $etablissementIds === [] && !$auteur) {
             $queryBuilder->andWhere('1 = 0');
             return;
         }
@@ -176,9 +182,46 @@ final class DepartmentCollectionAccessExtension implements QueryCollectionExtens
         $parameter = $queryNameGenerator->generateParameterName('visible_departments');
         $department = $this->join($queryBuilder, $queryNameGenerator, $owner, 'departement');
         $institutionParameter = $queryNameGenerator->generateParameterName('visible_etablissements');
-        $queryBuilder->andWhere(sprintf('(%s.id IN (:%s) OR IDENTITY(%s.etablissement) IN (:%s))', $department, $parameter, $department, $institutionParameter))
+        $perimetre = sprintf('%s.id IN (:%s) OR IDENTITY(%s.etablissement) IN (:%s)', $department, $parameter, $department, $institutionParameter);
+        if ($auteur) {
+            $auteurParameter = $queryNameGenerator->generateParameterName('questionnaire_author');
+            $perimetre .= sprintf(' OR %s.author = :%s', $root, $auteurParameter);
+            $queryBuilder->setParameter($auteurParameter, $user);
+        }
+        if ($diplomesParcours !== []) {
+            $diplomesParameter = $queryNameGenerator->generateParameterName('parcours_diplomes');
+            $perimetre .= sprintf(
+                ' OR EXISTS (SELECT rp_si.id FROM %s rp_si JOIN rp_si.enseignement rp_e JOIN rp_e.enseignementUes rp_eu JOIN rp_eu.ue rp_u JOIN rp_u.semestre rp_s JOIN rp_s.annee rp_a JOIN rp_a.pn rp_pn WHERE rp_si.questionnaire = %s AND IDENTITY(rp_pn.diplome) IN (:%s))',
+                QuestionnaireSectionInstance::class, $root, $diplomesParameter,
+            );
+            $queryBuilder->setParameter($diplomesParameter, $diplomesParcours);
+        }
+        $queryBuilder->andWhere('('.$perimetre.')')
             ->setParameter($parameter, array_values(array_unique($departmentIds)) ?: [0])
             ->setParameter($institutionParameter, $etablissementIds ?: [0]);
+    }
+
+    /**
+     * Diplômes dont la personne est responsable de parcours (mêmes conditions que PermissionResolver::resolveForDepartment).
+     *
+     * @return list<int>
+     */
+    private function diplomesResponsableParcours(Personnel $user): array
+    {
+        $ids = [];
+        foreach ($user->getDepartementsPersonnel() as $assignment) {
+            if (!in_array('ROLE_RESP_PARCOURS', $assignment->getPermissions(), true)
+                || !in_array('intranet', $assignment->getPackages(), true)) {
+                continue;
+            }
+            foreach ($assignment->getResponsableParcoursDiplomes() as $diplome) {
+                if ($assignment->isResponsableParcoursForDiplome($diplome)) {
+                    $ids[] = (int) $diplome->getId();
+                }
+            }
+        }
+
+        return array_values(array_unique($ids));
     }
 
     private function join(QueryBuilder $queryBuilder, QueryNameGeneratorInterface $names, string $owner, string $field): string

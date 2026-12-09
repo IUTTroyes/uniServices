@@ -17,7 +17,7 @@ use QuestionnaireBundle\Services\QuestionnaireReglages;
  */
 class QuestionnaireAccess
 {
-    public const ROLES_GESTIONNAIRE = ['ROLE_ADMIN', 'ROLE_CHEF_DEPT', 'ROLE_QUALITE'];
+    public const ROLES_GESTIONNAIRE = QuestionnaireVoter::ROLES_GESTION;
 
     public function __construct(
         private readonly UserEffectivePermissionService $permissions,
@@ -93,7 +93,12 @@ class QuestionnaireAccess
      */
     public function sectionsVisibles(mixed $user, Questionnaire $questionnaire): ?array
     {
-        return $this->peutVoir($user, $questionnaire) ? null : $this->sectionsDestinataire($user, $questionnaire);
+        if ($this->peutVoir($user, $questionnaire)) {
+            return null;
+        }
+        $parcours = $user instanceof Personnel ? $this->voter->sectionsResponsableParcours($user, $questionnaire) : [];
+
+        return array_values(array_unique([...$this->sectionsDestinataire($user, $questionnaire), ...$parcours]));
     }
 
     /** @return list<int> */

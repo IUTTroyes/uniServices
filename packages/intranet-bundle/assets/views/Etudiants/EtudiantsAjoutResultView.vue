@@ -50,9 +50,9 @@ const viewEtudiantProfile = async (etudiantId) => {
     isLoading.value = true;
     selectedEtudiant.value = etudiantId;
 
-    const etudiant = await getEtudiantService(etudiantId, true);
+    const etudiant = await getEtudiantService(etudiantId);
 
-    const scolarites = await getEtudiantScolaritesService(etudiantId, true);
+    const scolarites = await getEtudiantScolaritesService(etudiantId);
 
     if (scolarites && scolarites.length > 0) {
       etudiantSco.value = {

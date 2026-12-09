@@ -6,7 +6,7 @@
 import { computed, onMounted, ref } from 'vue';
 import { useRoute } from 'vue-router';
 import Button from 'primevue/button';
-import { Card, HeaderComponent, ListSkeleton, ValidatedInput, validationRules } from '@components';
+import { Card, ErrorState, HeaderComponent, ListSkeleton, ValidatedInput, validationRules } from '@components';
 import { getFormulaireEvaluationService, soumettreEvaluationService } from '@/service/stage_service';
 import { messageErreurApi } from '@/utils/erreurApi';
 
@@ -38,8 +38,9 @@ onMounted(async () => {
       evaluateurNom.value = data.evaluateurNom || '';
       data.criteres.forEach(c => { reponses.value[c.id] = { niveau: null, commentaire: '' }; });
     }
-  } catch {
-    statut.value = 'invalide';
+  } catch (e) {
+    // Jeton inconnu ou expiré : réponse 4xx ; sinon, panne serveur ou réseau.
+    statut.value = e?.response && e.response.status < 500 ? 'invalide' : 'erreur';
   } finally {
     chargement.value = false;
   }
@@ -70,6 +71,8 @@ const envoyer = async () => {
       <HeaderComponent titre="Évaluation du stagiaire" :description="description" icon="pi pi-star" color="violet" :show-back="false" />
 
       <ListSkeleton v-if="chargement" />
+
+      <ErrorState v-else-if="statut === 'erreur'" compact :show-navigation="false" />
 
       <div v-else-if="statut === 'soumise'" class="q-callout q-callout-success text-sm" role="status">
         <i class="pi pi-check-circle" aria-hidden="true"></i>

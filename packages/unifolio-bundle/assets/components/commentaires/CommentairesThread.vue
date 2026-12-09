@@ -1,6 +1,5 @@
 <script setup>
-import { ValidatedInput } from '@components';
-import { showWarn } from '@helpers/toast';
+import { ErrorState, ListSkeleton, ValidatedInput } from '@components';
 import { formatDateFr } from '@helpers/date';
 import { computed, onMounted, ref, watch } from 'vue';
 import Button from 'primevue/button';
@@ -22,13 +21,15 @@ const reponseA = ref(null);
 const reponse = ref('');
 const envoi = ref(false);
 const chargement = ref(true);
+const erreurChargement = ref(null);
 
 const charger = async () => {
+  erreurChargement.value = null;
   try {
     const data = await commentaireService.lister(props.traceUuid);
     commentaires.value = data;
   } catch (e) {
-    showWarn(messageErreur(e), 'Commentaires indisponibles', 5000);
+    erreurChargement.value = messageErreur(e);
   } finally {
     chargement.value = false;
   }
@@ -74,7 +75,9 @@ const date = (iso) => formatDateFr(iso, 'jourMoisHeure', '');
 <template>
   <section class="flex flex-col gap-4" aria-label="Discussion">
     <h3 class="text-base font-semibold m-0">Discussion</h3>
-    <p v-if="!chargement && racines.length === 0" class="text-sm text-muted-color m-0">Aucun message pour l'instant.</p>
+    <ListSkeleton v-if="chargement" />
+    <ErrorState v-else-if="erreurChargement" compact :message="erreurChargement" />
+    <p v-else-if="racines.length === 0" class="text-sm text-muted-color m-0">Aucun message pour l'instant.</p>
 
     <div v-for="c in racines" :key="c.uuid" class="flex flex-col gap-2">
       <article class="rounded-lg p-3 flex flex-col gap-1 text-sm" :class="c.auteur.type === 'etudiant' ? 'bg-surface-100' : 'bg-emerald-50 dark:bg-emerald-950/30'">

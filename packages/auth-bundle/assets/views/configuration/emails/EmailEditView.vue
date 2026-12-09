@@ -11,7 +11,7 @@ import { useConfirm } from 'primevue/useconfirm';
 import Button from 'primevue/button';
 import Tag from 'primevue/tag';
 import { CheckIcon, EyeIcon, PaperAirplaneIcon, ArrowUturnLeftIcon } from '@heroicons/vue/24/outline';
-import { ActionButtonVertical, Card, EmptyState, HeaderComponent, ListSkeleton, ValidatedInput, validationRules } from '@components';
+import { ActionButtonVertical, Card, EmptyState, ErrorState, HeaderComponent, ListSkeleton, ValidatedInput, validationRules } from '@components';
 import {
   getEmailTemplateService,
   saveEmailTemplateService,
@@ -29,6 +29,7 @@ const emailKey = computed(() => decodeURIComponent(String(route.params.key)));
 const departementId = computed(() => (route.query.departement ? Number(route.query.departement) : null));
 
 const chargement = ref(true);
+const hasError = ref(false);
 const enCours = ref('');            // action en cours : enregistrer | apercu | test | reinitialiser
 const modele = ref(null);           // réponse de l'API
 const subject = ref('');
@@ -53,6 +54,7 @@ const FILTRES = ['default', 'upper', 'lower', 'trim', 'date', 'nl2br', 'length',
 
 const charger = async () => {
   chargement.value = true;
+  hasError.value = false;
   try {
     modele.value = await getEmailTemplateService(emailKey.value, departementId.value);
     subject.value = modele.value.subject;
@@ -60,7 +62,7 @@ const charger = async () => {
     bodyHtml.value = modele.value.bodyHtml ?? modele.value.defaultBodyHtml ?? '<p>Bonjour {{ destinataire_nom }},</p>';
     enregistre.value = { subject: modele.value.isCustomized ? subject.value : '', bodyHtml: modele.value.isCustomized ? bodyHtml.value : '' };
   } catch {
-    toast.add({ severity: 'error', summary: 'Erreur', detail: 'Impossible de charger ce modèle.', life: 4000 });
+    hasError.value = true;
   } finally {
     chargement.value = false;
   }
@@ -73,7 +75,7 @@ const enregistrer = async () => {
   erreur.value = '';
   enCours.value = 'enregistrer';
   try {
-    const resultat = await saveEmailTemplateService({ ...saisie(), departementId: departementId.value });
+    const resultat = await saveEmailTemplateService({ ...saisie(), departementId: departementId.value }, false);
     modele.value = { ...modele.value, id: resultat.id, isCustomized: true, personnalisation: departementId.value ? 'departement' : 'etablissement' };
     enregistre.value = { subject: subject.value, bodyHtml: bodyHtml.value };
     toast.add({ severity: 'success', summary: 'Modèle enregistré', detail: `Il s'applique désormais pour ${niveau.value}.`, life: 3000 });
@@ -100,7 +102,7 @@ const envoyerTest = async () => {
   erreur.value = '';
   enCours.value = 'test';
   try {
-    const { envoyeA } = await sendTestEmailTemplateService(saisie());
+    const { envoyeA } = await sendTestEmailTemplateService(saisie(), false);
     toast.add({ severity: 'success', summary: 'E-mail de test envoyé', detail: `Envoyé à ${envoyeA}.`, life: 4000 });
   } catch (e) {
     erreur.value = messageErreur(e, 'L\'e-mail de test n\'a pas pu être envoyé.');
@@ -123,7 +125,7 @@ const reinitialiser = () => confirm.require({
   accept: async () => {
     enCours.value = 'reinitialiser';
     try {
-      await deleteEmailTemplateService(modele.value.id);
+      await deleteEmailTemplateService(modele.value.id, false);
       toast.add({ severity: 'info', summary: 'Modèle réinitialisé', detail: 'La personnalisation a été supprimée.', life: 3000 });
       await charger();
     } catch (e) {
@@ -173,7 +175,8 @@ onMounted(charger);
       </template>
     </HeaderComponent>
 
-    <ListSkeleton v-if="chargement" />
+    <ErrorState v-if="hasError" />
+    <ListSkeleton v-else-if="chargement" />
 
     <template v-else-if="modele">
       <div class="flex flex-wrap items-center gap-2">

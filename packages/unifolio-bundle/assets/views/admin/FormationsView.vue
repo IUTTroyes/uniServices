@@ -1,6 +1,6 @@
 <script setup>
 import { computed, onMounted, ref } from 'vue';
-import { HeaderComponent, EmptyState, Card, Alert, LoadingBar, ValidatedInput } from '@components';
+import { HeaderComponent, EmptyState, Card, Alert, ValidatedInput, ListSkeleton, ErrorState } from '@components';
 import Button from 'primevue/button';
 import Tag from 'primevue/tag';
 import adminService from '../../service/adminService';
@@ -82,8 +82,8 @@ const nonParametrees = computed(() => lignes.value.filter((l) => !l.parametrage)
     color="emerald"
   />
 
-  <LoadingBar v-if="chargement" />
-  <EmptyState v-else-if="erreur" icon="pi pi-exclamation-triangle" color="rose" title="Erreur" :description="erreur" />
+  <ListSkeleton v-if="chargement" />
+  <ErrorState v-else-if="erreur" compact :message="erreur" />
   <EmptyState v-else-if="lignes.length === 0" icon="pi pi-sliders-h" color="emerald" title="Aucune formation BUT" description="Aucun BUT n'est rattaché à votre département." />
 
   <div v-else class="flex flex-col gap-4">

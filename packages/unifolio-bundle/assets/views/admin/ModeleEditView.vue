@@ -2,9 +2,8 @@
 import SupprimerElement from '../../components/SupprimerElement.vue';
 import { computed, onBeforeUnmount, onMounted, provide, reactive, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { useConfirmation } from '@composables/useConfirmation';
 import { VueDraggableNext as draggable } from 'vue-draggable-next';
-import { HeaderComponent, EmptyState, Card, Alert, LoadingBar, ValidatedInput } from '@components';
+import { HeaderComponent, Card, Alert, ValidatedInput, ListSkeleton, ErrorState, ButtonDelete } from '@components';
 import Button from 'primevue/button';
 import Tag from 'primevue/tag';
 import BlocEditor from '../../blocs/BlocEditor.vue';
@@ -14,7 +13,6 @@ import { modeleService, messagesErreur } from '../../service/portfolioService';
 
 const route = useRoute();
 const router = useRouter();
-const { confirmer } = useConfirmation();
 
 const modele = ref(null);
 const pages = ref([]);
@@ -51,14 +49,7 @@ const ajouterPage = () => {
   aller(pages.value.length - 1);
   modifie();
 };
-const supprimerPage = (i) => confirmer({
-  header: 'Supprimer la page',
-  message: `Supprimer la page « ${pages.value[i].titre} » du modèle ?`,
-  icon: 'pi pi-trash',
-  libelle: 'Supprimer',
-  danger: true,
-  accept: () => { pages.value.splice(i, 1); aller(Math.min(courante.value, pages.value.length - 1)); modifie(); },
-});
+const supprimerPage = (i) => { pages.value.splice(i, 1); aller(Math.min(courante.value, pages.value.length - 1)); modifie(); };
 
 const enregistrer = async () => {
   enregistrement.value = true;
@@ -78,8 +69,8 @@ const nbImposes = (p) => p.verrouilles.length + (p.verrouillee ? 1 : 0);
 </script>
 
 <template>
-  <LoadingBar v-if="chargement" />
-  <EmptyState v-else-if="erreurChargement" icon="pi pi-exclamation-triangle" color="rose" title="Modèle indisponible" :description="erreurChargement" />
+  <ListSkeleton v-if="chargement" />
+  <ErrorState v-else-if="erreurChargement" compact :message="erreurChargement" />
 
   <template v-else-if="modele">
     <HeaderComponent
@@ -128,7 +119,7 @@ const nbImposes = (p) => p.verrouilles.length + (p.verrouillee ? 1 : 0);
             <i v-if="!lectureSeule" class="pi pi-bars page-poignee cursor-move text-muted-color p-1" aria-hidden="true" />
             <button type="button" class="flex-1 text-left bg-transparent border-0 py-2 cursor-pointer text-sm truncate" :class="i === courante ? 'font-semibold' : ''" :aria-current="i === courante ? 'page' : undefined" @click="aller(i)">{{ p.titre || 'Sans titre' }}</button>
             <i v-if="nbImposes(p)" class="pi pi-lock text-amber-600 text-xs" :title="`${nbImposes(p)} élément(s) imposé(s)`" />
-            <Button v-if="!lectureSeule && pages.length > 1" icon="pi pi-trash" size="small" text rounded severity="danger" :aria-label="`Supprimer ${p.titre}`" @click="supprimerPage(i)" />
+            <ButtonDelete v-if="!lectureSeule && pages.length > 1" :tooltip="`Supprimer ${p.titre}`" :message="`Supprimer la page « ${p.titre} » du modèle ?`" @confirm-delete="supprimerPage(i)" />
           </div>
         </draggable>
         <Button v-if="!lectureSeule && pages.length < 20" label="Ajouter une page" icon="pi pi-plus" size="small" outlined @click="ajouterPage" />

@@ -103,7 +103,7 @@ const getEtudiantScolaritesService = async (params, scope='', showToast = false,
 // ------------------- UPDATE -------------------
 // ----------------------------------------------
 
-const updateEtudiantScolariteService = async (scolariteId, updatedData, showToast = false) => {
+const updateEtudiantScolariteService = async (scolariteId, updatedData, showToast = true) => {
     try {
         return await apiCall(
             api.patch,
@@ -122,7 +122,7 @@ const updateEtudiantScolariteService = async (scolariteId, updatedData, showToas
     }
 }
 
-const demissionEtudiantScolariteService = async (scolariteId, showToast = false) => {
+const demissionEtudiantScolariteService = async (scolariteId, showToast = true) => {
     try {
         return await apiCall(
             api.patch,

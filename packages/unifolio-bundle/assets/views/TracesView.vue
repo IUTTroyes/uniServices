@@ -3,7 +3,7 @@ import SupprimerElement from '../components/SupprimerElement.vue';
 import { formatDateFr } from '@helpers/date';
 import { onMounted, reactive, ref, watch } from 'vue';
 import { useRouter } from 'vue-router';
-import { HeaderComponent, EmptyState, Card, LoadingBar } from '@components';
+import { HeaderComponent, EmptyState, Card, ListSkeleton, ErrorState } from '@components';
 import Button from 'primevue/button';
 import InputText from 'primevue/inputtext';
 import Select from 'primevue/select';
@@ -102,9 +102,9 @@ const formatDate = (iso) => formatDateFr(iso);
       <Select v-model="filtres.statut" :options="STATUTS" option-label="label" option-value="value" placeholder="Tous les statuts" show-clear aria-label="Filtrer par statut" />
     </div>
 
-    <LoadingBar v-if="chargement" />
+    <ListSkeleton v-if="chargement" />
 
-    <EmptyState v-else-if="erreur" icon="pi pi-exclamation-triangle" color="rose" title="Erreur" :description="erreur" />
+    <ErrorState v-else-if="erreur" compact :message="erreur" />
 
     <EmptyState
       v-else-if="traces.length === 0"

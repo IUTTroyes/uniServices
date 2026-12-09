@@ -1,7 +1,7 @@
 <script setup>
 import { onMounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
-import { HeaderComponent, ErrorState, ValidatedInput, validationRules } from '@components';
+import { HeaderComponent, ErrorState, ValidatedInput, validationRules, ListSkeleton } from '@components';
 import Button from 'primevue/button';
 import DataTable from 'primevue/datatable';
 import Column from 'primevue/column';
@@ -52,7 +52,8 @@ const creer = async () => {
       </div>
     </div>
     <div class="card-body">
-      <DataTable :value="organisation.etablissements" :loading="chargement" data-key="id" striped-rows row-hover class="cursor-pointer" @row-click="ouvrir($event.data.id)">
+      <ListSkeleton v-if="chargement" />
+      <DataTable v-else :value="organisation.etablissements" data-key="id" striped-rows row-hover class="cursor-pointer" @row-click="ouvrir($event.data.id)">
         <template #empty>Aucun établissement.</template>
         <Column field="libelle" header="Établissement" sortable />
         <Column header="Type">

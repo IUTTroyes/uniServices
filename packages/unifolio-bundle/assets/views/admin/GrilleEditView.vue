@@ -1,9 +1,8 @@
 <script setup>
-import { showDanger } from '@helpers/toast';
 import { computed, onMounted, reactive, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { useConfirmation } from '@composables/useConfirmation';
-import { HeaderComponent, EmptyState, Card, Alert, LoadingBar, ValidatedInput } from '@components';
+import { HeaderComponent, EmptyState, Card, Alert, ValidatedInput, ButtonDelete, ListSkeleton, ErrorState } from '@components';
 import Button from 'primevue/button';
 import Tag from 'primevue/tag';
 import adminService from '../../service/adminService';
@@ -18,6 +17,7 @@ const { confirmer } = useConfirmation();
 
 const grille = ref(null);
 const chargement = ref(true);
+const erreurChargement = ref(null);
 const occupe = ref(false);
 const modifie = ref(false);
 const meta = reactive({ libelle: '', description: '' });
@@ -57,7 +57,7 @@ onMounted(async () => {
     const data = await adminService.grille(route.params.uuid);
     appliquer(data);
   } catch (e) {
-    showDanger(messageErreur(e), 'Grille introuvable', 6000);
+    erreurChargement.value = messageErreur(e);
   } finally {
     chargement.value = false;
   }
@@ -97,21 +97,14 @@ const abandonner = () => confirmer({
 
 const basculerActif = () => action(() => adminService.modifierGrille(grille.value.uuid, { actif: !grille.value.actif }));
 
-const supprimer = () => confirmer({
-  header: 'Supprimer la grille',
-  message: 'Supprimer définitivement cette grille ?',
-  icon: 'pi pi-trash',
-  libelle: 'Supprimer',
-  danger: true,
-  accept: async () => {
-    try {
-      await adminService.supprimerGrille(grille.value.uuid);
-      router.push('/unifolio/admin/grilles');
-    } catch {
-      // erreur déjà signalée par le service (apiCall)
-    }
-  },
-});
+const supprimer = async () => {
+  try {
+    await adminService.supprimerGrille(grille.value.uuid);
+    router.push('/unifolio/admin/grilles');
+  } catch {
+    // erreur déjà signalée par le service (apiCall)
+  }
+};
 
 const adapter = async () => {
   try {
@@ -126,7 +119,8 @@ const adapter = async () => {
 </script>
 
 <template>
-  <LoadingBar v-if="chargement" />
+  <ListSkeleton v-if="chargement" />
+  <ErrorState v-else-if="erreurChargement" compact :message="erreurChargement" />
   <EmptyState v-else-if="!grille" icon="pi pi-exclamation-triangle" color="rose" title="Grille introuvable" />
 
   <template v-else>
@@ -203,7 +197,7 @@ const adapter = async () => {
             size="small"
             @click="basculerActif"
           />
-          <Button v-if="!grille.versionPubliee" label="Supprimer la grille" icon="pi pi-trash" severity="danger" text size="small" @click="supprimer" />
+          <ButtonDelete v-if="!grille.versionPubliee" label="Supprimer la grille" tooltip="Supprimer la grille" message="Supprimer définitivement cette grille ?" @confirm-delete="supprimer" />
         </Card>
       </div>
     </div>

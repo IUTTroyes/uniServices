@@ -1,7 +1,7 @@
 <script setup>
 import { onMounted, ref, computed, watch } from "vue";
 import Tag from "primevue/tag";
-import { ErrorState, ListSkeleton } from "@components";
+import { EmptyState, ErrorState, ListSkeleton } from "@components";
 import { useUsersStore, useSemestreStore, useAnneeStore, useAnneeUnivStore } from "@stores";
 
 const userStore = useUsersStore();
@@ -144,9 +144,7 @@ const selectAnnee = (annee) => {
       </template>
       <ListSkeleton v-if="isLoading" class="mt-4"/>
       <ErrorState v-else-if="hasError" />
-      <Message v-else-if="anneesGrouped.fi.length < 1 && anneesGrouped.fc.length < 1" severity="error" icon="pi pi-times-circle" class="m-6">
-        Aucune année disponible.
-      </Message>
+      <EmptyState v-else-if="anneesGrouped.fi.length < 1 && anneesGrouped.fc.length < 1" compact icon="pi pi-inbox" title="Aucune année disponible." class="m-6" />
       <div v-else class="flex gap-10 mt-4">
         <div class="w-1/2 flex gap-4">
           <ul v-for="(list, type) in anneesGrouped" class="w-1/2">

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { EmptyState, ListSkeleton, ValidatedInput, validationRules } from '@components';
+import { EmptyState, ErrorState, ListSkeleton, ValidatedInput, validationRules } from '@components';
 import { computed, onMounted, ref, watch } from 'vue';
 import Button from 'primevue/button';
 import Dialog from 'primevue/dialog';
@@ -58,6 +58,7 @@ const isEditing = computed(() => !!props.section);
 
 const semestres = ref<any>({});
 const isLoadingElements = ref(false);
+const hasErrorElements = ref(false);
 const availableElements = ref<ConfigurableElement[]>([]);
 
 const targetDepartementId = computed(() => {
@@ -116,6 +117,7 @@ const fetchElements = async () => {
   }
 
   isLoadingElements.value = true;
+  hasErrorElements.value = false;
   try {
     if (sourceType === 'previsionnel') {
       const responses = await Promise.all(
@@ -187,6 +189,7 @@ const fetchElements = async () => {
     }
   } catch (error) {
     console.error('Erreur lors du chargement des éléments configurables:', error);
+    hasErrorElements.value = true;
   } finally {
     isLoadingElements.value = false;
   }
@@ -532,7 +535,8 @@ onMounted(async () => {
               </div>
             </div>
 
-            <ListSkeleton v-if="isLoadingElements" />
+            <ErrorState v-if="hasErrorElements" compact :show-navigation="false" />
+            <ListSkeleton v-else-if="isLoadingElements" />
 
             <EmptyState v-else-if="availableElements.length === 0" compact icon="pi pi-inbox" title="Aucun élément disponible" description="Aucun élément pour les semestres sélectionnés." />
 

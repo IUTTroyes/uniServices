@@ -6,7 +6,7 @@ import TicketMessageCard from "@/components/TicketMessageCard.vue";
 import { useRouter } from 'vue-router';
 import { getTicketsService } from '@requests';
 import AccordeonMessages from "@/components/AccordeonMessages.vue";
-import { HeaderComponent, Kpi, Card, EmptyState, ActionButtonVertical } from "@components";
+import { HeaderComponent, Kpi, Card, EmptyState, ErrorState, ListSkeleton, ActionButtonVertical } from "@components";
 
 const router = useRouter();
 const userStore = useUsersStore();
@@ -17,6 +17,7 @@ const date = new Date();
 const ticketsList = ref([]);
 const ticketsNewMessageList= ref ([]);
 const loading = ref(true);
+const hasError = ref(false);
 
 const goToTicket = (id) => {
   router.push({ name: 'TicketView', params: { id: id } });
@@ -60,6 +61,7 @@ const getTickets = async () => {
   } catch (error) {
     console.error('Impossible de charger les tickets:', error);
     ticketsList.value = [];
+    hasError.value = true;
   } finally {
     loading.value = false;
   }
@@ -93,7 +95,8 @@ onMounted(() => {
     <AccordeonMessages v-if="ticketsNewMessageList.length" :tickets="ticketsNewMessageList" />
 
     <Card title="Derniers tickets postés" icon="pi pi-ticket" color="orange">
-      <div v-if="loading" role="status" class="py-6 text-muted-color">Chargement des tickets…</div>
+      <ErrorState v-if="hasError" compact />
+      <ListSkeleton v-else-if="loading" />
       <EmptyState v-else-if="!ticketsList.length" title="Aucun ticket récent" description="Créez un ticket pour contacter l’assistance." icon="pi pi-ticket" compact />
       <Carousel v-else :value="ticketsList" :numVisible="3" :numScroll="1" :responsiveOptions="[{ breakpoint: '1200px', numVisible: 2, numScroll: 1 }, { breakpoint: '640px', numVisible: 1, numScroll: 1 }]">
         <template #item="{ data: ticket }">

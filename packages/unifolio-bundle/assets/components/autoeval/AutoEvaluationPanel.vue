@@ -1,5 +1,5 @@
 <script setup>
-import { Alert, LoadingBar, ValidatedInput } from '@components';
+import { Alert, ValidatedInput, ListSkeleton } from '@components';
 import { computed, ref, watch } from 'vue';
 import Drawer from 'primevue/drawer';
 import Button from 'primevue/button';
@@ -90,7 +90,7 @@ const score = computed(() => pourcentage(auto.value?.score));
     :header="auto?.bilan ? 'Mon bilan' : 'M\'auto-évaluer sur cette trace'"
     @update:visible="(v) => emit('update:visible', v)"
   >
-    <LoadingBar v-if="chargement" />
+    <ListSkeleton v-if="chargement" />
     <Alert icon-native :closable="false" v-else-if="erreur" severity="warn">{{ erreur }}</Alert>
 
     <div v-else-if="auto" class="flex flex-col gap-5">

@@ -12,6 +12,7 @@ const getFilenameFromDisposition = (disposition) => {
     return match && match[1] ? decodeURIComponent(match[1]) : null;
 };
 
+// Écriture technique sans toast par défaut (aperçu, export, contrôle ou marquage automatique).
 const exportService = async (data, scope, filename, showToast = false) => {
     try {
         const response = await apiCall(avecEntetes(api.post), [`/api/export/${scope}`, data, { responseType: 'blob' }], 'Export généré', 'Erreur lors de l’export', showToast);

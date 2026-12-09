@@ -33,7 +33,7 @@ const getQuestionnaireService = async (id, showToast = false) => {
     }
 }
 
-const createQuestionnaireService = async (questionnaire, showToast = false) => {
+const createQuestionnaireService = async (questionnaire, showToast = true) => {
     try {
         const response = await apiCall(
             api.post,
@@ -55,7 +55,7 @@ const createQuestionnaireService = async (questionnaire, showToast = false) => {
     }
 }
 
-const updateQuestionnaireService = async (uuid, questionnaire, showToast = false) => {
+const updateQuestionnaireService = async (uuid, questionnaire, showToast = true) => {
     try {
         const response = await apiCall(
             api.patch,
@@ -77,7 +77,7 @@ const updateQuestionnaireService = async (uuid, questionnaire, showToast = false
     }
 }
 
-const deleteQuestionnaireService = async (id, showToast = false) => {
+const deleteQuestionnaireService = async (id, showToast = true) => {
     try {
         const response = await apiCall(
             api.delete,
@@ -93,7 +93,7 @@ const deleteQuestionnaireService = async (id, showToast = false) => {
     }
 }
 
-const duplicateQuestionnaireService = async (id, newTitle = null, showToast = false) => {
+const duplicateQuestionnaireService = async (id, newTitle = null, showToast = true) => {
     try {
         return await apiCall(
           api.post,
@@ -138,7 +138,7 @@ const getPreviewSectionService = async (id, keySection, showToast = false) => {
     }
 }
 
-const publishQuestionnaireService = async (uuid, data, showToast = false) => {
+const publishQuestionnaireService = async (uuid, data, showToast = true) => {
     try {
         const response = await apiCall(
             api.post,
@@ -161,7 +161,7 @@ const publishQuestionnaireService = async (uuid, data, showToast = false) => {
 }
 
 /** Clôture manuelle d'un questionnaire publié (plus aucune réponse acceptée ; bilan envoyé ensuite). */
-const cloturerQuestionnaireService = async (surveyUuid, showToast = false) => {
+const cloturerQuestionnaireService = async (surveyUuid, showToast = true) => {
     try {
         return await apiCall(api.post, [`/api/questionnaires/${surveyUuid}/cloture`, {}], 'Questionnaire clôturé', 'Impossible de clôturer le questionnaire', showToast);
     } catch (error) {
@@ -181,7 +181,7 @@ const getReglagesService = async (departementId, showToast = false) => {
 }
 
 /** Mise à jour partielle des réglages : { anonymat?, modification_reponses?, duree_jours?, cloture_auto?, responsable_qualite?, seuil_min_reponses? } */
-const updateReglagesService = async (departementId, reglages, showToast = false) => {
+const updateReglagesService = async (departementId, reglages, showToast = true) => {
     try {
         return await apiCall(api.put, [`/api/questionnaire/reglages/${departementId}`, reglages], 'Réglage enregistré', 'Impossible d\'enregistrer le réglage', showToast);
     } catch (error) {

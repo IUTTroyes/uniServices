@@ -49,21 +49,8 @@
 
       <!-- Actions -->
       <div class="flex justify-end space-x-3 pt-4 border-t border-gray-200">
-        <button
-          type="button"
-          @click="$emit('update:visible', false)"
-          class="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-md hover:bg-gray-50"
-        >
-          Annuler
-        </button>
-        <button
-          type="submit"
-          :disabled="loading || !formValid"
-          class="px-4 py-2 text-sm font-medium text-white bg-primary-600 rounded-md hover:bg-primary-700 disabled:opacity-50 flex items-center space-x-2"
-        >
-          <span v-if="loading" class="animate-spin">⏳</span>
-          <span>Enregistrer le document</span>
-        </button>
+        <Button type="button" label="Annuler" severity="secondary" outlined @click="$emit('update:visible', false)" />
+        <Button type="submit" label="Enregistrer le document" icon="pi pi-save" :loading="loading" :disabled="loading || !formValid" />
       </div>
     </form>
   </Dialog>

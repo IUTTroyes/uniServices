@@ -106,7 +106,7 @@ const createEtablissementService = async (data, showToast = true) => {
 // ------------------- UPDATE -------------------
 // ----------------------------------------------
 
-const updateEtablissementService = async (etablissementId, data, showToast = false) => {
+const updateEtablissementService = async (etablissementId, data, showToast = true) => {
     try {
         return await apiCall(
             api.patch,
@@ -121,7 +121,7 @@ const updateEtablissementService = async (etablissementId, data, showToast = fal
     }
 }
 
-const uploadEtablissementLogoService = async (etablissementId, formData, showToast = false) => {
+const uploadEtablissementLogoService = async (etablissementId, formData, showToast = true) => {
     try {
         return await apiCall(
             api.post,

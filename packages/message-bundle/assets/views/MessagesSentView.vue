@@ -1,7 +1,7 @@
 <script setup>
 import { onMounted } from 'vue';
 import { useRouter } from 'vue-router';
-import { HeaderComponent, EmptyState } from '@components';
+import { HeaderComponent, EmptyState, ErrorState, ListSkeleton } from '@components';
 import { useMessageStore } from '../stores/messageStore';
 import Button from 'primevue/button';
 import DataTable from 'primevue/datatable';
@@ -55,10 +55,13 @@ const formatDate = (isoString) => {
     </template>
   </HeaderComponent>
 
-  <div class="card p-4">
-    <DataTable
+  <div v-if="messageStore.error && !messageStore.isLoading" class="card p-6">
+    <ErrorState compact />
+  </div>
+  <div v-else class="card p-4">
+    <ListSkeleton v-if="messageStore.isLoading" />
+    <DataTable v-else
       :value="messageStore.sentMessages"
-      :loading="messageStore.isLoading"
       paginator
       :rows="15"
       striped-rows

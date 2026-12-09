@@ -6,7 +6,7 @@ import EvaluationEntreprisePanel from '@/components/EvaluationEntreprisePanel.vu
 import { ref, computed } from 'vue';
 import { useToast } from 'primevue/usetoast';
 import AutoComplete from 'primevue/autocomplete';
-import { Kpi, Card, EmptyState, ValidatedInput, validationRules } from '@components';
+import { ButtonDelete, Kpi, Card, EmptyState, ValidatedInput, validationRules } from '@components';
 import {
   ArrowDownTrayIcon,
   ChartBarIcon,
@@ -452,10 +452,7 @@ const resetStudentSubmission = async () => {
 };
 
 const deleteStudentSubmission = async () => {
-  if (await confirmer({
-    message: `Supprimer définitivement la demande de convention de ${selectedRequest.value.studentName} ? Cela effacera ses données et bloquera son droit de saisie.`,
-    titre: 'Supprimer la demande', libelle: 'Supprimer', danger: true
-  })) {
+  {
     emit('update-student', {
       id: selectedRequest.value.id,
       changes: {
@@ -1317,10 +1314,9 @@ const finalizeSignature = (student) => {
               <i class="pi pi-refresh"></i>
               <span>Réinitialiser la saisie</span>
             </button>
-            <button @click="deleteStudentSubmission" class="px-3.5 py-2 border border-red-200 dark:border-red-900/40 hover:bg-red-50 dark:hover:bg-red-950/20 text-red-600 dark:text-red-400 font-bold rounded-xl text-[11px] transition-all flex items-center gap-1.5 cursor-pointer">
-              <i class="pi pi-trash"></i>
-              <span>Supprimer la demande</span>
-            </button>
+            <ButtonDelete label="Supprimer la demande" tooltip="Supprimer la demande"
+              :message="`Supprimer définitivement la demande de convention de ${selectedRequest.studentName} ? Cela effacera ses données et bloquera son droit de saisie.`"
+              @confirm-delete="deleteStudentSubmission" />
           </div>
           <div v-else></div>
 

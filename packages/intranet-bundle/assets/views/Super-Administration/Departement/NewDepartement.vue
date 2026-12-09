@@ -52,22 +52,11 @@ const save = async () => {
 
     await createDepartementService(payload);
 
-    toast.add({
-      severity: 'success',
-      summary: 'Succès',
-      detail: 'Le département a été créé avec succès.',
-      life: 3000
-    });
 
     router.push('/intranet/super-administration/departements');
   } catch (error) {
     console.error("Erreur lors de la création du département:", error);
-    toast.add({
-      severity: 'error',
-      summary: 'Erreur',
-      detail: "Une erreur est survenue lors de la création du département.",
-      life: 3000
-    });
+    // Toast d'erreur affiché par apiCall.
   } finally {
     isSubmitting.value = false;
   }

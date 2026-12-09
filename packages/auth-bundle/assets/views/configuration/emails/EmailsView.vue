@@ -12,7 +12,7 @@ import IconField from 'primevue/iconfield';
 import InputIcon from 'primevue/inputicon';
 import InputText from 'primevue/inputtext';
 import { EnvelopeIcon, PaintBrushIcon } from '@heroicons/vue/24/outline';
-import { ActionButtonVertical, ApplicationBadge, Card, EmptyState, HeaderComponent, Kpi, ListSkeleton } from '@components';
+import { ActionButtonVertical, ApplicationBadge, Card, EmptyState, ErrorState, HeaderComponent, Kpi, ListSkeleton } from '@components';
 import { getEmailDefinitionsService, getEmailDepartementsService } from '@requests';
 
 const route = useRoute();
@@ -20,6 +20,7 @@ const router = useRouter();
 const toast = useToast();
 
 const chargement = ref(true);
+const hasError = ref(false);
 const definitions = ref([]);
 const departements = ref([]);
 const departementId = ref(route.query.departement ? Number(route.query.departement) : null);
@@ -36,10 +37,11 @@ const personnalisation = (item) => PERSONNALISATIONS[item.personnalisation] || P
 
 const charger = async () => {
   chargement.value = true;
+  hasError.value = false;
   try {
     definitions.value = await getEmailDefinitionsService(departementId.value);
   } catch {
-    toast.add({ severity: 'error', summary: 'Erreur', detail: 'Impossible de charger les modèles d\'e-mails.', life: 4000 });
+    hasError.value = true;
   } finally {
     chargement.value = false;
   }
@@ -108,7 +110,8 @@ onMounted(async () => {
       </div>
     </Card>
 
-    <ListSkeleton v-if="chargement" />
+    <ErrorState v-if="hasError" />
+    <ListSkeleton v-else-if="chargement" />
 
     <EmptyState v-else-if="definitionsFiltrees.length === 0" icon="pi pi-search" title="Aucun modèle"
       description="Aucun modèle ne correspond à votre recherche." />

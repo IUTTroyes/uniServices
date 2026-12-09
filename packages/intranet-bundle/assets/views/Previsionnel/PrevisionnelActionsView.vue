@@ -1,10 +1,11 @@
 <script setup>
 import { ref, onMounted, watch } from 'vue';
-import { EmptyState, ErrorState, ListSkeleton } from '@components';
+import { EmptyState, ErrorState, ListSkeleton, ValidatedInput } from '@components';
 import { getAnneesUniversitairesService, getSemestresService } from '@requests';
 import { useUsersStore } from '@stores';
 import { getSelectedAnneeUniversitaireId } from '@helpers/contexteAnnuel.js';
 import { messageErreur } from '@helpers/apiCall';
+import { showDanger, showSuccess } from '@helpers/toast.js';
 import ContexteSelection from '@/components/Structure/ContexteSelection.vue';
 import { usePrevisionnelSemestres } from '@/composables/usePrevisionnelSemestres.js';
 import { copierPrevisionnelService, importerPrevisionnelService } from '@/service/previsionnelActionsService.js';
@@ -23,8 +24,6 @@ const chargementAnnees = ref(true);
 const enregistrement = ref(false);
 const erreurAnnees = ref(false);
 const erreurSource = ref(false);
-const erreur = ref('');
-const resultat = ref('');
 
 onMounted(async () => {
   try {
@@ -60,17 +59,14 @@ watch(ancienneAnnee, async (annee, _, onCleanup) => {
   }
 });
 
-watch(semestre, () => { resultat.value = ''; erreur.value = ''; });
-
 const executer = async (action) => {
   enregistrement.value = true;
-  resultat.value = '';
-  erreur.value = '';
   try {
     const reponse = await action();
-    resultat.value = `${reponse.ajoutees} ligne(s) ajoutée(s).`;
+    showSuccess(`${reponse.ajoutees} ligne(s) ajoutée(s).`, 'Prévisionnel mis à jour');
   } catch (exception) {
-    erreur.value = messageErreur(exception);
+    // Toast contextuel (services appelés avec showToast = false) ; couvre aussi les erreurs de lecture du CSV.
+    showDanger(messageErreur(exception));
   } finally {
     enregistrement.value = false;
   }
@@ -78,12 +74,12 @@ const executer = async (action) => {
 
 const importer = () => executer(async () => {
   const lignes = await lireCsvPrevisionnel(fichier.value);
-  const resultat = await importerPrevisionnelService(semestre.value.id, lignes);
+  const resultat = await importerPrevisionnelService(semestre.value.id, lignes, false);
   fichier.value = null;
   if (fichierInput.value) fichierInput.value.value = '';
   return resultat;
 });
-const copier = () => executer(() => copierPrevisionnelService(semestre.value.id, source.value.id));
+const copier = () => executer(() => copierPrevisionnelService(semestre.value.id, source.value.id, false));
 
 const telechargerModele = () => {
   const url = URL.createObjectURL(new Blob(['\ufeff', colonnesPrevisionnel.join(';'), '\r\n'], { type: 'text/csv;charset=utf-8' }));
@@ -106,8 +102,6 @@ const telechargerModele = () => {
   <ListSkeleton v-else-if="chargementSemestres" />
   <EmptyState v-else-if="!semestre" title="Aucun semestre de destination disponible" />
   <div v-else class="grid gap-4 lg:grid-cols-2">
-    <Message v-if="resultat" severity="success" class="lg:col-span-2">{{ resultat }}</Message>
-    <Message v-if="erreur" severity="error" class="lg:col-span-2">{{ erreur }}</Message>
     <section class="flex flex-col gap-3 rounded-border border border-surface p-4">
       <h3 class="font-semibold">Importer des affectations</h3>
       <p class="text-muted-color">Renseignez l’identifiant du personnel, le code de l’enseignement, les heures totales et le nombre de groupes.</p>
@@ -120,11 +114,9 @@ const telechargerModele = () => {
     <section class="flex flex-col gap-3 rounded-border border border-surface p-4">
       <h3 class="font-semibold">Copier les affectations d’un semestre</h3>
       <p class="text-muted-color">Choisissez un semestre du même diplôme. La copie associe les enseignements par code et type. Un conflit avec une affectation existante bloque la copie.</p>
-      <Message v-if="erreurAnnees || erreurSource" severity="error">Impossible de charger les semestres source.</Message>
-      <label for="previ-source-annee">Année universitaire source</label>
-      <Select v-model="ancienneAnnee" input-id="previ-source-annee" :options="annees" option-label="libelle" :loading="chargementAnnees" :disabled="enregistrement" />
-      <label for="previ-source-semestre">Semestre source</label>
-      <Select v-model="source" input-id="previ-source-semestre" :options="sources" option-label="label" :loading="chargementSource" :disabled="!ancienneAnnee || enregistrement" />
+      <ErrorState v-if="erreurAnnees || erreurSource" compact :show-navigation="false" message="Impossible de charger les semestres source." />
+      <ValidatedInput v-model="ancienneAnnee" name="previ-source-annee" label="Année universitaire source" type="select" :options="annees.map(a => ({ label: a.libelle, value: a }))" :input-attrs="{ loading: chargementAnnees }" :disabled="enregistrement" compact />
+      <ValidatedInput v-model="source" name="previ-source-semestre" label="Semestre source" type="select" :options="sources.map(s => ({ label: s.label, value: s }))" :input-attrs="{ loading: chargementSource }" :disabled="!ancienneAnnee || enregistrement" compact />
       <Button label="Copier les affectations" icon="pi pi-copy" :disabled="!source || enregistrement" class="self-start" @click="copier" />
     </section>
   </div>

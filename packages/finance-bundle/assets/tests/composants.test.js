@@ -15,6 +15,7 @@ vi.mock('vue-router', () => ({ useRoute: () => route, useRouter: () => router })
 
 vi.mock('@components', async () => ({
     Card: (await import('@components/components/Card.vue')).default,
+    ButtonDelete: defineComponent({ props: ['tooltip', 'label', 'message'], emits: ['confirm-delete'], setup: (p, { emit }) => () => h('button', { 'aria-label': p.tooltip, onClick: () => emit('confirm-delete') }, p.label) }),
     ValidatedInput: (await import('@components/components/Forms/ValidatedInput.vue')).default,
     validationRules: (await import('@components/utils/formValidation.js')).validationRules,
     validateField: (await import('@components/utils/formValidation.js')).validateField,

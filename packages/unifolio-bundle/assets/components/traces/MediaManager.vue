@@ -1,8 +1,7 @@
 <script setup>
-import { ValidatedInput } from '@components';
+import { ButtonDelete, ValidatedInput } from '@components';
 import { showWarn } from '@helpers/toast';
 import { computed, ref, watch } from 'vue';
-import { useConfirmation } from '@composables/useConfirmation';
 import { VueDraggableNext as draggable } from 'vue-draggable-next';
 import Button from 'primevue/button';
 import InputText from 'primevue/inputtext';
@@ -25,7 +24,6 @@ const props = defineProps({
 });
 const emit = defineEmits(['change', 'premier-fichier']);
 
-const { confirmer } = useConfirmation();
 
 const liste = ref([...props.medias]);
 watch(() => props.medias, (medias) => { liste.value = [...medias]; });
@@ -139,22 +137,13 @@ const modifier = async (media, champs, rafraichir = false) => {
   }
 };
 
-const supprimer = (media) => {
-  confirmer({
-    header: 'Supprimer la preuve',
-    message: 'Supprimer définitivement cette preuve ?',
-    icon: 'pi pi-trash',
-    libelle: 'Supprimer',
-    danger: true,
-    accept: async () => {
-      try {
-        await traceService.supprimerMedia(props.uuid, media.id);
-        emit('change');
-      } catch {
-        // erreur déjà signalée par le service (apiCall)
-      }
-    },
-  });
+const supprimer = async (media) => {
+  try {
+    await traceService.supprimerMedia(props.uuid, media.id);
+    emit('change');
+  } catch {
+    // erreur déjà signalée par le service (apiCall)
+  }
 };
 
 const reordonner = async () => {
@@ -248,7 +237,7 @@ const reordonner = async () => {
             </template>
           </Select>
           <span v-else class="flex-1 flex items-center gap-2 text-sm text-muted-color"><i :class="media.icone" /> {{ media.libelleType }}</span>
-          <Button v-if="modifiable" icon="pi pi-trash" severity="danger" text rounded size="small" aria-label="Supprimer la preuve" @click="supprimer(media)" />
+          <ButtonDelete v-if="modifiable" tooltip="Supprimer la preuve" message="Supprimer définitivement cette preuve ?" @confirm-delete="supprimer(media)" />
         </div>
 
         <MediaPreview v-if="!modifiable || media.fichier" :media="media" compact />

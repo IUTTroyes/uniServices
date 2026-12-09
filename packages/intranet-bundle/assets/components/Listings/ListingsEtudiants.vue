@@ -11,7 +11,7 @@ import {
   exportTrombinoscopeSemestreService,
   exportPersonnaliseService,
 } from '@requests';
-import { EmptyState, ValidatedInput } from '@components';
+import { EmptyState, SimpleSkeleton, ValidatedInput } from '@components';
 
 const props = withDefaults(
   defineProps<{
@@ -381,10 +381,7 @@ const trombiMenuItems = computed(() => {
 
     <!-- ÉTAT DE CHARGEMENT -->
     <div v-if="isLoadingGroupes" class="grid grid-cols-2 sm:grid-cols-4 gap-2 py-4">
-      <Skeleton height="38px" border-radius="8px" class="w-full" />
-      <Skeleton height="38px" border-radius="8px" class="w-full" />
-      <Skeleton height="38px" border-radius="8px" class="w-full" />
-      <Skeleton height="38px" border-radius="8px" class="w-full" />
+      <SimpleSkeleton v-for="n in 4" :key="n" />
     </div>
 
     <!-- ÉTAT AUCUN SEMESTRE OU GROUPE -->

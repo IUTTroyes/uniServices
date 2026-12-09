@@ -2,7 +2,7 @@
 import { formatDateFr } from '@helpers/date';
 import { computed, ref } from 'vue';
 import { useRouter } from 'vue-router';
-import { HeaderComponent, EmptyState, Card, LoadingBar } from '@components';
+import { HeaderComponent, EmptyState, Card, ListSkeleton, ErrorState } from '@components';
 import Button from 'primevue/button';
 import Tag from 'primevue/tag';
 import { useChargement } from '../composables/useChargement';
@@ -43,8 +43,8 @@ const date = (iso) => formatDateFr(iso);
     </template>
   </HeaderComponent>
 
-  <LoadingBar v-if="chargement" />
-  <EmptyState v-else-if="erreur" icon="pi pi-exclamation-triangle" color="rose" title="Erreur" :description="erreur" />
+  <ListSkeleton v-if="chargement" />
+  <ErrorState v-else-if="erreur" compact :message="erreur" />
   <EmptyState
     v-else-if="portfolios.length === 0"
     icon="pi pi-book"

@@ -28,10 +28,10 @@ export const ROLES = [
     { groupe: 'direction', role: 'ROLE_DIRECTEUR_IUT', libelle: 'Directeur de l\'IUT', portee: 'Établissement', permet: 'Rôle de direction, activé sur toutes les affectations de la personne.' },
     { groupe: 'direction', role: 'ROLE_DIRECTEUR_ADJOINT_IUT', libelle: 'Directeur adjoint de l\'IUT', portee: 'Établissement', permet: 'Rôle de direction, activé sur toutes les affectations de la personne.' },
     { groupe: 'direction', role: 'ROLE_CHEF_SERVICES_ADMINISTRATIFS', libelle: 'Chef des services administratifs', portee: 'Établissement', permet: 'Rôle de direction, activé sur toutes les affectations de la personne.' },
-    { groupe: 'direction', role: 'ROLE_CHEF_DEPT', libelle: 'Chef de département', portee: 'Département', permet: 'Pilote son département : personnel, scolarité, prévisionnel, évaluations, stages, questionnaires, actualités, documents.' },
+    { groupe: 'direction', role: 'ROLE_CHEF_DEPT', libelle: 'Chef de département', portee: 'Département', permet: 'Pilote son département : personnel, scolarité, prévisionnel, évaluations, stages, actualités, documents. Consulte les questionnaires du département et leurs résultats.' },
     { groupe: 'direction', role: 'ROLE_CHEF_DEPARTEMENT', libelle: 'Chef de département', portee: 'Département', permet: 'Identique à « Chef de département » (inclut ce rôle).' },
-    { groupe: 'direction', role: 'ROLE_DIRECTEUR_ETUDES', libelle: 'Directeur des études', portee: 'Département', permet: 'Scolarité, absences, emplois du temps, prévisionnel, plans de cours.' },
-    { groupe: 'direction', role: 'ROLE_RESP_PARCOURS', libelle: 'Responsable de parcours', portee: 'Diplômes désignés', permet: 'Scolarité, référentiels APC, notes, évaluations, prévisionnel et plans de cours, uniquement pour ses diplômes.' },
+    { groupe: 'direction', role: 'ROLE_DIRECTEUR_ETUDES', libelle: 'Directeur des études', portee: 'Département', permet: 'Scolarité, absences, emplois du temps, prévisionnel, plans de cours. Consulte les questionnaires du département et leurs résultats.' },
+    { groupe: 'direction', role: 'ROLE_RESP_PARCOURS', libelle: 'Responsable de parcours', portee: 'Diplômes désignés', permet: 'Scolarité, référentiels APC, notes, évaluations, prévisionnel et plans de cours, uniquement pour ses diplômes. Consulte les résultats des questionnaires qui évaluent des enseignements de ses diplômes.' },
     { groupe: 'direction', role: 'ROLE_DIRECTION', libelle: 'Direction (historique)', portee: 'Département', permet: 'Conservé pour compatibilité.' },
     { groupe: 'direction', role: 'ROLE_EMAIL_ADMIN', libelle: 'Gestionnaire des emails', portee: 'Département', permet: 'Gère les emails du portail.' },
 
@@ -51,7 +51,7 @@ export const ROLES = [
     { groupe: 'services', role: 'ROLE_REFERENT_PROJET', libelle: 'Référent Projet', portee: 'Département', permet: 'Suivi des projets.' },
     { groupe: 'services', role: 'ROLE_INFORMATIQUE', libelle: 'Service informatique', portee: 'Département', permet: 'Repère de service.' },
     { groupe: 'services', role: 'ROLE_COMPTA', libelle: 'Service comptabilité', portee: 'Département', permet: 'Consulte et corrige les heures du prévisionnel. À ne pas confondre avec le service financier du module Finances.' },
-    { groupe: 'services', role: 'ROLE_QUALITE', libelle: 'Service qualité', portee: 'Département', permet: 'Crée, modifie, publie et supprime les questionnaires.' },
+    { groupe: 'services', role: 'ROLE_QUALITE', libelle: 'Service qualité', portee: 'Département', permet: 'Service qualité du département. La gestion des questionnaires relève du rôle Administrateur Questionnaires.' },
 
     { groupe: 'finance', role: 'ROLE_FINANCE_VIEW', libelle: 'Accès aux finances', portee: 'Département', permet: 'Ouvre le module et permet de suivre ses propres demandes.' },
     { groupe: 'finance', role: 'ROLE_FINANCE_DEMANDEUR', libelle: 'Demandeur', portee: 'Département', permet: 'Crée des demandes d\'achat dans son département (ou pour un service), dépose le PDF signé, constate le service fait avec le bon de livraison, supprime son brouillon.' },
@@ -64,7 +64,7 @@ export const ROLES = [
     { groupe: 'helpdesk', role: 'ROLE_HELPDESK_AGENT', libelle: 'Agent de support', portee: 'Module', permet: 'Traite les tickets. Tout compte connecté peut créer un ticket.' },
     { groupe: 'helpdesk', role: 'ROLE_HELPDESK_ADMIN', libelle: 'Administrateur Helpdesk', portee: 'Module', permet: 'Administre le helpdesk (inclut le rôle d\'agent).' },
 
-    { groupe: 'questionnaires', role: 'ROLE_QUESTIONNAIRE_MANAGER', libelle: 'Administrateur Questionnaires', portee: 'Module', permet: 'Gère les questionnaires du module.' },
+    { groupe: 'questionnaires', role: 'ROLE_QUESTIONNAIRE_MANAGER', libelle: 'Administrateur Questionnaires', portee: 'Module', permet: 'Seul rôle qui crée, modifie, publie et supprime les questionnaires de son département, et en consulte les résultats.' },
 
     { groupe: 'portfolio', role: 'ROLE_REFERENT_PORTFOLIO', libelle: 'Référent Portfolio', portee: 'Département', permet: 'Pilote les campagnes et les modèles de portfolio.' },
     { groupe: 'portfolio', role: 'ROLE_PORTFOLIO_CORRECTOR', libelle: 'Correcteur de portfolios', portee: 'Département', permet: 'Évalue les portfolios.' },
@@ -106,7 +106,7 @@ export const MATRICE = [
     { domaine: 'APC (référentiels)', valeurs: ['●', '●', '—', '●', '—', '—', '—', '—', '—'] },
     { domaine: 'Prévisionnel', valeurs: ['●', '●', '●', '●', '—', '○', '—', '○', 'ses heures'] },
     { domaine: 'Plans de cours', valeurs: ['●', '●', '●', '●', '—', '—', '—', '—', 'les siens'] },
-    { domaine: 'Questionnaires', valeurs: ['●', '●', '○', '●', '—', '—', '—', '○', '—'] },
+    { domaine: 'Questionnaires (résultats)', valeurs: ['—', '○', '○', '○ ses diplômes', '—', '—', '—', '—', '—'] },
     { domaine: 'Documents et actualités', valeurs: ['●', '●', '—', '—', '—', '—', '—', '—', '—'] },
 ];
 

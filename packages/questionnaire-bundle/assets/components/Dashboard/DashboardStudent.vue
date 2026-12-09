@@ -9,11 +9,12 @@ import {
   ChartBarIcon
 } from '@heroicons/vue/24/outline';
 import { getMesInvitationsService, getMesResultatsService } from '@/service/questionnaire_service';
-import { EmptyState, ListSkeleton } from '@components';
+import { EmptyState, ErrorState, ListSkeleton } from '@components';
 import { hasPermission } from '@utils/permissions';
 import { formatDate } from '@/utils/date';
 
 const isLoading = ref(false);
+const hasError = ref(false);
 const studentPendingSurveys = ref<any[]>([]);
 const studentCompletedSurveys = ref<any[]>([]);
 const publishedAnalytics = ref<any[]>([]);
@@ -25,6 +26,7 @@ onMounted(() => {
 
 async function loadData() {
   isLoading.value = true;
+  hasError.value = false;
   try {
     const res = await getMesInvitationsService();
     const items = res?.member || res || [];
@@ -45,6 +47,7 @@ async function loadData() {
     }
   } catch (error) {
     console.error('Failed to load student invitations:', error);
+    hasError.value = true;
   } finally {
     isLoading.value = false;
   }
@@ -75,7 +78,8 @@ async function loadData() {
       </div>
     </div>
 
-    <ListSkeleton v-if="isLoading" />
+    <ErrorState v-if="hasError" />
+    <ListSkeleton v-else-if="isLoading" />
 
     <div v-else class="grid grid-cols-1 lg:grid-cols-3 gap-8">
       <!-- Pending Surveys -->

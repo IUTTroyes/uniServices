@@ -15,6 +15,7 @@ vi.mock('@helpers/toast.js', () => toast);
 vi.mock('@components', async () => ({
     ValidatedInput: (await import('./validatedInputStub.js')).default,
     validationRules: (await import('@components/utils/formValidation')).validationRules,
+    ListSkeleton: defineComponent({ setup: () => () => h('div', { 'data-test': 'chargement' }) }),
     ErrorState: defineComponent({ props: ['message'], setup: (p) => () => h('div', { 'data-test': 'erreur' }, p.message) }),
     // La confirmation (ConfirmDialog) est celle du composant partagé : ici, le clic vaut confirmation.
     ButtonDelete: defineComponent({ props: ['tooltip'], emits: ['confirm-delete'], setup: (p, { emit }) => () => h('button', { 'data-test': 'supprimer', 'aria-label': p.tooltip, onClick: () => emit('confirm-delete') }) }),

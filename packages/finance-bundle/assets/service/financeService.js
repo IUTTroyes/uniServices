@@ -83,6 +83,7 @@ export async function getFinanceSignedPdfBlobService(id, showToast = false) {
  * Export Excel (HtmlToSpreadsheet) des demandes `ids`, dans cet ordre : le serveur n'exporte que celles que l'on peut voir.
  * Renvoie le Blob et le nom de fichier annoncé par le serveur.
  */
+// Écriture technique sans toast par défaut (aperçu, export, contrôle ou marquage automatique).
 export async function exportFinanceBonsCommandeExcelService(ids, showToast = false) {
     // La réponse entière est nécessaire pour lire l'en-tête Content-Disposition.
     const avecEntetes = (...args) => api.post(...args).then(response => ({ status: response.status, data: response }));
@@ -113,7 +114,7 @@ export async function createFinanceBonCommandeService(payload, showToast = true)
  * Action du circuit (soumettre, avis_favorable, verifier…) ; `donnees` : commentaire, date, réception…
  * Toast désactivé par défaut : l'écran affiche le nouveau statut renvoyé par le serveur.
  */
-export async function transitionFinanceBonCommandeService(id, action, donnees = {}, showToast = false) {
+export async function transitionFinanceBonCommandeService(id, action, donnees = {}, showToast = true) {
     const url = `/api/finance_bon_commandes/${id}/transitions/${action}`;
     let args = [url, donnees];
     // Constatation du service fait : formulaire multipart avec les bons de livraison (PDF).
@@ -137,7 +138,7 @@ export async function ajouterBonsLivraisonService(receptionId, fichiers, showToa
 }
 
 /** Visa du service financier sur une réception ; renvoie { certifie, statut, statutLibelle }. Toast laissé à l'écran (résultat variable). */
-export async function viserReceptionService(receptionId, numerosMigo, showToast = false) {
+export async function viserReceptionService(receptionId, numerosMigo, showToast = true) {
     return appel('viserReceptionService', api.post, [`/api/finance_receptions/${receptionId}/viser`, { numerosMigo }], 'Réception visée', 'Visa impossible', showToast);
 }
 
@@ -150,7 +151,7 @@ export async function createFinanceTauxTvaService(payload, showToast = true) {
 }
 
 /** Téléversement du PDF signé d'une demande. Toast laissé à l'écran (décision ou dépôt). */
-export async function uploadFinanceSignedPdfService(id, formData, showToast = false) {
+export async function uploadFinanceSignedPdfService(id, formData, showToast = true) {
     return appel('uploadFinanceSignedPdfService', api.post, [`/api/finance_bon_commandes/${id}/upload-signed-pdf`, formData, MULTIPART], 'Document déposé', 'Dépôt impossible', showToast);
 }
 

@@ -1,9 +1,8 @@
 <script setup>
 import SupprimerElement from '../../components/SupprimerElement.vue';
-import { showDanger } from '@helpers/toast';
 import { computed, onMounted, reactive, ref } from 'vue';
 import { useRouter } from 'vue-router';
-import { HeaderComponent, EmptyState, Card, LoadingBar, ValidatedInput } from '@components';
+import { HeaderComponent, EmptyState, Card, ValidatedInput, ListSkeleton, ErrorState } from '@components';
 import Button from 'primevue/button';
 import Dialog from 'primevue/dialog';
 import SelectButton from 'primevue/selectbutton';
@@ -16,6 +15,7 @@ const router = useRouter();
 const grilles = ref([]);
 const formations = ref([]);
 const chargement = ref(true);
+const erreurChargement = ref(null);
 const filtre = ref(null);
 
 const dialogue = ref(false);
@@ -23,13 +23,14 @@ const envoi = ref(false);
 const form = reactive({ libelle: '', granularite: 'ac', portee: 'departement', diplome: null, description: '' });
 
 const charger = async () => {
+  erreurChargement.value = null;
   chargement.value = true;
   try {
     const [g, f] = await Promise.all([adminService.grilles(), adminService.formations()]);
     grilles.value = g;
     formations.value = f.formations;
   } catch (e) {
-    showDanger(messageErreur(e), 'Chargement impossible', 6000);
+    erreurChargement.value = messageErreur(e);
   } finally {
     chargement.value = false;
   }
@@ -80,7 +81,8 @@ const adapter = async (grille) => {
     </template>
   </HeaderComponent>
 
-  <LoadingBar v-if="chargement" />
+  <ListSkeleton v-if="chargement" />
+  <ErrorState v-else-if="erreurChargement" compact :message="erreurChargement" />
 
   <div v-else class="flex flex-col gap-4">
     <SelectButton

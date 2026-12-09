@@ -4,9 +4,8 @@ import { useRouter } from 'vue-router';
 import Button from 'primevue/button';
 import Dialog from 'primevue/dialog';
 import Tag from 'primevue/tag';
-import { ActionButtonVertical, Card, EmptyState, HeaderComponent, ListSkeleton, ValidatedInput, validationRules } from '@components';
+import { ActionButtonVertical, ButtonDelete, Card, EmptyState, ErrorState, HeaderComponent, ListSkeleton, ValidatedInput, validationRules } from '@components';
 import { useUsersStore } from '@stores';
-import { useConfirmation } from '@composables/useConfirmation';
 import { createQuestionnaireService, deleteQuestionnaireService, getModelesService, instancierModeleService } from '@/service/questionnaire_service';
 import { useEtablissement } from '@/composables/useEtablissement';
 
@@ -17,10 +16,10 @@ import { useEtablissement } from '@/composables/useEtablissement';
  */
 const router = useRouter();
 const userStore = useUsersStore();
-const { confirmer } = useConfirmation();
 const { libelleGlobal } = useEtablissement();
 
 const chargement = ref(true);
+const hasError = ref(false);
 const modeles = ref<any[]>([]);
 const choisi = ref<any>(null);
 const titre = ref('');
@@ -31,9 +30,13 @@ const departements = computed(() => (userStore.departements || []).map((d: any) 
 
 async function charger() {
   chargement.value = true;
+  hasError.value = false;
   try {
     const res = await getModelesService();
     modeles.value = res?.member || res || [];
+  } catch (error) {
+    console.error('Erreur lors du chargement des modèles :', error);
+    hasError.value = true;
   } finally {
     chargement.value = false;
   }
@@ -68,15 +71,12 @@ async function nouveauModele() {
 }
 
 async function supprimer(modele: any) {
-  const ok = await confirmer({
-    titre: 'Supprimer le modèle',
-    message: `Supprimer le modèle « ${modele.title} » ? Les questionnaires déjà créés à partir de lui sont conservés.`,
-    libelle: 'Supprimer',
-    danger: true,
-  });
-  if (!ok) return;
-  await deleteQuestionnaireService(modele.uuid, true);
-  await charger();
+  try {
+    await deleteQuestionnaireService(modele.uuid);
+    await charger();
+  } catch {
+    // Toast d'erreur affiché par apiCall.
+  }
 }
 
 onMounted(charger);
@@ -95,7 +95,8 @@ onMounted(charger);
       </template>
     </HeaderComponent>
 
-    <ListSkeleton v-if="chargement" />
+    <ErrorState v-if="hasError" />
+    <ListSkeleton v-else-if="chargement" />
 
     <EmptyState
       v-else-if="modeles.length === 0"
@@ -116,7 +117,7 @@ onMounted(charger);
           <Button label="Utiliser" icon="pi pi-copy" size="small" @click="utiliser(modele)" />
           <Button label="Modifier" icon="pi pi-pencil" size="small" severity="secondary" outlined @click="router.push({ name: 'questionnaire_builder', params: { id: modele.uuid } })" />
           <Button label="Comparer les campagnes" icon="pi pi-chart-line" size="small" severity="secondary" text @click="router.push({ name: 'questionnaire_comparaison', params: { id: modele.uuid } })" />
-          <Button icon="pi pi-trash" size="small" severity="danger" text :aria-label="`Supprimer le modèle ${modele.title}`" @click="supprimer(modele)" />
+          <ButtonDelete :tooltip="`Supprimer le modèle ${modele.title}`" :message="`Supprimer le modèle « ${modele.title} » ? Les questionnaires déjà créés à partir de lui sont conservés.`" @confirm-delete="supprimer(modele)" />
         </div>
       </Card>
     </div>

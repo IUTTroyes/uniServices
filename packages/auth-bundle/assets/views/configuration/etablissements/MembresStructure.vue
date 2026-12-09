@@ -5,7 +5,7 @@ import DataTable from 'primevue/datatable';
 import Column from 'primevue/column';
 import Dialog from 'primevue/dialog';
 import Tag from 'primevue/tag';
-import { ButtonDelete, ErrorState, ValidatedInput, validationRules } from '@components';
+import { ButtonDelete, ErrorState, ValidatedInput, validationRules, ListSkeleton } from '@components';
 import { hasPermission } from '@utils/permissions';
 import {
   getMembresStructureService, getCandidatsStructureService, saveMembreStructureService, deleteMembreStructureService,
@@ -94,7 +94,8 @@ const retirer = async (membre) => {
       <p class="m-0 text-muted-color">La direction est désignée par le super administrateur. Seuls les personnels rattachés à l’établissement peuvent être ajoutés.</p>
       <Button label="Ajouter un membre" icon="pi pi-user-plus" size="small" :disabled="chargement || enregistrement" @click="ouvrir()" />
     </div>
-    <DataTable :value="donnees.membres" :loading="chargement" data-key="personnel" size="small" striped-rows>
+    <ListSkeleton v-if="chargement" />
+    <DataTable v-else :value="donnees.membres" data-key="personnel" size="small" striped-rows>
       <template #empty>Aucun membre.</template>
       <Column field="libelle" header="Personnel">
         <template #body="{ data }">

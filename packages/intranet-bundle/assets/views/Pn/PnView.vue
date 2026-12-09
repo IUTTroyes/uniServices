@@ -1,7 +1,7 @@
 <script setup>
 import { onMounted, ref } from 'vue'
 import { useAnneeUnivStore, useUsersStore } from '@stores'
-import { ErrorState, SimpleSkeleton, ListSkeleton, PermissionGuard, HeaderComponent, ValidatedInput } from '@components'
+import { EmptyState, ErrorState, SimpleSkeleton, ListSkeleton, PermissionGuard, HeaderComponent, ValidatedInput } from '@components'
 import { getDiplomesService, deleteAnneeService, deletePnService, deleteDiplomeService, deleteSemestreService, deleteUeService, deleteEnseignementUeService } from '@requests'
 import { synchronisationProgrameOreofService } from '@/service/oreofService.ts'
 import FicheRessource from '../../components/Pn/FicheRessource.vue'
@@ -100,7 +100,7 @@ const showDetails = (item, semestre) => {
 const deleteObject = async (objectType, id) => {
   if (objectType === 'diplome') {
     try {
-      await deleteDiplomeService(id, 'true')
+      await deleteDiplomeService(id)
     } catch (error) {
       console.error(`Erreur lors de la suppression de l'année :`, error)
     } finally {
@@ -109,7 +109,7 @@ const deleteObject = async (objectType, id) => {
   }
   if (objectType === 'pn') {
     try {
-      await deletePnService(id, 'true')
+      await deletePnService(id)
     } catch (error) {
       console.error(`Erreur lors de la suppression de l'année :`, error)
     } finally {
@@ -120,7 +120,7 @@ const deleteObject = async (objectType, id) => {
   }
   if (objectType === 'annee') {
     try {
-      await deleteAnneeService(id, 'true')
+      await deleteAnneeService(id)
     } catch (error) {
       console.error(`Erreur lors de la suppression de l'année :`, error)
     } finally {
@@ -130,7 +130,7 @@ const deleteObject = async (objectType, id) => {
   }
   if (objectType === 'semestre') {
     try {
-      await deleteSemestreService(id, 'true')
+      await deleteSemestreService(id)
     } catch (error) {
       console.error(`Erreur lors de la suppression du semestre :`, error)
     } finally {
@@ -143,7 +143,7 @@ const deleteObject = async (objectType, id) => {
   }
   if (objectType === 'ue') {
     try {
-      await deleteUeService(id, 'true')
+      await deleteUeService(id)
     } catch (error) {
       console.error(`Erreur lors de la suppression de l'UE :`, error)
     } finally {
@@ -158,7 +158,7 @@ const deleteObject = async (objectType, id) => {
   }
   if (objectType === 'enseignement') {
     try {
-      await deleteEnseignementUeService(id, 'true')
+      await deleteEnseignementUeService(id)
     } catch (error) {
       console.error(`Erreur lors de la suppression de l'enseignement :`, error)
     } finally {
@@ -422,11 +422,7 @@ const deleteObject = async (objectType, id) => {
             </div>
           </Fieldset>
         </template>
-        <div v-else class="flex justify-center">
-          <Message severity="error" icon="pi pi-exclamation-triangle" class="w-fit">
-            Aucun programme pédagogique national trouvé pour le diplôme et l'année universitaire sélectionné.
-          </Message>
-        </div>
+        <EmptyState v-else icon="pi pi-book" title="Aucun programme pédagogique national trouvé" description="Aucun PN pour le diplôme et l'année universitaire sélectionnés." />
       </div>
     </div>
   </div>

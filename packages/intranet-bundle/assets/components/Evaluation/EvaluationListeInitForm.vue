@@ -3,7 +3,7 @@ import { onMounted, ref, toRaw } from 'vue';
 import { ValidatedInput, validationRules, ListSkeleton } from '@components';
 import { useUsersStore } from '@stores/user_stores/userStore.js';
 import { getPersonnelsService, updateEvaluationService } from '@requests';
-import {ErrorState} from "@components";
+import { EmptyState, ErrorState } from "@components";
 import DataTable from 'primevue/datatable';
 import Column from 'primevue/column';
 import {useToast} from "primevue/usetoast";
@@ -162,7 +162,7 @@ const submitEval = async () => {
         const hasChanges = !shallowEqualEval(normalizedPayload, originalEvaluationNorm);
         if (hasChanges) {
 
-          await updateEvaluationService(evaluation.id, normalizedPayload);
+          await updateEvaluationService(evaluation.id, normalizedPayload, false);
         }
       }
     }
@@ -196,9 +196,7 @@ const submitEval = async () => {
       <div v-for="enseignement in rows" :key="enseignement.id" class="p-mb-4 p-p-4 p-border-1 p-border-round p-shadow-2">
         <div class="p-2 font-bold bg-primary-300/20 text-lg">{{ enseignement.codeEnseignement }} - {{ enseignement.libelle }}</div>
 
-        <Message v-if="!enseignement.evaluations || enseignement.evaluations.length === 0" severity="error" icon="pi pi-exclamation-triangle" class="my-6">
-          Aucune évaluation.
-        </Message>
+        <EmptyState v-if="!enseignement.evaluations || enseignement.evaluations.length === 0" compact icon="pi pi-inbox" title="Aucune évaluation." class="my-6" />
 
         <div v-else>
           <DataTable :value="enseignement.evaluations" dataKey="id" class="w-full" responsiveLayout="scroll">

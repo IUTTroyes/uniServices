@@ -1,7 +1,7 @@
 <script setup>
 import { formatDateFr } from '@helpers/date';
 import { onMounted, ref } from 'vue';
-import { HeaderComponent, EmptyState, Card, LoadingBar, ValidatedInput } from '@components';
+import { HeaderComponent, EmptyState, Card, ValidatedInput, ListSkeleton, ErrorState } from '@components';
 import Button from 'primevue/button';
 import Dialog from 'primevue/dialog';
 import Tag from 'primevue/tag';
@@ -61,8 +61,8 @@ const date = (iso) => formatDateFr(iso, 'moyenne', '');
     color="emerald"
   />
 
-  <LoadingBar v-if="chargement" />
-  <EmptyState v-else-if="erreur" icon="pi pi-exclamation-triangle" color="rose" title="Erreur" :description="erreur" />
+  <ListSkeleton v-if="chargement" />
+  <ErrorState v-else-if="erreur" compact :message="erreur" />
   <EmptyState v-else-if="publications.length === 0" icon="pi pi-eye" color="emerald" title="Rien à modérer" description="Aucun portfolio de votre périmètre n'est actuellement publié." />
 
   <div v-else class="flex flex-col gap-3">

@@ -2,15 +2,14 @@
 import { ref, onMounted, computed } from 'vue';
 import { useRouter, useRoute } from 'vue-router';
 import { getSchedulerCommandsService, getSchedulerTaskService, createSchedulerTaskService, updateSchedulerTaskService } from '@/service/schedulerService';
-import { useToast } from 'primevue/usetoast';
-import { ListSkeleton, ValidatedInput, validationRules } from '@components';
+import { ErrorState, ListSkeleton, ValidatedInput, validationRules } from '@components';
 
 const router = useRouter();
 const route = useRoute();
-const toast = useToast();
 
 const isEdit = computed(() => !!route.params.id);
 const loading = ref(false);
+const hasError = ref(false);
 const saving = ref(false);
 
 const task = ref({
@@ -47,12 +46,8 @@ const loadAvailableCommands = async () => {
   try {
     availableCommands.value = await getSchedulerCommandsService();
   } catch (error) {
-    toast.add({
-      severity: 'error',
-      summary: 'Erreur',
-      detail: 'Impossible de charger la liste des commandes disponibles.',
-      life: 3000
-    });
+    console.error('Erreur lors du chargement des commandes disponibles :', error);
+    hasError.value = true;
   }
 };
 
@@ -71,13 +66,8 @@ const loadTask = async () => {
     };
     argumentsText.value = (data.arguments || []).join(' ');
   } catch (error) {
-    toast.add({
-      severity: 'error',
-      summary: 'Erreur',
-      detail: 'Impossible de charger la tâche planifiée.',
-      life: 3000
-    });
-    router.push('/auth/configuration/scheduler');
+    console.error('Erreur lors du chargement de la tâche planifiée :', error);
+    hasError.value = true;
   } finally {
     loading.value = false;
   }
@@ -148,7 +138,8 @@ onMounted(async () => {
       </div>
     </div>
 
-    <ListSkeleton v-if="loading" />
+    <ErrorState v-if="hasError" />
+    <ListSkeleton v-else-if="loading" />
 
     <div v-else class="card p-6 bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col gap-6">
       <ValidatedInput
@@ -263,8 +254,9 @@ onMounted(async () => {
       <div class="flex justify-end gap-3 mt-4">
         <Button label="Annuler" severity="secondary" @click="router.push('/auth/configuration/scheduler')" />
         <Button 
-          :label="saving ? 'Enregistrement...' : 'Enregistrer'" 
-          :icon="saving ? 'pi pi-spin pi-spinner' : 'pi pi-check'" 
+          label="Enregistrer"
+          icon="pi pi-check"
+          :loading="saving"
           severity="primary" 
           :disabled="saving || !formValid"
           @click="saveTask" 

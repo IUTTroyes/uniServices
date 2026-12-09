@@ -3,7 +3,7 @@ import { computed, onBeforeUnmount, onMounted, provide, reactive, ref } from 'vu
 import { useRoute } from 'vue-router';
 import { useConfirmation } from '@composables/useConfirmation';
 import { VueDraggableNext as draggable } from 'vue-draggable-next';
-import { HeaderComponent, EmptyState, Card, Alert, LoadingBar, ValidatedInput } from '@components';
+import { HeaderComponent, Card, Alert, ValidatedInput, ButtonDelete, ListSkeleton, ErrorState } from '@components';
 import Button from 'primevue/button';
 import Dialog from 'primevue/dialog';
 import Tag from 'primevue/tag';
@@ -153,22 +153,15 @@ const validerDialogue = async () => {
   }
 };
 
-const supprimerPage = (p) => confirmer({
-  header: 'Supprimer la page',
-  message: `Supprimer la page « ${p.titre} » et tout son contenu ?`,
-  icon: 'pi pi-trash',
-  libelle: 'Supprimer',
-  danger: true,
-  accept: async () => {
-    try {
-      await portfolioService.supprimerPage(portfolio.value.uuid, p.uuid);
-      portfolio.value.pages = portfolio.value.pages.filter((x) => x.uuid !== p.uuid);
-      if (pageUuid.value === p.uuid) choisirPage(portfolio.value.pages[0]?.uuid ?? null);
-    } catch {
-      // erreur déjà signalée par le service (apiCall)
-    }
-  },
-});
+const supprimerPage = async (p) => {
+  try {
+    await portfolioService.supprimerPage(portfolio.value.uuid, p.uuid);
+    portfolio.value.pages = portfolio.value.pages.filter((x) => x.uuid !== p.uuid);
+    if (pageUuid.value === p.uuid) choisirPage(portfolio.value.pages[0]?.uuid ?? null);
+  } catch {
+    // erreur déjà signalée par le service (apiCall)
+  }
+};
 
 const reordonner = async () => {
   try {
@@ -180,8 +173,8 @@ const reordonner = async () => {
 </script>
 
 <template>
-  <LoadingBar v-if="chargement" />
-  <EmptyState v-else-if="erreurChargement" icon="pi pi-exclamation-triangle" color="rose" title="Portfolio indisponible" :description="erreurChargement" />
+  <ListSkeleton v-if="chargement" />
+  <ErrorState v-else-if="erreurChargement" compact :message="erreurChargement" />
 
   <template v-else-if="portfolio">
     <HeaderComponent
@@ -222,7 +215,7 @@ const reordonner = async () => {
             <i v-if="p.verrouillee" class="pi pi-lock text-amber-600 text-xs" title="Page imposée par le modèle" />
             <template v-else-if="!lectureSeule">
               <Button icon="pi pi-pencil" size="small" text rounded severity="secondary" :aria-label="`Renommer ${p.titre}`" @click="ouvrirDialogue('renommer', p)" />
-              <Button icon="pi pi-trash" size="small" text rounded severity="danger" :aria-label="`Supprimer ${p.titre}`" @click="supprimerPage(p)" />
+              <ButtonDelete :tooltip="`Supprimer ${p.titre}`" :message="`Supprimer la page « ${p.titre} » et tout son contenu ?`" @confirm-delete="supprimerPage(p)" />
             </template>
           </div>
         </draggable>

@@ -56,7 +56,7 @@ const getEtudiantScolariteSemestreService = async (id, scope = '', showToast = f
 // ------------------- UPDATE -------------------
 // ----------------------------------------------
 
-const updateEtudiantScolariteSemestreService = async (id, data, showToast = false) => {
+const updateEtudiantScolariteSemestreService = async (id, data, showToast = true) => {
     try {
         const response = await apiCall(
             api.put,
@@ -72,7 +72,7 @@ const updateEtudiantScolariteSemestreService = async (id, data, showToast = fals
     }
 }
 
-const synchroSemestrePreviousService = async (semestreId, anneeUniversitaireId, showToast = false) => {
+const synchroSemestrePreviousService = async (semestreId, anneeUniversitaireId, showToast = true) => {
     try {
         const response = await apiCall(
             api.post,

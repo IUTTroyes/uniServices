@@ -18,7 +18,7 @@ const getStageTemplatesService = async (showToast = false) => {
     }
 };
 
-const updateStageTemplateService = async (id, data, showToast = false) => {
+const updateStageTemplateService = async (id, data, showToast = true) => {
     try {
         return await apiCall(
             api.patch,
@@ -33,7 +33,7 @@ const updateStageTemplateService = async (id, data, showToast = false) => {
     }
 };
 
-const createStageTemplateService = async (data, showToast = false) => {
+const createStageTemplateService = async (data, showToast = true) => {
     try {
         return await apiCall(
             api.post,
@@ -48,7 +48,7 @@ const createStageTemplateService = async (data, showToast = false) => {
     }
 };
 
-const deleteStageTemplateService = async (id, showToast = false) => {
+const deleteStageTemplateService = async (id, showToast = true) => {
     await appel('deleteStageTemplateService', api.delete, [`/api/stage_convention_templates/${id}`], 'Modèle supprimé', 'Erreur lors de la suppression du modèle', showToast);
 };
 
@@ -63,6 +63,7 @@ const getBalisesModeleConventionService = async (showToast = false) =>
     appel('getBalisesModeleConventionService', api.get, ['/api/stage/modele-convention/balises'], 'Balises récupérées', 'Erreur lors du chargement des balises', showToast);
 
 /** Aperçu HTML du modèle rempli avec un vrai dossier : { html, dossier }. */
+// Écriture technique sans toast par défaut (aperçu, export, contrôle ou marquage automatique).
 const apercuModeleConventionService = async (texte, stageEtudiantId = null, showToast = false) =>
     appel('apercuModeleConventionService', api.post, ['/api/stage/modele-convention/apercu', { texte, stageEtudiantId }], 'Aperçu généré', "Erreur lors de la génération de l'aperçu", showToast);
 

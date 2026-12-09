@@ -4,6 +4,7 @@ namespace QuestionnaireBundle\Security;
 
 use App\Entity\Users\Etudiant;
 use App\Entity\Users\Personnel;
+use App\Organisation\StructureMembres;
 use App\Security\UserEffectivePermissionService;
 use QuestionnaireBundle\Entity\Questionnaires\Questionnaire;
 use QuestionnaireBundle\Entity\Questionnaires\QuestionnaireInvitation;
@@ -30,6 +31,13 @@ class QuestionnaireVoter extends Voter
     public const CREATE = 'QUESTIONNAIRE_CREATE';
 
     private const ATTRIBUTS = [self::VIEW, self::MANAGE, self::DELETE, self::CREATE, self::SYNTHESE];
+
+    /** Création, modification, publication et suppression : rôle dédié, dans le département du questionnaire. */
+    public const ROLES_GESTION = ['ROLE_QUESTIONNAIRE_MANAGER'];
+    /** Direction du département pour les questionnaires : chef de département et directeur des études. */
+    public const ROLES_DIRECTION = [...StructureMembres::ROLES_DIRECTION_DEPARTEMENT, 'ROLE_DIRECTEUR_ETUDES'];
+    /** Consultation et résultats : gestionnaire et direction du département (l'auteur est ajouté à part). */
+    public const ROLES_RESULTATS = ['ROLE_QUESTIONNAIRE_MANAGER', ...self::ROLES_DIRECTION];
 
     // Permissions Questionnaire
     public const CAN_VIEW_QUESTIONNAIRE = 'CAN_VIEW_QUESTIONNAIRE';
@@ -104,7 +112,9 @@ class QuestionnaireVoter extends Voter
     public function allows(string $attribute, mixed $subject, mixed $user): bool
     {
         if ($attribute === self::SYNTHESE && $user instanceof Personnel && $subject instanceof Questionnaire) {
-            if ($this->isSuperAdmin($user) || $this->canEditQuestionnaire($user, $subject)) return true;
+            if ($this->isSuperAdmin($user) || $this->canViewQuestionnaire($subject, $user)) return true;
+            // Responsable de parcours : résultats des sections qui évaluent un enseignement de ses diplômes.
+            if ($this->sectionsResponsableParcours($user, $subject) !== []) return true;
             if (!$subject->resultatsPublies()) return false;
             foreach ($subject->getSectionInstances() as $section) {
                 if ($section->estDestinataire($user)) return true;
@@ -182,7 +192,8 @@ class QuestionnaireVoter extends Voter
     {
         if (!$subject instanceof Questionnaire) return false;
         if ($user instanceof Personnel) {
-            return $this->hasQuestionnairePermission($user, $subject, ['ROLE_ADMIN', 'ROLE_CHEF_DEPT', 'ROLE_QUALITE', 'ROLE_RESP_PARCOURS', 'ROLE_DIRECTEUR_ETUDES', 'ROLE_PERMANENT', 'ROLE_QUESTIONNAIRE_MANAGER']);
+            return QuestionnaireAccess::memePersonne($subject->getAuthor(), $user)
+                || $this->hasQuestionnairePermission($user, $subject, self::ROLES_RESULTATS);
         }
         if ($subject->getId() === null && $subject->getDepartement() === null) return true;
         $department = $this->departements?->getStudentDepartment($user);
@@ -192,37 +203,19 @@ class QuestionnaireVoter extends Voter
     private function canEditQuestionnaire(Personnel|Etudiant $user, mixed $subject = null): bool
     {
         return $user instanceof Personnel && $subject instanceof Questionnaire
-            && $this->hasQuestionnairePermission($user, $subject, [
-            'SUPER_ADMIN',
-            'ROLE_ADMIN',
-            'ROLE_CHEF_DEPT',
-            'ROLE_QUALITE',
-            'ROLE_QUESTIONNAIRE_MANAGER',
-            'ROLE_RESP_PARCOURS'
-        ]);
+            && $this->hasQuestionnairePermission($user, $subject, self::ROLES_GESTION);
     }
 
     private function canDeleteQuestionnaire(Personnel|Etudiant $user, mixed $subject): bool
     {
         return $user instanceof Personnel && $subject instanceof Questionnaire
-            && $this->hasQuestionnairePermission($user, $subject, [
-            'SUPER_ADMIN',
-            'ROLE_ADMIN',
-            'ROLE_QUESTIONNAIRE_MANAGER',
-            'ROLE_QUALITE'
-        ]);
+            && $this->hasQuestionnairePermission($user, $subject, self::ROLES_GESTION);
     }
 
     private function canPublishQuestionnaire(Personnel|Etudiant $user, mixed $subject): bool
     {
         return $user instanceof Personnel && $subject instanceof Questionnaire
-            && $this->hasQuestionnairePermission($user, $subject, [
-            'SUPER_ADMIN',
-            'ROLE_ADMIN',
-            'ROLE_CHEF_DEPT',
-            'ROLE_QUESTIONNAIRE_MANAGER',
-            'ROLE_QUALITE'
-        ]);
+            && $this->hasQuestionnairePermission($user, $subject, self::ROLES_GESTION);
     }
 
     /** @param string[] $roles */
@@ -248,13 +241,7 @@ class QuestionnaireVoter extends Voter
         $questionnaire = $subject instanceof QuestionnaireSection ? $subject->getQuestionnaire() : null;
 
         return $user instanceof Personnel && $questionnaire !== null
-            && $this->hasQuestionnairePermission($user, $questionnaire, [
-            'SUPER_ADMIN',
-            'ROLE_ADMIN',
-            'ROLE_QUALITE',
-            'ROLE_QUESTIONNAIRE_MANAGER',
-            'ROLE_RESP_PARCOURS'
-        ]);
+            && $this->hasQuestionnairePermission($user, $questionnaire, self::ROLES_GESTION);
     }
 
     private function canDeleteSection(Personnel|Etudiant $user, mixed $subject): bool
@@ -262,12 +249,7 @@ class QuestionnaireVoter extends Voter
         $questionnaire = $subject instanceof QuestionnaireSection ? $subject->getQuestionnaire() : null;
 
         return $user instanceof Personnel && $questionnaire !== null
-            && $this->hasQuestionnairePermission($user, $questionnaire, [
-            'SUPER_ADMIN',
-            'ROLE_ADMIN',
-            'ROLE_QUESTIONNAIRE_MANAGER',
-            'ROLE_QUALITE'
-        ]);
+            && $this->hasQuestionnairePermission($user, $questionnaire, self::ROLES_GESTION);
     }
 
     // ========== Question ==========
@@ -282,13 +264,7 @@ class QuestionnaireVoter extends Voter
         $questionnaire = $subject instanceof QuestionnaireQuestion ? $subject->getSection()?->getQuestionnaire() : null;
 
         return $user instanceof Personnel && $questionnaire !== null
-            && $this->hasQuestionnairePermission($user, $questionnaire, [
-            'SUPER_ADMIN',
-            'ROLE_ADMIN',
-            'ROLE_QUALITE',
-            'ROLE_QUESTIONNAIRE_MANAGER',
-            'ROLE_RESP_PARCOURS'
-        ]);
+            && $this->hasQuestionnairePermission($user, $questionnaire, self::ROLES_GESTION);
     }
 
     private function canDeleteQuestion(Personnel|Etudiant $user, mixed $subject): bool
@@ -296,12 +272,7 @@ class QuestionnaireVoter extends Voter
         $questionnaire = $subject instanceof QuestionnaireQuestion ? $subject->getSection()?->getQuestionnaire() : null;
 
         return $user instanceof Personnel && $questionnaire !== null
-            && $this->hasQuestionnairePermission($user, $questionnaire, [
-            'SUPER_ADMIN',
-            'ROLE_ADMIN',
-            'ROLE_QUESTIONNAIRE_MANAGER',
-            'ROLE_QUALITE'
-        ]);
+            && $this->hasQuestionnairePermission($user, $questionnaire, self::ROLES_GESTION);
     }
 
     // ========== Réponses ==========
@@ -316,6 +287,26 @@ class QuestionnaireVoter extends Voter
         // Le personnel peut aussi répondre aux questionnaires s'ils y sont invités
         return $user instanceof Personnel;
     }
+    /**
+     * Sections dont l'enseignement évalué relève d'un diplôme dont la personne est responsable de parcours.
+     *
+     * @return list<int>
+     */
+    public function sectionsResponsableParcours(Personnel $user, Questionnaire $questionnaire): array
+    {
+        $ids = [];
+        foreach ($questionnaire->getSectionInstances() as $section) {
+            foreach ($section->getEnseignement()?->getEnseignementUes() ?? [] as $lien) {
+                if ($this->effectivePermissionService->hasAnyPermissionForResource($user, ['ROLE_RESP_PARCOURS'], $lien)) {
+                    $ids[] = (int) $section->getId();
+                    break;
+                }
+            }
+        }
+
+        return $ids;
+    }
+
     public static function questionnaire(mixed $subject): ?Questionnaire
     {
         return match (true) {

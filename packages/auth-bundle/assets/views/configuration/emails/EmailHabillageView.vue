@@ -9,13 +9,14 @@ import { useToast } from 'primevue/usetoast';
 import Button from 'primevue/button';
 import ColorPicker from 'primevue/colorpicker';
 import { CheckIcon, EyeIcon } from '@heroicons/vue/24/outline';
-import { ActionButtonVertical, Card, EmptyState, HeaderComponent, ListSkeleton, ValidatedInput, validationRules } from '@components';
+import { ActionButtonVertical, Card, EmptyState, ErrorState, HeaderComponent, ListSkeleton, ValidatedInput, validationRules } from '@components';
 import { messageErreur } from '@helpers/apiCall';
 import { getEmailHabillageService, saveEmailHabillageService, previewEmailHabillageService } from '@requests';
 
 const toast = useToast();
 
 const chargement = ref(true);
+const hasError = ref(false);
 const enCours = ref('');
 const infos = ref({ etablissement: '', universite: '', logo: false });
 const reglages = ref({ couleur: '#1a3a5c', expediteur_nom: '', reply_to: '', signature: '', mentions_legales: '', contact_rgpd: '' });
@@ -64,7 +65,7 @@ const enregistrer = async () => {
   erreur.value = '';
   enCours.value = 'enregistrer';
   try {
-    appliquer((await saveEmailHabillageService(reglages.value)).reglages);
+    appliquer((await saveEmailHabillageService(reglages.value, false)).reglages);
     toast.add({ severity: 'success', summary: 'Habillage enregistré', detail: 'Il s\'applique à tous les e-mails de l\'établissement.', life: 3000 });
     await afficherApercu();
   } catch (e) {
@@ -81,7 +82,7 @@ onMounted(async () => {
     appliquer(data.reglages);
     await afficherApercu();
   } catch {
-    toast.add({ severity: 'error', summary: 'Erreur', detail: 'Impossible de charger l\'habillage des e-mails.', life: 4000 });
+    hasError.value = true;
   } finally {
     chargement.value = false;
   }
@@ -100,7 +101,8 @@ onMounted(async () => {
       </template>
     </HeaderComponent>
 
-    <ListSkeleton v-if="chargement" />
+    <ErrorState v-if="hasError" />
+    <ListSkeleton v-else-if="chargement" />
 
     <template v-else>
       <div v-if="erreur" class="q-callout q-callout-danger text-sm whitespace-pre-line" role="alert">

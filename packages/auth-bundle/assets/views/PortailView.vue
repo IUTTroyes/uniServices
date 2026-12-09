@@ -1,7 +1,7 @@
 <script setup>
 import { computed, onMounted, ref, watch } from 'vue';
 import { useRouter, useRoute } from 'vue-router';
-import { TopbarComponent, WidgetCard, GlobalLoader, HeaderComponent, PermissionGuard, PortailEspaceSelect } from '@components';
+import { TopbarComponent, WidgetCard, ListSkeleton, ErrorState, HeaderComponent, PermissionGuard, PortailEspaceSelect } from '@components';
 import { getApplicationMeta, normalizeAppSlug } from '@utils';
 import { tools } from '@config/uniServices.js';
 import { getWidgetDataByCodeService, getActualitesService } from '@requests';
@@ -54,6 +54,8 @@ const activatedBundles = computed(() => {
 const isLoadingBundles = ref(false);
 const widgets = ref([]);
 const isLoadingWidgets = ref(false);
+const hasErrorBundles = ref(false);
+const hasErrorWidgets = ref(false);
 const widgetData = ref({});
 const selectedAnneeUniversitaireId = computed(() => anneeUnivStore.selectedAnneeUniv?.id ?? null);
 const etablissement = ref([]);
@@ -64,6 +66,9 @@ onMounted(async () => {
     await userStore.getUser(true);
     etablissement.value = await etablissementStore.etablissement;
     await getWidgets();
+  } catch (error) {
+    console.error(error);
+    hasErrorBundles.value = true;
   } finally {
     isLoadingBundles.value = false;
   }
@@ -111,12 +116,14 @@ const loadWidgetData = async (code) => {
 
 const getWidgets = async () => {
   isLoadingWidgets.value = true;
+  hasErrorWidgets.value = false;
   try {
     widgetData.value = {};
     widgets.value = [...await portail.chargerAffiches()];
     await Promise.all(widgets.value.map(({ code }) => loadWidgetData(code)));
   } catch (error) {
     console.error(error);
+    hasErrorWidgets.value = true;
   } finally {
     isLoadingWidgets.value = false;
   }
@@ -149,7 +156,8 @@ watch(() => route.path, async (newPath, oldPath) => {
                 <h2 id="portail-applications-title" class="m-0! text-base! font-semibold">Vos applications pour ce département</h2>
               </div>
               <p class="m-0! text-sm text-muted-color">Les applications disponibles dépendent de vos droits dans le département {{ departementLabel }}.</p>
-              <GlobalLoader v-if="isLoadingBundles" text="Chargement des applications..."/>
+              <ListSkeleton v-if="isLoadingBundles"/>
+              <ErrorState v-else-if="hasErrorBundles" compact :show-navigation="false" message="Impossible de charger vos applications."/>
               <nav v-else-if="activatedBundles.length" aria-labelledby="portail-applications-title" class="flex flex-col gap-3">
                 <a
                     v-for="bundle in activatedBundles"
@@ -232,7 +240,8 @@ watch(() => route.path, async (newPath, oldPath) => {
                 <Button icon="pi pi-cog" label="Configurer" size="small" @click="router.push({name: 'PortailDashboardWidgetsConfig', params: {bundle: 'portail'}})"/>
               </div>
             </div>
-            <GlobalLoader v-if="isLoadingWidgets" text="Chargement des widgets..."/>
+            <ListSkeleton v-if="isLoadingWidgets"/>
+            <ErrorState v-else-if="hasErrorWidgets" compact :show-navigation="false" message="Impossible de charger vos widgets."/>
             <div v-else class="dashboard-grid">
               <WidgetCard
                   v-for="widget in widgets"

@@ -1,7 +1,7 @@
 <script setup>
 import { computed, onMounted } from 'vue';
 import { useRouter } from 'vue-router';
-import { HeaderComponent, EmptyState, Card, LoadingBar } from '@components';
+import { HeaderComponent, EmptyState, Card, ListSkeleton, ErrorState } from '@components';
 import { useUnifolioContexteStore } from '../stores/unifolioContexteStore';
 import { unifolioSections } from '../navigation';
 
@@ -28,15 +28,9 @@ const sections = computed(() =>
     color="emerald"
   />
 
-  <LoadingBar v-if="contexte.isLoading" />
+  <ListSkeleton v-if="contexte.isLoading" />
 
-  <EmptyState
-    v-else-if="contexte.error"
-    icon="pi pi-exclamation-triangle"
-    color="rose"
-    title="Espace indisponible"
-    :description="contexte.error"
-  />
+  <ErrorState v-else-if="contexte.error" compact :message="contexte.error" />
 
   <EmptyState
     v-else-if="contexte.isLoaded && !contexte.peut('acces')"

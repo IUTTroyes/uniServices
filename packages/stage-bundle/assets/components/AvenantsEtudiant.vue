@@ -84,7 +84,7 @@ const envoyer = async () => {
 
   envoi.value = true;
   try {
-    await createStageAvenantService(payload);
+    await createStageAvenantService(payload, false);
     toast.add({ severity: 'success', summary: 'Demande envoyée', detail: 'Votre demande d\'avenant est transmise au responsable des stages.', life: 4000 });
     visible.value = false;
     emit('cree');

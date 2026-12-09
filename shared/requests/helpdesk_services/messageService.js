@@ -49,7 +49,7 @@ const createMessageService = async (data, showToast = true) => {
 // ------------------- DELETE -------------------
 // ----------------------------------------------
 
-const deleteMessageService = async (id, showToast = false) => {
+const deleteMessageService = async (id, showToast = true) => {
     try {
         return await apiCall(
             api.delete,

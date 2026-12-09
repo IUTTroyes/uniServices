@@ -5,7 +5,7 @@ import Tag from 'primevue/tag';
 import Message from 'primevue/message';
 import Button from 'primevue/button';
 import { useToast } from 'primevue/usetoast';
-import { Card, EmptyState, ValidatedInput, validationRules } from '@components';
+import { ButtonDelete, Card, EmptyState, ValidatedInput, validationRules } from '@components';
 import ActionsWorkflow from '../ActionsWorkflow.vue';
 import {
     ajouterBonsLivraisonService,
@@ -122,7 +122,7 @@ async function retirerBl(r, d) {
 async function viser(r) {
     enCours.value = `visa-${r.id}`;
     try {
-        const resultat = await viserReceptionService(r.id, sifac.value[r.id]?.numerosMigo ?? []);
+        const resultat = await viserReceptionService(r.id, sifac.value[r.id]?.numerosMigo ?? [], false);
         toast.add({
             severity: 'success',
             summary: 'Réception visée',
@@ -186,7 +186,7 @@ const etape = etapeParId(4);
                                 </button>
                                 <span class="flex items-center gap-2 shrink-0 text-xs text-gray-500">
                                     {{ formatDate(d.dateDepot) }}
-                                    <Button v-if="modifiable(r)" icon="pi pi-trash" text rounded severity="danger" size="small" :aria-label="`Retirer ${d.nomFichier}`" :loading="enCours === `retrait-${d.id}`" @click="retirerBl(r, d)" />
+                                    <ButtonDelete v-if="modifiable(r)" :tooltip="`Retirer ${d.nomFichier}`" :message="`Retirer le bon de livraison ${d.nomFichier} ?`" @confirm-delete="retirerBl(r, d)" />
                                 </span>
                             </li>
                         </ul>

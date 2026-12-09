@@ -49,6 +49,7 @@ const exportExcelService = async (surveyUuid, sections = [], showToast = false) 
 };
 
 /** Export PDF : les graphiques rendus côté client sont transmis en images ({ cle: 'data:image/png;base64,…' }). */
+// Écriture technique sans toast par défaut (aperçu, export, contrôle ou marquage automatique).
 const exportPdfService = async (surveyUuid, charts = {}, sections = [], showToast = false) => {
     const params = sections.length ? { sections: sections.join(',') } : {};
     try {

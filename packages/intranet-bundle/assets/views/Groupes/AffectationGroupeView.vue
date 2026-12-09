@@ -1,7 +1,7 @@
 <script setup>
 import ContexteSelection from '@/components/Structure/ContexteSelection.vue';
 import {computed, onMounted, onUnmounted, ref, watch, nextTick} from 'vue'
-import { EmptyState, ListSkeleton, SimpleSkeleton, HeaderComponent} from "@components";
+import { EmptyState, ErrorState, ListSkeleton, SimpleSkeleton, HeaderComponent} from "@components";
 import {typesGroupes} from '@config/uniServices.js';
 import {useSemestreStore, useUsersStore, useAnneeUnivStore} from "@stores";
 import {
@@ -512,7 +512,7 @@ const synchroSemestrePrevious = async () => {
 
   } catch (error) {
     console.error('Erreur lors de la répartition depuis le semestre précédent :', error);
-    toast.add({ severity: 'error', summary: 'Erreur', detail: 'Une erreur est survenue lors de la répartition depuis le semestre précédent.', life: 5000 });
+    // Toast d'erreur affiché par apiCall.
   } finally {
     isSynchroLoading.value = false;
   }
@@ -622,7 +622,8 @@ onUnmounted(() => {
       </div>
     </div>
     <div class="card-body">
-      <ListSkeleton v-if="isLoadingGroupes" />
+      <ErrorState v-if="hasError" compact />
+      <ListSkeleton v-else-if="isLoadingGroupes" />
       <div v-else class="flex flex-col gap-4">
         <Tabs :value="selectedGroupe" scrollable>
           <TabList>

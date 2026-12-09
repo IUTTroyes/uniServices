@@ -18,7 +18,7 @@ const getQuestionnaireSectionsService = async (id, showToast = false) => {
     }
 }
 
-const createSectionService = async (section, questionnaireUuid, showToast = false) => {
+const createSectionService = async (section, questionnaireUuid, showToast = true) => {
     try {
         const response = await apiCall(
             api.post,
@@ -40,7 +40,7 @@ const createSectionService = async (section, questionnaireUuid, showToast = fals
     }
 }
 
-const updateSectionService = async (id, section, questionnaireUuid, showToast = false) => {
+const updateSectionService = async (id, section, questionnaireUuid, showToast = true) => {
     try {
         const response = await apiCall(
             api.patch,
@@ -62,7 +62,7 @@ const updateSectionService = async (id, section, questionnaireUuid, showToast = 
     }
 }
 
-const deleteSectionService = async (id, questionnaireUuid, showToast = false) => {
+const deleteSectionService = async (id, questionnaireUuid, showToast = true) => {
     try {
         const response = await apiCall(
             api.delete,
@@ -78,7 +78,7 @@ const deleteSectionService = async (id, questionnaireUuid, showToast = false) =>
     }
 }
 
-const createQuestionService = async (sectionUuid, question, showToast = false) => {
+const createQuestionService = async (sectionUuid, question, showToast = true) => {
     try {
         return await apiCall(
           api.post,
@@ -99,7 +99,7 @@ const createQuestionService = async (sectionUuid, question, showToast = false) =
     }
 }
 
-const updateQuestionService = async (id, question, showToast = false) => {
+const updateQuestionService = async (id, question, showToast = true) => {
     try {
         return await apiCall(
           api.patch,
@@ -120,7 +120,7 @@ const updateQuestionService = async (id, question, showToast = false) => {
     }
 }
 
-const deleteQuestionService = async (id, showToast = false) => {
+const deleteQuestionService = async (id, showToast = true) => {
     try {
         const response = await apiCall(
             api.delete,

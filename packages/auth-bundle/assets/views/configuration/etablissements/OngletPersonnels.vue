@@ -2,7 +2,7 @@
 import { onMounted, ref } from 'vue';
 import DataTable from 'primevue/datatable';
 import Column from 'primevue/column';
-import { ErrorState } from '@components';
+import { ErrorState, ListSkeleton } from '@components';
 import { getEtablissementPersonnelsService } from '@requests';
 import OrganisationAcces from '../OrganisationAcces.vue';
 
@@ -35,8 +35,9 @@ onMounted(charger);
     </div>
     <div class="card-body flex flex-col gap-4">
       <template v-if="etablissement">
-        <ErrorState v-if="hasError" compact :show-navigation="false" message="Impossible de charger les personnels rattachés." />
-        <DataTable v-else :value="rattaches" :loading="chargement" data-key="id" size="small" striped-rows paginator :rows="20">
+        <ListSkeleton v-if="chargement" />
+        <ErrorState v-else-if="hasError" compact :show-navigation="false" message="Impossible de charger les personnels rattachés." />
+        <DataTable v-else :value="rattaches" data-key="id" size="small" striped-rows paginator :rows="20">
           <template #empty>Aucun personnel rattaché.</template>
           <Column field="libelle" header="Personnel" sortable />
           <Column header="Habilitations d’établissement">

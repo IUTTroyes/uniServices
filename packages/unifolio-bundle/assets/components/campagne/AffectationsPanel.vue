@@ -1,7 +1,6 @@
 <script setup>
 import { computed, onMounted, ref } from 'vue';
-import { showDanger } from '@helpers/toast';
-import { EmptyState, Card, ValidatedInput } from '@components';
+import { EmptyState, ErrorState, ListSkeleton, Card, ValidatedInput } from '@components';
 import Button from 'primevue/button';
 import InputText from 'primevue/inputtext';
 import SelectButton from 'primevue/selectbutton';
@@ -27,6 +26,7 @@ const groupe = ref(null);
 const cochees = ref([]);
 const filtre = ref('');
 const occupe = ref(false);
+const erreurChargement = ref(null);
 
 const chargerAffectations = async () => {
   const data = await campagneService.affectations(props.campagne.uuid);
@@ -36,7 +36,7 @@ onMounted(async () => {
   try {
     await chargerAffectations();
   } catch (e) {
-    showDanger(messageErreur(e), 'Affectations indisponibles', 6000);
+    erreurChargement.value = messageErreur(e);
   }
 });
 
@@ -90,6 +90,8 @@ const toutCocher = (coche) => { cochees.value = coche ? etudiants.value.map((e) 
       <Tag :value="`${campagne.nbAffectes} / ${campagne.nbEtudiants} étudiants affectés`" :severity="sansEvaluateur === 0 && campagne.nbEtudiants > 0 ? 'success' : 'warn'" />
     </div>
 
+    <ErrorState v-if="erreurChargement" compact :message="erreurChargement" />
+    <ListSkeleton v-else-if="!affectations" />
     <div v-if="affectations" class="rounded-lg border border-surface-200 p-3 flex flex-col gap-3">
       <div class="grid gap-3 md:grid-cols-2">
         <div class="flex flex-col gap-1">
