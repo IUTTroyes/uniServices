@@ -24,7 +24,7 @@ const getAvancementsEnseignementService = async (params = {}, scope = '', showTo
 // ------------------- POST ---------------------
 // ----------------------------------------------
 
-const saveAvancementEnseignementService = async (payload, params = {}, scope = '', showToast = false) => {
+const saveAvancementEnseignementService = async (payload, params = {}, scope = '', showToast = true) => {
     try {
         return await apiCall(
             api.post,

@@ -43,7 +43,7 @@ const allAvenants = computed(() => {
 const validateAvenant = async (av) => {
   isValidating.value[av.id] = true;
   try {
-    await validateStageAvenantService(av.id);
+    await validateStageAvenantService(av.id, false);
     toast.add({
       severity: 'success',
       summary: 'Avenant validé',

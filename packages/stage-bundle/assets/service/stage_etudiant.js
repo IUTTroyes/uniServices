@@ -18,7 +18,7 @@ const getStageEtudiantsService = async (params = {}, showToast = false) => {
     }
 };
 
-const updateStageEtudiantService = async (id, data, showToast = false) => {
+const updateStageEtudiantService = async (id, data, showToast = true) => {
     try {
         return await apiCall(
             api.patch,
@@ -33,7 +33,7 @@ const updateStageEtudiantService = async (id, data, showToast = false) => {
     }
 };
 
-const deleteStageEtudiantService = async (id, showToast = false) => {
+const deleteStageEtudiantService = async (id, showToast = true) => {
     try {
         return await apiCall(
             api.delete,
@@ -48,7 +48,7 @@ const deleteStageEtudiantService = async (id, showToast = false) => {
     }
 };
 
-const createStageEtudiantService = async (data, showToast = false) => {
+const createStageEtudiantService = async (data, showToast = true) => {
     try {
         return await apiCall(
             api.post,
@@ -69,7 +69,7 @@ const createStageEtudiantService = async (data, showToast = false) => {
 const rapportStageUrl = (id) => `/api/stage_etudiants/${id}/rapport`;
 
 // Toast laissé à l'écran, qui affiche un message propre au contexte.
-const deposerRapportStageService = async (id, file, onProgress = null, showToast = false) => {
+const deposerRapportStageService = async (id, file, onProgress = null, showToast = true) => {
     const formData = new FormData();
     formData.append('file', file);
     const options = {
@@ -84,7 +84,7 @@ const deposerRapportStageService = async (id, file, onProgress = null, showToast
 };
 
 // Toast laissé à l'écran, qui affiche un message propre au contexte.
-const retirerRapportStageService = async (id, showToast = false) =>
+const retirerRapportStageService = async (id, showToast = true) =>
     appel('retirerRapportStageService', api.delete, [rapportStageUrl(id)], 'Rapport retiré', 'Erreur lors du retrait du rapport', showToast);
 
 export {

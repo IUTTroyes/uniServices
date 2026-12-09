@@ -74,8 +74,8 @@ const enregistrer = async () => {
   enregistrement.value = true;
   try {
     modele.value = modele.value?.id
-      ? await updateStageTemplateService(modele.value.id, { texte: texte.value })
-      : await createStageTemplateService({ code: CODE, libelle: 'Convention de stage', texte: texte.value });
+      ? await updateStageTemplateService(modele.value.id, { texte: texte.value }, false)
+      : await createStageTemplateService({ code: CODE, libelle: 'Convention de stage', texte: texte.value }, false);
     texteEnregistre.value = texte.value;
     toast.add({ severity: 'success', summary: 'Modèle enregistré', detail: 'Les prochaines conventions seront générées avec ce modèle.', life: 3000 });
   } catch (error) {
@@ -91,7 +91,7 @@ const supprimer = async () => {
     titre: 'Supprimer le modèle', libelle: 'Supprimer', danger: true
   })) return;
   try {
-    await deleteStageTemplateService(modele.value.id);
+    await deleteStageTemplateService(modele.value.id, false);
     modele.value = null;
     texte.value = '';
     texteEnregistre.value = '';

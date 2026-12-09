@@ -893,9 +893,9 @@ const handleUpdateStudent = async ({ id, changes }) => {
         gratificationMontant: changes.salaryAmount ? parseFloat(changes.salaryAmount) : 0,
         ...patchPayload
       };
-      await createStageEtudiantService(createPayload);
+      await createStageEtudiantService(createPayload, false);
     } else if (Object.keys(patchPayload).length > 0) {
-      await updateStageEtudiantService(id, patchPayload);
+      await updateStageEtudiantService(id, patchPayload, false);
     }
 
     // 4. Reload all students to get updated status and database structure
@@ -915,7 +915,7 @@ const savePeriod = async (formValue) => {
 
   try {
     if (isEditing.value) {
-      const updated = await updateStagePeriodeService(editingPeriodId.value, payload);
+      const updated = await updateStagePeriodeService(editingPeriodId.value, payload, false);
       const index = allPeriods.value.findIndex(p => p.id === editingPeriodId.value);
       if (index !== -1 && updated) {
         allPeriods.value[index] = mapPeriodToVue(updated);
@@ -927,7 +927,7 @@ const savePeriod = async (formValue) => {
         });
       }
     } else {
-      const created = await createStagePeriodeService(payload);
+      const created = await createStagePeriodeService(payload, false);
       if (created) {
         const nouvelle = mapPeriodToVue(created);
         allPeriods.value.push(nouvelle);
@@ -956,7 +956,7 @@ const savePeriod = async (formValue) => {
 const confirmDeletePeriod = async (p) => {
   if (await confirmer({ message: `Supprimer la période « ${p.name} » ?`, titre: 'Supprimer la période', libelle: 'Supprimer', danger: true })) {
     try {
-      await deleteStagePeriodeService(p.id);
+      await deleteStagePeriodeService(p.id, false);
       allPeriods.value = allPeriods.value.filter(item => item.id !== p.id);
       if (selectedPeriodId.value === p.id && periods.value.length > 0) {
         selectedPeriodId.value = periods.value[0].id;

@@ -94,7 +94,7 @@ const updateSemestreService = async (semestreId, data, showToast = true) => {
 // ------------------- DELETE -------------------
 // ----------------------------------------------
 
-const deleteSemestreService = async (semestreId, showToast = false) => {
+const deleteSemestreService = async (semestreId, showToast = true) => {
     try {
         return await apiCall(
             api.delete,

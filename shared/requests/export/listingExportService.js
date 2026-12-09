@@ -85,6 +85,7 @@ const exportTrombinoscopeSemestreService = async (semestreId, type = null, group
     }
 };
 
+// Écriture technique sans toast par défaut (aperçu, export, contrôle ou marquage automatique).
 const exportPersonnaliseService = async (payload, showToast = false) => {
     try {
         const response = await apiCall(avecEntetes(api.post), ['/api/intranet/export/personnalise', payload, {

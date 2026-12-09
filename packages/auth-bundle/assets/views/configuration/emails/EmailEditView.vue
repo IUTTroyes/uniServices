@@ -73,7 +73,7 @@ const enregistrer = async () => {
   erreur.value = '';
   enCours.value = 'enregistrer';
   try {
-    const resultat = await saveEmailTemplateService({ ...saisie(), departementId: departementId.value });
+    const resultat = await saveEmailTemplateService({ ...saisie(), departementId: departementId.value }, false);
     modele.value = { ...modele.value, id: resultat.id, isCustomized: true, personnalisation: departementId.value ? 'departement' : 'etablissement' };
     enregistre.value = { subject: subject.value, bodyHtml: bodyHtml.value };
     toast.add({ severity: 'success', summary: 'Modèle enregistré', detail: `Il s'applique désormais pour ${niveau.value}.`, life: 3000 });
@@ -100,7 +100,7 @@ const envoyerTest = async () => {
   erreur.value = '';
   enCours.value = 'test';
   try {
-    const { envoyeA } = await sendTestEmailTemplateService(saisie());
+    const { envoyeA } = await sendTestEmailTemplateService(saisie(), false);
     toast.add({ severity: 'success', summary: 'E-mail de test envoyé', detail: `Envoyé à ${envoyeA}.`, life: 4000 });
   } catch (e) {
     erreur.value = messageErreur(e, 'L\'e-mail de test n\'a pas pu être envoyé.');
@@ -123,7 +123,7 @@ const reinitialiser = () => confirm.require({
   accept: async () => {
     enCours.value = 'reinitialiser';
     try {
-      await deleteEmailTemplateService(modele.value.id);
+      await deleteEmailTemplateService(modele.value.id, false);
       toast.add({ severity: 'info', summary: 'Modèle réinitialisé', detail: 'La personnalisation a été supprimée.', life: 3000 });
       await charger();
     } catch (e) {

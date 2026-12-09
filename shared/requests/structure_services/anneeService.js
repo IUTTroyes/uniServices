@@ -62,7 +62,7 @@ const updateAnneeService = async (anneeId, data, showToast = true) => {
 // ------------------- DELETE -------------------
 // ----------------------------------------------
 
-const deleteAnneeService = async (anneeId, showToast = false) => {
+const deleteAnneeService = async (anneeId, showToast = true) => {
     try {
         return await apiCall(
             api.delete,

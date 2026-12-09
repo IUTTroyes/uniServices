@@ -44,7 +44,7 @@ const getGroupesService = async (params, scope = '', showToast = false) => {
 // ------------------- UPDATE -------------------
 // ----------------------------------------------
 
-const updateGroupeService = async (id, data, scope = '', showToast = false) => {
+const updateGroupeService = async (id, data, scope = '', showToast = true) => {
   try {
     return await apiCall(
         api.patch,

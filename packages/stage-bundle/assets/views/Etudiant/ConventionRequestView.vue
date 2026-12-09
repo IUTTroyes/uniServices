@@ -563,9 +563,9 @@ const submitRequest = async () => {
     };
 
     if (existingStageId.value) {
-      await updateStageEtudiantService(existingStageId.value, payload);
+      await updateStageEtudiantService(existingStageId.value, payload, false);
     } else {
-      await createStageEtudiantService(payload);
+      await createStageEtudiantService(payload, false);
     }
 
     toast.add({

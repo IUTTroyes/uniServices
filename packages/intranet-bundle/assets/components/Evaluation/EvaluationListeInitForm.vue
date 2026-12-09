@@ -162,7 +162,7 @@ const submitEval = async () => {
         const hasChanges = !shallowEqualEval(normalizedPayload, originalEvaluationNorm);
         if (hasChanges) {
 
-          await updateEvaluationService(evaluation.id, normalizedPayload);
+          await updateEvaluationService(evaluation.id, normalizedPayload, false);
         }
       }
     }

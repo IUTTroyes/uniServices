@@ -44,10 +44,12 @@ const getEmailHabillageService = async (showToast = false) =>
     appel('getEmailHabillageService', api.get, ['/api/email/habillage'], 'Habillage récupéré', "Erreur lors du chargement de l'habillage", showToast);
 
 /** Aperçu avec des valeurs d'exemple : { subject, html }. */
+// Écriture technique sans toast par défaut (aperçu, export, contrôle ou marquage automatique).
 const previewEmailTemplateService = async ({ emailKey, subject, bodyHtml }, showToast = false) =>
     appel('previewEmailTemplateService', api.post, ['/api/email/apercu', { emailKey, subject, bodyHtml }], 'Aperçu généré', "Erreur lors de la génération de l'aperçu", showToast);
 
 /** Aperçu d'une notification avec des réglages non enregistrés : { html }. */
+// Écriture technique sans toast par défaut (aperçu, export, contrôle ou marquage automatique).
 const previewEmailHabillageService = async (reglages, showToast = false) =>
     appel('previewEmailHabillageService', api.post, ['/api/email/habillage/apercu', { reglages }], 'Aperçu généré', "Erreur lors de la génération de l'aperçu", showToast);
 
@@ -56,18 +58,18 @@ const previewEmailHabillageService = async (reglages, showToast = false) =>
 // ----------------------------------------------
 
 /** Enregistre une personnalisation (vérifiée par le serveur : 422 avec un message si le modèle est invalide). */
-const saveEmailTemplateService = async ({ emailKey, departementId = null, subject, bodyHtml }, showToast = false) =>
+const saveEmailTemplateService = async ({ emailKey, departementId = null, subject, bodyHtml }, showToast = true) =>
     appel('saveEmailTemplateService', api.post, ['/api/email/templates', { emailKey, departement: departementId, subject, bodyHtml }], 'Modèle enregistré', "Erreur lors de l'enregistrement du modèle", showToast);
 
 /** Envoie l'aperçu à l'administrateur connecté : { envoyeA }. */
-const sendTestEmailTemplateService = async ({ emailKey, subject, bodyHtml }, showToast = false) =>
+const sendTestEmailTemplateService = async ({ emailKey, subject, bodyHtml }, showToast = true) =>
     appel('sendTestEmailTemplateService', api.post, ['/api/email/test', { emailKey, subject, bodyHtml }], 'E-mail de test envoyé', "L'e-mail de test n'a pas pu être envoyé", showToast);
 
 // ----------------------------------------------
 // ------------------- UPDATE -------------------
 // ----------------------------------------------
 
-const saveEmailHabillageService = async (reglages, showToast = false) =>
+const saveEmailHabillageService = async (reglages, showToast = true) =>
     appel('saveEmailHabillageService', api.put, ['/api/email/habillage', reglages], 'Habillage enregistré', "Erreur lors de l'enregistrement de l'habillage", showToast);
 
 // ----------------------------------------------
@@ -75,7 +77,7 @@ const saveEmailHabillageService = async (reglages, showToast = false) =>
 // ----------------------------------------------
 
 /** Supprime une personnalisation : le niveau supérieur reprend la main. */
-const deleteEmailTemplateService = async (id, showToast = false) => {
+const deleteEmailTemplateService = async (id, showToast = true) => {
     await appel('deleteEmailTemplateService', api.delete, [`/api/email/templates/${id}`], 'Modèle réinitialisé', 'Erreur lors de la réinitialisation du modèle', showToast);
 };
 

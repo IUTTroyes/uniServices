@@ -124,7 +124,7 @@ const onPublishResults = async () => {
       etat: 'publiee',
       modifiable: false,
     }
-    await updateEvaluationService(props.evaluation.id, dataEval);
+    await updateEvaluationService(props.evaluation.id, dataEval, false);
     const paramsEtudiantsNotes = {
       evaluationId: props.evaluation.id,
     }
@@ -133,7 +133,7 @@ const onPublishResults = async () => {
       const dataNotes = {
         publiee: true,
       }
-      await updateEtudiantNoteService(etudiantNote.id, dataNotes);
+      await updateEtudiantNoteService(etudiantNote.id, dataNotes, false);
     })
     emit('saved');
   } catch (error) {
@@ -174,12 +174,12 @@ const onCancelEvaluation = async () => {
       const dataNotes = {
         publiee: false,
       }
-      await updateEtudiantNoteService(etudiantNote.id, dataNotes);
+      await updateEtudiantNoteService(etudiantNote.id, dataNotes, false);
     })
     const dataEval = {
       etat: 'annulee',
     }
-    await updateEvaluationService(props.evaluation.id, dataEval);
+    await updateEvaluationService(props.evaluation.id, dataEval, false);
     emit('cancel-eval');
   } catch (error) {
     console.error('Erreur lors de l\'annulation de l\'évaluation:', error);
@@ -215,7 +215,7 @@ const reactiverEval = async () => {
     const dataEval = {
       etat: etat,
     }
-    await updateEvaluationService(props.evaluation.id, dataEval);
+    await updateEvaluationService(props.evaluation.id, dataEval, false);
     emit('reactiver-eval');
   } catch (error) {
     console.error('Erreur lors de la réactivation de l\'évaluation:', error);

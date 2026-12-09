@@ -51,7 +51,7 @@ const getPersonnelEnseignantTypesHrsService = async (personnelId, anneeUnivId, s
 // ------------------- DELETE -------------------
 // ----------------------------------------------
 
-const deletePersonnelEnseignantHrsService = async (hrsId, showToast = false) => {
+const deletePersonnelEnseignantHrsService = async (hrsId, showToast = true) => {
     try {
         return await apiCall(
             api.delete,

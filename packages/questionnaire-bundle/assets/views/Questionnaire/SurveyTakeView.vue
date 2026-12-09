@@ -465,7 +465,7 @@ async function completeSurvey() {
   if (!survey.value) return;
 
   try {
-    await submitInvitationService(token);
+    await submitInvitationService(token, false);
     isCompleted.value = true;
     // Le serveur dit si les réponses restent modifiables (réglage du questionnaire).
     modifiable.value = !!(await getInvitationService(token).catch(() => null))?.modifiable;

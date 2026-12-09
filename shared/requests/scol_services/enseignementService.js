@@ -112,7 +112,7 @@ const getEnseignementsUeService = async (ueId, showToast = false) => {
 // ------------------- DELETE -------------------
 // ----------------------------------------------
 
-const deleteEnseignementUeService = async (enseignementId, showToast = false) => {
+const deleteEnseignementUeService = async (enseignementId, showToast = true) => {
     try {
         return await apiCall(
             api.delete,

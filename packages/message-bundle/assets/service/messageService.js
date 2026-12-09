@@ -59,6 +59,7 @@ export const sendMessageService = async (payload, showToast = true) => {
 // ------------------- UPDATE -------------------
 // ----------------------------------------------
 
+// Écriture technique sans toast par défaut (aperçu, export, contrôle ou marquage automatique).
 export const toggleReadMessageService = async (id, isLu, showToast = false) =>
   appel('toggleReadMessageService', api.patch, [`/api/messages/${id}/read`, { isLu }], isLu ? 'Message marqué comme lu' : 'Message marqué comme non lu', 'Erreur lors du changement de statut', showToast);
 

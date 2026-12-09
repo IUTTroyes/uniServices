@@ -26,11 +26,11 @@ const createCritereEvaluationService = async (periodeId, data, showToast = true)
 
 /** Envoie (ou renvoie) le lien d'évaluation au tuteur en entreprise. */
 // Toast laissé à l'écran, qui affiche un message propre au contexte.
-const envoyerEvaluationEntrepriseService = async (stageId, showToast = false) =>
+const envoyerEvaluationEntrepriseService = async (stageId, showToast = true) =>
     appel('envoyerEvaluationEntrepriseService', api.post, [`/api/stage_etudiants/${stageId}/evaluation-entreprise/envoyer`], "Lien d'évaluation envoyé", "Erreur lors de l'envoi du lien", showToast);
 
 // Toast laissé à l'écran, qui affiche un message propre au contexte.
-const soumettreEvaluationService = async (jeton, data, showToast = false) =>
+const soumettreEvaluationService = async (jeton, data, showToast = true) =>
     appel('soumettreEvaluationService', api.post, [`/api/stage/evaluation-entreprise/${encodeURIComponent(jeton)}`, data], 'Évaluation enregistrée', "Erreur lors de l'enregistrement de l'évaluation", showToast);
 
 // ----------------------------------------------

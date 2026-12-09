@@ -23,7 +23,7 @@ export const viderPrevisionnelService = (id, ids, showToast = true) => appel(
 );
 
 // Import et copie : l'écran affiche lui-même le nombre de lignes ajoutées et l'erreur détaillée.
-export const importerPrevisionnelService = (id, lignes, showToast = false) => appel(
+export const importerPrevisionnelService = (id, lignes, showToast = true) => appel(
   'importerPrevisionnelService',
   api.post,
   [`${urlSemestre(id)}/import`, { lignes }, { contexteAnnuel }],
@@ -32,7 +32,7 @@ export const importerPrevisionnelService = (id, lignes, showToast = false) => ap
   showToast,
 );
 
-export const copierPrevisionnelService = (id, source, showToast = false) => appel(
+export const copierPrevisionnelService = (id, source, showToast = true) => appel(
   'copierPrevisionnelService',
   api.post,
   [`${urlSemestre(id)}/copie`, { source }, { contexteAnnuel }],

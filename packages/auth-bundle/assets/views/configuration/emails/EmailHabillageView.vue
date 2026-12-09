@@ -64,7 +64,7 @@ const enregistrer = async () => {
   erreur.value = '';
   enCours.value = 'enregistrer';
   try {
-    appliquer((await saveEmailHabillageService(reglages.value)).reglages);
+    appliquer((await saveEmailHabillageService(reglages.value, false)).reglages);
     toast.add({ severity: 'success', summary: 'Habillage enregistré', detail: 'Il s\'applique à tous les e-mails de l\'établissement.', life: 3000 });
     await afficherApercu();
   } catch (e) {

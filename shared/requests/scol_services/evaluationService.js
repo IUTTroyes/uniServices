@@ -44,7 +44,7 @@ const getEvaluationService = async (evaluationId, scope = '', showToast = false)
 // ------------------- UPDATE -------------------
 // ----------------------------------------------
 
-const updateEvaluationService = async (evaluationId, data, showToast = false) => {
+const updateEvaluationService = async (evaluationId, data, showToast = true) => {
     try {
         return await apiCall(
             api.patch,

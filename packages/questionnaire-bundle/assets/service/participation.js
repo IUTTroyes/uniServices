@@ -18,7 +18,7 @@ const getQuestionnaireInvitationsService = async (surveyUuid, showToast = false)
 }
 
 /** Invite de nouveaux participants à un questionnaire publié : { emails: [...] } → { invitationsCount, emailsCount, ignores }. */
-const inviteParticipantsService = async (surveyUuid, emails, showToast = false) => {
+const inviteParticipantsService = async (surveyUuid, emails, showToast = true) => {
     try {
         return await apiCall(
             api.post,
@@ -33,7 +33,7 @@ const inviteParticipantsService = async (surveyUuid, emails, showToast = false) 
     }
 }
 
-const sendRemindersService = async (surveyUuid, invitations, subject, message, showToast = false) => {
+const sendRemindersService = async (surveyUuid, invitations, subject, message, showToast = true) => {
     try {
         return await apiCall(
             api.post,
@@ -94,6 +94,7 @@ const getInvitationSectionService = async (token, sectionId, showToast = false) 
     }
 }
 
+// Écriture technique sans toast par défaut (aperçu, export, contrôle ou marquage automatique).
 const saveInvitationAnswersService = async (token, data, showToast = false) => {
     try {
         return await apiCall(
@@ -113,7 +114,7 @@ const saveInvitationAnswersService = async (token, data, showToast = false) => {
     }
 }
 
-const submitInvitationService = async (token, showToast = false) => {
+const submitInvitationService = async (token, showToast = true) => {
     try {
         return await apiCall(
             api.post,

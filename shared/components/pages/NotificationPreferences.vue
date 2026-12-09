@@ -36,7 +36,7 @@ onMounted(async () => {
 const enregistrer = async (changement) => {
   enregistrement.value = true;
   try {
-    prefs.value = await updateNotificationPreferencesService(changement);
+    prefs.value = await updateNotificationPreferencesService(changement, false);
     showSuccess(undefined, 'Préférences enregistrées', 2000);
   } catch (e) {
     showDanger(messages(e), 'Enregistrement impossible', 6000);

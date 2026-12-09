@@ -79,7 +79,7 @@ async function fetchPeriodDetails() {
 async function updatePeriodDuration() {
   isUpdatingDuration.value = true;
   try {
-    await updateStagePeriodeService(props.selectedPeriodId, { dureeSoutenance: defaultDuration.value });
+    await updateStagePeriodeService(props.selectedPeriodId, { dureeSoutenance: defaultDuration.value }, false);
     toast.add({
       severity: 'success',
       summary: 'Configuration enregistrée',
@@ -157,7 +157,7 @@ async function generateBulkSlots() {
       duree: bulkDuree.value,
       pauseDuree: bulkPause.value,
       salle: bulkSalle.value
-    });
+    }, false);
 
     toast.add({
       severity: 'success',
@@ -259,7 +259,7 @@ async function saveSlot(slot) {
       dateSoutenance: slot.dateSoutenance,
       salle: slot.salle,
       duree: slot.duree
-    });
+    }, false);
 
     toast.add({
       severity: 'success',
@@ -299,7 +299,7 @@ async function deleteSlot(id) {
     return;
   }
   try {
-    await deleteStageSoutenanceService(id);
+    await deleteStageSoutenanceService(id, false);
     toast.add({
       severity: 'info',
       summary: 'Créneau supprimé',

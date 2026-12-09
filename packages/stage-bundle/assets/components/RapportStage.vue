@@ -37,7 +37,7 @@ const deposer = async (fichier) => {
   envoiEnCours.value = true;
   progression.value = 0;
   try {
-    const etat = await deposerRapportStageService(props.stage.id, fichier, (p) => { progression.value = p; });
+    const etat = await deposerRapportStageService(props.stage.id, fichier, (p) => { progression.value = p; }, false);
     emit('change', etat);
     toast.add({ severity: 'success', summary: 'Rapport déposé', detail: `Le document "${etat.reportName || fichier.name}" a été transmis.`, life: 4000 });
   } catch (error) {
@@ -61,7 +61,7 @@ const fichierDepose = (e) => {
 const retirer = async () => {
   if (!props.stage?.id || !await confirmer({ message: 'Retirer le rapport déposé ?', titre: 'Retirer le rapport', libelle: 'Retirer', danger: true })) return;
   try {
-    emit('change', await retirerRapportStageService(props.stage.id));
+    emit('change', await retirerRapportStageService(props.stage.id, false));
     toast.add({ severity: 'info', summary: 'Rapport retiré', detail: 'Votre rapport de stage a été retiré.', life: 3000 });
   } catch (error) {
     toast.add({ severity: 'error', summary: 'Erreur', detail: messageErreurApi(error, 'Impossible de retirer le rapport.'), life: 4000 });

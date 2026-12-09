@@ -122,7 +122,7 @@ async function retirerBl(r, d) {
 async function viser(r) {
     enCours.value = `visa-${r.id}`;
     try {
-        const resultat = await viserReceptionService(r.id, sifac.value[r.id]?.numerosMigo ?? []);
+        const resultat = await viserReceptionService(r.id, sifac.value[r.id]?.numerosMigo ?? [], false);
         toast.add({
             severity: 'success',
             summary: 'Réception visée',

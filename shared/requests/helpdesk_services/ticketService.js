@@ -66,7 +66,7 @@ export {createTicketService}
 // ------------------- UPDATE -------------------
 // ----------------------------------------------
 
-const updateTicketStatutService = async (id,data, showToast = false) => {
+const updateTicketStatutService = async (id,data, showToast = true) => {
     try {
         return await apiCall(
             api.patch,
@@ -89,7 +89,7 @@ export {updateTicketStatutService}
 // ------------------- DELETE -------------------
 // ----------------------------------------------
 
-const deleteTicketService = async (id, showToast = false) => {
+const deleteTicketService = async (id, showToast = true) => {
     try {
         return await apiCall(
             api.delete,

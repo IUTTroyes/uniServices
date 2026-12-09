@@ -58,7 +58,7 @@ const envoyer = async () => {
   if (etat.value?.statut === 'envoyee' && !await confirmer({ message: 'Renvoyer un nouveau lien ? Le lien précédent ne fonctionnera plus.', libelle: 'Renvoyer' })) return;
   envoi.value = true;
   try {
-    etat.value = await envoyerEvaluationEntrepriseService(props.stageId);
+    etat.value = await envoyerEvaluationEntrepriseService(props.stageId, false);
     toast.add({ severity: 'success', summary: 'Lien envoyé', detail: `Le formulaire a été envoyé à ${etat.value.envoyeA}.`, life: 4000 });
   } catch (error) {
     toast.add({ severity: 'error', summary: 'Envoi impossible', detail: messageErreurApi(error, 'Le lien n\'a pas pu être envoyé.'), life: 6000 });

@@ -100,7 +100,7 @@ const showDetails = (item, semestre) => {
 const deleteObject = async (objectType, id) => {
   if (objectType === 'diplome') {
     try {
-      await deleteDiplomeService(id, 'true')
+      await deleteDiplomeService(id)
     } catch (error) {
       console.error(`Erreur lors de la suppression de l'année :`, error)
     } finally {
@@ -109,7 +109,7 @@ const deleteObject = async (objectType, id) => {
   }
   if (objectType === 'pn') {
     try {
-      await deletePnService(id, 'true')
+      await deletePnService(id)
     } catch (error) {
       console.error(`Erreur lors de la suppression de l'année :`, error)
     } finally {
@@ -120,7 +120,7 @@ const deleteObject = async (objectType, id) => {
   }
   if (objectType === 'annee') {
     try {
-      await deleteAnneeService(id, 'true')
+      await deleteAnneeService(id)
     } catch (error) {
       console.error(`Erreur lors de la suppression de l'année :`, error)
     } finally {
@@ -130,7 +130,7 @@ const deleteObject = async (objectType, id) => {
   }
   if (objectType === 'semestre') {
     try {
-      await deleteSemestreService(id, 'true')
+      await deleteSemestreService(id)
     } catch (error) {
       console.error(`Erreur lors de la suppression du semestre :`, error)
     } finally {
@@ -143,7 +143,7 @@ const deleteObject = async (objectType, id) => {
   }
   if (objectType === 'ue') {
     try {
-      await deleteUeService(id, 'true')
+      await deleteUeService(id)
     } catch (error) {
       console.error(`Erreur lors de la suppression de l'UE :`, error)
     } finally {
@@ -158,7 +158,7 @@ const deleteObject = async (objectType, id) => {
   }
   if (objectType === 'enseignement') {
     try {
-      await deleteEnseignementUeService(id, 'true')
+      await deleteEnseignementUeService(id)
     } catch (error) {
       console.error(`Erreur lors de la suppression de l'enseignement :`, error)
     } finally {

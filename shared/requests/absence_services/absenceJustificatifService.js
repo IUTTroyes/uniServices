@@ -58,7 +58,7 @@ const getAbsenceJustificatifsService = async (params = {}, scope = '', showToast
     }
 }
 
-const updateAbsenceJustificatifService = async (id, data, scope = '', showToast = false) => {
+const updateAbsenceJustificatifService = async (id, data, scope = '', showToast = true) => {
     try {
         const response = await apiCall(
             api.patch,
@@ -74,7 +74,7 @@ const updateAbsenceJustificatifService = async (id, data, scope = '', showToast 
     }
 }
 
-const deleteAbsenceJustificatifService = async (id, scope = '', showToast = false) => {
+const deleteAbsenceJustificatifService = async (id, scope = '', showToast = true) => {
     try {
         return await apiCall(
             api.delete,

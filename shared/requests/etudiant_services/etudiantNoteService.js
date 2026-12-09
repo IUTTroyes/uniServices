@@ -25,7 +25,7 @@ const getEtudiantNotesService = async (params = {}, scope = '', showToast = fals
 // ------------------- CREATE -------------------
 // ----------------------------------------------
 
-const createEtudiantNoteService = async (data, showToast = false) => {
+const createEtudiantNoteService = async (data, showToast = true) => {
     try {
         return await apiCall(
             api.post,
@@ -44,7 +44,7 @@ const createEtudiantNoteService = async (data, showToast = false) => {
 // ------------------- UPDATE -------------------
 // ----------------------------------------------
 
-const updateEtudiantNoteService = async (etudiantNoteId, data, showToast = false) => {
+const updateEtudiantNoteService = async (etudiantNoteId, data, showToast = true) => {
     try {
         return await apiCall(
             api.patch,

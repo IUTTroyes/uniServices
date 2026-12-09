@@ -194,7 +194,7 @@ async function envoyerAction(action, donnees) {
     if (champsModifiables.value.length && !(await enregistrer({ silencieux: true }))) return;
     envoi.value = action.action;
     try {
-        const resultat = await transitionFinanceBonCommandeService(route.params.id, action.action, donnees);
+        const resultat = await transitionFinanceBonCommandeService(route.params.id, action.action, donnees, false);
         toast.add({ severity: 'success', summary: action.libelle, detail: `Statut : ${resultat.statutLibelle}`, life: 3000 });
         dialogueAction.value = false;
         await charger();
@@ -228,7 +228,7 @@ async function deposer({ fichier, decision = null, commentaire = '' }) {
     if (commentaire) donnees.append('commentaire', commentaire);
     depot.value = true;
     try {
-        const resultat = await uploadFinanceSignedPdfService(route.params.id, donnees);
+        const resultat = await uploadFinanceSignedPdfService(route.params.id, donnees, false);
         const detail = decision === 'favorable' ? 'Avis favorable enregistré : la demande passe au service financier.'
             : (decision === 'defavorable' ? 'Refus enregistré : la demande est rejetée.' : 'Le PDF signé est enregistré.');
         toast.add({ severity: 'success', summary: decision ? 'Décision enregistrée' : 'Document déposé', detail, life: 3500 });

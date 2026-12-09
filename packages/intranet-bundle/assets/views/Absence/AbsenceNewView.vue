@@ -544,7 +544,7 @@ const confirmAbsencesCreation = async () => {
     const skippedAbsencesCount = absencesSummary.value.length - absencesToCreate.length;
 
     for (const absenceSummaryItem of absencesToCreate) {
-      await createEtudiantAbsenceService(absenceSummaryItem.payload);
+      await createEtudiantAbsenceService(absenceSummaryItem.payload, '', false);
     }
 
     toast.add({
