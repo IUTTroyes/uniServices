@@ -78,8 +78,9 @@ const compositePermissions = {
   // Questionnaires : mêmes rôles que côté serveur (QuestionnaireVoter::ROLES_GESTION / ROLES_RESULTATS).
   // Création, modification, publication et suppression : rôle dédié seul.
   canManageQuestionnaires: ['ROLE_QUESTIONNAIRE_MANAGER', 'isSuperAdmin'],
-  // Liste et résultats : gestionnaire et direction du département (l'auteur est autorisé par le serveur).
-  canViewQuestionnaireResults: ['ROLE_QUESTIONNAIRE_MANAGER', 'isChefDepartement', 'isSuperAdmin'],
+  // Liste et résultats : gestionnaire, direction du département (chef, directeur des études) et responsable de
+  // parcours (le serveur limite ce dernier aux sections de ses diplômes ; l'auteur est autorisé par le serveur).
+  canViewQuestionnaireResults: ['ROLE_QUESTIONNAIRE_MANAGER', 'isChefDepartement', 'isDirecteurEtudes', 'isRespParcours', 'isSuperAdmin'],
   canViewAllQuestionnaires: ['isQualite', 'isDirection', 'isSuperAdmin'],
   canCoordinateStages: ['isStage', 'isChefDepartement', 'isSuperAdmin'],
   canViewAllDepartements: ['isSuperAdmin'],

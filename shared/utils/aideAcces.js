@@ -30,8 +30,8 @@ export const ROLES = [
     { groupe: 'direction', role: 'ROLE_CHEF_SERVICES_ADMINISTRATIFS', libelle: 'Chef des services administratifs', portee: 'Établissement', permet: 'Rôle de direction, activé sur toutes les affectations de la personne.' },
     { groupe: 'direction', role: 'ROLE_CHEF_DEPT', libelle: 'Chef de département', portee: 'Département', permet: 'Pilote son département : personnel, scolarité, prévisionnel, évaluations, stages, actualités, documents. Consulte les questionnaires du département et leurs résultats.' },
     { groupe: 'direction', role: 'ROLE_CHEF_DEPARTEMENT', libelle: 'Chef de département', portee: 'Département', permet: 'Identique à « Chef de département » (inclut ce rôle).' },
-    { groupe: 'direction', role: 'ROLE_DIRECTEUR_ETUDES', libelle: 'Directeur des études', portee: 'Département', permet: 'Scolarité, absences, emplois du temps, prévisionnel, plans de cours.' },
-    { groupe: 'direction', role: 'ROLE_RESP_PARCOURS', libelle: 'Responsable de parcours', portee: 'Diplômes désignés', permet: 'Scolarité, référentiels APC, notes, évaluations, prévisionnel et plans de cours, uniquement pour ses diplômes.' },
+    { groupe: 'direction', role: 'ROLE_DIRECTEUR_ETUDES', libelle: 'Directeur des études', portee: 'Département', permet: 'Scolarité, absences, emplois du temps, prévisionnel, plans de cours. Consulte les questionnaires du département et leurs résultats.' },
+    { groupe: 'direction', role: 'ROLE_RESP_PARCOURS', libelle: 'Responsable de parcours', portee: 'Diplômes désignés', permet: 'Scolarité, référentiels APC, notes, évaluations, prévisionnel et plans de cours, uniquement pour ses diplômes. Consulte les résultats des questionnaires qui évaluent des enseignements de ses diplômes.' },
     { groupe: 'direction', role: 'ROLE_DIRECTION', libelle: 'Direction (historique)', portee: 'Département', permet: 'Conservé pour compatibilité.' },
     { groupe: 'direction', role: 'ROLE_EMAIL_ADMIN', libelle: 'Gestionnaire des emails', portee: 'Département', permet: 'Gère les emails du portail.' },
 
@@ -106,7 +106,7 @@ export const MATRICE = [
     { domaine: 'APC (référentiels)', valeurs: ['●', '●', '—', '●', '—', '—', '—', '—', '—'] },
     { domaine: 'Prévisionnel', valeurs: ['●', '●', '●', '●', '—', '○', '—', '○', 'ses heures'] },
     { domaine: 'Plans de cours', valeurs: ['●', '●', '●', '●', '—', '—', '—', '—', 'les siens'] },
-    { domaine: 'Questionnaires', valeurs: ['●', '●', '○', '●', '—', '—', '—', '○', '—'] },
+    { domaine: 'Questionnaires (résultats)', valeurs: ['—', '○', '○', '○ ses diplômes', '—', '—', '—', '—', '—'] },
     { domaine: 'Documents et actualités', valeurs: ['●', '●', '—', '—', '—', '—', '—', '—', '—'] },
 ];
 
