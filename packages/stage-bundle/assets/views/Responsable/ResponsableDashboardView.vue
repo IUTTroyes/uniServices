@@ -1,5 +1,4 @@
 <script setup>
-import { useConfirmation } from '@composables/useConfirmation';
 import { aUneDemande, dateFr, etatDepuisStatut, statutConvention } from '@/utils/stage';
 import { messageErreurApi } from '@/utils/erreurApi';
 import { ref, computed, onMounted, watch } from 'vue';
@@ -60,7 +59,6 @@ import {
 import { HeaderComponent, ActionButtonVertical, Kpi, SimpleSkeleton, Card, EmptyState, ErrorState } from '@components';
 
 const toast = useToast();
-const { confirmer } = useConfirmation();
 const route = useRoute();
 const router = useRouter();
 
@@ -956,8 +954,9 @@ const savePeriod = async (formValue) => {
   }
 };
 
+// La confirmation est portée par ButtonDelete dans PeriodsTab.
 const confirmDeletePeriod = async (p) => {
-  if (await confirmer({ message: `Supprimer la période « ${p.name} » ?`, titre: 'Supprimer la période', libelle: 'Supprimer', danger: true })) {
+  {
     try {
       await deleteStagePeriodeService(p.id, false);
       allPeriods.value = allPeriods.value.filter(item => item.id !== p.id);
