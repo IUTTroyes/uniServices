@@ -1,7 +1,7 @@
 <script setup>
 import { computed, ref, watch } from 'vue';
 import { useRouter } from 'vue-router';
-import { HeaderComponent, EmptyState, Card, LoadingBar, Kpi } from '@components';
+import { HeaderComponent, EmptyState, Card, Kpi, ListSkeleton, ErrorState } from '@components';
 import Button from 'primevue/button';
 import Select from 'primevue/select';
 import Tag from 'primevue/tag';
@@ -72,8 +72,8 @@ const ouvrir = (l) => router.push(`/unifolio/evaluations/etudiants/${choix.value
     </template>
   </HeaderComponent>
 
-  <LoadingBar v-if="chargement" />
-  <EmptyState v-else-if="erreurCampagnes" icon="pi pi-exclamation-triangle" color="rose" title="Erreur" :description="erreurCampagnes" />
+  <ListSkeleton v-if="chargement" />
+  <ErrorState v-else-if="erreurCampagnes" compact :message="erreurCampagnes" />
   <EmptyState v-else-if="!campagnes.length" icon="pi pi-users" color="emerald" title="Aucune campagne à suivre" description="Vous n'avez pas d'étudiant affecté. Un référent portfolio peut vous en affecter." />
 
   <template v-else>
@@ -84,8 +84,8 @@ const ouvrir = (l) => router.push(`/unifolio/evaluations/etudiants/${choix.value
       <label class="flex items-center gap-2 text-sm cursor-pointer ml-auto"><ToggleSwitch v-model="seulementAlertes" /> Uniquement les étudiants à surveiller</label>
     </div>
 
-    <LoadingBar v-if="chargementMatrice" />
-    <EmptyState v-else-if="erreurMatrice" icon="pi pi-exclamation-triangle" color="rose" title="Erreur" :description="erreurMatrice" />
+    <ListSkeleton v-if="chargementMatrice" />
+    <ErrorState v-else-if="erreurMatrice" compact :message="erreurMatrice" />
 
     <template v-else-if="suivi">
       <p v-if="suivi.message && !suivi.disponible" class="text-muted-color">{{ suivi.message }}</p>

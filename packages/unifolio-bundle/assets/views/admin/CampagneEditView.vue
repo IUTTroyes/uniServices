@@ -1,9 +1,8 @@
 <script setup>
-import { showDanger } from '@helpers/toast';
 import { computed, onMounted, reactive, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { useConfirmation } from '@composables/useConfirmation';
-import { HeaderComponent, EmptyState, Card, Alert, LoadingBar, ValidatedInput } from '@components';
+import { HeaderComponent, EmptyState, Card, Alert, ValidatedInput, ButtonDelete, ListSkeleton, ErrorState } from '@components';
 import Button from 'primevue/button';
 import Tag from 'primevue/tag';
 import campagneService from '../../service/campagneService';
@@ -17,6 +16,7 @@ const { confirmer } = useConfirmation();
 
 const campagne = ref(null);
 const chargement = ref(true);
+const erreurChargement = ref(null);
 const occupe = ref(false);
 const form = reactive({ libelle: '', ouvertureLe: null, depotLimite: null, evaluationLimite: null, clotureLe: null, autoEvaluationRequise: false, modele: null });
 const modeles = ref([]);
@@ -33,7 +33,7 @@ onMounted(async () => {
     verser(data);
     modeleService.liste().then((liste) => { modeles.value = liste.filter((m) => m.actif); }).catch(() => {});
   } catch (e) {
-    showDanger(messageErreur(e), 'Campagne introuvable', 6000);
+    erreurChargement.value = messageErreur(e);
   } finally {
     chargement.value = false;
   }
@@ -78,28 +78,22 @@ const cloturer = () => confirmer({
   },
 });
 
-const supprimer = () => confirmer({
-  header: 'Supprimer la campagne',
-  message: 'Supprimer cette campagne et ses affectations ?',
-  icon: 'pi pi-trash',
-  libelle: 'Supprimer',
-  danger: true,
-  accept: async () => {
-    try {
-      await campagneService.supprimer(campagne.value.uuid);
-      router.push('/unifolio/admin/campagnes');
-    } catch {
-      // erreur déjà signalée par le service (apiCall)
-    }
-  },
-});
+const supprimer = async () => {
+  try {
+    await campagneService.supprimer(campagne.value.uuid);
+    router.push('/unifolio/admin/campagnes');
+  } catch {
+    // erreur déjà signalée par le service (apiCall)
+  }
+};
 
 // Les compteurs d'affectation de la campagne se mettent à jour après une affectation ou un retrait.
 const rafraichir = async () => { campagne.value = await campagneService.lire(route.params.uuid); };
 </script>
 
 <template>
-  <LoadingBar v-if="chargement" />
+  <ListSkeleton v-if="chargement" />
+  <ErrorState v-else-if="erreurChargement" compact :message="erreurChargement" />
   <EmptyState v-else-if="!campagne" icon="pi pi-exclamation-triangle" color="rose" title="Campagne introuvable" />
 
   <template v-else>
@@ -143,7 +137,7 @@ const rafraichir = async () => { campagne.value = await campagneService.lire(rou
         <div v-if="!cloturee" class="flex flex-wrap gap-2">
           <Button label="Enregistrer" icon="pi pi-save" :loading="occupe" @click="enregistrer" />
           <Button label="Clôturer maintenant" icon="pi pi-lock" severity="warn" outlined @click="cloturer" />
-          <Button v-if="campagne.nbEvaluations === 0" label="Supprimer" icon="pi pi-trash" severity="danger" outlined aria-label="Supprimer la campagne" @click="supprimer" />
+          <ButtonDelete v-if="campagne.nbEvaluations === 0" label="Supprimer" tooltip="Supprimer la campagne" message="Supprimer cette campagne et ses affectations ?" @confirm-delete="supprimer" />
         </div>
       </Card>
 

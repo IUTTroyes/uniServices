@@ -1,7 +1,7 @@
 <script setup>
 import { computed, onMounted, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { HeaderComponent, EmptyState, Card, LoadingBar } from '@components';
+import { HeaderComponent, EmptyState, Card, ListSkeleton, ErrorState } from '@components';
 import Button from 'primevue/button';
 import Tag from 'primevue/tag';
 import evaluationService from '../service/evaluationService';
@@ -47,8 +47,8 @@ const versBilans = () => router.push(`/unifolio/evaluations/bilans/${route.param
 </script>
 
 <template>
-  <LoadingBar v-if="chargement" />
-  <EmptyState v-else-if="erreur" icon="pi pi-exclamation-triangle" color="rose" title="Suivi indisponible" :description="erreur" />
+  <ListSkeleton v-if="chargement" />
+  <ErrorState v-else-if="erreur" compact :message="erreur" />
 
   <template v-else-if="donnees">
     <HeaderComponent

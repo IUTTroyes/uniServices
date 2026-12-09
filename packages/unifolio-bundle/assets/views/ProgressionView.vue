@@ -2,7 +2,7 @@
 import { formatDateFr } from '@helpers/date';
 import { ref } from 'vue';
 import { useRouter } from 'vue-router';
-import { HeaderComponent, EmptyState, Card, LoadingBar } from '@components';
+import { HeaderComponent, EmptyState, Card, ListSkeleton, ErrorState } from '@components';
 import Button from 'primevue/button';
 import Tag from 'primevue/tag';
 import { suiviService, pourcent } from '../service/suiviService';
@@ -40,8 +40,8 @@ const part = (c) => (c.total > 0 ? Math.round((c.couverts * 100) / c.total) : 0)
     </template>
   </HeaderComponent>
 
-  <LoadingBar v-if="chargement" />
-  <EmptyState v-else-if="erreur" icon="pi pi-exclamation-triangle" color="rose" title="Erreur" :description="erreur" />
+  <ListSkeleton v-if="chargement" />
+  <ErrorState v-else-if="erreur" compact :message="erreur" />
   <EmptyState v-else-if="!donnees.annees.length" icon="pi pi-chart-bar" color="emerald" title="Pas encore de progression" description="Votre progression apparaîtra dès que vous serez inscrit·e dans une année de BUT et que vous aurez déposé des traces." />
 
   <div v-else class="grid gap-4 xl:grid-cols-[minmax(0,1fr)_20rem] items-start">

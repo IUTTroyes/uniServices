@@ -3,7 +3,7 @@ import SupprimerElement from '../components/SupprimerElement.vue';
 import { formatDateFr } from '@helpers/date';
 import { computed, onMounted, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { HeaderComponent, EmptyState, Card, Alert, LoadingBar } from '@components';
+import { HeaderComponent, Card, Alert, ListSkeleton, ErrorState } from '@components';
 import Button from 'primevue/button';
 import Tag from 'primevue/tag';
 import TracePreuves from '../components/traces/TracePreuves.vue';
@@ -79,8 +79,8 @@ const formatDate = (iso) => formatDateFr(iso, 'longue');
 </script>
 
 <template>
-  <LoadingBar v-if="chargement" />
-  <EmptyState v-else-if="erreur" icon="pi pi-exclamation-triangle" color="rose" title="Trace indisponible" :description="erreur" />
+  <ListSkeleton v-if="chargement" />
+  <ErrorState v-else-if="erreur" compact :message="erreur" />
 
   <template v-else-if="trace">
     <HeaderComponent

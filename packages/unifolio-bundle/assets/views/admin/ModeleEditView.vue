@@ -4,7 +4,7 @@ import { computed, onBeforeUnmount, onMounted, provide, reactive, ref } from 'vu
 import { useRoute, useRouter } from 'vue-router';
 import { useConfirmation } from '@composables/useConfirmation';
 import { VueDraggableNext as draggable } from 'vue-draggable-next';
-import { HeaderComponent, EmptyState, Card, Alert, LoadingBar, ValidatedInput } from '@components';
+import { HeaderComponent, Card, Alert, ValidatedInput, ListSkeleton, ErrorState } from '@components';
 import Button from 'primevue/button';
 import Tag from 'primevue/tag';
 import BlocEditor from '../../blocs/BlocEditor.vue';
@@ -78,8 +78,8 @@ const nbImposes = (p) => p.verrouilles.length + (p.verrouillee ? 1 : 0);
 </script>
 
 <template>
-  <LoadingBar v-if="chargement" />
-  <EmptyState v-else-if="erreurChargement" icon="pi pi-exclamation-triangle" color="rose" title="Modèle indisponible" :description="erreurChargement" />
+  <ListSkeleton v-if="chargement" />
+  <ErrorState v-else-if="erreurChargement" compact :message="erreurChargement" />
 
   <template v-else-if="modele">
     <HeaderComponent

@@ -1,5 +1,5 @@
 <script setup>
-import { Alert, LoadingBar, ValidatedInput } from '@components';
+import { Alert, ValidatedInput, ListSkeleton } from '@components';
 import { showSuccess, showWarn } from '@helpers/toast';
 import { formatDateFr } from '@helpers/date';
 import { computed, reactive, ref, watch } from 'vue';
@@ -142,7 +142,7 @@ const date = (iso) => formatDateFr(iso, 'moyenneHeure', '');
     :breakpoints="{ '768px': '95vw' }"
     @update:visible="emit('update:visible', $event)"
   >
-    <LoadingBar v-if="chargement" />
+    <ListSkeleton v-if="chargement" />
     <div v-else-if="etat" class="flex flex-col gap-5">
       <Alert icon-native v-if="erreurs.length" severity="error" :closable="true" @close="erreurs = []">
         <ul class="m-0 pl-4 flex flex-col gap-1"><li v-for="e in erreurs" :key="e">{{ e }}</li></ul>

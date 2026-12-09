@@ -1,7 +1,7 @@
 <script setup>
 import { computed, onMounted, ref, watch } from 'vue';
 import { useRouter } from 'vue-router';
-import { HeaderComponent, EmptyState, Card, Alert, LoadingBar } from '@components';
+import { HeaderComponent, EmptyState, Card, Alert, ListSkeleton, ErrorState } from '@components';
 import Button from 'primevue/button';
 import Select from 'primevue/select';
 import Tag from 'primevue/tag';
@@ -95,8 +95,8 @@ const libelleScolarite = (s) => [s.annee, s.anneeUniversitaire].filter(Boolean).
     </template>
   </HeaderComponent>
 
-  <LoadingBar v-if="chargement" />
-  <EmptyState v-else-if="erreur" icon="pi pi-exclamation-triangle" color="rose" title="Erreur" :description="erreur" />
+  <ListSkeleton v-if="chargement" />
+  <ErrorState v-else-if="erreur" compact :message="erreur" />
   <EmptyState v-else-if="donnees && !donnees.disponible" icon="pi pi-clock" color="amber" title="Pas encore disponible" :description="donnees.message" />
 
   <div v-else-if="donnees" class="flex flex-col gap-4">

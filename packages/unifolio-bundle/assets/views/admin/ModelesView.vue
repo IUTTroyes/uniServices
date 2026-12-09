@@ -1,9 +1,8 @@
 <script setup>
 import SupprimerElement from '../../components/SupprimerElement.vue';
-import { showDanger } from '@helpers/toast';
 import { onMounted, reactive, ref } from 'vue';
 import { useRouter } from 'vue-router';
-import { HeaderComponent, EmptyState, Card, LoadingBar, ValidatedInput } from '@components';
+import { HeaderComponent, EmptyState, Card, ValidatedInput, ListSkeleton, ErrorState } from '@components';
 import Button from 'primevue/button';
 import Dialog from 'primevue/dialog';
 import SelectButton from 'primevue/selectbutton';
@@ -15,17 +14,19 @@ const router = useRouter();
 const modeles = ref([]);
 const formations = ref([]);
 const chargement = ref(true);
+const erreurChargement = ref(null);
 const dialogue = ref(false);
 const envoi = ref(false);
 const form = reactive({ libelle: '', description: '', portee: 'departement', diplome: null });
 
 const charger = async () => {
+  erreurChargement.value = null;
   try {
     const [liste, options] = await Promise.all([modeleService.liste(), adminService.formations()]);
     modeles.value = liste;
     formations.value = options.formations;
   } catch (e) {
-    showDanger(messagesErreur(e).join(' '), 'Chargement impossible', 6000);
+    erreurChargement.value = messagesErreur(e).join(' ');
   } finally {
     chargement.value = false;
   }
@@ -77,7 +78,8 @@ const libellePortee = { national: 'National', departement: 'Département', diplo
     </template>
   </HeaderComponent>
 
-  <LoadingBar v-if="chargement" />
+  <ListSkeleton v-if="chargement" />
+  <ErrorState v-else-if="erreurChargement" compact :message="erreurChargement" />
   <EmptyState
     v-else-if="modeles.length === 0"
     icon="pi pi-clone"

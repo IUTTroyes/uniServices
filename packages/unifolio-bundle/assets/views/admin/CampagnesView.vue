@@ -1,10 +1,8 @@
 <script setup>
-import { useConfirmation } from '@composables/useConfirmation';
-import { showDanger } from '@helpers/toast';
 import { formatDateFr } from '@helpers/date';
 import { onMounted, reactive, ref } from 'vue';
 import { useRouter } from 'vue-router';
-import { HeaderComponent, EmptyState, Card, LoadingBar, ValidatedInput } from '@components';
+import { HeaderComponent, EmptyState, Card, ValidatedInput, ButtonDelete, ListSkeleton, ErrorState } from '@components';
 import Button from 'primevue/button';
 import Dialog from 'primevue/dialog';
 import Tag from 'primevue/tag';
@@ -13,24 +11,25 @@ import { messageErreur } from '../../service/traceService';
 
 const router = useRouter();
 
-const { confirmer } = useConfirmation();
 const consultation = ref(null);
 const consultationVisible = ref(false);
 
 const campagnes = ref([]);
 const options = ref(null);
 const chargement = ref(true);
+const erreurChargement = ref(null);
 const dialogue = ref(false);
 const envoi = ref(false);
 const form = reactive({ anneeFormation: null, libelle: '', ouvertureLe: null, depotLimite: null, evaluationLimite: null, autoEvaluationRequise: false });
 
 const charger = async () => {
+  erreurChargement.value = null;
   try {
     const [liste, opt] = await Promise.all([campagneService.liste(), campagneService.options()]);
     campagnes.value = liste;
     options.value = opt;
   } catch (e) {
-    showDanger(messageErreur(e), 'Chargement impossible', 6000);
+    erreurChargement.value = messageErreur(e);
   } finally {
     chargement.value = false;
   }
@@ -72,21 +71,14 @@ const voir = (campagne) => {
   consultationVisible.value = true;
 };
 
-const supprimer = (campagne) => confirmer({
-  header: 'Supprimer la campagne',
-  message: `Supprimer la campagne « ${campagne.libelle} » et ses affectations ?`,
-  icon: 'pi pi-trash',
-  libelle: 'Supprimer',
-  danger: true,
-  accept: async () => {
-    try {
-      await campagneService.supprimer(campagne.uuid);
-      campagnes.value = campagnes.value.filter((c) => c.uuid !== campagne.uuid);
-    } catch {
-      // erreur déjà signalée par le service (apiCall)
-    }
-  },
-});
+const supprimer = async (campagne) => {
+  try {
+    await campagneService.supprimer(campagne.uuid);
+    campagnes.value = campagnes.value.filter((c) => c.uuid !== campagne.uuid);
+  } catch {
+    // erreur déjà signalée par le service (apiCall)
+  }
+};
 
 const date = (iso) => formatDateFr(iso, 'moyenne', '—');
 </script>
@@ -105,7 +97,8 @@ const date = (iso) => formatDateFr(iso, 'moyenne', '—');
     </template>
   </HeaderComponent>
 
-  <LoadingBar v-if="chargement" />
+  <ListSkeleton v-if="chargement" />
+  <ErrorState v-else-if="erreurChargement" compact :message="erreurChargement" />
   <EmptyState v-else-if="campagnes.length === 0" icon="pi pi-calendar" color="emerald" title="Aucune campagne" description="Créez une campagne pour qu'une formation puisse faire évaluer ses traces." />
 
   <div v-else class="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
@@ -130,7 +123,7 @@ const date = (iso) => formatDateFr(iso, 'moyenne', '—');
       <div class="mt-auto flex flex-wrap gap-2">
         <Button label="Voir" icon="pi pi-eye" size="small" outlined @click="voir(c)" />
         <Button label="Éditer" icon="pi pi-pencil" size="small" outlined :disabled="c.phase.value === 'cloturee'" @click="router.push(`/unifolio/admin/campagnes/${c.uuid}`)" />
-        <Button label="Supprimer" icon="pi pi-trash" severity="danger" size="small" outlined :disabled="c.phase.value === 'cloturee' || c.nbEvaluations !== 0" @click="supprimer(c)" />
+        <ButtonDelete :disabled="c.phase.value === 'cloturee' || c.nbEvaluations !== 0" label="Supprimer" :tooltip="`Supprimer ${c.libelle}`" :message="`Supprimer la campagne « ${c.libelle} » et ses affectations ?`" @confirm-delete="supprimer(c)" />
       </div>
     </Card>
   </div>

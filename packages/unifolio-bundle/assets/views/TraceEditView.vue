@@ -1,9 +1,9 @@
 <script setup>
 import SupprimerElement from '../components/SupprimerElement.vue';
-import { showDanger, showWarn } from '@helpers/toast';
+import { showWarn } from '@helpers/toast';
 import { computed, onMounted, reactive, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { HeaderComponent, Card, Alert, LoadingBar } from '@components';
+import { HeaderComponent, Card, Alert, ListSkeleton, ErrorState } from '@components';
 import Button from 'primevue/button';
 import Tag from 'primevue/tag';
 import TraceDescription from '../components/traces/TraceDescription.vue';
@@ -24,6 +24,7 @@ const trace = ref(null);
 // Sur « nouvelle », la trace peut avoir été créée à la volée par le dépôt d'une preuve.
 const uuid = computed(() => route.params.uuid ?? trace.value?.uuid ?? null);
 const chargement = ref(false);
+const erreurChargement = ref(null);
 const enregistrement = ref(false);
 const competences = ref([]);
 const granularite = ref(null);
@@ -106,7 +107,7 @@ onMounted(async () => {
       form.scolarite = references.scolariteActive?.id ?? null;
     }
   } catch (e) {
-    showDanger(messageErreur(e), 'Chargement impossible', 6000);
+    erreurChargement.value = messageErreur(e);
   } finally {
     chargement.value = false;
   }
@@ -192,7 +193,8 @@ const changementAnneeBloque = computed(() => !!trace.value && trace.value.nbRatt
     </template>
   </HeaderComponent>
 
-  <LoadingBar v-if="chargement" />
+  <ListSkeleton v-if="chargement" />
+  <ErrorState v-else-if="erreurChargement" compact :message="erreurChargement" />
 
   <Alert icon-native :closable="false" v-else-if="trace && !modifiable" severity="info" class="mb-4">
     Cette trace est en cours d'évaluation ou évaluée : elle n'est plus modifiable.

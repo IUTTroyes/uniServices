@@ -1,6 +1,6 @@
 <script setup>
 import { onMounted, reactive, ref } from 'vue';
-import { HeaderComponent, EmptyState, Card, Alert, LoadingBar, ValidatedInput } from '@components';
+import { HeaderComponent, Card, Alert, ValidatedInput, ListSkeleton, ErrorState } from '@components';
 import Button from 'primevue/button';
 import ChampTags from '../components/portfolio/ChampTags.vue';
 import { useChargement } from '../composables/useChargement';
@@ -65,8 +65,8 @@ const formationVide = { diplome: '', etablissement: '', dateDebut: '', dateFin: 
     </template>
   </HeaderComponent>
 
-  <LoadingBar v-if="chargement" />
-  <EmptyState v-else-if="erreurChargement" icon="pi pi-exclamation-triangle" color="rose" title="CV indisponible" :description="erreurChargement" />
+  <ListSkeleton v-if="chargement" />
+  <ErrorState v-else-if="erreurChargement" compact :message="erreurChargement" />
 
   <div v-else class="flex flex-col gap-4">
     <Alert icon-native v-if="erreurs.length" severity="error" :closable="true" @close="erreurs = []">
