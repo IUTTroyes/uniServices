@@ -3,10 +3,8 @@ import { ref, onMounted, computed } from 'vue';
 import { HeaderComponent, Kpi, Card, ConfigOptionItem, GlobalLoader, ErrorState } from '@components';
 import { useUsersStore } from '@stores';
 import { getDepartementService, updateDepartementService, getPersonnelsService } from '@requests';
-import { useToast } from 'primevue/usetoast';
 
 const userStore = useUsersStore();
-const toast = useToast();
 
 const isLoading = ref(true);
 const hasError = ref(false);
@@ -68,27 +66,16 @@ const updateOption = async (key, value) => {
 
     await updateDepartementService(departement.value.id, {
       opt: currentOpt
-    }, false);
+    });
 
     if (departement.value) {
       if (!departement.value.opt) departement.value.opt = {};
       departement.value.opt = { ...departement.value.opt, [key]: value };
     }
 
-    toast.add({
-      severity: 'success',
-      summary: 'Configuration enregistrée',
-      detail: `L'option a été mise à jour avec succès.`,
-      life: 2500
-    });
   } catch (error) {
+    // Toast d'erreur affiché par apiCall.
     console.error(`Erreur mise à jour option ${key}:`, error);
-    toast.add({
-      severity: 'error',
-      summary: 'Erreur',
-      detail: 'Impossible de sauvegarder l\'option.',
-      life: 3500
-    });
   } finally {
     loadingKeys.value[key] = false;
   }
