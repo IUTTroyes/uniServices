@@ -5,8 +5,7 @@ import Column from 'primevue/column';
 import Button from 'primevue/button';
 import Tag from 'primevue/tag';
 import Dialog from 'primevue/dialog';
-import { HeaderComponent, Card, EmptyState, ListSkeleton, ErrorState, ValidatedInput, validationRules } from '@components';
-import { useConfirmation } from '@composables/useConfirmation';
+import { HeaderComponent, Card, EmptyState, ListSkeleton, ErrorState, ButtonDelete, ValidatedInput, validationRules } from '@components';
 import {
     getFinanceTauxTvaService,
     createFinanceTauxTvaService,
@@ -19,7 +18,6 @@ import { messageErreurApi } from '@/utils/finance';
  * Configuration du package : taux de TVA proposés à la saisie d'une demande (gérés par le service financier).
  * Une demande recopie le taux choisi : modifier, désactiver ou supprimer un taux ne change pas les demandes existantes.
  */
-const { confirmer } = useConfirmation();
 
 const chargement = ref(true);
 const erreur = ref('');
@@ -78,12 +76,6 @@ async function basculer(t) {
 }
 
 async function supprimer(t) {
-    if (!(await confirmer({
-        titre: 'Supprimer le taux',
-        message: `Supprimer le taux « ${t.libelle} » ? Les demandes déjà saisies gardent leur taux.`,
-        libelle: 'Supprimer',
-        danger: true,
-    }))) return;
     try {
         await deleteFinanceTauxTvaService(t.id);
         await charger();
@@ -133,7 +125,7 @@ onMounted(charger);
                         <div class="flex justify-end gap-1">
                             <Button :label="data.actif ? 'Désactiver' : 'Activer'" severity="secondary" text size="small" @click="basculer(data)" />
                             <Button icon="pi pi-pencil" severity="secondary" text rounded :aria-label="`Modifier ${data.libelle}`" @click="ouvrir(data)" />
-                            <Button icon="pi pi-trash" severity="danger" text rounded :aria-label="`Supprimer ${data.libelle}`" @click="supprimer(data)" />
+                            <ButtonDelete :tooltip="`Supprimer ${data.libelle}`" :message="`Supprimer le taux « ${data.libelle} » ? Les demandes déjà saisies gardent leur taux.`" @confirm-delete="supprimer(data)" />
                         </div>
                     </template>
                 </Column>
