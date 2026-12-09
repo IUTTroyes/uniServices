@@ -2,7 +2,7 @@
 import { getSemestresAnneeUniversitaire } from '@requests';
 import { ref, computed, onMounted } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { HeaderComponent, EmptyState, Alert, ValidatedInput, validationRules } from '@components';
+import { HeaderComponent, EmptyState, ErrorState, Alert, ValidatedInput, validationRules } from '@components';
 import { useMessageStore } from '../stores/messageStore';
 import { getMessageTargetsService, getMessageService } from '../service/messageService';
 import Button from 'primevue/button';
@@ -68,6 +68,7 @@ const personnelsList = ref([]);
 const isLoadingTargets = ref(true);
 const isSending = ref(false);
 const errorMessage = ref('');
+const hasError = ref(false);
 
 onMounted(async () => {
   try {
@@ -105,7 +106,7 @@ onMounted(async () => {
     }
   } catch (err) {
     console.error('Erreur chargement cibles:', err);
-    errorMessage.value = 'Impossible de charger la liste des destinataires. Vérifiez votre connexion.';
+    hasError.value = true;
   } finally {
     isLoadingTargets.value = false;
   }
@@ -318,7 +319,11 @@ const submitMessage = async () => {
     color="teal"
   />
 
-  <div class="card p-6 mx-auto space-y-6">
+  <div v-if="hasError" class="card p-6">
+    <ErrorState compact message="Impossible de charger la liste des destinataires." />
+  </div>
+
+  <div v-else class="card p-6 mx-auto space-y-6">
     <Alert
       v-if="errorMessage"
       severity="error"

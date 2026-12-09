@@ -133,10 +133,12 @@ export const useMessageStore = defineStore('message', {
 
     async fetchSentMessages() {
       this.isLoading = true;
+      this.error = null;
       try {
         const response = await getSentMessagesService();
         this.sentMessages = response?.messages ?? [];
       } catch (err) {
+        this.error = err.response?.data?.message || 'Erreur lors du chargement des messages envoyés';
         console.error('Erreur fetch sent messages:', err);
       } finally {
         this.isLoading = false;
