@@ -300,11 +300,11 @@ const getBadgeSeverity = (etat) => {
           </div>
         </div>
 
-        <ErrorState v-if="hasErrorTable" compact />
+        <ListSkeleton v-if="isLoadingTable" />
+        <ErrorState v-else-if="hasErrorTable" compact />
         <DataTable
           v-else
           :value="filteredEnseignements"
-          :loading="isLoadingTable"
           stripedRows
           paginator
           :rows="15"

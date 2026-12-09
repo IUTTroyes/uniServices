@@ -5,7 +5,6 @@ import Select from 'primevue/select';
 import InputNumber from 'primevue/inputnumber';
 import InputText from 'primevue/inputtext';
 import Tag from 'primevue/tag';
-import ProgressSpinner from 'primevue/progressspinner';
 
 const props = defineProps({
   title: {
@@ -134,13 +133,6 @@ const localValue = computed({
     </div>
 
     <div class="flex items-center gap-3 shrink-0 self-end sm:self-center">
-      <ProgressSpinner
-        v-if="loading"
-        style="width: 18px; height: 18px"
-        strokeWidth="4"
-        class="text-primary shrink-0"
-      />
-
       <!-- Exception ValidatedInput : composant générique d'option de configuration à enregistrement immédiat. -->
       <!-- Type Switch -->
       <ToggleSwitch

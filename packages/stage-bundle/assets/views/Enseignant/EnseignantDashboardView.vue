@@ -7,7 +7,7 @@ import { useToast } from 'primevue/usetoast';
 import { FilterMatchMode } from '@primevue/core/api';
 import { useUsersStore, useAnneeUnivStore } from '@stores';
 import { getStageEtudiantsService, updateStageEtudiantService, getStagePeriodesService, rapportStageUrl } from '@/service/stage_service';
-import { HeaderComponent, Card, Kpi, EmptyState, ErrorState, ValidatedInput } from '@components';
+import { HeaderComponent, Card, Kpi, EmptyState, ErrorState, ListSkeleton, ValidatedInput } from '@components';
 import {
   UserIcon,
   UsersIcon,
@@ -425,12 +425,12 @@ const getInitials = (name) => {
             :icon="UsersIcon"
             color="violet"
           >
-            <ErrorState v-if="hasError" compact message="Impossible de charger vos étudiants." />
+            <ListSkeleton v-if="loading" />
+            <ErrorState v-else-if="hasError" compact message="Impossible de charger vos étudiants." />
             <DataTable
               v-else
               v-model:filters="filters"
               :value="currentStudents"
-              :loading="loading"
               dataKey="id"
               paginator
               :rows="10"
@@ -544,12 +544,12 @@ const getInitials = (name) => {
             :icon="ArchiveBoxIcon"
             color="slate"
           >
-            <ErrorState v-if="hasError" compact message="Impossible de charger vos étudiants." />
+            <ListSkeleton v-if="loading" />
+            <ErrorState v-else-if="hasError" compact message="Impossible de charger vos étudiants." />
             <DataTable
               v-else
               v-model:filters="archiveFilters"
               :value="sortedArchiveStudents"
-              :loading="loading"
               dataKey="id"
               paginator
               :rows="10"

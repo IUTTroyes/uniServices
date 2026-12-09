@@ -7,6 +7,8 @@ const api = vi.hoisted(() => ({ get: vi.fn(), put: vi.fn() }));
 vi.mock('@helpers/axios', () => ({ default: api }));
 vi.mock('@helpers/toast', () => ({ showSuccess: vi.fn(), showDanger: vi.fn() }));
 vi.mock('../Header.vue', () => ({ default: { props: ['titre'], template: '<h1>{{ titre }}</h1>' } }));
+vi.mock('../loader/ListSkeleton.vue', () => ({ default: { template: '<div class="squelette"></div>' } }));
+vi.mock('../components/ErrorState.vue', () => ({ default: { props: ['message'], template: '<div class="erreur">{{ message }}</div>' } }));
 vi.mock('../components/EmptyState.vue', () => ({ default: { props: ['title', 'description'], template: '<div class="empty">{{ title }} {{ description }}</div>' } }));
 globalThis.ResizeObserver ??= class { observe() {} unobserve() {} disconnect() {} };
 window.matchMedia ??= (q) => ({ matches: false, media: q, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {}, dispatchEvent: () => false });

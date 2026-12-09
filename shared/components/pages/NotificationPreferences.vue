@@ -9,7 +9,8 @@ import HeaderComponent from '../Header.vue';
 import EmptyState from '../components/EmptyState.vue';
 import Card from '../components/Card.vue';
 import Alert from '../components/Alert.vue';
-import LoadingBar from '../components/LoadingBar.vue';
+import ListSkeleton from '../loader/ListSkeleton.vue';
+import ErrorState from '../components/ErrorState.vue';
 
 /**
  * Préférences de notification par e-mail de la personne connectée, pour toute l'application.
@@ -70,8 +71,8 @@ const groupes = computed(() => {
     color="emerald"
   />
 
-  <LoadingBar v-if="chargement" />
-  <EmptyState v-else-if="erreur" icon="pi pi-exclamation-triangle" color="rose" title="Erreur" :description="erreur" />
+  <ListSkeleton v-if="chargement" />
+  <ErrorState v-else-if="erreur" compact :message="erreur" />
 
   <div v-else class="grid gap-4 xl:grid-cols-3 items-start">
     <div class="xl:col-span-2 flex flex-col gap-4">

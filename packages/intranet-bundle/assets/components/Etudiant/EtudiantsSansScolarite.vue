@@ -1,6 +1,6 @@
 <script setup>
 import { computed, onMounted, onUnmounted, ref } from 'vue';
-import { ErrorState, HeaderComponent, ProfilEtudiant } from '@components';
+import { ErrorState, HeaderComponent, ProfilEtudiant, ListSkeleton } from '@components';
 import ButtonInfo from '@components/components/Buttons/ButtonInfo.vue';
 import { useToast } from 'primevue/usetoast';
 import {
@@ -324,7 +324,8 @@ onUnmounted(() => {
     </div>
 
     <div v-else-if="currentStep === 2" class="card-body">
-      <DataTable
+      <ListSkeleton v-if="loading" />
+      <DataTable v-else
           v-model:selection="selectedEtudiants"
           v-model:filters="filters"
           :value="etudiants"
@@ -334,7 +335,6 @@ onUnmounted(() => {
           :rowsPerPageOptions="[30, 60, 120]"
           dataKey="id"
           filterDisplay="row"
-          :loading="loading"
           :globalFilterFields="['nom', 'prenom', 'mailUniv']"
       >
         <Column selectionMode="multiple" headerStyle="width: 3rem" />
