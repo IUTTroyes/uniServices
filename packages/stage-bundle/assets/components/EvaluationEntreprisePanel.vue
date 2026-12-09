@@ -7,7 +7,7 @@ import { computed, onMounted, ref, watch } from 'vue';
 import { useToast } from 'primevue/usetoast';
 import Button from 'primevue/button';
 import Tag from 'primevue/tag';
-import { SimpleSkeleton } from '@components';
+import { ErrorState, SimpleSkeleton } from '@components';
 import { getEvaluationEntrepriseService, envoyerEvaluationEntrepriseService } from '@/service/stage_service';
 import { useConfirmation } from '@composables/useConfirmation';
 import { messageErreurApi } from '@/utils/erreurApi';
@@ -21,6 +21,7 @@ const { confirmer } = useConfirmation();
 
 const etat = ref(null);
 const chargement = ref(false);
+const erreurChargement = ref(false);
 const envoi = ref(false);
 
 /** Libellé et sévérité de Tag par statut de la demande. */
@@ -45,10 +46,12 @@ const empechement = computed(() => {
 const charger = async () => {
   if (!props.stageId || String(props.stageId).startsWith('sans-stage')) return;
   chargement.value = true;
+  erreurChargement.value = false;
   try {
     etat.value = await getEvaluationEntrepriseService(props.stageId);
   } catch {
     etat.value = null;
+    erreurChargement.value = true;
   } finally {
     chargement.value = false;
   }
@@ -74,6 +77,7 @@ watch(() => props.stageId, charger);
 <template>
   <div class="space-y-3 text-sm">
     <SimpleSkeleton v-if="chargement" />
+    <ErrorState v-else-if="erreurChargement" compact :show-navigation="false" message="Impossible de charger l'évaluation entreprise." />
     <template v-else-if="etat">
       <div class="flex flex-wrap items-center gap-2">
         <Tag :value="statut.libelle" :severity="statut.severite" />

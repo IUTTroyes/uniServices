@@ -20,6 +20,8 @@ vi.mock('@components', async () => ({
   ValidatedInput: (await import('@components/components/Forms/ValidatedInput.vue')).default,
   validationRules: (await import('@components/utils/formValidation.js')).validationRules,
   validateField: (await import('@components/utils/formValidation.js')).validateField,
+  ButtonDelete: defineComponent({ props: ['tooltip', 'label', 'message'], emits: ['confirm-delete'], setup: (p, { emit }) => () => h('button', { 'aria-label': p.tooltip, onClick: () => emit('confirm-delete') }, p.label) }),
+  ErrorState: defineComponent({ props: ['message', 'compact'], setup: (p) => () => h('div', { class: 'erreur' }, p.message) }),
   HeaderComponent: defineComponent({ props: ['titre', 'description', 'icon', 'color', 'showBack', 'backUrl'], setup: (p) => () => h('header', [h('h1', p.titre), h('p', p.description)]) }),
 }));
 

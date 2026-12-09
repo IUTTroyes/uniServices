@@ -1,11 +1,10 @@
 <script setup>
 import Button from 'primevue/button';
 import { getStagePeriodeService, updateStagePeriodeService, getStageSoutenancesService, saveStageSoutenanceService, checkConflitStageSoutenanceService, generateStageSoutenancesService, deleteStageSoutenanceService } from '@/service/stage_service';
-import { useConfirmation } from '@composables/useConfirmation';
 import { idDepuisRelation } from '@/utils/stage';
 import { computed, ref, onMounted, watch } from 'vue';
 import { useToast } from 'primevue/usetoast';
-import { ValidatedInput } from '@components';
+import { ButtonDelete, ErrorState, ListSkeleton, ValidatedInput } from '@components';
 
 const props = defineProps({
   periodStudents: {
@@ -27,9 +26,9 @@ const props = defineProps({
 });
 
 const toast = useToast();
-const { confirmer } = useConfirmation();
 const slots = ref([]);
 const isLoading = ref(false);
+const hasError = ref(false);
 
 // Configuration state
 const defaultDuration = ref(30);
@@ -79,13 +78,7 @@ async function fetchPeriodDetails() {
 async function updatePeriodDuration() {
   isUpdatingDuration.value = true;
   try {
-    await updateStagePeriodeService(props.selectedPeriodId, { dureeSoutenance: defaultDuration.value }, false);
-    toast.add({
-      severity: 'success',
-      summary: 'Configuration enregistrée',
-      detail: `La durée par défaut a été configurée à ${defaultDuration.value} minutes.`,
-      life: 3000
-    });
+    await updateStagePeriodeService(props.selectedPeriodId, { dureeSoutenance: defaultDuration.value });
   } catch (error) {
     console.error('Erreur lors de la mise à jour de la durée:', error);
   } finally {
@@ -98,6 +91,7 @@ const idFromRelation = idDepuisRelation;
 
 async function fetchSlots() {
   isLoading.value = true;
+  hasError.value = false;
   try {
     const rawList = await getStageSoutenancesService(props.selectedPeriodId);
     const list = rawList.filter(s => String(idFromRelation(s.stagePeriode)) === String(props.selectedPeriodId));
@@ -130,6 +124,7 @@ async function fetchSlots() {
     }
   } catch (error) {
     console.error('Erreur lors de la récupération des créneaux:', error);
+    hasError.value = true;
   } finally {
     isLoading.value = false;
   }
@@ -295,17 +290,8 @@ async function clearSlot(slot) {
 
 // Delete slot completely
 async function deleteSlot(id) {
-  if (!await confirmer({ message: 'Supprimer définitivement ce créneau de la grille ?', titre: 'Supprimer le créneau', libelle: 'Supprimer', danger: true })) {
-    return;
-  }
   try {
-    await deleteStageSoutenanceService(id, false);
-    toast.add({
-      severity: 'info',
-      summary: 'Créneau supprimé',
-      detail: 'Le créneau a été retiré de la grille.',
-      life: 3000
-    });
+    await deleteStageSoutenanceService(id);
     await fetchSlots();
   } catch (error) {
     console.error('Erreur lors de la suppression du créneau:', error);
@@ -441,7 +427,9 @@ const getSoutenanceEnd = (startStr, durationMin) => {
 
     <!-- Interactive Grid Table -->
     <div class="bg-white dark:bg-slate-900 rounded-3xl border border-slate-150 dark:border-slate-800/80 shadow-sm overflow-hidden">
-      <div v-if="slots.length > 0" class="overflow-x-auto">
+      <div v-if="isLoading && slots.length === 0" class="p-4"><ListSkeleton /></div>
+      <div v-else-if="hasError" class="p-4"><ErrorState compact message="Impossible de charger les créneaux de soutenance." /></div>
+      <div v-else-if="slots.length > 0" class="overflow-x-auto">
         <table class="w-full text-left border-collapse">
           <thead>
             <tr class="bg-slate-50 dark:bg-slate-800/40 text-slate-400 uppercase font-black tracking-wider text-[10px] border-b border-slate-150 dark:border-slate-800">
@@ -559,13 +547,7 @@ const getSoutenanceEnd = (startStr, durationMin) => {
                   </button>
 
                   <!-- Delete Slot completely -->
-                  <button 
-                    @click="deleteSlot(s.id)"
-                    class="p-2 border border-slate-200 dark:border-slate-700 rounded-xl bg-white dark:bg-slate-900 text-slate-500 hover:text-rose-600 hover:border-rose-300 transition-all cursor-pointer"
-                    title="Supprimer le créneau de la grille"
-                  >
-                    <i class="pi pi-trash"></i>
-                  </button>
+                  <ButtonDelete tooltip="Supprimer le créneau de la grille" message="Supprimer définitivement ce créneau de la grille ?" @confirm-delete="deleteSlot(s.id)" />
                 </div>
               </td>
             </tr>

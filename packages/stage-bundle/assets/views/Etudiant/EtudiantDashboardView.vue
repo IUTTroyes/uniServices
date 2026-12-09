@@ -5,7 +5,7 @@ import { useRouter } from 'vue-router';
 import { useToast } from 'primevue/usetoast';
 
 // Import Shared Components from @components library
-import { HeaderComponent, Card, Kpi, SimpleSkeleton, EmptyState } from '@components';
+import { HeaderComponent, Card, Kpi, SimpleSkeleton, EmptyState, ErrorState } from '@components';
 import BlocHelp from '@components/components/BlocHelp.vue';
 
 // Import Services for real API platform requests
@@ -46,6 +46,7 @@ const userStore = useUsersStore();
 
 // Loading & Data State
 const isLoading = ref(true);
+const hasError = ref(false);
 
 // Current student state & tabs
 const currentStudentYear = ref('BUT3'); // 'BUT1' | 'BUT2' | 'BUT3'
@@ -221,6 +222,7 @@ const mapStudentStageData = (matchedStage, respName) => {
 // REAL API FETCHING & DATA MAPPING
 const fetchDashboardData = async () => {
   isLoading.value = true;
+  hasError.value = false;
   try {
     await userStore.initAuth();
     const user = await userStore.getUser();
@@ -423,12 +425,7 @@ const fetchDashboardData = async () => {
     studentAcademicHistory.value = history;
   } catch (err) {
     console.error('Erreur lors du chargement des données API Stage:', err);
-    toast.add({
-      severity: 'error',
-      summary: 'Erreur d\'API',
-      detail: 'Impossible de récupérer les périodes de stage depuis le serveur.',
-      life: 4000
-    });
+    hasError.value = true;
   } finally {
     isLoading.value = false;
   }
@@ -573,6 +570,8 @@ const openOfferModal = (offer) => {
       <SimpleSkeleton height="100px" />
       <SimpleSkeleton height="250px" />
     </div>
+
+    <ErrorState v-else-if="hasError" compact message="Impossible de récupérer les périodes de stage." />
 
     <template v-else>
       <!-- Top KPI Widgets Grid -->

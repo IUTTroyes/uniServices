@@ -57,7 +57,7 @@ import {
   Cog6ToothIcon,
 } from '@heroicons/vue/24/outline';
 
-import { HeaderComponent, ActionButtonVertical, Kpi, SimpleSkeleton, Card, EmptyState } from '@components';
+import { HeaderComponent, ActionButtonVertical, Kpi, SimpleSkeleton, Card, EmptyState, ErrorState } from '@components';
 
 const toast = useToast();
 const { confirmer } = useConfirmation();
@@ -172,9 +172,10 @@ const fetchAllStudents = async () => {
     }
     const data = await getStageEtudiantsService(params);
     students.value = (data || []).map(mapStageEtudiantToVue);
+    hasError.value = false;
   } catch (error) {
     console.error('Erreur lors du chargement des étudiants:', error);
-    toast.add({ severity: 'error', summary: 'Erreur', detail: 'Impossible de charger la liste des étudiants.', life: 4000 });
+    hasError.value = true;
   }
 };
 
@@ -282,6 +283,7 @@ const dbPersonnels = ref([]);
 const dbAnneeUnivs = ref([]);
 const dbSemestres = ref([]);
 const isLoading = ref(true);
+const hasError = ref(false);
 
 const loadPersonnelsForDepartment = async (deptId) => {
   const targetDeptId = deptId || userStore.departementDefaut?.id;
@@ -520,6 +522,7 @@ const formatPeriodPayload = (formValue) => {
 // Lifecycle Data Loading
 const loadAllData = async () => {
   isLoading.value = true;
+  hasError.value = false;
   try {
     const years = await getAnneesUniversitairesService();
     dbAnneeUnivs.value = years || [];
@@ -553,7 +556,7 @@ const loadAllData = async () => {
     await syncRouteState();
   } catch (error) {
     console.error('Erreur au chargement des données:', error);
-    toast.add({ severity: 'error', summary: 'Erreur de chargement', detail: 'Erreur de communication avec le serveur.', life: 4000 });
+    hasError.value = true;
   } finally {
     isLoading.value = false;
   }
@@ -986,6 +989,8 @@ const confirmDeletePeriod = async (p) => {
 
     <!-- Content loading state -->
     <SimpleSkeleton v-if="isLoading" class="!w-full !h-96" />
+
+    <ErrorState v-else-if="hasError" compact />
 
     <div v-else>
       <!-- TABLEAU DE BORD GÉNÉRAL (viewMode === 'dashboard') -->

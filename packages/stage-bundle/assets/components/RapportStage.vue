@@ -9,9 +9,8 @@ import { useToast } from 'primevue/usetoast';
 import Button from 'primevue/button';
 import ProgressBar from 'primevue/progressbar';
 import Tag from 'primevue/tag';
-import { Card } from '@components';
+import { ButtonDelete, Card } from '@components';
 import { deposerRapportStageService, retirerRapportStageService, rapportStageUrl } from '@/service/stage_service';
-import { useConfirmation } from '@composables/useConfirmation';
 import { messageErreurApi } from '@/utils/erreurApi';
 
 const props = defineProps({
@@ -19,7 +18,6 @@ const props = defineProps({
 });
 const emit = defineEmits(['change']);
 const toast = useToast();
-const { confirmer } = useConfirmation();
 
 const champFichier = ref(null);
 const envoiEnCours = ref(false);
@@ -59,7 +57,7 @@ const fichierDepose = (e) => {
 };
 
 const retirer = async () => {
-  if (!props.stage?.id || !await confirmer({ message: 'Retirer le rapport déposé ?', titre: 'Retirer le rapport', libelle: 'Retirer', danger: true })) return;
+  if (!props.stage?.id) return;
   try {
     emit('change', await retirerRapportStageService(props.stage.id, false));
     toast.add({ severity: 'info', summary: 'Rapport retiré', detail: 'Votre rapport de stage a été retiré.', life: 3000 });
@@ -84,7 +82,7 @@ const retirer = async () => {
       </div>
       <div class="flex items-center gap-2 self-end sm:self-auto">
         <Tag v-if="stage.grade" severity="success" :value="`Note attribuée : ${stage.grade}`" />
-        <Button v-else icon="pi pi-trash" label="Retirer" severity="danger" text size="small" aria-label="Retirer le rapport" @click="retirer" />
+        <ButtonDelete v-else label="Retirer" tooltip="Retirer le rapport" message="Retirer le rapport déposé ?" @confirm-delete="retirer" />
       </div>
     </div>
 

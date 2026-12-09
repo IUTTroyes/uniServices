@@ -7,7 +7,7 @@ import { useToast } from 'primevue/usetoast';
 import { FilterMatchMode } from '@primevue/core/api';
 import { useUsersStore, useAnneeUnivStore } from '@stores';
 import { getStageEtudiantsService, updateStageEtudiantService, getStagePeriodesService, rapportStageUrl } from '@/service/stage_service';
-import { HeaderComponent, Card, Kpi, EmptyState, ValidatedInput } from '@components';
+import { HeaderComponent, Card, Kpi, EmptyState, ErrorState, ValidatedInput } from '@components';
 import {
   UserIcon,
   UsersIcon,
@@ -73,6 +73,7 @@ const statusOptions = ref([
 
 const students = ref([]);
 const loading = ref(false);
+const hasError = ref(false);
 
 // Map backend StageEtudiant entity format to Vue template format
 const mapStageEtudiantToVue = (se) => {
@@ -198,6 +199,7 @@ const archivePeriodOptions = computed(() => {
 const fetchSupervisedStudents = async () => {
   if (!userStore.userId) return;
   loading.value = true;
+  hasError.value = false;
   try {
     const data = await getStageEtudiantsService({
       tuteurUniversitaire: `/api/personnels/${userStore.userId}`,
@@ -220,7 +222,7 @@ const fetchSupervisedStudents = async () => {
     students.value = supervisedOnly.map(mapStageEtudiantToVue);
   } catch (error) {
     console.error('Erreur lors du chargement des étudiants suivis:', error);
-    toast.add({ severity: 'error', summary: 'Erreur', detail: 'Impossible de charger vos étudiants.', life: 3000 });
+    hasError.value = true;
   } finally {
     loading.value = false;
   }
@@ -423,7 +425,9 @@ const getInitials = (name) => {
             :icon="UsersIcon"
             color="violet"
           >
+            <ErrorState v-if="hasError" compact message="Impossible de charger vos étudiants." />
             <DataTable
+              v-else
               v-model:filters="filters"
               :value="currentStudents"
               :loading="loading"
@@ -540,7 +544,9 @@ const getInitials = (name) => {
             :icon="ArchiveBoxIcon"
             color="slate"
           >
+            <ErrorState v-if="hasError" compact message="Impossible de charger vos étudiants." />
             <DataTable
+              v-else
               v-model:filters="archiveFilters"
               :value="sortedArchiveStudents"
               :loading="loading"
