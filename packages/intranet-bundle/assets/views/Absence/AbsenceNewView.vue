@@ -1,7 +1,7 @@
 <script setup>
 import ContexteSelection from '@/components/Structure/ContexteSelection.vue';
 import { onMounted, ref, watch, computed } from "vue";
-import { EmptyState, SimpleSkeleton, ValidatedInput, ListSkeleton, HeaderComponent, UserCard, EdtEventRow, Kpi} from "@components";
+import { EmptyState, ErrorState, SimpleSkeleton, ValidatedInput, ListSkeleton, HeaderComponent, UserCard, EdtEventRow, Kpi} from "@components";
 import {useAnneeStore, useSemestreStore, useUsersStore} from "@stores";
 import {getAnneeService, getSemestresService, getGroupesService, getEtudiantScolariteSemestresService, getEdtEventsService, createEtudiantAbsenceService, getEtudiantAbsencesService} from "@requests";
 import {useRoute, useRouter} from "vue-router";
@@ -625,6 +625,7 @@ const confirmAbsencesCreation = async () => {
     </header>
 
     <div class="card-body">
+      <ErrorState v-if="hasError" compact class="mb-4" />
 
       <!-- Formulaire de recherche -->
       <fieldset class="flex flex-row gap-4 border-0 p-0 m-0">
@@ -803,9 +804,7 @@ const confirmAbsencesCreation = async () => {
           </Column>
         </DataTable>
 
-        <Message v-if="isCheckingAbsences" severity="info" class="mt-4" icon="pi pi-spin pi-spinner">
-          Vérification des absences existantes en cours...
-        </Message>
+        <ListSkeleton v-if="isCheckingAbsences" class="mt-4" />
 
         <EmptyState v-if="absencesSummary.length === 0" class="mt-4" compact title="Aucune absence à créer. Ajoutez des lignes ou fermez la fenêtre." />
 

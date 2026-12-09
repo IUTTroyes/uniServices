@@ -2,7 +2,7 @@
 import AbsencesPeriodesTable from '@/components/Absence/AbsencesPeriodesTable.vue';
 import ContexteSelection from '@/components/Structure/ContexteSelection.vue';
 import {computed, onMounted, ref, watch} from "vue";
-import { EmptyState, SimpleSkeleton, HeaderComponent, ButtonDelete, Kpi} from "@components";
+import { EmptyState, ErrorState, ListSkeleton, SimpleSkeleton, HeaderComponent, ButtonDelete, Kpi} from "@components";
 import {useAnneeStore, useUsersStore} from "@stores";
 import {getAnneeService, getEtudiantAbsencesService, deleteEtudiantAbsenceService} from "@requests";
 import {useRoute, useRouter} from "vue-router";
@@ -103,6 +103,8 @@ watch(annee, async (newAnnee, oldAnnee) => {
 });
 
 const getAbsences = async () => {
+  isLoadingAbsences.value = true;
+  hasError.value = false;
   try {
     const params = {
       annee: annee.value?.id,
@@ -117,7 +119,6 @@ const getAbsences = async () => {
     console.error("Erreur lors de la récupération des absences :", error);
   } finally {
     isLoadingAbsences.value = false;
-    console.log(absences.value)
   }
 }
 
@@ -232,7 +233,9 @@ const onPageChange = async event => {
       <div class="card-body">
         <div>
           <h3 class="m-0 mb-3">Toutes les absences saisies</h3>
-          <EmptyState class="w-full flex justify-center" v-if="!isLoadingAbsences && (!absences || absences.length === 0)" compact title="Aucune absence trouvée pour cette année." />
+          <ErrorState v-if="hasError" compact />
+          <ListSkeleton v-else-if="isLoadingAbsences" />
+          <EmptyState class="w-full flex justify-center" v-else-if="!absences || absences.length === 0" compact title="Aucune absence trouvée pour cette année." />
           <AbsencesPeriodesTable v-else :absences="absences" :total-absences="totalAbsences"
             :offset="offset" :limit="limit" :row-options="rowOptions" @page="onPageChange">
             <template #detail-actions="{absence}">

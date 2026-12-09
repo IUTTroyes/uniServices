@@ -4,7 +4,7 @@ import { useRoute, useRouter } from 'vue-router';
 import ButtonInfo from '@components/components/Buttons/ButtonInfo.vue';
 import ButtonEdit from '@components/components/Buttons/ButtonEdit.vue';
 import ButtonDelete from '@components/components/Buttons/ButtonDelete.vue';
-import {ProfilEtudiant, SimpleSkeleton, HeaderComponent, ApplicationBadge, EtudiantApplicationsDialog} from '@components';
+import {EmptyState, ErrorState, ProfilEtudiant, SimpleSkeleton, HeaderComponent, ApplicationBadge, EtudiantApplicationsDialog} from '@components';
 import { getEtudiantsScolariteService, demissionEtudiantScolariteService, getAnneesService } from '@requests';
 import { useToast } from 'primevue/usetoast';
 import { useUsersStore, useAnneeUnivStore } from '@stores';
@@ -342,7 +342,9 @@ const deleteEtudiant = async etudiant => {
         </div>
       </div>
 
+      <ErrorState v-if="hasError" compact />
       <DataTable
+          v-else
           scrollHeight="800px"
           scrollable
           v-model:filters="filters"
@@ -362,6 +364,7 @@ const deleteEtudiant = async etudiant => {
           @update:rows="limit = $event"
           :globalFilterFields="['nom', 'prenom']"
       >
+        <template #empty><EmptyState compact icon="pi pi-users" title="Aucun étudiant trouvé." /></template>
         <Column selectionMode="multiple" headerStyle="width: 3rem" />
         <Column field="nom" :showFilterMenu="false" header="Nom" style="min-width: 12rem">
           <template #body="{ data }">

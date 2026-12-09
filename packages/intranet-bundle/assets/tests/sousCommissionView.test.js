@@ -54,7 +54,7 @@ vi.mock('@components', async () => {
       onInput: (event) => emit('update:modelValue', event.target.value),
     }),
   });
-  return { HeaderComponent: stub, SimpleSkeleton: stub, Kpi: stub, ValidatedInput, validationRules: { required: {} } };
+  return { ErrorState: stub, HeaderComponent: stub, ListSkeleton: stub, SimpleSkeleton: stub, Kpi: stub, ValidatedInput, validationRules: { required: {} } };
 });
 
 vi.mock('@heroicons/vue/24/outline', () => ({

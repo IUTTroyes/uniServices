@@ -1,7 +1,7 @@
 <script setup>
 import ContexteSelection from '@/components/Structure/ContexteSelection.vue';
 import {computed, onMounted, onUnmounted, ref, watch} from 'vue';
-import { EmptyState, HeaderComponent, Kpi, EdtEventRow, ValidatedInput, validationRules, SimpleSkeleton, ButtonInfo, ButtonDelete} from '@components';
+import { EmptyState, ErrorState, HeaderComponent, Kpi, EdtEventRow, ValidatedInput, validationRules, SimpleSkeleton, ButtonInfo, ButtonDelete} from '@components';
 import {useAnneeStore, useUsersStore} from '@stores';
 import {getAbsenceJustificatifsService, getAnneeService, updateAbsenceJustificatifService, deleteAbsenceJustificatifService} from '@requests';
 import {useRoute, useRouter} from 'vue-router';
@@ -61,6 +61,7 @@ const stats = computed(() => {
 
 const getJustificatifs = async () => {
   isLoading.value = true;
+  hasError.value = false;
   try {
     const params = {
       annee: annee.value?.id,
@@ -73,6 +74,9 @@ const getJustificatifs = async () => {
     const response = await getAbsenceJustificatifsService(params, '/administration');
     justificatifs.value = response?.member ?? [];
     nbJustificatifs.value = response?.totalRecords ?? response?.totalItems ?? response?.length ?? 0;
+  } catch (error) {
+    console.error('Erreur lors du chargement des justificatifs :', error);
+    hasError.value = true;
   } finally {
     isLoading.value = false;
   }
@@ -313,7 +317,9 @@ const showValidate = item => {
       <Message severity="info" :closable="false" icon="pi pi-info-circle" class="mb-2">
         Maintenez Ctrl ou Cmd et cliquez sur plusieurs colonnes pour trier par plusieurs champs à la fois.
       </Message>
+      <ErrorState v-if="hasError" compact />
       <DataTable
+          v-else
           :value="justificatifs"
           v-model:filters="filters"
           lazy

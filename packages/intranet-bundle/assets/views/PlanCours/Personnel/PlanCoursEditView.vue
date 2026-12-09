@@ -1,7 +1,7 @@
 <script setup>
 import { onMounted, ref, computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { HeaderComponent, ListSkeleton, ValidatedInput } from '@components'
+import { ErrorState, HeaderComponent, ListSkeleton, ValidatedInput } from '@components'
 import { getPlanCoursService, updatePlanCoursService, getPersonnelsService } from '@requests'
 import { showSuccess, showDanger } from '@helpers/toast'
 import PlanCoursShowDialog from '@/components/PlanCours/PlanCoursShowDialog.vue'
@@ -11,6 +11,7 @@ const router = useRouter()
 
 const planCoursId = ref(route.params.id)
 const isLoading = ref(true)
+const hasError = ref(false)
 const isSaving = ref(false)
 const activeStep = ref(1)
 
@@ -57,6 +58,7 @@ const showPreviewDialog = ref(false)
 
 const loadData = async () => {
   isLoading.value = true
+  hasError.value = false
   try {
     const pc = await getPlanCoursService(planCoursId.value)
     planCours.value = pc
@@ -111,7 +113,7 @@ const loadData = async () => {
     }
   } catch (error) {
     console.error('Erreur chargement plan cours:', error)
-    showDanger('Erreur lors du chargement du plan de cours.')
+    hasError.value = true
   } finally {
     isLoading.value = false
   }
@@ -191,7 +193,7 @@ const savePlan = async (etat = 'EN_COURS', redirect = false) => {
       payload.intervenants = form.value.intervenantIds.map(id => `/api/personnels/${id}`)
     }
 
-    const updated = await updatePlanCoursService(planCoursId.value, payload, false)
+    const updated = await updatePlanCoursService(planCoursId.value, payload, '', false)
     planCours.value = updated
     showSuccess(etat === 'COMPLET' ? 'Plan de cours validé et transmis avec succès !' : 'Plan de cours enregistré.')
 
@@ -216,7 +218,8 @@ const savePlan = async (etat = 'EN_COURS', redirect = false) => {
     />
 
     <!-- Loader -->
-    <ListSkeleton v-if="isLoading" />
+    <ErrorState v-if="hasError" />
+    <ListSkeleton v-else-if="isLoading" />
 
     <div v-else class="flex flex-col gap-6">
       <!-- Barre d'état & retour -->

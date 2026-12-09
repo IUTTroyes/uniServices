@@ -2,7 +2,7 @@
 import { watch, ref, computed } from 'vue'
 import { useRouter } from 'vue-router'
 import { useAnneeUnivStore, useUsersStore } from '@stores'
-import { HeaderComponent, ListSkeleton } from '@components'
+import { ErrorState, HeaderComponent, ListSkeleton } from '@components'
 import { getPlansCoursService, createPlanCoursService, getPlanCoursService } from '@requests'
 import { showSuccess, showDanger } from '@helpers/toast'
 import PlanCoursShowDialog from '@/components/PlanCours/PlanCoursShowDialog.vue'
@@ -15,6 +15,7 @@ const anneeUnivStore = useAnneeUnivStore()
 const usersStore = useUsersStore()
 
 const isLoading = ref(true)
+const hasError = ref(false)
 const modules = ref([])
 const anneeUniv = ref(null)
 const personnel = ref(null)
@@ -42,6 +43,7 @@ const loadData = async () => {
   const semestre = props.semestreId
   modules.value = []
   isLoading.value = true
+  hasError.value = false
   try {
     await anneeUnivStore.getCurrentAnneeUniv()
     const activeAnneeId = anneeUnivStore.selectedAnneeUniv?.id || anneeUnivStore.anneeUniv?.id
@@ -62,7 +64,7 @@ const loadData = async () => {
   } catch (error) {
     if (load !== currentLoad) return
     console.error('Erreur lors du chargement des plans de cours:', error)
-    showDanger('Erreur lors du chargement des plans de cours.')
+    hasError.value = true
   } finally {
     if (load === currentLoad) isLoading.value = false
   }
@@ -131,7 +133,7 @@ const handleEditOrCreate = async (item) => {
       const res = await createPlanCoursService({
         enseignementId: item.enseignement.id,
         anneeUniversitaireId: activeAnneeId,
-      }, '/init_module')
+      }, '/init_module', false)
       showSuccess('Plan de cours initialisé.')
       router.push(`/intranet/pedagogie/plans-de-cours/edit/${res.id}`)
     } catch (error) {
@@ -168,7 +170,8 @@ const getEtatLabel = (etat) => {
     />
 
     <!-- Loader -->
-    <ListSkeleton v-if="isLoading" />
+    <ErrorState v-if="hasError" />
+    <ListSkeleton v-else-if="isLoading" />
 
     <div v-else class="flex flex-col gap-6">
       <!-- Cartes statistiques -->

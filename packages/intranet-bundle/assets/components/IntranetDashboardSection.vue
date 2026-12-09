@@ -1,5 +1,5 @@
 <script setup>
-import { EmptyState } from '@components';
+import { EmptyState, ErrorState, ListSkeleton } from '@components';
 import { ref, watch, onBeforeUnmount } from 'vue';
 import EdtJour from '../components/Edt/EdtJour.vue';
 import { useUsersStore, useSecurity } from '@stores';
@@ -39,9 +39,9 @@ onBeforeUnmount(() => { ++requestId; });
     <h2 :id="`section-${section}`" class="mt-0! mb-4! text-lg! flex items-center gap-3">
       <i :class="[icon, 'text-primary']" aria-hidden="true" />{{ title }}
     </h2>
-    <p v-if="loading" class="m-0! text-sm text-muted-color">Chargement…</p>
-    <div v-else-if="error" role="alert" class="flex flex-wrap items-center gap-3">
-      <p class="m-0! text-sm">Ces informations ne sont pas disponibles pour le moment.</p>
+    <ListSkeleton v-if="loading" />
+    <div v-else-if="error" class="flex flex-wrap items-center gap-3">
+      <ErrorState compact :show-navigation="false" message="Ces informations ne sont pas disponibles pour le moment." />
       <Button label="Réessayer" icon="pi pi-refresh" severity="secondary" size="small" @click="load" />
     </div>
     <template v-else-if="data">

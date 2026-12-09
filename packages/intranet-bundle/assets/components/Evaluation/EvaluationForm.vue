@@ -10,6 +10,7 @@ const formValid = ref(false);
 const formErrors = ref({});
 const evaluation = ref({})
 const isLoading = ref(true);
+const hasError = ref(false);
 const departementId = ref(null)
 const personnels = ref([])
 const userStore = useUsersStore();
@@ -54,6 +55,7 @@ onMounted(async () => {
 const getEvaluation = async () => {
   try {
     isLoading.value = true;
+    hasError.value = false;
     const response = await getEvaluationService(props.evaluationId, '/init');
 
     // convert API date string to Date object for PrimeVue DatePicker
@@ -76,6 +78,7 @@ const getEvaluation = async () => {
     evaluation.value = response;
   } catch (error) {
     console.error('Erreur lors du chargement de l\'évaluation:', error);
+    hasError.value = true;
   } finally {
     isLoading.value = false;
   }
@@ -83,7 +86,6 @@ const getEvaluation = async () => {
 
 const getPersonnelEnseignement = async () => {
   try {
-    console.log(evaluation.value.enseignement.id)
     isLoading.value = true;
     const params = {
       enseignement: evaluation.value.enseignement.id
@@ -91,6 +93,7 @@ const getPersonnelEnseignement = async () => {
     personnels.value = await getPersonnelsService(params);
   } catch (error) {
     console.error('Erreur lors du chargement des personnels:', error);
+    hasError.value = true;
   } finally {
     isLoading.value = false;
   }
@@ -142,7 +145,8 @@ const updateEvaluation = async (annule = false) => {
 
 <template>
 
-  <ListSkeleton v-if="isLoading" />
+  <ErrorState v-if="hasError" compact :show-navigation="false" />
+  <ListSkeleton v-else-if="isLoading" />
   <div v-else>
     <div class="card-header mb-6">
       <div class="text-lg font-bold text-center">

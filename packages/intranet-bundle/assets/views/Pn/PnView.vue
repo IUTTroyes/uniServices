@@ -1,7 +1,7 @@
 <script setup>
 import { onMounted, ref } from 'vue'
 import { useAnneeUnivStore, useUsersStore } from '@stores'
-import { ErrorState, SimpleSkeleton, ListSkeleton, PermissionGuard, HeaderComponent, ValidatedInput } from '@components'
+import { EmptyState, ErrorState, SimpleSkeleton, ListSkeleton, PermissionGuard, HeaderComponent, ValidatedInput } from '@components'
 import { getDiplomesService, deleteAnneeService, deletePnService, deleteDiplomeService, deleteSemestreService, deleteUeService, deleteEnseignementUeService } from '@requests'
 import { synchronisationProgrameOreofService } from '@/service/oreofService.ts'
 import FicheRessource from '../../components/Pn/FicheRessource.vue'
@@ -422,11 +422,7 @@ const deleteObject = async (objectType, id) => {
             </div>
           </Fieldset>
         </template>
-        <div v-else class="flex justify-center">
-          <Message severity="error" icon="pi pi-exclamation-triangle" class="w-fit">
-            Aucun programme pédagogique national trouvé pour le diplôme et l'année universitaire sélectionné.
-          </Message>
-        </div>
+        <EmptyState v-else icon="pi pi-book" title="Aucun programme pédagogique national trouvé" description="Aucun PN pour le diplôme et l'année universitaire sélectionnés." />
       </div>
     </div>
   </div>
