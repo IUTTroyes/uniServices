@@ -249,12 +249,7 @@ const deleteEtudiant = async etudiant => {
     await Promise.all([getEtudiantsScolarite(), getAnnees()]);
   } catch (error) {
     console.error('Erreur lors de la démission de l\'étudiant :', error);
-    toast.add({
-      severity: 'error',
-      summary: 'Erreur',
-      detail: 'Impossible de marquer l\'étudiant comme démissionnaire. Nous faisons notre possible pour résoudre cette erreur au plus vite.',
-      life: 5000,
-    });
+    // Toast d'erreur affiché par apiCall.
   }
 };
 </script>

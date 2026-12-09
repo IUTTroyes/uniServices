@@ -763,7 +763,7 @@ const handleUpdateStudent = async ({ id, changes }) => {
       await updateEtudiantService(student.studentId, {
         tel1: changes.studentPhone,
         mailPerso: changes.studentEmail
-      });
+      }, '', false);
     }
 
     // 2. Prepare payload for StageEtudiant patch / post

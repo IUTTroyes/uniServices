@@ -42,22 +42,11 @@ const save = async () => {
       codeApogee: form.value.codeApogee ? form.value.codeApogee.trim() : null
     });
 
-    toast.add({
-      severity: 'success',
-      summary: 'Succès',
-      detail: 'Le type de bac a été créé avec succès.',
-      life: 3000
-    });
 
     router.push('/intranet/super-administration/bacs');
   } catch (error) {
     console.error('Erreur lors de la création du bac:', error);
-    toast.add({
-      severity: 'error',
-      summary: 'Erreur',
-      detail: 'Une erreur est survenue lors de la création du bac.',
-      life: 3000
-    });
+    // Toast d'erreur affiché par apiCall.
   } finally {
     isSubmitting.value = false;
   }

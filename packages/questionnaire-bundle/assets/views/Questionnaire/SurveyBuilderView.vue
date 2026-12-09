@@ -163,7 +163,6 @@ function updateSurveySettings(payload: any) {
     surveyStore.updateSurvey({ opt: payload });
   }
   showSettings.value = false;
-  showSuccess('Les paramètres du questionnaire ont été mis à jour.', 'Paramètres enregistrés');
 }
 
 // Section management
@@ -177,7 +176,6 @@ async function saveSection(section: Section) {
   }
 
   closeSectionModal();
-  showSuccess('La section a été sauvegardée avec succès.', 'Section sauvegardée');
 }
 
 function closeSectionModal() {
@@ -225,7 +223,6 @@ async function deleteSection(section: Section) {
   if (!ok) return;
   try {
     await surveyStore.deleteSection(section.uuid);
-    showSuccess('La section a été supprimée.', 'Section supprimée');
   } catch (e) {
     // apiCall a affiché l'erreur du serveur (structure figée après publication…).
   }
@@ -267,10 +264,9 @@ async function confirmDuplicateQuestion(payload: { newLabel: string; copyRulesMo
     await surveyStore.duplicateQuestion(currentSection.value.uuid, duplicatingQuestion.value, payload);
     showDuplicateQuestionModal.value = false;
     duplicatingQuestion.value = null;
-    showSuccess('La question a été dupliquée avec succès.', 'Question dupliquée');
   } catch (error) {
+    // Toast d'erreur affiché par apiCall.
     console.error('Failed to duplicate question:', error);
-    showDanger('Une erreur est survenue lors de la duplication.', 'Erreur de duplication');
   }
 }
 

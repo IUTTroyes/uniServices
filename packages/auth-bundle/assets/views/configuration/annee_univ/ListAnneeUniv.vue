@@ -48,12 +48,12 @@ const getAnneesUniv = async () => {
 
 const deleteAnneeUniv = async (anneeUniv) => {
   try {
-    await deleteAnneeUniversitaireService(anneeUniv.id, true);
+    await deleteAnneeUniversitaireService(anneeUniv.id);
     await getAnneesUniv();
     await getCurrentAnneeUniv();
   } catch (error) {
+    // Toast d'erreur affiché par apiCall.
     console.error("Erreur lors de la suppression de l'année universitaire:", error);
-    hasError.value = true;
   }
 }
 

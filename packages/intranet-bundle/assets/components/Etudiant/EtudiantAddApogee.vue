@@ -147,12 +147,7 @@ const importEtudiants = async () => {
   } catch (error) {
     console.error('Erreur lors de l\'importation des étudiants :', error);
     hasError.value = true;
-    toast.add({
-      severity: 'error',
-      summary: 'Erreur',
-      detail: 'Une erreur est survenue lors de l\'importation des étudiants. Veuillez réessayer plus tard.',
-      life: 5000,
-    });
+    // Toast d'erreur affiché par apiCall.
   }
 };
 

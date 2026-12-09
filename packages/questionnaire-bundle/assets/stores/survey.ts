@@ -71,7 +71,8 @@ export const useSurveyStore = defineStore('survey', () => {
         const original = surveys.value.find(s => s.uuid === surveyId || s.id === surveyId);
         const targetUuid = original ? (original.uuid || original.id) : surveyId;
 
-        const res = await duplicateQuestionnaireService(targetUuid, newTitle, true);
+        // Toast contextuel affiché par l'écran appelant.
+        const res = await duplicateQuestionnaireService(targetUuid, newTitle, false);
         if (res && res.uuid) {
             await loadQuestionnaires();
             return surveys.value.find(s => s.uuid === res.uuid) || null;
@@ -105,7 +106,8 @@ export const useSurveyStore = defineStore('survey', () => {
     }
 
     async function publishSurvey(surveyId: string, recipients: string[]): Promise<any> {
-        const result = await publishQuestionnaireService(surveyId, { recipients }, true);
+        // Toast contextuel (nombre d'invitations) affiché par l'écran appelant.
+        const result = await publishQuestionnaireService(surveyId, { recipients }, false);
         if (currentSurvey.value && currentSurvey.value.uuid === surveyId) {
             currentSurvey.value.status = 'published';
             currentSurvey.value.publishedAt = result.publishedAt;
@@ -125,7 +127,7 @@ export const useSurveyStore = defineStore('survey', () => {
     // }
 
     // Section Management
-    async function addSection(title: string, description?: string, typeSection: 'normal' | 'configurable' = 'normal', opt?: any): Promise<Section> {
+    async function addSection(title: string, description?: string, typeSection: 'normal' | 'configurable' = 'normal', opt?: any, showToast = true): Promise<Section> {
         if (!currentSurvey.value) throw new Error('No current survey');
 
         // Les questions sont créées ensuite, une par une (jamais imbriquées dans la section).
@@ -138,7 +140,7 @@ export const useSurveyStore = defineStore('survey', () => {
             opt
         };
 
-        const newSection = await createSectionService(section, currentSurvey.value.uuid)
+        const newSection = await createSectionService(section, currentSurvey.value.uuid, showToast)
         currentSections.value.push(newSection);
         currentSection.value = newSection;
 
@@ -167,7 +169,8 @@ export const useSurveyStore = defineStore('survey', () => {
             title,
             sourceSection.description,
             sourceSection.typeSection,
-            sourceSection.opt
+            sourceSection.opt,
+            false
         );
 
         if (!shouldDuplicateQuestions || !sourceSection.questions || sourceSection.questions.length === 0) {
@@ -220,7 +223,7 @@ export const useSurveyStore = defineStore('survey', () => {
                 opt: oldQ.opt ? JSON.parse(JSON.stringify(oldQ.opt)) : undefined
             };
 
-            await addQuestion(newSection.uuid, oldQ.typeQuestion, newQPayload);
+            await addQuestion(newSection.uuid, oldQ.typeQuestion, newQPayload, false);
         }
 
         return newSection;
@@ -279,7 +282,7 @@ export const useSurveyStore = defineStore('survey', () => {
     }
 
     // Question Management
-    async function addQuestion(sectionId: string, typeQuestion: QuestionType, newQuestion: Question| null = null): Promise<Question> {
+    async function addQuestion(sectionId: string, typeQuestion: QuestionType, newQuestion: Question| null = null, showToast = true): Promise<Question> {
         if (!currentSection.value) throw new Error('Section not found');
         if (!currentSurvey.value) throw new Error('Survey not found');
 
@@ -301,9 +304,9 @@ export const useSurveyStore = defineStore('survey', () => {
                     : undefined
             };
             //todo: passer uuid ? gérer côté back
-            _newQuestion = await createQuestionService(currentSection.value.uuid, question, true)
+            _newQuestion = await createQuestionService(currentSection.value.uuid, question, showToast)
         } else {
-            _newQuestion = await createQuestionService(currentSection.value.uuid, newQuestion, true)
+            _newQuestion = await createQuestionService(currentSection.value.uuid, newQuestion, showToast)
         }
 
         currentSection.value.questions.push(_newQuestion);

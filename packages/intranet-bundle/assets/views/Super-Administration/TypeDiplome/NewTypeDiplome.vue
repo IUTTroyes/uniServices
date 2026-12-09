@@ -52,22 +52,11 @@ const save = async () => {
       apc: Boolean(form.value.apc)
     });
 
-    toast.add({
-      severity: 'success',
-      summary: 'Succès',
-      detail: 'Le type de diplôme a été créé avec succès.',
-      life: 3000
-    });
 
     router.push('/intranet/super-administration/types-diplomes');
   } catch (error) {
     console.error('Erreur lors de la création du type de diplôme:', error);
-    toast.add({
-      severity: 'error',
-      summary: 'Erreur',
-      detail: 'Une erreur est survenue lors de la création du type de diplôme.',
-      life: 3000
-    });
+    // Toast d'erreur affiché par apiCall.
   } finally {
     isSubmitting.value = false;
   }

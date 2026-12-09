@@ -2,7 +2,6 @@
 import { computed, onMounted, ref } from 'vue';
 import { getNotificationPreferencesService, updateNotificationPreferencesService } from '@requests/notificationService.js';
 import { formatDateFr } from '@helpers/date';
-import { showDanger, showSuccess } from '@helpers/toast';
 import SelectButton from 'primevue/selectbutton';
 import ToggleSwitch from 'primevue/toggleswitch';
 import HeaderComponent from '../Header.vue';
@@ -37,10 +36,9 @@ onMounted(async () => {
 const enregistrer = async (changement) => {
   enregistrement.value = true;
   try {
-    prefs.value = await updateNotificationPreferencesService(changement, false);
-    showSuccess(undefined, 'Préférences enregistrées', 2000);
-  } catch (e) {
-    showDanger(messages(e), 'Enregistrement impossible', 6000);
+    prefs.value = await updateNotificationPreferencesService(changement);
+  } catch {
+    // Toast d'erreur affiché par apiCall.
     prefs.value = await getNotificationPreferencesService(); // revient à l'état réel
   } finally {
     enregistrement.value = false;

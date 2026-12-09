@@ -262,7 +262,6 @@ async function deleteSurvey(survey: Survey) {
   if (!ok) return;
   try {
     await surveyStore.deleteSurvey(survey.uuid);
-    showSuccess('Le questionnaire a été supprimé.', 'Questionnaire supprimé');
   } catch (e) {
     // apiCall a déjà affiché l'erreur du serveur.
   }

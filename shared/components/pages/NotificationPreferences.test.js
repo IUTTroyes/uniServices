@@ -81,7 +81,7 @@ describe('NotificationPreferences', () => {
     const m = await monter();
     [...document.body.querySelectorAll('[role="group"][aria-label="Une évaluation m\'est communiquée"] .p-togglebutton')].find((b) => b.textContent.includes('Jamais')).click();
     await attendre();
-    expect(showDanger).toHaveBeenCalledWith('Mode impossible.', 'Enregistrement impossible', 6000);
+    expect(showDanger).toHaveBeenCalledWith('Mode impossible.');
     expect(api.get).toHaveBeenCalledTimes(2);
     m.app.unmount();
   });

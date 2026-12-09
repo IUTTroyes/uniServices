@@ -52,22 +52,11 @@ const save = async () => {
       maximum: form.value.maximum !== null ? Number(form.value.maximum) : null
     });
 
-    toast.add({
-      severity: 'success',
-      summary: 'Succès',
-      detail: 'Le type d\'heures a été créé avec succès.',
-      life: 3000
-    });
 
     router.push('/intranet/super-administration/types-hrs');
   } catch (error) {
     console.error('Erreur lors de la création du type d\'heures:', error);
-    toast.add({
-      severity: 'error',
-      summary: 'Erreur',
-      detail: 'Une erreur est survenue lors de la création.',
-      life: 3000
-    });
+    // Toast d'erreur affiché par apiCall.
   } finally {
     isSubmitting.value = false;
   }
