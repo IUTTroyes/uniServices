@@ -384,7 +384,7 @@ function getSurveyStats(surveyUuid: string) {
           </template>
 
           <ErrorState v-if="surveyStore.hasLoadError" compact />
-          <ListSkeleton v-else-if="surveyStore.isLoadingSurveys" :count="5" />
+          <ListSkeleton v-else-if="surveyStore.isLoadingSurveys" />
           <div v-else-if="scopedSurveys.length > 0" class="overflow-x-auto -mx-5 -mb-5">
             <table class="w-full text-left text-sm border-collapse">
               <thead>
