@@ -4,7 +4,7 @@ import TicketCard from "@/components/TicketCard.vue";
 import { useUsersStore } from "@stores";
 import {computed, ref,onMounted} from "vue";
 import { useRouter } from 'vue-router';
-import {PermissionGuard, ValidatedInput} from "@components";
+import {EmptyState, ErrorState, ListSkeleton, PermissionGuard, ValidatedInput} from "@components";
 import {TabGroup, TabPanels} from "@headlessui/vue";
 import DatePicker from 'primevue/datepicker';
 import CascadeSelect from 'primevue/cascadeselect';
@@ -20,6 +20,7 @@ const selectedCategorie=ref(null);
 const ticketsList=ref([]);
 const postedTicketsList=ref([]);
 const loading = ref(true);
+const hasError = ref(false);
 
 const goToTicket = (id) => {
   router.push({ name: 'TicketView', params: { id: id } });
@@ -47,9 +48,6 @@ const getServices= async()=>{
   catch(error){
     console.error('Erreur dans getServices',error);
   }
-  finally {
-    console.log(services.value)
-  }
 }
 onMounted(async()=>{
   await getServices();
@@ -59,6 +57,7 @@ onMounted(async()=>{
 const fetchTickets = async () => {
   try {
     loading.value = true;
+    hasError.value = false;
     const postedTickets= {
       auteur:userStore.user?.id,
     }
@@ -84,6 +83,7 @@ const fetchTickets = async () => {
   } catch (error) {
     console.error('Impossible de charger les tickets:', error);
     ticketsList.value = [];
+    hasError.value = true;
   } finally {
     loading.value = false;
   }
@@ -195,12 +195,9 @@ const fetchTickets = async () => {
           </Toolbar>
         </div>
 
-        <div v-if="loading" class="text-center p-10 text-xl">
-          Chargement des tickets...
-        </div>
-        <div v-else-if="postedTicketsList.length === 0" class="text-center p-10 text-xl text-gray-500">
-          Aucun ticket trouvé.
-        </div>
+        <ErrorState v-if="hasError" compact />
+        <ListSkeleton v-else-if="loading" />
+        <EmptyState v-else-if="postedTicketsList.length === 0" compact icon="pi pi-ticket" title="Aucun ticket trouvé." />
         <div v-else class="p-6">
           <div v-for="ticket in postedTicketsList" :key="ticket.id">
             <TicketCard :ticket="ticket" @click="goToTicket(ticket.id)" class="cursor-pointer hover:shadow-md transition-shadow"/>
@@ -225,12 +222,9 @@ const fetchTickets = async () => {
           </Toolbar>
         </div>
 
-        <div v-if="loading" class="text-center p-10 text-xl">
-          Chargement des tickets...
-        </div>
-        <div v-else-if="receivedTicketsList.length === 0" class="text-center p-10 text-xl text-gray-500">
-          Aucun ticket trouvé.
-        </div>
+        <ErrorState v-if="hasError" compact />
+        <ListSkeleton v-else-if="loading" />
+        <EmptyState v-else-if="receivedTicketsList.length === 0" compact icon="pi pi-ticket" title="Aucun ticket trouvé." />
         <div v-else class="p-6">
           <div v-for="ticket in receivedTicketsList" :key="ticket.id">
             <TicketCard :ticket="ticket" @click="goToTicket(ticket.id)" class="cursor-pointer hover:shadow-md transition-shadow"/>

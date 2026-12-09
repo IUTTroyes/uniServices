@@ -6,7 +6,7 @@ import TicketCard from "@/components/TicketCard.vue";
 import TicketMessageCard from "@/components/TicketMessageCard.vue";
 import AccordeonMessages from "@/components/AccordeonMessages.vue";
 import StatsDashboards from "@/components/StatsDashboards.vue";
-import { PermissionGuard } from "@components";
+import { EmptyState, ErrorState, ListSkeleton, PermissionGuard } from "@components";
 import { useRouter } from 'vue-router';
 import { getTicketsService } from '@requests';
 
@@ -19,6 +19,7 @@ const rows = ref(5);
 const ticketsList = ref([]);
 const ticketsNewMessageList= ref ([]);
 const loading = ref(true);
+const hasError = ref(false);
 
 const goToTicket = (id) => {
   router.push({ name: 'TicketView', params: { id: id } });
@@ -43,6 +44,7 @@ const initiales = computed(
 const getTickets = async () => {
   try {
     loading.value = true;
+    hasError.value = false;
     const params= {
       auteur: userStore.user?.id,
       latest:6,
@@ -74,6 +76,7 @@ const getTickets = async () => {
   } catch (error) {
     console.error('Impossible de charger les tickets:', error);
     ticketsList.value = [];
+    hasError.value = true;
   } finally {
     loading.value = false;
   }
@@ -231,12 +234,9 @@ onMounted(() => {
               </Toolbar>
             </div>
 
-            <div v-if="loading" class="text-center p-10 text-xl">
-              Chargement des tickets...
-            </div>
-            <div v-else-if="ticketsList.length === 0" class="text-center p-10 text-xl text-gray-500">
-              Aucun ticket trouvé.
-            </div>
+            <ErrorState v-if="hasError" compact />
+            <ListSkeleton v-else-if="loading" />
+            <EmptyState v-else-if="ticketsList.length === 0" compact icon="pi pi-ticket" title="Aucun ticket trouvé." />
             <div v-else class="p-6">
               <div v-for="ticket in paginatedTickets" :key="ticket.id">
                 <TicketCard :ticket="ticket" @click="goToTicket(ticket.id)" class="cursor-pointer hover:shadow-md transition-shadow"/>
@@ -262,12 +262,9 @@ onMounted(() => {
               </Toolbar>
             </div>
 
-            <div v-if="loading" class="text-center p-10 text-xl">
-              Chargement des tickets...
-            </div>
-            <div v-else-if="ticketsList.length === 0" class="text-center p-10 text-xl text-gray-500">
-              Aucun ticket trouvé.
-            </div>
+            <ErrorState v-if="hasError" compact />
+            <ListSkeleton v-else-if="loading" />
+            <EmptyState v-else-if="ticketsList.length === 0" compact icon="pi pi-ticket" title="Aucun ticket trouvé." />
             <div v-else class="p-6">
               <div v-for="ticket in ticketsList" :key="ticket.id">
                 <TicketCard :ticket="ticket" @click="goToTicket(ticket.id)" class="cursor-pointer hover:shadow-md transition-shadow"/>
@@ -292,12 +289,9 @@ onMounted(() => {
               </Toolbar>
             </div>
 
-            <div v-if="loading" class="text-center p-10 text-xl">
-              Chargement des tickets...
-            </div>
-            <div v-else-if="ticketsList.length === 0" class="text-center p-10 text-xl text-gray-500">
-              Aucun ticket trouvé.
-            </div>
+            <ErrorState v-if="hasError" compact />
+            <ListSkeleton v-else-if="loading" />
+            <EmptyState v-else-if="ticketsList.length === 0" compact icon="pi pi-ticket" title="Aucun ticket trouvé." />
             <div v-else class="p-6">
               <div v-for="ticket in ticketsList" :key="ticket.id">
                 <TicketCard :ticket="ticket" @click="goToTicket(ticket.id)" class="cursor-pointer hover:shadow-md transition-shadow"/>

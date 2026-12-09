@@ -3,12 +3,15 @@ import { ref, onMounted } from 'vue';
 import { useRouter } from 'vue-router';
 import ButtonEdit from '@components/components/Buttons/ButtonEdit.vue'
 import ButtonDelete from '@components/components/Buttons/ButtonDelete.vue'
+import EmptyState from '@components/components/EmptyState.vue'
+import ErrorState from '@components/components/ErrorState.vue'
 import {getTicketsService,deleteTicketService, deleteMessageService} from '@requests';
 import {getStatutsClasses,getPriorityClasses,priorities,updatePriority} from "@/utils";
 
 
 const router = useRouter();
 const isLoading = ref(true);
+const hasError = ref(false);
 const skeletonItems = ref(new Array(5));
 const ticketsList = ref([]);
 
@@ -30,6 +33,7 @@ const supprimerTicket = async (id) => {
 const getTickets = async () => {
   try {
     isLoading.value = true;
+    hasError.value = false;
     const response = await getTicketsService();
     if (response && response['member']) {
       ticketsList.value = response['member'];
@@ -41,6 +45,7 @@ const getTickets = async () => {
   } catch (error) {
     console.error('Impossible de charger les tickets:', error);
     ticketsList.value = [];
+    hasError.value = true;
   } finally {
     isLoading.value = false;
   }
@@ -66,9 +71,11 @@ onMounted(() => {
       </Toolbar>
     </div>
 
-    <DataTable :value="isLoading ? skeletonItems : ticketsList" paginator :rows="10"
+    <ErrorState v-if="hasError" compact />
+    <DataTable v-else :value="isLoading ? skeletonItems : ticketsList" paginator :rows="10"
                :rowsPerPageOptions="[10, 50, 100]" stripedRows showGridlines
                tableStyle="min-width: 50rem">
+      <template #empty><EmptyState compact icon="pi pi-ticket" title="Aucun ticket trouvé." /></template>
 
       <Column field="statut" header="Statut" sortable style="width: 15%">
         <template #body="slotProps">
