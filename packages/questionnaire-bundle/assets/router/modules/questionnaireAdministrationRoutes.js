@@ -22,6 +22,7 @@ export default [
     name: 'questionnaire_enquetes-liste',
     component: SurveyListView,
     meta: {
+      permission: 'canManageQuestionnaires',
       breadcrumb: [
         { label: 'Dashboard', route: '/' },
         { label: 'Qualité', route: null },
@@ -35,6 +36,7 @@ export default [
     name: 'questionnaire_builder',
     component: SurveyBuilderView,
     meta: {
+      permission: 'canManageQuestionnaires',
       breadcrumb: [
         { label: 'Dashboard', route: '/' },
         { label: 'Qualité', route: null },
@@ -49,6 +51,7 @@ export default [
     name: 'questionnaire_responses',
     component: SurveyResponseView,
     meta: {
+      permission: 'canManageQuestionnaires',
       breadcrumb: [
         { label: 'Dashboard', route: '/' },
         { label: 'Qualité', route: null },
@@ -59,6 +62,7 @@ export default [
     }
   },
   {
+    // Sans meta.permission : la synthèse est aussi servie aux non-gestionnaires (le serveur filtre, `gestion: false`).
     path: 'qualite/enquetes/analytics/:id',
     name: 'questionnaire_analytics',
     component: AnalyticsView,
@@ -76,19 +80,20 @@ export default [
     path: 'qualite/enquetes/modeles',
     name: 'questionnaire_modeles',
     component: () => import('@/views/Questionnaire/ModelesView.vue'),
-    meta: { breadcrumb: [{ label: 'Dashboard', route: '/' }, { label: 'Modèles', route: null }] }
+    meta: { permission: 'canManageQuestionnaires', breadcrumb: [{ label: 'Dashboard', route: '/' }, { label: 'Modèles', route: null }] }
   },
   {
     path: 'qualite/enquetes/comparaison/:id',
     name: 'questionnaire_comparaison',
     component: () => import('@/views/Questionnaire/ComparaisonView.vue'),
-    meta: { breadcrumb: [{ label: 'Dashboard', route: '/' }, { label: 'Modèles', route: '/questionnaire/qualite/enquetes/modeles' }, { label: 'Comparaison', route: null }] }
+    meta: { permission: 'canManageQuestionnaires', breadcrumb: [{ label: 'Dashboard', route: '/' }, { label: 'Modèles', route: '/questionnaire/qualite/enquetes/modeles' }, { label: 'Comparaison', route: null }] }
   },
   {
     path: 'qualite/enquetes/diffusion/:id',
     name: 'questionnaire_diffusion',
     component: () => import('@/views/Questionnaire/DiffusionView.vue'),
     meta: {
+      permission: 'canManageQuestionnaires',
       breadcrumb: [
         { label: 'Dashboard', route: '/' },
         { label: 'Liste des questionnaires', route: '/questionnaire/qualite/enquetes/liste' },
@@ -124,7 +129,7 @@ export default [
     name: 'questionnaire_configuration',
     component: () => import('@/views/Configuration/QuestionnaireConfigurationView.vue'),
     meta: {
-      permission: ['ROLE_QUESTIONNAIRE_MANAGER', 'isQualite', 'SUPER_ADMIN'],
+      permission: 'canManageQuestionnaires',
       breadcrumb: [
         { label: 'Dashboard', route: '/questionnaire' },
         { label: 'Configuration', route: null, icon: 'pi pi-sliders-h' }

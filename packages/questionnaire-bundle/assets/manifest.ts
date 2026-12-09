@@ -5,7 +5,8 @@ import Logo from "@images/logo/logo_intranet_iut_troyes.svg";
 import LayoutComponent from '@components/components/layout/AppLayout.vue';
 import { registerWidgets } from './widgets/registerWidgets';
 
-const GESTIONNAIRES = ['ROLE_QUESTIONNAIRE_MANAGER', 'isQualite', 'SUPER_ADMIN'];
+// Permission composite partagée avec les routes (shared/utils/permissions.js).
+const GESTIONNAIRES = 'canManageQuestionnaires';
 
 const questionnaireMenu = {
   label: 'Questionnaires',
