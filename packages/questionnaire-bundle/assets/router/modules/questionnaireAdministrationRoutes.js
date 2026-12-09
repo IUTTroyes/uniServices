@@ -22,7 +22,7 @@ export default [
     name: 'questionnaire_enquetes-liste',
     component: SurveyListView,
     meta: {
-      permission: 'canManageQuestionnaires',
+      permission: 'canViewQuestionnaireResults',
       breadcrumb: [
         { label: 'Dashboard', route: '/' },
         { label: 'Qualité', route: null },

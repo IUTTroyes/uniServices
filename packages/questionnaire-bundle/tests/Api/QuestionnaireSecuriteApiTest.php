@@ -24,6 +24,7 @@ final class QuestionnaireSecuriteApiTest extends QuestionnaireApiTestCase
         $a = $this->departement('A');
         $b = $this->departement('B');
         $gestionnaireA = $this->personnel($a, ['ROLE_QUESTIONNAIRE_MANAGER']);
+        $directionB = $this->personnel($b, ['ROLE_CHEF_DEPARTEMENT']);
         $qualiteB = $this->personnel($b, ['ROLE_QUALITE']);
         $simple = $this->personnel($a);
         $qa = $this->questionnaire($a);
@@ -39,10 +40,13 @@ final class QuestionnaireSecuriteApiTest extends QuestionnaireApiTestCase
         self::assertNotContains($qb->getTitle(), $vusA);
         self::assertNotContains($etablissement->getTitle(), $vusA, 'Un questionnaire d\'établissement est réservé au super administrateur.');
 
-        $vusB = $titres($qualiteB);
-        self::assertContains($qb->getTitle(), $vusB);
+        $vusB = $titres($directionB);
+        self::assertContains($qb->getTitle(), $vusB, 'La direction du département voit les questionnaires et leurs résultats.');
         self::assertContains($qAuteur->getTitle(), $vusB);
         self::assertNotContains($qa->getTitle(), $vusB);
+        self::assertStatut(403, $this->requete('PATCH', '/api/questionnaires/'.$qb->getUuidString(), $directionB, ['title' => 'Modifié']), 'La direction ne modifie pas.');
+
+        self::assertSame([], $titres($qualiteB), 'Le service qualité seul ne gère plus les questionnaires.');
 
         self::assertSame([$qAuteur->getTitle()], $titres($simple), 'Sans rôle, on ne voit que ses propres questionnaires.');
 

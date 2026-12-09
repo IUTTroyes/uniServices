@@ -23,7 +23,7 @@ import { useSurveyStore } from '@/stores/survey';
 import SurveyPreviewModal from '@/components/Questionnaire/SurveyPreviewModal.vue';
 import DuplicateSurveyModal from '@/components/Questionnaire/DuplicateSurveyModal.vue';
 import { formatDate } from '@/utils/date';
-import { Card, EmptyState, ErrorState, HeaderComponent, Kpi, ListSkeleton } from '@components';
+import { Card, EmptyState, ErrorState, HeaderComponent, Kpi, ListSkeleton, PermissionGuard } from '@components';
 import ActionButtonVertical from '@components/components/ActionButtonVertical.vue';
 import { getAllDepartementsService } from '@requests';
 import { useUsersStore } from '@stores';
@@ -234,8 +234,10 @@ const exportSurvey = async (survey: any) => {
     <HeaderComponent icon="pi pi-list" titre="Liste des questionnaires"
       description="Gérez l'ensemble des enquêtes, consultez les taux de réponse et exportez les rapports">
       <template #actions>
-        <ActionButtonVertical :to="{ name: 'questionnaire_builder', params: { id: 'new' } }" :icon="PlusIcon"
-          label="Créer un questionnaire" severity="primary" />
+        <PermissionGuard permission="canManageQuestionnaires">
+          <ActionButtonVertical :to="{ name: 'questionnaire_builder', params: { id: 'new' } }" :icon="PlusIcon"
+            label="Créer un questionnaire" severity="primary" />
+        </PermissionGuard>
       </template>
     </HeaderComponent>
 
@@ -396,11 +398,15 @@ const exportSurvey = async (survey: any) => {
           <template #body="{ data }">
             <div class="flex flex-wrap items-center justify-end gap-1">
               <Button v-tooltip="'Aperçu rapide'" aria-label="Aperçu rapide" icon="pi pi-eye" severity="secondary" text size="small" @click="viewQuestionnaire(data)" />
+              <PermissionGuard permission="canManageQuestionnaires">
               <Button v-tooltip="'Dupliquer le questionnaire'" aria-label="Dupliquer le questionnaire" icon="pi pi-copy" severity="secondary" text size="small" @click="openDuplicateModal(data)" />
               <Button v-tooltip="'Enregistrer comme modèle'" aria-label="Enregistrer comme modèle" icon="pi pi-bookmark" severity="secondary" text size="small" @click="enregistrerCommeModele(data)" />
               <Button as="router-link" :to="{ name: 'questionnaire_builder', params: { id: data.uuid } }" v-tooltip="'Modifier'" aria-label="Modifier le questionnaire" icon="pi pi-pencil" severity="secondary" text size="small" />
+              </PermissionGuard>
               <template v-if="data.status === 'published' || data.published">
-                <Button as="router-link" :to="{ name: 'questionnaire_responses', params: { id: data.uuid } }" v-tooltip="'Voir les réponses'" aria-label="Voir les réponses" icon="pi pi-comments" severity="secondary" text size="small" />
+                <PermissionGuard permission="canManageQuestionnaires">
+                  <Button as="router-link" :to="{ name: 'questionnaire_responses', params: { id: data.uuid } }" v-tooltip="'Voir les réponses'" aria-label="Voir les réponses" icon="pi pi-comments" severity="secondary" text size="small" />
+                </PermissionGuard>
                 <Button as="router-link" :to="{ name: 'questionnaire_analytics', params: { id: data.uuid } }" v-tooltip="'Statistiques et analyses'" aria-label="Statistiques et analyses" icon="pi pi-chart-bar" severity="secondary" text size="small" />
                 <Button v-tooltip="'Exporter les résultats (Excel)'" aria-label="Exporter les résultats" icon="pi pi-download" severity="secondary" text size="small" :disabled="data.status === 'draft'" :loading="exportEnCours === data.uuid" @click="exportSurvey(data)" />
               </template>

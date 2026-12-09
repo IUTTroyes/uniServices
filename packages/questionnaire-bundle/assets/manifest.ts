@@ -14,7 +14,7 @@ const questionnaireMenu = {
   items: [
     { label: 'Tableau de bord', icon: 'pi pi-fw pi-home', to: '/questionnaire/' },
     // Gestion : mêmes rôles que côté serveur (QuestionnaireAccess), dans le département actif.
-    { label: 'Tous les questionnaires', icon: 'pi pi-fw pi-list', to: '/questionnaire/qualite/enquetes/liste', permission: GESTIONNAIRES },
+    { label: 'Tous les questionnaires', icon: 'pi pi-fw pi-list', to: '/questionnaire/qualite/enquetes/liste', permission: 'canViewQuestionnaireResults' },
     { label: 'Créer un questionnaire', icon: 'pi pi-fw pi-plus', to: '/questionnaire/qualite/enquetes/builder/new', permission: GESTIONNAIRES },
     { label: 'Modèles', icon: 'pi pi-fw pi-bookmark', to: '/questionnaire/qualite/enquetes/modeles', permission: GESTIONNAIRES },
   ],

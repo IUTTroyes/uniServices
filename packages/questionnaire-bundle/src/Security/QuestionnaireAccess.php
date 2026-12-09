@@ -17,7 +17,7 @@ use QuestionnaireBundle\Services\QuestionnaireReglages;
  */
 class QuestionnaireAccess
 {
-    public const ROLES_GESTIONNAIRE = ['ROLE_ADMIN', 'ROLE_CHEF_DEPT', 'ROLE_QUALITE'];
+    public const ROLES_GESTIONNAIRE = QuestionnaireVoter::ROLES_GESTION;
 
     public function __construct(
         private readonly UserEffectivePermissionService $permissions,

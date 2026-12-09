@@ -20,6 +20,7 @@ use StageBundle\Entity\Stages\StageAvenant;
 use StageBundle\Entity\Stages\StageEtudiant;
 use StageBundle\Entity\Stages\StagePeriode;
 use QuestionnaireBundle\Entity\Questionnaires\Questionnaire;
+use QuestionnaireBundle\Security\QuestionnaireVoter;
 use StageBundle\Entity\Stages\StageSoutenance;
 use Symfony\Bundle\SecurityBundle\Security;
 
@@ -128,8 +129,8 @@ final class DepartmentCollectionAccessExtension implements QueryCollectionExtens
 
         $roles = match (true) {
             $finance => ['ROLE_FINANCE_VIEW'],
-            $invitation => ['ROLE_ADMIN', 'ROLE_CHEF_DEPT', 'ROLE_QUALITE', 'ROLE_QUESTIONNAIRE_MANAGER'],
-            $questionnaire => ['ROLE_ADMIN', 'ROLE_CHEF_DEPT', 'ROLE_QUALITE', 'ROLE_QUESTIONNAIRE_MANAGER', 'ROLE_DIRECTEUR_ETUDES', 'ROLE_PERMANENT'],
+            $invitation => QuestionnaireVoter::ROLES_GESTION,
+            $questionnaire => QuestionnaireVoter::ROLES_RESULTATS,
             $period => ['ROLE_STAGE_MANAGER', 'ROLE_ADMIN', 'ROLE_CHEF_DEPT', 'ROLE_SCOLARITE'],
             $resourceClass === EtudiantNote::class => ['ROLE_ADMIN', 'ROLE_CHEF_DEPT', 'ROLE_NOTES_MANAGER', 'ROLE_PERMANENT'],
             $studentRecord => ['ROLE_ADMIN', 'ROLE_CHEF_DEPT', 'ROLE_SCOLARITE', 'ROLE_ASSISTANT', 'ROLE_DIRECTEUR_ETUDES', 'ROLE_PERMANENT'],
@@ -146,7 +147,9 @@ final class DepartmentCollectionAccessExtension implements QueryCollectionExtens
         }
         $etablissementIds = $user instanceof Personnel ? $this->permissions->etablissementIdsAvecRoles($user, $roles) : [];
         if ($user instanceof Personnel && $this->permissions->hasAnyInstancePermission($user, $roles)) return;
-        if ($departmentIds === [] && $etablissementIds === []) {
+        // L'auteur d'un questionnaire le voit toujours, même sans rôle dans le département.
+        $auteur = $questionnaire && $user instanceof Personnel;
+        if ($departmentIds === [] && $etablissementIds === [] && !$auteur) {
             $queryBuilder->andWhere('1 = 0');
             return;
         }
@@ -176,7 +179,13 @@ final class DepartmentCollectionAccessExtension implements QueryCollectionExtens
         $parameter = $queryNameGenerator->generateParameterName('visible_departments');
         $department = $this->join($queryBuilder, $queryNameGenerator, $owner, 'departement');
         $institutionParameter = $queryNameGenerator->generateParameterName('visible_etablissements');
-        $queryBuilder->andWhere(sprintf('(%s.id IN (:%s) OR IDENTITY(%s.etablissement) IN (:%s))', $department, $parameter, $department, $institutionParameter))
+        $perimetre = sprintf('%s.id IN (:%s) OR IDENTITY(%s.etablissement) IN (:%s)', $department, $parameter, $department, $institutionParameter);
+        if ($auteur) {
+            $auteurParameter = $queryNameGenerator->generateParameterName('questionnaire_author');
+            $perimetre .= sprintf(' OR %s.author = :%s', $root, $auteurParameter);
+            $queryBuilder->setParameter($auteurParameter, $user);
+        }
+        $queryBuilder->andWhere('('.$perimetre.')')
             ->setParameter($parameter, array_values(array_unique($departmentIds)) ?: [0])
             ->setParameter($institutionParameter, $etablissementIds ?: [0]);
     }

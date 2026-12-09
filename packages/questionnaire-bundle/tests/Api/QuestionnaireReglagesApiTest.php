@@ -15,7 +15,7 @@ final class QuestionnaireReglagesApiTest extends QuestionnaireApiTestCase
     public function testLectureEtEnregistrementReservesAuxGestionnairesDuDepartement(): void
     {
         $a = $this->departement('A');
-        $gestionnaire = $this->personnel($a, ['ROLE_QUALITE']);
+        $gestionnaire = $this->personnel($a, ['ROLE_QUESTIONNAIRE_MANAGER']);
         $autre = $this->personnel($this->departement('B'), ['ROLE_QUESTIONNAIRE_MANAGER']);
         $collegue = $this->personnel($a);
         $exterieur = $this->personnel($this->departement('C'));
