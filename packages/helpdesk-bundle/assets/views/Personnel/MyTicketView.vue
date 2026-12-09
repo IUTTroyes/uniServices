@@ -36,6 +36,12 @@ const rootCategories = computed(() => {
   return selectedService.value.helpdeskCategories.filter(cat => !cat.parent);
 });
 
+// Tickets reçus : les tickets visibles que la personne n'a pas postés.
+const receivedTicketsList = computed(() => {
+  const postes = new Set(postedTicketsList.value.map((ticket) => ticket.id));
+  return ticketsList.value.filter((ticket) => !postes.has(ticket.id));
+});
+
 const paginatedTickets = computed(() => {
   return ticketsList.value.slice(first.value, first.value + rows.value);
 });

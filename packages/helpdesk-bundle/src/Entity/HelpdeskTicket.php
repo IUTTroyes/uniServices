@@ -106,7 +106,7 @@ class HelpdeskTicket implements TimestampableInterface
     /**
      * @var Collection<int, HelpdeskMessage>
      */
-    #[ORM\OneToMany(targetEntity: HelpdeskMessage::class, mappedBy: 'ticket')]
+    #[ORM\OneToMany(targetEntity: HelpdeskMessage::class, mappedBy: 'ticket', cascade: ['remove'])]
     #[Groups(['ticket:write','ticket:read','ticket:delete'])]
     private Collection $helpdeskMessages;
 

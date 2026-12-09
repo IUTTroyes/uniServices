@@ -5,7 +5,7 @@ import ButtonEdit from '@components/components/Buttons/ButtonEdit.vue'
 import ButtonDelete from '@components/components/Buttons/ButtonDelete.vue'
 import EmptyState from '@components/components/EmptyState.vue'
 import ErrorState from '@components/components/ErrorState.vue'
-import {getTicketsService,deleteTicketService, deleteMessageService} from '@requests';
+import {getTicketsService,deleteTicketService} from '@requests';
 import {getStatutsClasses,getPriorityClasses,priorities,updatePriority} from "@/utils";
 
 
@@ -21,8 +21,8 @@ const modifierTicket = (ticket) => {
 
 const supprimerTicket = async (id) => {
   try {
-    await deleteMessageService(id,true)
-    await deleteTicketService(id, true);
+    // Les messages du ticket sont supprimés avec lui (cascade côté serveur).
+    await deleteTicketService(id);
     ticketsList.value = ticketsList.value.filter(t => t.id !== id);
   }
   catch (error) {
