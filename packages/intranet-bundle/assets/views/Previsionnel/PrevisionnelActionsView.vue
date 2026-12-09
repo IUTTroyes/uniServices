@@ -1,6 +1,6 @@
 <script setup>
 import { ref, onMounted, watch } from 'vue';
-import { EmptyState, ErrorState, ListSkeleton } from '@components';
+import { EmptyState, ErrorState, ListSkeleton, ValidatedInput } from '@components';
 import { getAnneesUniversitairesService, getSemestresService } from '@requests';
 import { useUsersStore } from '@stores';
 import { getSelectedAnneeUniversitaireId } from '@helpers/contexteAnnuel.js';
@@ -115,10 +115,8 @@ const telechargerModele = () => {
       <h3 class="font-semibold">Copier les affectations d’un semestre</h3>
       <p class="text-muted-color">Choisissez un semestre du même diplôme. La copie associe les enseignements par code et type. Un conflit avec une affectation existante bloque la copie.</p>
       <ErrorState v-if="erreurAnnees || erreurSource" compact :show-navigation="false" message="Impossible de charger les semestres source." />
-      <label for="previ-source-annee">Année universitaire source</label>
-      <Select v-model="ancienneAnnee" input-id="previ-source-annee" :options="annees" option-label="libelle" :loading="chargementAnnees" :disabled="enregistrement" />
-      <label for="previ-source-semestre">Semestre source</label>
-      <Select v-model="source" input-id="previ-source-semestre" :options="sources" option-label="label" :loading="chargementSource" :disabled="!ancienneAnnee || enregistrement" />
+      <ValidatedInput v-model="ancienneAnnee" name="previ-source-annee" label="Année universitaire source" type="select" :options="annees.map(a => ({ label: a.libelle, value: a }))" :input-attrs="{ loading: chargementAnnees }" :disabled="enregistrement" compact />
+      <ValidatedInput v-model="source" name="previ-source-semestre" label="Semestre source" type="select" :options="sources.map(s => ({ label: s.label, value: s }))" :input-attrs="{ loading: chargementSource }" :disabled="!ancienneAnnee || enregistrement" compact />
       <Button label="Copier les affectations" icon="pi pi-copy" :disabled="!source || enregistrement" class="self-start" @click="copier" />
     </section>
   </div>

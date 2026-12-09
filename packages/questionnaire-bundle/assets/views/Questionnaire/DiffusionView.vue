@@ -2,9 +2,8 @@
 import { computed, onMounted, ref } from 'vue';
 import { useRoute } from 'vue-router';
 import Button from 'primevue/button';
-import MultiSelect from 'primevue/multiselect';
 import Tag from 'primevue/tag';
-import { ActionButtonVertical, Card, EmptyState, ErrorState, HeaderComponent, Kpi, ListSkeleton } from '@components';
+import { ActionButtonVertical, Card, EmptyState, ErrorState, HeaderComponent, Kpi, ListSkeleton, ValidatedInput } from '@components';
 import { getPersonnelsService } from '@requests';
 import { useConfirmation } from '@composables/useConfirmation';
 import { formatDate } from '@/utils/date';
@@ -161,16 +160,16 @@ onMounted(charger);
               <Tag v-if="section.enseignement" severity="secondary" :value="section.enseignement.code || section.enseignement.libelle" />
               <Tag v-if="section.intervenant" severity="info" :value="`Intervenant : ${section.intervenant}`" />
             </div>
-            <MultiSelect
+            <ValidatedInput
               v-model="choix[section.id]"
+              :name="`destinataires-${section.id}`"
+              type="multiselect"
               :options="options"
-              option-label="label"
-              option-value="value"
               filter
               display="chip"
               placeholder="Aucun destinataire"
-              class="w-full"
-              :aria-labelledby="`titre-${section.id}`"
+              :input-attrs="{ 'aria-labelledby': `titre-${section.id}` }"
+              compact
             />
             <div v-if="section.destinataires.length" class="flex flex-wrap gap-2">
               <Tag

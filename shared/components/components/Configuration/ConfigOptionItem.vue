@@ -133,7 +133,7 @@ const localValue = computed({
     </div>
 
     <div class="flex items-center gap-3 shrink-0 self-end sm:self-center">
-      <!-- Exception ValidatedInput : composant générique d'option de configuration à enregistrement immédiat. -->
+      <!-- Exception ValidatedInput (tous les types ci-dessous) : composant générique d'option de configuration à enregistrement immédiat. -->
       <!-- Type Switch -->
       <ToggleSwitch
         v-if="type === 'switch'"

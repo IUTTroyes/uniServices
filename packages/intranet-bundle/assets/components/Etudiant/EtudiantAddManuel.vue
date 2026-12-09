@@ -249,6 +249,7 @@ const downloadCsv = () => {
             <Button label="Voir les codes étape" class="mx-auto" @click="visible = true"/>
           </div>
           <!--    todo: définir la taille max du fichier      -->
+          <!-- Exception ValidatedInput : zone de dépôt FileUpload avec gabarits personnalisés (#header, #content). -->
           <FileUpload
               name="csvUpload"
               :multiple="false"
@@ -312,6 +313,7 @@ const downloadCsv = () => {
               </ul>
             </Message>
           </div>
+          <!-- Exception ValidatedInput : zone de dépôt FileUpload avec gabarits personnalisés (#header, #content). -->
           <FileUpload
               name="zipUpload"
               :multiple="false"
