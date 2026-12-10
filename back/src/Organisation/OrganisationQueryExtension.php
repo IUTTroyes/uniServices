@@ -7,6 +7,7 @@ use ApiPlatform\Doctrine\Orm\Extension\QueryItemExtensionInterface;
 use ApiPlatform\Doctrine\Orm\Util\QueryNameGeneratorInterface;
 use ApiPlatform\Metadata\Operation;
 use App\Entity\Users\Personnel;
+use Doctrine\ORM\Query\Expr\Join;
 use Doctrine\ORM\QueryBuilder;
 use Symfony\Bundle\SecurityBundle\Security;
 
@@ -49,10 +50,14 @@ final class OrganisationQueryExtension implements QueryCollectionExtensionInterf
         $alias = $qb->getRootAliases()[0];
         $root = $alias;
         $national = $class === \UnifolioBundle\Entity\PortfolioModele::class;
+        $useLeftJoin = $national || $personalEvent || $class === Personnel::class;
         foreach (explode('.', $path) as $association) {
-            $next = $names->generateJoinAlias('organisation');
-            if ($national || $personalEvent || $class === Personnel::class) $qb->leftJoin($alias.'.'.$association, $next);
-            else $qb->innerJoin($alias.'.'.$association, $next);
+            if ($useLeftJoin) {
+                $next = $names->generateJoinAlias('organisation');
+                $qb->leftJoin($alias.'.'.$association, $next);
+            } else {
+                $next = $this->getOrCreateInnerJoin($qb, $names, $alias, $association);
+            }
             $alias = $next;
         }
         $parameter = $names->generateParameterName('organisation');
@@ -66,5 +71,23 @@ final class OrganisationQueryExtension implements QueryCollectionExtensionInterf
         }
         $qb->andWhere($condition)->setParameter($parameter, $etablissement->getId());
         $qb->distinct();
+    }
+
+    private function getOrCreateInnerJoin(QueryBuilder $qb, QueryNameGeneratorInterface $names, string $fromAlias, string $association): string
+    {
+        $target = $fromAlias.'.'.$association;
+        foreach ($qb->getDQLPart('join') as $joins) {
+            foreach ($joins as $join) {
+                if ($join->getJoin() === $target && $join->getJoinType() === Join::INNER_JOIN && empty($join->getCondition())) {
+                    return $join->getAlias();
+                }
+            }
+        }
+        do {
+            $next = $names->generateJoinAlias('organisation');
+        } while (in_array($next, $qb->getAllAliases(), true));
+        $qb->innerJoin($target, $next);
+
+        return $next;
     }
 }

@@ -5,13 +5,18 @@ namespace IntranetBundle\State\Provider\Absence;
 use ApiPlatform\Doctrine\Orm\State\CollectionProvider;
 use ApiPlatform\Metadata\GetCollection;
 use ApiPlatform\Metadata\Operation;
+use ApiPlatform\State\Pagination\ArrayPaginator;
+use ApiPlatform\State\Pagination\Pagination;
 use ApiPlatform\State\ProviderInterface;
+use App\Entity\Etudiant\EtudiantScolariteSemestre;
+use App\Enum\TypeGroupeEnum;
 use IntranetBundle\Entity\Etudiant\EtudiantAbsence;
 
 class AbsenceEpisodeProvider implements ProviderInterface
 {
     public function __construct(
         private CollectionProvider $collectionProvider,
+        private ?Pagination $pagination = null,
     ) {
     }
 
@@ -47,24 +52,40 @@ class AbsenceEpisodeProvider implements ProviderInterface
             return $debutA <=> $debutB;
         });
 
-        if ($this->isFlatMode($context)) {
-            $flatRows = array_map(fn(EtudiantAbsence $absence) => $this->buildFlatRow($absence), $absences);
+        $groupesCache = [];
 
-            return $this->paginateRows($flatRows, $context);
+        if ($this->isFlatMode($context)) {
+            $flatRows = array_map(fn(EtudiantAbsence $absence) => $this->buildFlatRow($absence, $groupesCache), $absences);
+
+            return $this->paginateRows($flatRows, $operation, $context);
         }
 
-        $episodes = $this->buildEpisodes($absences);
+        $episodes = $this->buildEpisodes($absences, $groupesCache);
 
-        return $this->paginateRows($episodes, $context);
+        return $this->paginateRows($episodes, $operation, $context);
     }
 
     /**
      * @param array<int, array<string, mixed>> $rows
-     * @return array<int, array<string, mixed>>
+     * @return array<int, array<string, mixed>>|ArrayPaginator
      */
-    private function paginateRows(array $rows, array $context): array
+    private function paginateRows(array $rows, Operation $operation, array $context): array|ArrayPaginator
     {
+        if ($this->pagination !== null) {
+            if (!$this->pagination->isEnabled($operation, $context)) {
+                return $rows;
+            }
+
+            [, $offset, $limit] = $this->pagination->getPagination($operation, $context);
+
+            return new ArrayPaginator($rows, $offset, $limit);
+        }
+
         $filters = $context['filters'] ?? [];
+        if (isset($filters['pagination']) && false === filter_var($filters['pagination'], FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE)) {
+            return $rows;
+        }
+
         $page = max(1, (int)($filters['page'] ?? 1));
         $itemsPerPage = (int)($filters['itemsPerPage'] ?? 0);
 
@@ -74,7 +95,7 @@ class AbsenceEpisodeProvider implements ProviderInterface
 
         $offset = ($page - 1) * $itemsPerPage;
 
-        return array_slice($rows, $offset, $itemsPerPage);
+        return new ArrayPaginator($rows, $offset, $itemsPerPage);
     }
 
     private function isFlatMode(array $context): bool
@@ -86,9 +107,10 @@ class AbsenceEpisodeProvider implements ProviderInterface
 
     /**
      * @param EtudiantAbsence[] $absences
+     * @param array<int, array<int, array{id: int|null, libelle: string|null, type: string}>> $groupesCache
      * @return array<int, array<string, mixed>>
      */
-    private function buildEpisodes(array $absences): array
+    private function buildEpisodes(array $absences, array &$groupesCache = []): array
     {
         $episodes = [];
         $currentEpisode = null;
@@ -107,7 +129,7 @@ class AbsenceEpisodeProvider implements ProviderInterface
                     $episodes[] = $currentEpisode;
                 }
 
-                $currentEpisode = $this->newEpisode($absence);
+                $currentEpisode = $this->newEpisode($absence, $groupesCache);
                 continue;
             }
 
@@ -148,24 +170,27 @@ class AbsenceEpisodeProvider implements ProviderInterface
     }
 
     /**
+     * @param array<int, array<int, array{id: int|null, libelle: string|null, type: string}>> $groupesCache
      * @return array<string, mixed>
      */
-    private function newEpisode(EtudiantAbsence $absence): array
+    private function newEpisode(EtudiantAbsence $absence, array &$groupesCache = []): array
     {
         $date = $absence->getDateReference()?->format('Y-m-d');
-        $student = $absence->getScolariteSemestre()?->getScolarite()?->getEtudiant();
+        $scolariteSemestre = $absence->getScolariteSemestre();
+        $student = $scolariteSemestre?->getScolarite()?->getEtudiant();
 
         return [
             'id' => sprintf(
                 'episode-%s-%s-%s',
-                $absence->getScolariteSemestre()?->getId() ?? 'none',
+                $scolariteSemestre?->getId() ?? 'none',
                 $absence->isJustifiee() ? 'justifiee' : 'non-justifiee',
                 $date ?? 'unknown'
             ),
             'mode' => 'episode',
             'justifiee' => (bool)$absence->isJustifiee(),
-            'scolariteSemestreId' => $absence->getScolariteSemestre()?->getId(),
+            'scolariteSemestreId' => $scolariteSemestre?->getId(),
             'etudiantDisplay' => $student?->getDisplay() ?? '-',
+            'groupes' => $this->resolveGroupes($scolariteSemestre, $groupesCache),
             'dateDebut' => $date,
             'dateFin' => $date,
             'joursCount' => 1,
@@ -178,19 +203,22 @@ class AbsenceEpisodeProvider implements ProviderInterface
     }
 
     /**
+     * @param array<int, array<int, array{id: int|null, libelle: string|null, type: string}>> $groupesCache
      * @return array<string, mixed>
      */
-    private function buildFlatRow(EtudiantAbsence $absence): array
+    private function buildFlatRow(EtudiantAbsence $absence, array &$groupesCache = []): array
     {
         $date = $absence->getDateReference()?->format('Y-m-d');
-        $student = $absence->getScolariteSemestre()?->getScolarite()?->getEtudiant();
+        $scolariteSemestre = $absence->getScolariteSemestre();
+        $student = $scolariteSemestre?->getScolarite()?->getEtudiant();
 
         return [
             'id' => sprintf('absence-%s', $absence->getId()),
             'mode' => 'flat',
             'justifiee' => (bool)$absence->isJustifiee(),
-            'scolariteSemestreId' => $absence->getScolariteSemestre()?->getId(),
+            'scolariteSemestreId' => $scolariteSemestre?->getId(),
             'etudiantDisplay' => $student?->getDisplay() ?? '-',
+            'groupes' => $this->resolveGroupes($scolariteSemestre, $groupesCache),
             'dateDebut' => $date,
             'dateFin' => $date,
             'joursCount' => 1,
@@ -199,6 +227,52 @@ class AbsenceEpisodeProvider implements ProviderInterface
             'events' => [$this->mapEvent($absence)],
             'absences' => [$this->mapAbsence($absence)],
         ];
+    }
+
+    /**
+     * @param array<int, array<int, array{id: int|null, libelle: string|null, type: string}>> $groupesCache
+     * @return array<int, array{id: int|null, libelle: string|null, type: string}>
+     */
+    private function resolveGroupes(?EtudiantScolariteSemestre $scolariteSemestre, array &$groupesCache): array
+    {
+        $scolariteSemestreId = $scolariteSemestre?->getId();
+        if ($scolariteSemestre === null || $scolariteSemestreId === null) {
+            return [];
+        }
+
+        if (isset($groupesCache[$scolariteSemestreId])) {
+            return $groupesCache[$scolariteSemestreId];
+        }
+
+        $groupes = [];
+        foreach ($scolariteSemestre->getGroupes()->toArray() as $groupe) {
+            if (!$groupe instanceof \App\Entity\Structure\StructureGroupe) {
+                continue;
+            }
+            $type = $groupe->getType();
+            if (!in_array($type, [TypeGroupeEnum::TYPE_GROUPE_TD, TypeGroupeEnum::TYPE_GROUPE_TP], true)) {
+                continue;
+            }
+            $groupes[] = [
+                'id' => $groupe->getId(),
+                'libelle' => $groupe->getLibelle(),
+                'type' => $type->value,
+            ];
+        }
+
+        usort($groupes, static function (array $a, array $b): int {
+            $order = ['TD' => 0, 'TP' => 1];
+            $typeDiff = $order[$a['type']] <=> $order[$b['type']];
+            if ($typeDiff !== 0) {
+                return $typeDiff;
+            }
+
+            return strnatcasecmp((string) ($a['libelle'] ?? ''), (string) ($b['libelle'] ?? ''));
+        });
+
+        $groupesCache[$scolariteSemestreId] = $groupes;
+
+        return $groupes;
     }
 
     /**

@@ -78,6 +78,8 @@ use Symfony\Component\Serializer\Attribute\Groups;
         'event' => new QueryParameter(filter: AbsenceFilter::class),
         'personnel' => new QueryParameter(filter: AbsenceFilter::class),
         'scolariteSemestre' => new QueryParameter(filter: AbsenceFilter::class),
+        'etudiant' => new QueryParameter(filter: AbsenceFilter::class),
+        'groupe' => new QueryParameter(filter: AbsenceFilter::class),
     ]
 )]
 class EtudiantAbsence implements TimestampableInterface

@@ -12,7 +12,7 @@ use IntranetBundle\Enum\EtatJustificatifEnum;
 #[ApiFilter(AbsenceFilter::class)]
 class AbsenceFilter extends AbstractFilter
 {
-    protected function filterProperty(string $property, $value, QueryBuilder $queryBuilder, QueryNameGeneratorInterface $queryNameGenerator, string $resourceClass, ?Operation $operation = null, array $context = []): void
+    protected function filterProperty(string $property, mixed $value, QueryBuilder $queryBuilder, QueryNameGeneratorInterface $queryNameGenerator, string $resourceClass, ?Operation $operation = null, array $context = []): void
     {
         if (null === $value) {
             return;
@@ -43,10 +43,19 @@ class AbsenceFilter extends AbstractFilter
         }
 
         if ('justifiee' === $property) {
+            if (is_string($value) && '' === trim($value)) {
+                return;
+            }
+
+            $justifiee = filter_var($value, FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE);
+            if (null === $justifiee) {
+                return;
+            }
+
             $param = $queryNameGenerator->generateParameterName('justifiee');
             $justificatifAlias = $this->getOrCreateJoin($queryBuilder, $queryNameGenerator, $alias, 'absenceJustificatif');
 
-            if (filter_var($value, FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE)) {
+            if (true === $justifiee) {
                 $queryBuilder
                     ->andWhere(sprintf('%s.etat = :%s', $justificatifAlias, $param))
                     ->setParameter($param, EtatJustificatifEnum::VALIDE);
@@ -55,6 +64,44 @@ class AbsenceFilter extends AbstractFilter
                     ->andWhere(sprintf('(%s.id IS NULL OR %s.etat != :%s)', $justificatifAlias, $justificatifAlias, $param))
                     ->setParameter($param, EtatJustificatifEnum::VALIDE);
             }
+        }
+
+        if ('etudiant' === $property) {
+            $search = trim((string) $value);
+            if ('' === $search) {
+                return;
+            }
+
+            $scolariteSemestreAlias = $this->getOrCreateJoin($queryBuilder, $queryNameGenerator, $alias, 'scolariteSemestre');
+            $scolariteAlias = $this->getOrCreateJoin($queryBuilder, $queryNameGenerator, $scolariteSemestreAlias, 'scolarite');
+            $etudiantAlias = $this->getOrCreateJoin($queryBuilder, $queryNameGenerator, $scolariteAlias, 'etudiant');
+            $param = $queryNameGenerator->generateParameterName('etudiant');
+
+            $queryBuilder
+                ->andWhere(sprintf(
+                    "(LOWER(CONCAT(%s.prenom, ' ', %s.nom)) LIKE :%s OR LOWER(CONCAT(%s.nom, ' ', %s.prenom)) LIKE :%s)",
+                    $etudiantAlias,
+                    $etudiantAlias,
+                    $param,
+                    $etudiantAlias,
+                    $etudiantAlias,
+                    $param
+                ))
+                ->setParameter($param, sprintf('%%%s%%', mb_strtolower($search)));
+        }
+
+        if ('groupe' === $property) {
+            if ('' === trim((string) $value)) {
+                return;
+            }
+
+            $scolariteSemestreAlias = $this->getOrCreateJoin($queryBuilder, $queryNameGenerator, $alias, 'scolariteSemestre');
+            $groupeAlias = $this->getOrCreateJoin($queryBuilder, $queryNameGenerator, $scolariteSemestreAlias, 'groupes');
+            $param = $queryNameGenerator->generateParameterName('groupe');
+
+            $queryBuilder
+                ->andWhere(sprintf('%s.id = :%s', $groupeAlias, $param))
+                ->setParameter($param, (int) $value);
         }
 
         if ('event' === $property) {
@@ -95,9 +142,11 @@ class AbsenceFilter extends AbstractFilter
 
     private function getOrCreateJoin(QueryBuilder $qb, QueryNameGeneratorInterface $queryNameGenerator, string $fromAlias, string $association): string
     {
-        foreach ($qb->getDQLPart('join')[$fromAlias] ?? [] as $join) {
-            if ($join->getJoin() === sprintf('%s.%s', $fromAlias, $association)) {
-                return $join->getAlias();
+        foreach ($qb->getDQLPart('join') as $joins) {
+            foreach ($joins as $join) {
+                if ($join->getJoin() === sprintf('%s.%s', $fromAlias, $association) && empty($join->getCondition())) {
+                    return $join->getAlias();
+                }
             }
         }
 
@@ -114,49 +163,49 @@ class AbsenceFilter extends AbstractFilter
                 'property' => 'annee',
                 'type' => 'int',
                 'required' => false,
-                'openapi' => [
-                    'description' => 'Filter by annee',
-                ],
+                'description' => 'Filter by annee',
             ],
             'anneeUniversitaire' => [
                 'property' => 'anneeUniversitaire',
                 'type' => 'int',
                 'required' => false,
-                'openapi' => [
-                    'description' => 'Filter by anneeUniversitaire',
-                ],
+                'description' => 'Filter by anneeUniversitaire',
             ],
             'justifiee' => [
                 'property' => 'justifiee',
                 'type' => 'bool',
                 'required' => false,
-                'openapi' => [
-                    'description' => 'Filter by justifiee',
-                ],
+                'description' => 'Filter by justifiee',
+            ],
+            'etudiant' => [
+                'property' => 'etudiant',
+                'type' => 'string',
+                'required' => false,
+                'description' => 'Filter by student nom or prenom',
+            ],
+            'groupe' => [
+                'property' => 'groupe',
+                'type' => 'int',
+                'required' => false,
+                'description' => 'Filter by groupe id',
             ],
             'event' => [
                 'property' => 'event',
                 'type' => 'int',
                 'required' => false,
-                'openapi' => [
-                    'description' => 'Filter by event',
-                ],
+                'description' => 'Filter by event',
             ],
             'personnel' => [
                 'property' => 'personnel',
                 'type' => 'int',
                 'required' => false,
-                'openapi' => [
-                    'description' => 'Filter by personnel',
-                ],
+                'description' => 'Filter by personnel',
             ],
             'scolariteSemestre' => [
                 'property' => 'scolariteSemestre',
                 'type' => 'int',
                 'required' => false,
-                'openapi' => [
-                    'description' => 'Filter by scolariteSemestre',
-                ],
+                'description' => 'Filter by scolariteSemestre',
             ],
         ];
     }

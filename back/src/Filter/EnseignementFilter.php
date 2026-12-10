@@ -6,6 +6,7 @@ use ApiPlatform\Doctrine\Orm\Filter\FilterInterface;
 use ApiPlatform\Doctrine\Orm\Util\QueryNameGeneratorInterface;
 use ApiPlatform\Metadata\BackwardCompatibleFilterDescriptionTrait;
 use ApiPlatform\Metadata\Operation;
+use Doctrine\ORM\Query\Expr\Join;
 use Doctrine\ORM\QueryBuilder;
 
 class EnseignementFilter implements FilterInterface
@@ -27,7 +28,7 @@ class EnseignementFilter implements FilterInterface
         }
     }
 
-    protected function filterProperty(string $property, $value, QueryBuilder $queryBuilder, QueryNameGeneratorInterface $queryNameGenerator, string $resourceClass, ?Operation $operation = null, array $context = []): void
+    protected function filterProperty(string $property, mixed $value, QueryBuilder $queryBuilder, QueryNameGeneratorInterface $queryNameGenerator, string $resourceClass, ?Operation $operation = null, array $context = []): void
     {
         if (null === $value) {
             return;
@@ -38,90 +39,86 @@ class EnseignementFilter implements FilterInterface
         $queryBuilder->distinct();
 
         if ('semestre' === $property) {
-            $enseignementUeAlias = $queryNameGenerator->generateJoinAlias('enseignementUe');
-            $ueAlias = $queryNameGenerator->generateJoinAlias('ue');
+            $enseignementUeAlias = $this->getOrCreateInnerJoin($queryBuilder, $queryNameGenerator, $alias, 'enseignementUes', 'enseignementUe');
+            $ueAlias = $this->getOrCreateInnerJoin($queryBuilder, $queryNameGenerator, $enseignementUeAlias, 'ue', 'ue');
 
             $queryBuilder
-                ->join("$alias.enseignementUes", $enseignementUeAlias)
-                ->join("$enseignementUeAlias.ue", $ueAlias)
                 ->andWhere("$ueAlias.semestre = :semestre")
-                ->setParameter("semestre", $value);
+                ->setParameter('semestre', $value);
         }
 
         if ('personnel' === $property) {
-            $previsionnelAlias = $queryNameGenerator->generateJoinAlias('previsionnel');
-            $personnelAlias = $queryNameGenerator->generateJoinAlias('personnel');
-            $anneeUniversitaireAlias = $queryNameGenerator->generateJoinAlias('anneeUniversitaire');
+            $previsionnelAlias = $this->getOrCreateInnerJoin($queryBuilder, $queryNameGenerator, $alias, 'previsionnels', 'previsionnel');
+            $personnelAlias = $this->getOrCreateInnerJoin($queryBuilder, $queryNameGenerator, $previsionnelAlias, 'personnel', 'personnel');
 
             $queryBuilder
-                // si il y a des previsionnels avec des personnels
-                ->join("$alias.previsionnels", $previsionnelAlias)
-                ->join("$previsionnelAlias.personnel", $personnelAlias)
                 ->andWhere("$personnelAlias.id = :personnel")
-                ->setParameter("personnel", $value);
-                if ($context['filters']['anneeUniversitaire'] ?? null) {
-                    $queryBuilder
-                        ->join("$previsionnelAlias.anneeUniversitaire", $anneeUniversitaireAlias)
-                        ->andWhere("$anneeUniversitaireAlias.id = :anneeUniversitaireId")
-                        ->setParameter("anneeUniversitaireId", $context['filters']['anneeUniversitaire']);
-                }
-        }
-
-        if ('annee' === $property) {
-            $enseignementUeAlias = $queryNameGenerator->generateJoinAlias('enseignementUe');
-            $ueAlias = $queryNameGenerator->generateJoinAlias('ue');
-            $semestreAlias = $queryNameGenerator->generateJoinAlias('semestre');
-
-            $queryBuilder
-                ->join("$alias.enseignementUes", $enseignementUeAlias)
-                ->join("$enseignementUeAlias.ue", $ueAlias)
-                ->join("$ueAlias.semestre", $semestreAlias)
-                ->andWhere("$semestreAlias.annee = :annee")
-                ->setParameter("annee", $value);
-        }
-
-        if ('departement' === $property) {
-            $enseignementUeAlias = $queryNameGenerator->generateJoinAlias('enseignementUe');
-            $ueAlias = $queryNameGenerator->generateJoinAlias('ue');
-            $semestreAlias = $queryNameGenerator->generateJoinAlias('semestre');
-            $anneeAlias = $queryNameGenerator->generateJoinAlias('annee');
-            $pnAlias = $queryNameGenerator->generateJoinAlias('pn');
-            $anneeUniversitaireAlias = $queryNameGenerator->generateJoinAlias('anneeUniversitaire');
-            $diplomeAlias = $queryNameGenerator->generateJoinAlias('diplome');
-            $departementAlias = $queryNameGenerator->generateJoinAlias('departement');
-
-            $queryBuilder
-                ->join("$alias.enseignementUes", $enseignementUeAlias)
-                ->join("$enseignementUeAlias.ue", $ueAlias)
-                ->join("$ueAlias.semestre", $semestreAlias)
-                ->join("$semestreAlias.annee" , $anneeAlias)
-                ->join("$anneeAlias.pn", $pnAlias)
-                ->join("$pnAlias.anneeUniversitaire", $anneeUniversitaireAlias)
-                ->join("$pnAlias.diplome", $diplomeAlias)
-                ->join("$diplomeAlias.departement", $departementAlias)
-                ->andWhere("$departementAlias.id = :departement")
-                ->setParameter("departement", $value);
-
-            $anneeUniversitaireId = $context['filters']['anneeUniversitaire'] ?? null;
-            if ($anneeUniversitaireId) {
+                ->setParameter('personnel', $value);
+            if ($context['filters']['anneeUniversitaire'] ?? null) {
+                $anneeUniversitaireAlias = $this->getOrCreateInnerJoin($queryBuilder, $queryNameGenerator, $previsionnelAlias, 'anneeUniversitaire', 'anneeUniversitaire');
                 $queryBuilder
                     ->andWhere("$anneeUniversitaireAlias.id = :anneeUniversitaireId")
-                    ->setParameter("anneeUniversitaireId", $anneeUniversitaireId);
+                    ->setParameter('anneeUniversitaireId', $context['filters']['anneeUniversitaire']);
             }
         }
 
-
-        if ('ue' === $property) {
-            $enseignementUeAlias = $queryNameGenerator->generateJoinAlias('enseignementUe');
-            $ueAlias = $queryNameGenerator->generateJoinAlias('ue');
+        if ('annee' === $property) {
+            $enseignementUeAlias = $this->getOrCreateInnerJoin($queryBuilder, $queryNameGenerator, $alias, 'enseignementUes', 'enseignementUe');
+            $ueAlias = $this->getOrCreateInnerJoin($queryBuilder, $queryNameGenerator, $enseignementUeAlias, 'ue', 'ue');
+            $semestreAlias = $this->getOrCreateInnerJoin($queryBuilder, $queryNameGenerator, $ueAlias, 'semestre', 'semestre');
 
             $queryBuilder
-                ->join("$alias.enseignementUes", $enseignementUeAlias)
-                ->join("$enseignementUeAlias.ue", $ueAlias)
+                ->andWhere("$semestreAlias.annee = :annee")
+                ->setParameter('annee', $value);
+        }
+
+        if ('departement' === $property) {
+            $enseignementUeAlias = $this->getOrCreateInnerJoin($queryBuilder, $queryNameGenerator, $alias, 'enseignementUes', 'enseignementUe');
+            $ueAlias = $this->getOrCreateInnerJoin($queryBuilder, $queryNameGenerator, $enseignementUeAlias, 'ue', 'ue');
+            $semestreAlias = $this->getOrCreateInnerJoin($queryBuilder, $queryNameGenerator, $ueAlias, 'semestre', 'semestre');
+            $anneeAlias = $this->getOrCreateInnerJoin($queryBuilder, $queryNameGenerator, $semestreAlias, 'annee', 'annee');
+            $pnAlias = $this->getOrCreateInnerJoin($queryBuilder, $queryNameGenerator, $anneeAlias, 'pn', 'pn');
+            $diplomeAlias = $this->getOrCreateInnerJoin($queryBuilder, $queryNameGenerator, $pnAlias, 'diplome', 'diplome');
+            $departementAlias = $this->getOrCreateInnerJoin($queryBuilder, $queryNameGenerator, $diplomeAlias, 'departement', 'departement');
+
+            $queryBuilder
+                ->andWhere("$departementAlias.id = :departement")
+                ->setParameter('departement', $value);
+
+            $anneeUniversitaireId = $context['filters']['anneeUniversitaire'] ?? null;
+            if ($anneeUniversitaireId) {
+                $anneeUniversitaireAlias = $this->getOrCreateInnerJoin($queryBuilder, $queryNameGenerator, $pnAlias, 'anneeUniversitaire', 'anneeUniversitaire');
+                $queryBuilder
+                    ->andWhere("$anneeUniversitaireAlias.id = :anneeUniversitaireId")
+                    ->setParameter('anneeUniversitaireId', $anneeUniversitaireId);
+            }
+        }
+
+        if ('ue' === $property) {
+            $enseignementUeAlias = $this->getOrCreateInnerJoin($queryBuilder, $queryNameGenerator, $alias, 'enseignementUes', 'enseignementUe');
+            $ueAlias = $this->getOrCreateInnerJoin($queryBuilder, $queryNameGenerator, $enseignementUeAlias, 'ue', 'ue');
+
+            $queryBuilder
                 ->andWhere("$ueAlias.id = :ue")
-                ->setParameter("ue", $value);
+                ->setParameter('ue', $value);
         }
     }
 
+    private function getOrCreateInnerJoin(QueryBuilder $qb, QueryNameGeneratorInterface $names, string $fromAlias, string $association, string $prefix): string
+    {
+        $target = $fromAlias.'.'.$association;
+        foreach ($qb->getDQLPart('join') as $joins) {
+            foreach ($joins as $join) {
+                if ($join->getJoin() === $target && $join->getJoinType() === Join::INNER_JOIN && empty($join->getCondition())) {
+                    return $join->getAlias();
+                }
+            }
+        }
+        do {
+            $joinAlias = $names->generateJoinAlias($prefix);
+        } while (in_array($joinAlias, $qb->getAllAliases(), true));
+        $qb->innerJoin($target, $joinAlias);
 
+        return $joinAlias;
+    }
 }

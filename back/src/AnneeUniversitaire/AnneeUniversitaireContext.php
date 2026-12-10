@@ -145,11 +145,30 @@ final readonly class AnneeUniversitaireContext
         $year ??= $this->requireId();
         $names = new \ApiPlatform\Doctrine\Orm\Util\QueryNameGenerator();
         foreach (explode('.', $path) as $field) {
-            do { $join = $names->generateJoinAlias('annual_'.$field); } while (in_array($join, $qb->getAllAliases(), true));
-            $qb->innerJoin($alias.'.'.$field, $join);
-            $alias = $join;
+            $alias = $this->getOrCreateInnerJoin($qb, $names, $alias, $field);
         }
-        $parameter = 'annual_context_'.count($qb->getParameters());
+        $idx = count($qb->getParameters());
+        do {
+            $parameter = 'annual_context_' . $idx++;
+        } while ($qb->getParameter($parameter) !== null);
         $qb->distinct()->andWhere($alias.'.id = :'.$parameter)->setParameter($parameter, $year);
+    }
+
+    private function getOrCreateInnerJoin(\Doctrine\ORM\QueryBuilder $qb, \ApiPlatform\Doctrine\Orm\Util\QueryNameGeneratorInterface $names, string $fromAlias, string $field): string
+    {
+        $target = $fromAlias.'.'.$field;
+        foreach ($qb->getDQLPart('join') as $joins) {
+            foreach ($joins as $join) {
+                if ($join->getJoin() === $target && $join->getJoinType() === \Doctrine\ORM\Query\Expr\Join::INNER_JOIN && empty($join->getCondition())) {
+                    return $join->getAlias();
+                }
+            }
+        }
+        do {
+            $joinAlias = $names->generateJoinAlias('annual_'.$field);
+        } while (in_array($joinAlias, $qb->getAllAliases(), true));
+        $qb->innerJoin($target, $joinAlias);
+
+        return $joinAlias;
     }
 }
