@@ -6,7 +6,33 @@ import {
   exportListingSemestreService,
 } from '@requests';
 import type { FilterState } from '@types';
-import type { StudentCardItem, StaffCardItem, GroupesMap, GroupesIdsMap } from '@/types/trombinoscope';
+import type { StudentCardItem, StudentSemestreItem, StaffCardItem, GroupesMap, GroupesIdsMap } from '@/types/trombinoscope';
+
+function extractResourceId(value: any): number | string | null {
+  if (value === null || value === undefined || value === '') return null;
+  if (typeof value === 'object') return value.id ?? null;
+  if (typeof value === 'string' && value.includes('/')) {
+    const parsed = parseInt(value.split('/').pop() || '', 10);
+    return Number.isNaN(parsed) ? null : parsed;
+  }
+  return value;
+}
+
+function mapRawGroups(rawGroups: any[]): { groupes: GroupesMap; groupesIds: GroupesIdsMap } {
+  const groupes: GroupesMap = { CM: [], TD: [], TP: [] };
+  const groupesIds: GroupesIdsMap = { CM: [], TD: [], TP: [] };
+
+  (rawGroups || []).forEach((g: any) => {
+    const rawType = String(g.type || 'TD').toUpperCase();
+    const type = (['CM', 'TD', 'TP'].includes(rawType) ? rawType : 'TD') as 'CM' | 'TD' | 'TP';
+    if (groupes[type]) {
+      groupes[type].push(g.libelle);
+      groupesIds[type].push(g.id);
+    }
+  });
+
+  return { groupes, groupesIds };
+}
 
 export function mapEtudiantToStudentCard(
   e: any,
@@ -19,13 +45,11 @@ export function mapEtudiantToStudentCard(
   if (selectedAnneeUnivId) {
     activeScol =
       scolarites.find((s: any) => {
-        const au = s?.anneeUniversitaire;
-        const auId = au?.id ?? (typeof au === 'string' ? parseInt(au.split('/').pop() || '') : null);
+        const auId = extractResourceId(s?.anneeUniversitaire);
         return auId === selectedAnneeUnivId && s?.actif === true;
       }) ||
       scolarites.find((s: any) => {
-        const au = s?.anneeUniversitaire;
-        const auId = au?.id ?? (typeof au === 'string' ? parseInt(au.split('/').pop() || '') : null);
+        const auId = extractResourceId(s?.anneeUniversitaire);
         return auId === selectedAnneeUnivId;
       });
   }
@@ -36,11 +60,28 @@ export function mapEtudiantToStudentCard(
 
   const scolariteSemestres = activeScol?.scolariteSemestre || [];
 
+  const semestres: StudentSemestreItem[] = scolariteSemestres
+    .map((ss: any) => {
+      const semObj = ss?.semestre;
+      const legacySem = ss?.legacyContext?.semestre;
+      const id = extractResourceId(semObj) ?? legacySem?.oldId ?? null;
+      const libelle = semObj?.libelle ?? legacySem?.libelle ?? '';
+      const { groupes, groupesIds } = mapRawGroups(ss?.groupes || []);
+
+      return {
+        id,
+        libelle,
+        groupes,
+        groupesIds,
+      };
+    })
+    .filter((s: StudentSemestreItem) => s.id !== null || s.libelle !== '');
+
   let activeScolSem: any = null;
-  if (semesterFilter) {
+  if (semesterFilter !== null && semesterFilter !== '') {
     activeScolSem = scolariteSemestres.find((ss: any) => {
-      const sId = ss?.semestre?.id ?? ss?.legacyContext?.semestre?.oldId;
-      return sId === semesterFilter;
+      const sId = extractResourceId(ss?.semestre) ?? ss?.legacyContext?.semestre?.oldId;
+      return sId !== null && String(sId) === String(semesterFilter);
     });
   }
   if (!activeScolSem) {
@@ -50,24 +91,20 @@ export function mapEtudiantToStudentCard(
   const semObj = activeScolSem?.semestre;
   const legacySem = activeScolSem?.legacyContext?.semestre;
 
-  const semestreId = semObj?.id ?? legacySem?.oldId ?? null;
+  const semestreId = extractResourceId(semObj) ?? legacySem?.oldId ?? null;
   const semestreLibelle = semObj?.libelle ?? legacySem?.libelle ?? '';
 
-  const groupesMap: GroupesMap = { CM: [], TD: [], TP: [] };
-  const groupesIdsMap: GroupesIdsMap = { CM: [], TD: [], TP: [] };
+  const allSemestreLabels = [...new Set(semestres.map((s) => s.libelle).filter(Boolean))];
+  const scolariteLabel =
+    (semesterFilter ? semestreLibelle : allSemestreLabels.join(' / ')) ||
+    semestreLibelle ||
+    (activeScol ? `Scolarité #${activeScol.id}` : 'Inscrit');
 
   const rawGroups = activeScolSem?.groupes && activeScolSem.groupes.length > 0
     ? activeScolSem.groupes
     : (e.groupes || []);
 
-  rawGroups.forEach((g: any) => {
-    const rawType = String(g.type || 'TD').toUpperCase();
-    const type = (['CM', 'TD', 'TP'].includes(rawType) ? rawType : 'TD') as 'CM' | 'TD' | 'TP';
-    if (groupesMap[type]) {
-      groupesMap[type].push(g.libelle);
-      groupesIdsMap[type].push(g.id);
-    }
-  });
+  const { groupes: groupesMap, groupesIds: groupesIdsMap } = mapRawGroups(rawGroups);
 
   return {
     id: e.id,
@@ -77,9 +114,10 @@ export function mapEtudiantToStudentCard(
     mailPerso: e.mailPerso,
     photoName: e.photoName,
     scolarites,
-    scolarite: semestreLibelle || (activeScol ? `Scolarité #${activeScol.id}` : 'Inscrit'),
+    scolarite: scolariteLabel,
     semestre: semestreId,
     semestreLibelle,
+    semestres,
     groupes: groupesMap,
     groupesIds: groupesIdsMap,
     numEtudiant: e.num_etudiant || e.numEtudiant || '',
