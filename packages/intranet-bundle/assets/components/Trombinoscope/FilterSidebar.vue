@@ -3,11 +3,13 @@ import { computed, onMounted, ref, watch } from 'vue';
 import InputText from 'primevue/inputtext';
 import Select from 'primevue/select';
 import type { FilterState } from '@types';
-import { getDepartementSemestresService, getGroupesSemestreService } from '@requests';
-import { useUsersStore } from '@stores';
+import { getSemestresService, getGroupesService } from '@requests';
+import { useUsersStore, useAnneeUnivStore } from '@stores';
 
 const usersStore = useUsersStore();
+const anneeUnivStore = useAnneeUnivStore();
 const departementId = computed(() => usersStore.departementDefaut?.id);
+const selectedAnneeUnivId = computed(() => anneeUnivStore.selectedAnneeUniv?.id ?? anneeUnivStore.anneeUniv?.id ?? null);
 
 interface Props {
   filters: FilterState;
@@ -31,11 +33,20 @@ const loaded = ref(false);
 const semesters = ref<Array<{ id: number; libelle: string }>>([]);
 const availableGroups = ref<Array<{ id: number; libelle: string; type: string }>>([]);
 const loadingGroups = ref(false);
+let groupsRequestToken = 0;
+let lastGroupsQueryKey = '';
 
 const loadSemesters = async () => {
   if (!departementId.value) return;
   try {
-    const res = await getDepartementSemestresService(departementId.value);
+    const params: Record<string, any> = {
+      departement: departementId.value,
+      pagination: false,
+    };
+    if (selectedAnneeUnivId.value) {
+      params.anneeUniversitaire = selectedAnneeUnivId.value;
+    }
+    const res = await getSemestresService(params);
     const list = Array.isArray(res) ? res : (res?.member || []);
     semesters.value = list;
   } catch (err) {
@@ -56,20 +67,40 @@ watch(departementId, async (newVal, oldVal) => {
   }
 });
 
-const updateAvailableGroups = async () => {
-  const currentSem = props.filters.studentFilters.semester;
-  const currentType = props.filters.studentFilters.groupType;
+watch(selectedAnneeUnivId, async (newVal, oldVal) => {
+  if (newVal && newVal !== oldVal) {
+    await loadSemesters();
+  }
+});
 
+const updateAvailableGroups = async (
+  currentSem: number | null = props.filters.studentFilters.semester,
+  currentType: 'CM' | 'TD' | 'TP' | null = props.filters.studentFilters.groupType
+) => {
   if (!currentSem || !currentType) {
+    groupsRequestToken++;
+    lastGroupsQueryKey = '';
     availableGroups.value = [];
+    loadingGroups.value = false;
     return;
   }
 
+  const queryKey = `${currentSem}:${currentType}`;
+  if (queryKey === lastGroupsQueryKey) {
+    return;
+  }
+  lastGroupsQueryKey = queryKey;
+  const token = ++groupsRequestToken;
+
   loadingGroups.value = true;
   try {
-    const res = await getGroupesSemestreService(currentSem);
-    const member: any[] = res?.member || res?.data?.member || (Array.isArray(res) ? res : []);
-    const filtered = member.filter((g: any) => g.type === currentType);
+    const res = await getGroupesService(
+      { semestre: currentSem, type: currentType, pagination: false },
+      '/mini'
+    );
+    if (token !== groupsRequestToken) return;
+    const member: any[] = Array.isArray(res) ? res : (res?.member || res?.data?.member || []);
+    const filtered = member.filter((g: any) => String(g.type || '').toUpperCase() === currentType);
     filtered.sort((a: any, b: any) => (a.libelle || '').localeCompare(b.libelle || ''));
     availableGroups.value = filtered.map((g: any) => ({
       id: g.id,
@@ -77,12 +108,24 @@ const updateAvailableGroups = async () => {
       type: g.type,
     }));
   } catch (err) {
+    if (token !== groupsRequestToken) return;
+    lastGroupsQueryKey = '';
     console.error('Erreur chargement groupes:', err);
     availableGroups.value = [];
   } finally {
-    loadingGroups.value = false;
+    if (token === groupsRequestToken) {
+      loadingGroups.value = false;
+    }
   }
 };
+
+watch(
+  () => [props.filters.studentFilters.semester, props.filters.studentFilters.groupType] as const,
+  ([sem, groupType]) => {
+    updateAvailableGroups(sem ?? null, groupType ?? null);
+  },
+  { immediate: true }
+);
 
 const availableStaffStatuts = computed(() => {
   const statuts = props.staff.map((s: any) => s.statut).filter(Boolean);
@@ -125,7 +168,7 @@ const updateMode = (mode: 'students' | 'staff') => {
       department: null,
     },
   });
-  availableGroups.value = [];
+  updateAvailableGroups(null, null);
 };
 
 const updateStudentSemester = (semester: number | null) => {
@@ -137,10 +180,11 @@ const updateStudentSemester = (semester: number | null) => {
       group: null,
     },
   });
-  availableGroups.value = [];
+  updateAvailableGroups(semester, null);
 };
 
 const updateStudentGroupType = (groupType: 'CM' | 'TD' | 'TP' | null) => {
+  const currentSem = props.filters.studentFilters.semester;
   emit('updateFilters', {
     studentFilters: {
       ...props.filters.studentFilters,
@@ -148,11 +192,7 @@ const updateStudentGroupType = (groupType: 'CM' | 'TD' | 'TP' | null) => {
       group: null,
     },
   });
-  if (groupType) {
-    updateAvailableGroups();
-  } else {
-    availableGroups.value = [];
-  }
+  updateAvailableGroups(currentSem, groupType);
 };
 
 const updateStudentGroup = (group: number | string | null) => {

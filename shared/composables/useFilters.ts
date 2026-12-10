@@ -42,14 +42,36 @@ export function useFilters(students: Ref<Etudiant[]>, staff: Ref<Personnel[]>) {
         // Apply semester filter
         if (filters.value.studentFilters.semester !== null && filters.value.studentFilters.semester !== '') {
             const targetSem = String(filters.value.studentFilters.semester);
-            result = result.filter(student => {
-                const s = (student as any).semestre;
-                const lib = (student as any).semestreLibelle;
-                return (
-                    (s !== undefined && s !== null && String(s) === targetSem) ||
-                    (lib && String(lib).toLowerCase() === targetSem.toLowerCase())
+            result = result.reduce<Etudiant[]>((acc, student) => {
+                const s = student as any;
+                const semestresList: any[] = Array.isArray(s.semestres) ? s.semestres : [];
+                const matchedSem = semestresList.find(sem =>
+                    (sem?.id !== undefined && sem?.id !== null && String(sem.id) === targetSem) ||
+                    (sem?.libelle && String(sem.libelle).toLowerCase() === targetSem.toLowerCase())
                 );
-            });
+
+                if (matchedSem) {
+                    acc.push({
+                        ...s,
+                        semestre: matchedSem.id ?? s.semestre,
+                        semestreLibelle: matchedSem.libelle || s.semestreLibelle,
+                        scolarite: matchedSem.libelle || s.scolarite,
+                        groupes: matchedSem.groupes ?? s.groupes,
+                        groupesIds: matchedSem.groupesIds ?? s.groupesIds,
+                    });
+                    return acc;
+                }
+
+                const singleSem = s.semestre;
+                const lib = s.semestreLibelle;
+                if (
+                    (singleSem !== undefined && singleSem !== null && String(singleSem) === targetSem) ||
+                    (lib && String(lib).toLowerCase() === targetSem.toLowerCase())
+                ) {
+                    acc.push(student);
+                }
+                return acc;
+            }, []);
         }
 
         // Apply group filters

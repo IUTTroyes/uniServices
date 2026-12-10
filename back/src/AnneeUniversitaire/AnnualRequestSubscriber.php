@@ -93,8 +93,12 @@ final readonly class AnnualRequestSubscriber implements EventSubscriberInterface
     private function normaliser(\Symfony\Component\HttpFoundation\Request $request): void
     {
         $id = $this->context->requireId($request);
+        $filters = $request->attributes->get('_api_filters');
+        if ($filters === null) {
+            $queryString = \ApiPlatform\State\Util\RequestParser::getQueryString($request);
+            $filters = $queryString ? \ApiPlatform\State\Util\RequestParser::parseRequestParams($queryString) : $request->query->all();
+        }
         $request->query->set('anneeUniversitaire', $id);
-        $filters = $request->attributes->get('_api_filters', []);
         $filters['anneeUniversitaire'] = $id;
         $request->attributes->set('_api_filters', $filters);
     }
