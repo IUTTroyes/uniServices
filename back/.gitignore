@@ -7,7 +7,6 @@
 /public/bundles/
 /var/
 /vendor/
-/migrations/*
 ###< symfony/framework-bundle ###
 
 ###> lexik/jwt-authentication-bundle ###
@@ -19,14 +18,3 @@ phpstan.dist.neon
 ###< phpstan/phpstan ###
 
 .idea/
-
-# Migrations
-/back/migrations/*.php
-
-# Architecture multi-établissements (migration additive suivie)
-!/migrations/Version20261202090000.php
-!/migrations/Version20261202120000.php
-!/migrations/Version20261202130000.php
-!/migrations/Version20261207100000.php
-
-!/migrations/Version20261203090000.php
