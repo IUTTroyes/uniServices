@@ -15,7 +15,7 @@ onMounted(() => {
 
 <template>
   <div v-if="security.departments.length" class="layout-context-department">
-    <span class="layout-context-label">Département actif</span>
+    <span class="layout-context-label">Département</span>
     <!-- Sélecteur de contexte : Select PrimeVue, hors ValidatedInput comme les filtres. -->
     <Select v-if="security.departments.length > 1" :model-value="selection" :options="security.departments"
       option-label="libelle" option-value="id" aria-label="Département actif" @change="choisir($event.value)" />
