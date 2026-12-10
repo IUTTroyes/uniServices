@@ -366,10 +366,10 @@ const selectAnneeUniversitaire = (annee) => {
   <section class="layout-context" aria-label="Contexte de travail">
     <DepartementSelect v-if="userStore.userType === 'personnels'" />
     <div v-else class="layout-context-department">
-      <span class="layout-context-label">Département actif</span>
+      <span class="layout-context-label">Département</span>
       <button v-if="canChangeDepartement" type="button" class="layout-context-switch"
         @click="toggleDeptMenu" aria-haspopup="true" aria-controls="dept_menu"
-        :aria-label="`Département actif : ${departementLabel}. Changer de département`">
+        :aria-label="`Département : ${departementLabel}. Changer de département`">
         <i class="pi pi-building" aria-hidden="true"></i>
         <span>{{ departementLabel }}</span>
         <i class="pi pi-chevron-down" aria-hidden="true"></i>
