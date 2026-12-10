@@ -158,6 +158,8 @@ final class OrganisationController extends AbstractController
         foreach ($packages as $package) {
             if (!is_string($package) || !preg_match('/^[a-z]+$/', $package)) throw new BadRequestHttpException('Module invalide.');
         }
+        // Les rôles calculés (catégorie, prévisionnel) ne s'attribuent pas.
+        $roles = array_values(array_diff($roles, $registry->getRolesCalcules()));
         if (($data['etablissement'] ?? null) === null) {
             $personnel->setInstancePermissions($roles)->setInstancePackages($packages);
         } else {

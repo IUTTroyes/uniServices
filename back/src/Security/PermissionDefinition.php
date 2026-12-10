@@ -10,7 +10,9 @@ class PermissionDefinition
         private readonly string $label,
         private readonly string $package,
         private readonly array $inheritedRoles = [],
-        private readonly bool $defaultAccess = false
+        private readonly bool $defaultAccess = false,
+        /** Rôle déduit de la personne (catégorie, activité) : jamais attribué ni lu dans une affectation. */
+        private readonly bool $calcule = false,
     ) {}
 
     public function getCode(): string
@@ -43,6 +45,11 @@ class PermissionDefinition
         return $this->defaultAccess;
     }
 
+    public function isCalcule(): bool
+    {
+        return $this->calcule;
+    }
+
     public function toArray(): array
     {
         return [
@@ -52,6 +59,7 @@ class PermissionDefinition
             'package' => $this->package,
             'inheritedRoles' => $this->inheritedRoles,
             'defaultAccess' => $this->defaultAccess,
+            'calcule' => $this->calcule,
         ];
     }
 }

@@ -30,8 +30,9 @@ class CorePermissionProvider implements PermissionProviderInterface
                 'ROLE_PERMANENT',
             ]),
             new PermissionDefinition('intranet.permanent', 'ROLE_PERMANENT', 'Personnel permanent', 'intranet', []),
-            new PermissionDefinition('intranet.teacher', 'ROLE_TEACHER', 'Enseignant', 'intranet', []),
-            new PermissionDefinition('intranet.biatss', 'ROLE_BIATSS', 'BIATSS', 'intranet', []),
+            // Rôles calculés depuis la catégorie du personnel et son prévisionnel (UserEffectivePermissionService).
+            new PermissionDefinition('intranet.teacher', 'ROLE_TEACHER', 'Enseignant', 'intranet', [], false, true),
+            new PermissionDefinition('intranet.biatss', 'ROLE_BIATSS', 'BIATSS', 'intranet', [], false, true),
             new PermissionDefinition('intranet.assistant', 'ROLE_ASSISTANT', 'Assistant de formation', 'intranet', []),
             new PermissionDefinition('intranet.scolarite', 'ROLE_SCOLARITE', 'Scolarité', 'intranet', []),
             new PermissionDefinition('intranet.direction', 'ROLE_DIRECTION', 'Direction (historique)', 'intranet', []),

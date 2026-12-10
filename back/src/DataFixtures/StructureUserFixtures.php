@@ -4,6 +4,7 @@ namespace App\DataFixtures;
 
 use App\Entity\Users\Etudiant;
 use App\Entity\Users\Personnel;
+use App\Enum\CategoriePersonnelEnum;
 use App\Enum\StatutEnum;
 use Doctrine\Bundle\FixturesBundle\Fixture;
 use Doctrine\Common\DataFixtures\OrderedFixtureInterface;
@@ -34,6 +35,7 @@ class StructureUserFixtures extends Fixture implements OrderedFixtureInterface
             ->setMailUniv('personnel.user@univ-reims.fr')
             ->setPassword($password)
             ->setStatut(StatutEnum::MCF)
+            ->setCategorie(CategoriePersonnelEnum::ENSEIGNANT)
             ->setPrenom('John')
             ->setNom('DOE')
             ->setPhotoName('noimage.png');
@@ -46,6 +48,7 @@ class StructureUserFixtures extends Fixture implements OrderedFixtureInterface
             ->setMailUniv('superadmin@univ-reims.fr')
             ->setPassword($password)
             ->setStatut(StatutEnum::MCF)
+            ->setCategorie(CategoriePersonnelEnum::ENSEIGNANT)
             ->setPrenom('Super')
             ->setNom('ADMIN')
             ->setPhotoName('noimage.png')
@@ -59,6 +62,7 @@ class StructureUserFixtures extends Fixture implements OrderedFixtureInterface
             ->setMailUniv('finance@univ-reims.fr')
             ->setPassword($passwordFinance)
             ->setStatut(StatutEnum::BIATSS)
+            ->setCategorie(CategoriePersonnelEnum::BIATSS)
             ->setPrenom('Service')
             ->setNom('FINANCE')
             ->setPhotoName('noimage.png');
@@ -71,6 +75,7 @@ class StructureUserFixtures extends Fixture implements OrderedFixtureInterface
             ->setMailUniv('assistante.mmi@univ-reims.fr')
             ->setPassword($passwordAssistante)
             ->setStatut(StatutEnum::BIATSS)
+            ->setCategorie(CategoriePersonnelEnum::BIATSS)
             ->setPrenom('Sophie')
             ->setNom('ASSISTANTE')
             ->setPhotoName('noimage.png');

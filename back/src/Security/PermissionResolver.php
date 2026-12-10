@@ -28,6 +28,8 @@ class PermissionResolver
         ), ['auth']))); // Le socle (auth) est toujours actif, comme dans UserPackageResolver.
         // A scoped role must never be granted by a flat role list or inheritance.
         $assignedRoles = array_values(array_diff($assignedRoles, ['ROLE_RESP_PARCOURS']));
+        // Un rôle calculé encore présent dans une affectation historique est ignoré.
+        $assignedRoles = array_values(array_diff($assignedRoles, $this->registry->getRolesCalcules()));
         $aliases = ['ROLE_NOTE' => 'ROLE_NOTES_MANAGER', 'ROLE_RESP_NOTES' => 'ROLE_NOTES_MANAGER', 'ROLE_STAGE' => 'ROLE_STAGE_MANAGER'];
         $assignedRoles = array_map(static fn (string $role): string => $aliases[$role] ?? $role, $assignedRoles);
         $allPermissions = $this->registry->getPermissions();
@@ -57,7 +59,7 @@ class PermissionResolver
                 foreach ($definition->getInheritedRoles() as $inheritedRole) {
                     if ($inheritedRole !== 'ROLE_RESP_PARCOURS' && !isset($resolved[$inheritedRole])) {
                         $inheritedDef = $this->registry->getPermissionByRole($inheritedRole);
-                        if ($inheritedDef && in_array($inheritedDef->getPackage(), $activePackages, true)) {
+                        if ($inheritedDef && !$inheritedDef->isCalcule() && in_array($inheritedDef->getPackage(), $activePackages, true)) {
                             $resolved[$inheritedRole] = true;
                             $toProcess[] = $inheritedRole;
                         }

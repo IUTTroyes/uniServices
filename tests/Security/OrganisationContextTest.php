@@ -58,7 +58,7 @@ final class OrganisationContextTest extends TestCase
         $a = new Etablissement(); (new \ReflectionProperty($a, 'id'))->setValue($a, 1);
         $b = new Etablissement(); (new \ReflectionProperty($b, 'id'))->setValue($b, 2);
         $p = new Personnel();
-        $p->addEtablissementPersonnel((new PersonnelEtablissement())->setEtablissement($a)->setPackages(['intranet'])->setPermissions(['ROLE_TEACHER']));
+        $p->addEtablissementPersonnel((new PersonnelEtablissement())->setEtablissement($a)->setPackages(['intranet'])->setPermissions(['ROLE_EDT']));
         $p->addEtablissementPersonnel((new PersonnelEtablissement())->setEtablissement($b));
         $p->addDepartementPersonnel((new StructureDepartementPersonnel())->setDepartement((new StructureDepartement())->setEtablissement($b))->setDefaut(true)->setPackages(['intranet'])->setPermissions(['ROLE_ADMIN']));
         $security = $this->createMock(Security::class); $security->method('getUser')->willReturn($p);
@@ -66,13 +66,13 @@ final class OrganisationContextTest extends TestCase
         $permissions = new UserEffectivePermissionService(new PermissionResolver(new PermissionRegistry([new CorePermissionProvider()])), $requests);
         $context = new ContexteEtablissement($security, $requests, $this->createMock(EntityManagerInterface::class), $permissions);
         self::assertSame($a, $context->courant());
-        self::assertTrue($permissions->hasPermission($p, 'ROLE_TEACHER'));
+        self::assertTrue($permissions->hasPermission($p, 'ROLE_EDT'));
         self::assertFalse($permissions->hasPermission($p, 'ROLE_ADMIN'));
         self::assertNull($permissions->getActiveDepartment($p));
 
         $a->setActif(false);
         self::assertSame($b, $context->courant());
-        self::assertFalse($permissions->hasPermission($p, 'ROLE_TEACHER'));
+        self::assertFalse($permissions->hasPermission($p, 'ROLE_EDT'));
         self::assertTrue($permissions->hasPermission($p, 'ROLE_ADMIN'));
     }
 
@@ -81,19 +81,19 @@ final class OrganisationContextTest extends TestCase
         $a = new Etablissement(); (new \ReflectionProperty($a, 'id'))->setValue($a, 1);
         $b = new Etablissement(); (new \ReflectionProperty($b, 'id'))->setValue($b, 2);
         $p = new Personnel();
-        $p->addEtablissementPersonnel((new PersonnelEtablissement())->setEtablissement($a)->setPackages(['intranet'])->setPermissions(['ROLE_TEACHER']));
-        $p->addEtablissementPersonnel((new PersonnelEtablissement())->setEtablissement($b)->setPackages(['intranet'])->setPermissions(['ROLE_BIATSS']));
+        $p->addEtablissementPersonnel((new PersonnelEtablissement())->setEtablissement($a)->setPackages(['intranet'])->setPermissions(['ROLE_SCOLARITE']));
+        $p->addEtablissementPersonnel((new PersonnelEtablissement())->setEtablissement($b)->setPackages(['intranet'])->setPermissions(['ROLE_ASSISTANT']));
         $security = $this->createMock(Security::class); $security->method('getUser')->willReturn($p);
         $requests = new RequestStack(); $requests->push(new Request());
         $permissions = new UserEffectivePermissionService(new PermissionResolver(new PermissionRegistry([new CorePermissionProvider()])), $requests);
         $context = new ContexteEtablissement($security, $requests, $this->createMock(EntityManagerInterface::class), $permissions);
         self::assertSame($a, $context->courant());
-        self::assertTrue($permissions->hasPermission($p, 'ROLE_TEACHER'));
-        self::assertFalse($permissions->hasPermission($p, 'ROLE_BIATSS'));
+        self::assertTrue($permissions->hasPermission($p, 'ROLE_SCOLARITE'));
+        self::assertFalse($permissions->hasPermission($p, 'ROLE_ASSISTANT'));
         $requests->getCurrentRequest()->headers->set('X-Etablissement', '2');
         self::assertSame($b, $context->courant());
-        self::assertFalse($permissions->hasPermission($p, 'ROLE_TEACHER'));
-        self::assertTrue($permissions->hasPermission($p, 'ROLE_BIATSS'));
+        self::assertFalse($permissions->hasPermission($p, 'ROLE_SCOLARITE'));
+        self::assertTrue($permissions->hasPermission($p, 'ROLE_ASSISTANT'));
     }
 
     public function testHabilitationDeServiceNeVautPasPourLeServiceVoisin(): void

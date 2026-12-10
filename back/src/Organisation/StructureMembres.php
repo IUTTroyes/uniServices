@@ -192,6 +192,8 @@ final class StructureMembres
     {
         $etablissement = $structure->getEtablissement() ?? throw new BadRequestHttpException('Structure sans établissement.');
         $this->validerListes($permissions, $packages);
+        // Les rôles calculés (catégorie, prévisionnel) ne s'attribuent pas.
+        $permissions = array_values(array_diff($permissions, $this->registry->getRolesCalcules()));
         if (!$superAdmin) {
             if (!$personnel->appartientAEtablissement($etablissement)) throw new BadRequestHttpException('Ce personnel n’est pas rattaché à l’établissement.');
             if (array_intersect($permissions, self::ROLES_RESERVES) !== []) throw new AccessDeniedHttpException('Ce rôle est attribué par le super administrateur.');

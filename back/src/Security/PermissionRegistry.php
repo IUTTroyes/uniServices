@@ -36,4 +36,13 @@ class PermissionRegistry
     {
         return $this->permissions[$role] ?? null;
     }
+
+    /** @return list<string> Rôles calculés, à ignorer dans les listes attribuées. */
+    public function getRolesCalcules(): array
+    {
+        return array_values(array_map(
+            static fn (PermissionDefinition $definition): string => $definition->getRole(),
+            array_filter($this->permissions, static fn (PermissionDefinition $definition): bool => $definition->isCalcule()),
+        ));
+    }
 }

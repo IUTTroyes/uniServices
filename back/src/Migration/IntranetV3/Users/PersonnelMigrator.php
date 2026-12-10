@@ -63,6 +63,10 @@ SQL;
                 $statut = $this->mapStatut($row['statut']);
                 if (null !== $statut) {
                     $entity->setStatut($statut);
+                    // Catégorie déduite du statut seulement si elle n'a pas encore été renseignée.
+                    if (null === $entity->getCategorie()) {
+                        $entity->setCategorie(\App\Enum\CategoriePersonnelEnum::depuisStatut($statut));
+                    }
                 } elseif (null !== $row['statut'] && '' !== trim((string) $row['statut'])) {
                     $unknownStatuses[(string) $row['statut']] = ($unknownStatuses[(string) $row['statut']] ?? 0) + 1;
                 }

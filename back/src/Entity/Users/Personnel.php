@@ -4,6 +4,7 @@ namespace App\Entity\Users;
 
 use ApiPlatform\Doctrine\Orm\Filter\SearchFilter;
 use ApiPlatform\Doctrine\Orm\Filter\OrderFilter;
+use ApiPlatform\Metadata\ApiProperty;
 use ApiPlatform\Metadata\ApiResource;
 use ApiPlatform\Metadata\Delete;
 use ApiPlatform\Metadata\Get;
@@ -26,6 +27,7 @@ use App\Entity\Structure\StructureDiplome;
 use App\Entity\Contracts\TimestampableInterface;
 use App\Entity\Traits\TimestampableTrait;
 use App\Entity\Traits\OldIdTrait;
+use App\Enum\CategoriePersonnelEnum;
 use App\Enum\StatutEnum;
 use App\Filter\PersonnelFilter;
 use App\Repository\PersonnelRepository;
@@ -222,6 +224,12 @@ class Personnel implements UserInterface, PasswordAuthenticatedUserInterface, Ti
     #[ORM\Column(length: 15, nullable: true, enumType: StatutEnum::class)]
     #[Groups(['personnel:detail', 'previsionnel_personnel:read', 'previsionnel_all_personnels:read', 'personnel:liste', 'departement_personnel:read', 'personnel:config'])]
     private ?StatutEnum $statut = null;
+
+    /** Catégorie statutaire ; null tant qu'elle n'est pas renseignée. */
+    #[ORM\Column(length: 15, nullable: true, enumType: CategoriePersonnelEnum::class)]
+    #[ApiProperty(securityPostDenormalize: "is_granted('CAN_EDIT_PERSONNEL_CATEGORIE', object)")]
+    #[Groups(['personnel:detail', 'personnel:liste', 'departement_personnel:read', 'personnel:config'])]
+    private ?CategoriePersonnelEnum $categorie = null;
 
     #[ORM\Column(length: 10, nullable: true)]
     #[Groups(['personnel:detail'])]
@@ -787,6 +795,18 @@ class Personnel implements UserInterface, PasswordAuthenticatedUserInterface, Ti
     public function setStatut(?StatutEnum $statut): static
     {
         $this->statut = $statut;
+
+        return $this;
+    }
+
+    public function getCategorie(): ?CategoriePersonnelEnum
+    {
+        return $this->categorie;
+    }
+
+    public function setCategorie(?CategoriePersonnelEnum $categorie): static
+    {
+        $this->categorie = $categorie;
 
         return $this;
     }

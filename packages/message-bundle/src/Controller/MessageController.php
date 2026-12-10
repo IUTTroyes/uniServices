@@ -2,6 +2,7 @@
 
 namespace MessageBundle\Controller;
 
+use App\Enum\CategoriePersonnelEnum;
 use App\Entity\Structure\StructureDepartement;
 use App\Entity\Structure\StructureDepartementPersonnel;
 use App\Entity\Structure\StructureGroupe;
@@ -534,7 +535,7 @@ class MessageController extends AbstractController
             $statutVal = $p->getStatut()?->value;
             $isNonTeacher = in_array(mb_strtoupper(trim((string) $statutVal)), ['ADM', 'TEC', 'ASS', 'BIATSS'], true);
             $isTeacher = !$isNonTeacher && (
-                in_array('ROLE_TEACHER', $permissions, true)
+                $p->getCategorie() === CategoriePersonnelEnum::ENSEIGNANT
                 || in_array('ROLE_PERMANENT', $permissions, true)
                 || in_array('ROLE_RESP_PARCOURS', $permissions, true)
                 || in_array('ROLE_DIRECTEUR_ETUDES', $permissions, true)
@@ -722,7 +723,7 @@ class MessageController extends AbstractController
             $enseignantsType = (string) ($payload['enseignantsType'] ?? 'ALL'); // ALL, PERMANENT, VACATAIRE, NOMINATIF
             $deptTeachers = [];
             foreach ($this->personnelsDuPerimetre($departement, $departement?->getEtablissement() ?? $this->contexte->courant()) as ['personnel' => $p, 'permissions' => $permissions]) {
-                if (in_array('ROLE_TEACHER', $permissions, true) || $this->isTeacherStatut($p->getStatut()?->value)) {
+                if ($p->getCategorie() === CategoriePersonnelEnum::ENSEIGNANT || $this->isTeacherStatut($p->getStatut()?->value)) {
                     $deptTeachers[$p->getId()] = $p;
                 }
             }

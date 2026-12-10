@@ -17,6 +17,8 @@ class PersonnelVoter extends Voter
     // Permissions Personnel
     public const CAN_VIEW_PERSONNEL = 'CAN_VIEW_PERSONNEL';
     public const CAN_EDIT_PERSONNEL = 'CAN_EDIT_PERSONNEL';
+    /** La catégorie ouvre des rôles calculés : un personnel ne la modifie pas sur sa propre fiche. */
+    public const CAN_EDIT_PERSONNEL_CATEGORIE = 'CAN_EDIT_PERSONNEL_CATEGORIE';
     public const CAN_DELETE_PERSONNEL = 'CAN_DELETE_PERSONNEL';
 
     // Permissions Département-Personnel
@@ -30,6 +32,7 @@ class PersonnelVoter extends Voter
     private const SUPPORTED_ATTRIBUTES = [
         self::CAN_VIEW_PERSONNEL,
         self::CAN_EDIT_PERSONNEL,
+        self::CAN_EDIT_PERSONNEL_CATEGORIE,
         self::CAN_DELETE_PERSONNEL,
         self::CAN_VIEW_DEPT_PERSONNEL,
         self::CAN_EDIT_DEPT_PERSONNEL,
@@ -76,6 +79,8 @@ class PersonnelVoter extends Voter
             // Personnel
             self::CAN_VIEW_PERSONNEL => $this->canViewPersonnel($subject, $user),
             self::CAN_EDIT_PERSONNEL => $this->canEditPersonnel($subject, $user),
+            self::CAN_EDIT_PERSONNEL_CATEGORIE => $user instanceof Personnel && $subject instanceof Personnel
+                && $this->hasPersonnelPermissions($user, $subject, ['ROLE_ADMIN', 'ROLE_CHEF_DEPT']),
             self::CAN_DELETE_PERSONNEL => $this->canDeletePersonnel($subject, $user),
 
             // Département-Personnel

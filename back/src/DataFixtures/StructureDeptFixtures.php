@@ -54,7 +54,7 @@ class StructureDeptFixtures extends Fixture implements OrderedFixtureInterface
         $personnelDepartement1->setPersonnel($personnel)
             ->setDepartement($departement1)
             ->setPackages(['intranet', 'stages', 'edt', 'helpdesk', 'questionnaire', 'unifolio'])
-            ->setPermissions(['ROLE_TEACHER', 'ROLE_CHEF_DEPARTEMENT', 'ROLE_STAGE_MANAGER'])
+            ->setPermissions(['ROLE_CHEF_DEPARTEMENT', 'ROLE_STAGE_MANAGER'])
             ->setDefaut(true);
         $manager->persist($personnelDepartement1);
 
@@ -62,7 +62,7 @@ class StructureDeptFixtures extends Fixture implements OrderedFixtureInterface
         $personnelDepartement2->setPersonnel($personnel)
             ->setDepartement($departement2)
             ->setPackages(['intranet'])
-            ->setPermissions(['ROLE_TEACHER'])
+            ->setPermissions([])
             ->setDefaut(false);
         $manager->persist($personnelDepartement2);
 
@@ -72,7 +72,7 @@ class StructureDeptFixtures extends Fixture implements OrderedFixtureInterface
             $superadminDept->setPersonnel($superadmin)
                 ->setDepartement($departement1)
                 ->setPackages(['intranet', 'stages', 'edt', 'helpdesk', 'questionnaire', 'unifolio', 'finance'])
-                ->setPermissions(['SUPER_ADMIN', 'ROLE_TEACHER'])
+                ->setPermissions(['SUPER_ADMIN'])
                 ->setDefaut(true);
             $manager->persist($superadminDept);
         }
@@ -84,7 +84,7 @@ class StructureDeptFixtures extends Fixture implements OrderedFixtureInterface
             $assistanteDept->setPersonnel($assistante)
                 ->setDepartement($departement1)
                 ->setPackages(['intranet', 'stages', 'edt', 'helpdesk', 'questionnaire', 'unifolio', 'finance'])
-                ->setPermissions(['ROLE_BIATSS', 'ROLE_ASSISTANT', 'ROLE_FINANCE_DEMANDEUR', 'ROLE_FINANCE_VIEW'])
+                ->setPermissions(['ROLE_ASSISTANT', 'ROLE_FINANCE_DEMANDEUR', 'ROLE_FINANCE_VIEW'])
                 ->setDefaut(true);
             $manager->persist($assistanteDept);
         }
@@ -96,7 +96,7 @@ class StructureDeptFixtures extends Fixture implements OrderedFixtureInterface
             $financeDept->setPersonnel($finance)
                 ->setDepartement($departement1)
                 ->setPackages(['intranet', 'helpdesk', 'finance'])
-                ->setPermissions(['ROLE_BIATSS', 'ROLE_FINANCE_MANAGER', 'ROLE_FINANCE_DEMANDEUR', 'ROLE_FINANCE_VIEW'])
+                ->setPermissions(['ROLE_FINANCE_MANAGER', 'ROLE_FINANCE_DEMANDEUR', 'ROLE_FINANCE_VIEW'])
                 ->setDefaut(true);
             $manager->persist($financeDept);
         }

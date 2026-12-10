@@ -7,16 +7,30 @@ use App\Entity\Structure\StructureDepartement;
 use App\Entity\Structure\StructureDepartementPersonnel;
 use App\Entity\Users\Etudiant;
 use App\Entity\Users\Personnel;
+use App\Enum\CategoriePersonnelEnum;
+use App\Repository\PersonnelRepository;
+use Symfony\Contracts\Service\ResetInterface;
 
-class UserEffectivePermissionService
+class UserEffectivePermissionService implements ResetInterface
 {
     public const IUT_DIRECTION_ROLES = ['ROLE_DIRECTEUR_IUT', 'ROLE_DIRECTEUR_ADJOINT_IUT', 'ROLE_CHEF_SERVICES_ADMINISTRATIFS'];
+
+    /** @var \WeakMap<Personnel, bool> Mémoïsation par personnel pour la requête courante. */
+    private \WeakMap $activiteEnseignement;
 
     public function __construct(
         private readonly PermissionResolver $resolver,
         private readonly ?\Symfony\Component\HttpFoundation\RequestStack $requests = null,
         private readonly ?\App\Repository\Structure\StructureDepartementRepository $departements = null,
-    ) {}
+        private readonly ?PersonnelRepository $personnels = null,
+    ) {
+        $this->activiteEnseignement = new \WeakMap();
+    }
+
+    public function reset(): void
+    {
+        $this->activiteEnseignement = new \WeakMap();
+    }
 
     /**
      * @return string[]
@@ -43,7 +57,33 @@ class UserEffectivePermissionService
             $permissions[] = 'SUPER_ADMIN';
         }
 
-        return $permissions;
+        return array_values(array_unique([...$permissions, ...$this->getRolesCalcules($user)]));
+    }
+
+    /**
+     * Rôles déduits de la personne, indépendants des affectations et des modules :
+     * ROLE_BIATSS pour la catégorie BIATSS ; ROLE_TEACHER pour la catégorie Enseignant
+     * ou une activité d'enseignement sur l'année universitaire active.
+     *
+     * @return list<string>
+     */
+    public function getRolesCalcules(Personnel $user): array
+    {
+        $roles = [];
+        if ($user->getCategorie() === CategoriePersonnelEnum::BIATSS) {
+            $roles[] = 'ROLE_BIATSS';
+        }
+        if ($user->getCategorie() === CategoriePersonnelEnum::ENSEIGNANT || $this->aActiviteEnseignement($user)) {
+            $roles[] = 'ROLE_TEACHER';
+        }
+
+        return $roles;
+    }
+
+    /** Au moins un prévisionnel sur l'année universitaire active ; une requête au plus par personnel. */
+    public function aActiviteEnseignement(Personnel $user): bool
+    {
+        return $this->activiteEnseignement[$user] ??= $this->personnels?->aActiviteEnseignement($user) ?? false;
     }
 
     public function hasPermission(Personnel|Etudiant $user, string $permission, mixed $subject = null): bool
