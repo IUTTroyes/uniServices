@@ -57,8 +57,8 @@ refusent un package cité par une autre distribution.
 
 ## Base de données
 
-- Migrations initiales : `back/migrations/` (cœur) et `packages/*/migrations/` (MySQL).
-- Base vide : `php bin/console doctrine:migrations:migrate`.
-- Base existante : la même commande enregistre les migrations initiales sans exécuter de requête.
-  Elle doit déjà correspondre au mapping (`doctrine:schema:update --dump-sql` ne doit rien proposer).
+- Schéma de départ : la migration `Version20261208145958` de main, découpée par package (`back/migrations/` pour
+  le cœur, `packages/*/migrations/` pour chaque package), avec le même numéro de version. MySQL.
+- Base vide : `php bin/console doctrine:migrations:migrate` ne crée que les tables des packages de la distribution.
+- Base existante (déjà migrée avec main) : la même commande enregistre les parties par package sans requête.
 - Nouvelle migration : la placer dans le dossier du package dont les tables changent, avec la bonne `--namespace`.
