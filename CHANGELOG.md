@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.14.1](https://github.com/IUTTroyes/uniServices/compare/v0.14.0...v0.14.1) (2026-12-10)
+
+
+### 🐛 Corrections
+
+* conventions front ([#288](https://github.com/IUTTroyes/uniServices/issues/288)) ([60266d4](https://github.com/IUTTroyes/uniServices/commit/60266d473a14a97bbd28984e3de6c915196aa796))
+
 ## [0.14.0](https://github.com/IUTTroyes/uniServices/compare/v0.13.0...v0.14.0) (2026-12-09)
 
 
