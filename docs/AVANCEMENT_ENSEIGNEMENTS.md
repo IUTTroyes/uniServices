@@ -18,7 +18,7 @@ Une révision peut aussi contenir une copie de la séquence choisie (`id`, `ordr
 
 Le choix d’une séquence ne termine pas les précédentes et n’impose aucun ordre de progression aux groupes. Une nouvelle séquence est proposée « En cours » par défaut. Les commentaires de la séquence dans le plan ne sont pas utilisés comme commentaires d’avancement du groupe.
 
-Le serveur exige un compte Personnel, le rôle réel `ROLE_TEACHER`, Intranet activé dans le département actif, ainsi qu’un prévisionnel de l’enseignant pour cet enseignement et cette année. Le groupe doit appartenir à un des semestres autorisés des UE de l’enseignement. Le menu de simulation des rôles ne change pas ces droits réels. L’auteur provient toujours de l’utilisateur authentifié.
+Le serveur exige un compte Personnel, le rôle réel `ROLE_TEACHER` (calculé : catégorie Enseignant ou prévisionnel sur l’année active), Intranet activé dans le département actif, ainsi qu’un prévisionnel de l’enseignant pour cet enseignement et cette année. Le groupe doit appartenir à un des semestres autorisés des UE de l’enseignement. Le menu de simulation des rôles ne change pas ces droits réels. L’auteur provient toujours de l’utilisateur authentifié.
 
 Le client transmet l’identifiant de la dernière révision affichée (`versionId`, 0 à la première saisie). Un verrou transactionnel sur l’enseignement protège aussi les premières saisies simultanées. Si un collègue a enregistré entre-temps, l’API retourne 409 : le brouillon reste affiché et une comparaison avec le repère actuel est proposée avant un nouvel enregistrement. Une saisie identique ne crée pas de nouvelle révision.
 

@@ -27,8 +27,8 @@ Le catalogue des propriétés côté Vue est centralisé dans `roleCatalog.js`. 
 
 | Responsabilité | Propriété Vue | Rôle serveur | Portée / accès associé |
 |---|---|---|---|
-| Enseignant | `isEnseignant` | `ROLE_TEACHER` | Fonction explicite et cumulable avec BIATSS ; accès à « Mon activité » |
-| BIATSS | `isBiatss` | `ROLE_BIATSS` | Fonction explicite et cumulable avec Enseignant |
+| Enseignant | `isEnseignant` | `ROLE_TEACHER` | Rôle calculé (catégorie Enseignant ou prévisionnel de l’année active), cumulable avec BIATSS ; accès à « Mon activité » |
+| BIATSS | `isBiatss` | `ROLE_BIATSS` | Rôle calculé (catégorie BIATSS), cumulable avec Enseignant |
 | Directeur de l’IUT | `isDirecteurIut` | `ROLE_DIRECTEUR_IUT` | Direction IUT sur les départements affectés |
 | Directeur adjoint de l’IUT | `isDirecteurAdjointIut` | `ROLE_DIRECTEUR_ADJOINT_IUT` | Direction IUT sur les départements affectés |
 | Chef des services administratifs | `isChefServicesAdministratifs` | `ROLE_CHEF_SERVICES_ADMINISTRATIFS` | Direction IUT sur les départements affectés |
@@ -195,20 +195,23 @@ Questionnaires conserve ses vues métier « Pilotage Qualité », « Mes Évalua
 
 ### Fonctions Enseignant et BIATSS
 
-`Personnel` reste le type du compte. `ROLE_TEACHER` (Enseignant) et `ROLE_BIATSS` sont des fonctions attribuées explicitement sur l’affectation départementale ; elles ne sont pas exclusives. Activer Intranet, être permanent, avoir une responsabilité ou être super administrateur n’attribue pas automatiquement la fonction Enseignant.
+`Personnel` reste le type du compte. Sa catégorie (`Personnel.categorie` : Enseignant, BIATSS ou à renseigner) est un attribut de la personne. `ROLE_TEACHER` et `ROLE_BIATSS` sont des rôles calculés par le serveur, plus attribués sur les affectations ; ils ne sont pas exclusifs :
 
-Exemples d’affectations :
+- `ROLE_BIATSS` : catégorie BIATSS ;
+- `ROLE_TEACHER` : catégorie Enseignant, ou au moins un prévisionnel sur l’année universitaire active.
 
-- Enseignant sans responsabilité : `ROLE_TEACHER` → « Mon activité ».
-- BIATSS informatique : `ROLE_BIATSS`, `ROLE_INFORMATIQUE` → « Mon espace BIATSS » avec une section Informatique.
-- BIATSS informatique donnant des cours : `ROLE_BIATSS`, `ROLE_INFORMATIQUE`, `ROLE_TEACHER` → « Mon espace BIATSS » et « Mon activité », enrichis de la section Informatique.
-- BIATSS : `ROLE_BIATSS` → « Mon espace BIATSS », sans outils d’enseignement.
+Exemples :
 
-Les fonctions sont disponibles dans la gestion des accès (cases indépendantes). Les propriétés `userStore.isEnseignant` et `userStore.isBiatss`, ainsi que `hasPermission('isEnseignant')` / `hasPermission('isBiatss')`, vérifient les rôles explicites du département actif. Elles ne bénéficient pas de la dérogation automatique super administrateur. Le retrait du rôle Enseignant masque immédiatement « Mon activité ». Questionnaires applique la même règle à « Mes Évaluations » ; un BIATSS qualité conserve son espace de pilotage sans être assimilé à un enseignant.
+- Enseignant sans responsabilité : catégorie Enseignant → « Mon activité ».
+- BIATSS informatique : catégorie BIATSS + `ROLE_INFORMATIQUE` → « Mon espace BIATSS » avec une section Informatique.
+- BIATSS informatique donnant des cours : catégorie BIATSS + `ROLE_INFORMATIQUE` + un prévisionnel sur l’année active → « Mon espace BIATSS » et « Mon activité ».
+- BIATSS sans prévisionnel : « Mon espace BIATSS », sans outils d’enseignement.
 
-Les filtres API `enseignant=true` et `biatss=true` utilisent ces rôles, avec le département demandé lorsqu’il est fourni. Ils peuvent être combinés pour retrouver les BIATSS qui enseignent. Le statut administratif `Personnel.statut` (MCF, BIATSS, etc.) est conservé indépendamment et ne sert plus à exclure les BIATSS des listes d’enseignants.
+La catégorie se renseigne à la création du personnel et dans « Droits et affectations » ; le catalogue des permissions marque ces rôles `calcule` et la gestion des accès ne les propose plus. Ils figurent dans les rôles effectifs renvoyés par le serveur : `userStore.isEnseignant` / `userStore.isBiatss` et `hasPermission('isEnseignant')` / `hasPermission('isBiatss')` les lisent sans dérogation automatique super administrateur. La simulation de rôles reste disponible.
 
-**Transition des comptes existants :** `ROLE_TEACHER` n’est plus accordé par défaut à tous les personnels. Compléter les affectations avec Enseignant et/ou BIATSS dans la gestion des accès, puis recharger le contexte de sécurité. Les attributions déjà explicites restent valables. Aucune affectation n’est inventée à partir du statut administratif et aucune base de données n’est modifiée automatiquement. Aucun changement de schéma n’est nécessaire.
+Les filtres API `enseignant=true` (catégorie Enseignant ou prévisionnel de l’année active) et `biatss=true` (catégorie BIATSS) peuvent être combinés pour retrouver les BIATSS qui enseignent. Le statut administratif `Personnel.statut` reste indépendant ; il n’a servi qu’à la reprise initiale de la catégorie.
+
+**Transition :** les anciens `ROLE_TEACHER` / `ROLE_BIATSS` encore présents dans les affectations sont ignorés. La commande `app:personnel:categorie-rapport` liste les personnels dont la catégorie reste à renseigner. Voir `docs/ROLES_ET_ACCES.md`.
 
 
 ### Types de compte distincts des rôles attribuables

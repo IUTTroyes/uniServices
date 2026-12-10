@@ -45,8 +45,20 @@ Définis dans `back/src/Security/CorePermissionProvider.php`.
 | `ROLE_EDT` | Responsable des emplois du temps | Crée et modifie les cours de l'EDT, contraintes, créneaux, progression. |
 | `ROLE_EDUSIGN` | Référent Edusign | Intégration Edusign. |
 | `ROLE_PERMANENT` | Personnel permanent | Lecture élargie : scolarité, notes, absences, prévisionnel du département. Inclus dans ADMIN. |
-| `ROLE_TEACHER` | Enseignant | Saisit les notes des évaluations qui lui sont attribuées ; plans de cours des enseignements où il intervient. |
-| `ROLE_BIATSS` | BIATSS | Personnel administratif et technique : repère de profil. |
+| `ROLE_TEACHER` | Enseignant (calculé) | Saisit les notes des évaluations qui lui sont attribuées ; plans de cours des enseignements où il intervient. |
+| `ROLE_BIATSS` | BIATSS (calculé) | Personnel administratif et technique : repère de profil. |
+
+#### Catégorie du personnel et rôles calculés
+
+La catégorie statutaire (`Personnel.categorie` : `ENSEIGNANT`, `BIATSS` ou vide = à renseigner) est un attribut de la personne, pas une habilitation d'affectation. `ROLE_TEACHER` et `ROLE_BIATSS` ne s'attribuent plus : `UserEffectivePermissionService` les calcule.
+
+- `ROLE_BIATSS` : catégorie BIATSS.
+- `ROLE_TEACHER` : catégorie Enseignant, ou au moins un prévisionnel du personnel sur l'année universitaire active (un BIATSS qui enseigne a donc les deux rôles).
+- Ces rôles ne dépendent ni du département actif ni des modules activés. Ils figurent dans les permissions effectives (`/api/me`, `/config/personnels`).
+- Présents dans une affectation (`StructureDepartementPersonnel`, `PersonnelEtablissement`, `Personnel.instancePermissions`), ils sont ignorés par `PermissionResolver` et retirés lors d'une nouvelle attribution. Le nettoyage des colonnes JSON est prévu au lot 3.
+- Le catalogue `/api/security/permissions` les marque `calcule: true` : la gestion des accès ne les propose pas. La simulation de rôles les conserve.
+- La catégorie se renseigne à la création du personnel et dans « Droits et affectations ». Un personnel ne peut pas modifier sa propre catégorie (`CAN_EDIT_PERSONNEL_CATEGORIE` : administrateur ou chef de département de ses affectations, ou super administrateur).
+- Reprise (`Version20261210150000`) : d'abord le statut lorsqu'il est univoque (MCF, PU, PR, ATER, PRAG, PRCE, ENSAM, DO, vacataire, PRO, Profession, PEPS, PRCACDD → Enseignant ; BIATSS, IE, TEC, ADM → BIATSS). Si le statut est ambigu (ASS, contractuel, CONTRAC, Autre) ou absent, un seul des anciens rôles sur les affectations (`ROLE_TEACHER` seul → Enseignant, `ROLE_BIATSS` seul → BIATSS). Sinon catégorie vide. Un BIATSS qui enseigne garde `ROLE_TEACHER` par son prévisionnel. `php bin/console app:personnel:categorie-rapport` liste les catégories à renseigner et, pour information, les statuts contredits par les anciens rôles.
 
 ### Services et référents
 
