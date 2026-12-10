@@ -2,6 +2,7 @@
 import { computed, onMounted } from 'vue';
 import Select from 'primevue/select';
 import { useSecurity } from '@stores';
+import { etablissementSelectionne } from '@helpers/contexteEtablissement';
 const security = useSecurity();
 const selection = computed(() => security.currentDepartment?.id ?? null);
 const choisir = (id) => {
@@ -9,7 +10,14 @@ const choisir = (id) => {
   window.location.reload();
 };
 onMounted(() => {
-  if (!security.currentDepartment && security.departments.length > 0) choisir(security.departments[0].id);
+  if (security.currentDepartment || security.departments.length === 0) return;
+  // X-Departement n'est transmis qu'avec un établissement enregistré : attendre qu'EtablissementSelect l'ait fait,
+  // sinon le département choisi est ignoré par le serveur et la page se recharge sans fin.
+  if (!etablissementSelectionne()) return;
+  const id = String(security.departments[0].id);
+  // Département déjà transmis mais non retenu par le serveur : ne pas recharger une nouvelle fois.
+  if (sessionStorage.getItem('uniservices.departement') === id) return;
+  choisir(id);
 });
 </script>
 
