@@ -36,6 +36,13 @@ final class IntegrationCatalog
                 'apiKey' => ['type' => 'secret', 'libelle' => 'Clé API', 'defaut' => null],
             ],
         ],
+        'cas' => [
+            'libelle' => 'Authentification universitaire (CAS)',
+            'description' => 'Adresse affichée sur « Mot de passe oublié » et envoyée aux comptes sans mot de passe UniServices.',
+            'champs' => [
+                'urlMotDePasse' => ['type' => 'url', 'libelle' => 'Adresse de gestion du mot de passe', 'defaut' => null],
+            ],
+        ],
         'edt' => [
             'libelle' => 'Emploi du temps',
             'description' => 'URL enregistrée ; aucun import automatique n’est encore raccordé.',

@@ -20,7 +20,7 @@ use UnifolioBundle\Repository\PortfolioModeleRepository;
 #[ORM\Entity(repositoryClass: PortfolioModeleRepository::class)]
 #[ORM\Table(name: 'unifolio_portfolio_modele')]
 #[ORM\UniqueConstraint(name: 'uniq_unifolio_modele_uuid', columns: ['uuid'])]
-class PortfolioModele implements TimestampableInterface
+class PortfolioModele implements TimestampableInterface, \App\Extension\DisponibleSansDepartementInterface
 {
     use TimestampableTrait;
     use UuidTrait;

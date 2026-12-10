@@ -48,7 +48,7 @@ final class OrganisationQueryExtension implements QueryCollectionExtensionInterf
         }
         $alias = $qb->getRootAliases()[0];
         $root = $alias;
-        $national = $class === \UnifolioBundle\Entity\PortfolioModele::class;
+        $national = is_a($class, \App\Extension\DisponibleSansDepartementInterface::class, true);
         foreach (explode('.', $path) as $association) {
             $next = $names->generateJoinAlias('organisation');
             if ($national || $personalEvent || $class === Personnel::class) $qb->leftJoin($alias.'.'.$association, $next);

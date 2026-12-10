@@ -5,6 +5,7 @@ namespace App\Security;
 use App\Entity\Users\Etudiant;
 use App\Entity\Users\Personnel;
 use App\Repository\Structure\StructureDepartementPersonnelRepository;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
 /**
  * Packages (applications) dont dispose une personne : source unique, utilisée par le contexte de sécurité du front
@@ -23,6 +24,12 @@ class UserPackageResolver
     public function __construct(
         private readonly StructureDepartementPersonnelRepository $affectations,
         private readonly UserEffectivePermissionService $permissions,
+        /** @var list<string> */
+        #[Autowire('%app.paquets_implicites%')]
+        private readonly array $paquetsImplicites = [],
+        /** @var list<string> */
+        #[Autowire('%app.applications_etudiant%')]
+        private readonly array $applicationsEtudiant = ['intranet'],
         private readonly ?\App\Organisation\ContexteEtablissement $contexte = null,
         private readonly ?\App\Service\Etablissement\EtablissementSettingsService $settings = null,
     ) {
@@ -32,9 +39,9 @@ class UserPackageResolver
     public function packages(Personnel|Etudiant $user): array
     {
         if ($user instanceof Etudiant) {
-            $brutes = array_map(static fn ($a) => (string) $a, $user->getApplications() ?? ['Intranet']);
+            $brutes = array_map(static fn ($a) => (string) $a, $user->getApplications() ?? []);
 
-            $packages = $this->normaliser($brutes === [] ? ['intranet'] : $brutes);
+            $packages = $this->normaliser(array_merge($brutes === [] ? $this->applicationsEtudiant : $brutes, $this->paquetsImplicites));
             $e = $this->contexte?->courant();
             return $e !== null && $this->settings !== null ? array_values(array_filter($packages, fn ($bundle) => $this->settings->bundleActif($e, $bundle))) : $packages;
         }
@@ -53,7 +60,7 @@ class UserPackageResolver
                 }
             }
         }
-        $packages = $this->normaliser($brutes);
+        $packages = $this->normaliser(array_merge($brutes, $this->paquetsImplicites));
         return $etablissement !== null && $this->settings !== null
             ? array_values(array_filter($packages, fn ($bundle) => $this->settings->bundleActif($etablissement, $bundle))) : $packages;
     }

@@ -6,7 +6,7 @@ import { useUsersStore } from '@stores';
 import { getSelectedAnneeUniversitaireId } from '@helpers/contexteAnnuel.js';
 import { messageErreur } from '@helpers/apiCall';
 import { showDanger, showSuccess } from '@helpers/toast.js';
-import ContexteSelection from '@/components/Structure/ContexteSelection.vue';
+import ContexteSelection from '@components/components/Structure/ContexteSelection.vue';
 import { usePrevisionnelSemestres } from '@/composables/usePrevisionnelSemestres.js';
 import { copierPrevisionnelService, importerPrevisionnelService } from '@/service/previsionnelActionsService.js';
 import { colonnesPrevisionnel, lireCsvPrevisionnel } from '@/service/utils/previsionnelCsv.js';

@@ -35,9 +35,18 @@ final class OrganisationController extends AbstractController
     ) {}
 
     #[Route('/api/organisation/contexte', methods: ['GET'])]
-    public function contexte(ContexteEtablissement $contexte, \ParcautoBundle\Service\PerimetreParcauto $parcauto): JsonResponse
+    /** @param iterable<\App\Extension\PerimetreGlobalInterface> $perimetres */
+    public function contexte(
+        ContexteEtablissement $contexte,
+        #[\Symfony\Component\DependencyInjection\Attribute\AutowireIterator('app.perimetre_global')] iterable $perimetres = [],
+    ): JsonResponse
     {
-        return $this->json(['etablissements' => array_map($this->identite(...), $contexte->accessibles()), 'courant' => $contexte->courant()?->getId(), 'globaux' => ['parcauto' => $parcauto->global()]]);
+        $globaux = [];
+        foreach ($perimetres as $perimetre) {
+            $globaux[$perimetre->module()] = $perimetre->global();
+        }
+
+        return $this->json(['etablissements' => array_map($this->identite(...), $contexte->accessibles()), 'courant' => $contexte->courant()?->getId(), 'globaux' => $globaux]);
     }
 
     #[Route('/api/organisation/administration', methods: ['GET'])]

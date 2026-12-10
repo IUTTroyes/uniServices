@@ -289,6 +289,14 @@ class Etablissement
         return $this->resolveSettings($this->settings ?? []);
     }
 
+    /** Adresse où gérer un mot de passe universitaire (CAS). Affichée publiquement : http(s) uniquement. */
+    public function getUrlMotDePasseCas(): ?string
+    {
+        $url = trim((string) ($this->getSettings()['integrations']['cas']['urlMotDePasse'] ?? ''));
+
+        return preg_match('~^https?://[^\s]+$~i', $url) === 1 ? $url : null;
+    }
+
     /** Paramètres exposés par l'API : les secrets sont remplacés par IntegrationCatalog::MASQUE. */
     #[Groups(['etablissement:read'])]
     #[\Symfony\Component\Serializer\Attribute\SerializedName('settings')]
