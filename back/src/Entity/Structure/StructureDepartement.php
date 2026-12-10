@@ -122,7 +122,7 @@ class StructureDepartement implements TimestampableInterface
 
     #[ORM\Column]
     #[\ApiPlatform\Metadata\ApiProperty(securityPostDenormalize: "is_granted('SUPER_ADMIN')")]
-    #[Groups(groups: ['departement:administration', 'departement:read', 'diplome:detail', 'pn:detail', 'pn:light', 'departement:write'])]
+    #[Groups(groups: ['departement:administration', 'departement:read', 'diplome:detail', 'pn:detail', 'pn:light', 'departement:write', 'departement_personnel:read', 'scolarite:user'])]
     private ?bool $actif = null;
 
     /**

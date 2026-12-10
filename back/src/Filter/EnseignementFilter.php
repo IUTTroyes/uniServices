@@ -6,6 +6,7 @@ use ApiPlatform\Doctrine\Orm\Filter\FilterInterface;
 use ApiPlatform\Doctrine\Orm\Util\QueryNameGeneratorInterface;
 use ApiPlatform\Metadata\BackwardCompatibleFilterDescriptionTrait;
 use ApiPlatform\Metadata\Operation;
+use App\Doctrine\SousRequetePerimetre;
 use Doctrine\ORM\QueryBuilder;
 
 class EnseignementFilter implements FilterInterface
@@ -34,92 +35,59 @@ class EnseignementFilter implements FilterInterface
         }
 
         $alias = $queryBuilder->getRootAliases()[0];
-
-        $queryBuilder->distinct();
+        // Chaque critère passe par une sous-requête `id IN (...)` : la requête principale n'est ni dupliquée
+        // par les jointures sur les collections, ni soumise à un DISTINCT sur les colonnes TEXT/JSON.
+        $anneeUniversitaireId = $context['filters']['anneeUniversitaire'] ?? null;
 
         if ('semestre' === $property) {
-            $enseignementUeAlias = $queryNameGenerator->generateJoinAlias('enseignementUe');
-            $ueAlias = $queryNameGenerator->generateJoinAlias('ue');
-
-            $queryBuilder
-                ->join("$alias.enseignementUes", $enseignementUeAlias)
-                ->join("$enseignementUeAlias.ue", $ueAlias)
-                ->andWhere("$ueAlias.semestre = :semestre")
-                ->setParameter("semestre", $value);
+            [$sub, $a] = SousRequetePerimetre::chemin($queryBuilder, $resourceClass, 'enseignementUes.ue', 'ens_semestre');
+            $parameter = $queryNameGenerator->generateParameterName('semestre');
+            $sub->andWhere($a['enseignementUes.ue'].'.semestre = :'.$parameter);
+            $queryBuilder->andWhere(SousRequetePerimetre::condition($queryBuilder, $resourceClass, $alias, $sub))->setParameter($parameter, $value);
         }
 
         if ('personnel' === $property) {
-            $previsionnelAlias = $queryNameGenerator->generateJoinAlias('previsionnel');
-            $personnelAlias = $queryNameGenerator->generateJoinAlias('personnel');
-            $anneeUniversitaireAlias = $queryNameGenerator->generateJoinAlias('anneeUniversitaire');
-
-            $queryBuilder
-                // si il y a des previsionnels avec des personnels
-                ->join("$alias.previsionnels", $previsionnelAlias)
-                ->join("$previsionnelAlias.personnel", $personnelAlias)
-                ->andWhere("$personnelAlias.id = :personnel")
-                ->setParameter("personnel", $value);
-                if ($context['filters']['anneeUniversitaire'] ?? null) {
-                    $queryBuilder
-                        ->join("$previsionnelAlias.anneeUniversitaire", $anneeUniversitaireAlias)
-                        ->andWhere("$anneeUniversitaireAlias.id = :anneeUniversitaireId")
-                        ->setParameter("anneeUniversitaireId", $context['filters']['anneeUniversitaire']);
-                }
+            // si il y a des previsionnels avec des personnels (même prévisionnel pour l'année universitaire)
+            [$sub, $a] = SousRequetePerimetre::chemin($queryBuilder, $resourceClass, 'previsionnels.personnel', 'ens_personnel');
+            $parameter = $queryNameGenerator->generateParameterName('personnel');
+            $sub->andWhere($a['previsionnels.personnel'].'.id = :'.$parameter);
+            $queryBuilder->setParameter($parameter, $value);
+            if ($anneeUniversitaireId) {
+                $b = SousRequetePerimetre::joindre($queryBuilder, $sub, $a['previsionnels'], 'anneeUniversitaire', 'ens_personnel');
+                $anneeParameter = $queryNameGenerator->generateParameterName('anneeUniversitaireId');
+                $sub->andWhere($b['anneeUniversitaire'].'.id = :'.$anneeParameter);
+                $queryBuilder->setParameter($anneeParameter, $anneeUniversitaireId);
+            }
+            $queryBuilder->andWhere(SousRequetePerimetre::condition($queryBuilder, $resourceClass, $alias, $sub));
         }
 
         if ('annee' === $property) {
-            $enseignementUeAlias = $queryNameGenerator->generateJoinAlias('enseignementUe');
-            $ueAlias = $queryNameGenerator->generateJoinAlias('ue');
-            $semestreAlias = $queryNameGenerator->generateJoinAlias('semestre');
-
-            $queryBuilder
-                ->join("$alias.enseignementUes", $enseignementUeAlias)
-                ->join("$enseignementUeAlias.ue", $ueAlias)
-                ->join("$ueAlias.semestre", $semestreAlias)
-                ->andWhere("$semestreAlias.annee = :annee")
-                ->setParameter("annee", $value);
+            [$sub, $a] = SousRequetePerimetre::chemin($queryBuilder, $resourceClass, 'enseignementUes.ue.semestre', 'ens_annee');
+            $parameter = $queryNameGenerator->generateParameterName('annee');
+            $sub->andWhere($a['enseignementUes.ue.semestre'].'.annee = :'.$parameter);
+            $queryBuilder->andWhere(SousRequetePerimetre::condition($queryBuilder, $resourceClass, $alias, $sub))->setParameter($parameter, $value);
         }
 
         if ('departement' === $property) {
-            $enseignementUeAlias = $queryNameGenerator->generateJoinAlias('enseignementUe');
-            $ueAlias = $queryNameGenerator->generateJoinAlias('ue');
-            $semestreAlias = $queryNameGenerator->generateJoinAlias('semestre');
-            $anneeAlias = $queryNameGenerator->generateJoinAlias('annee');
-            $pnAlias = $queryNameGenerator->generateJoinAlias('pn');
-            $anneeUniversitaireAlias = $queryNameGenerator->generateJoinAlias('anneeUniversitaire');
-            $diplomeAlias = $queryNameGenerator->generateJoinAlias('diplome');
-            $departementAlias = $queryNameGenerator->generateJoinAlias('departement');
-
-            $queryBuilder
-                ->join("$alias.enseignementUes", $enseignementUeAlias)
-                ->join("$enseignementUeAlias.ue", $ueAlias)
-                ->join("$ueAlias.semestre", $semestreAlias)
-                ->join("$semestreAlias.annee" , $anneeAlias)
-                ->join("$anneeAlias.pn", $pnAlias)
-                ->join("$pnAlias.anneeUniversitaire", $anneeUniversitaireAlias)
-                ->join("$pnAlias.diplome", $diplomeAlias)
-                ->join("$diplomeAlias.departement", $departementAlias)
-                ->andWhere("$departementAlias.id = :departement")
-                ->setParameter("departement", $value);
-
-            $anneeUniversitaireId = $context['filters']['anneeUniversitaire'] ?? null;
+            // diplome et anneeUniversitaire portés par le même PN, comme avant
+            [$sub, $a] = SousRequetePerimetre::chemin($queryBuilder, $resourceClass, 'enseignementUes.ue.semestre.annee.pn.diplome.departement', 'ens_departement');
+            $parameter = $queryNameGenerator->generateParameterName('departement');
+            $sub->andWhere($a['enseignementUes.ue.semestre.annee.pn.diplome.departement'].'.id = :'.$parameter);
+            $queryBuilder->setParameter($parameter, $value);
             if ($anneeUniversitaireId) {
-                $queryBuilder
-                    ->andWhere("$anneeUniversitaireAlias.id = :anneeUniversitaireId")
-                    ->setParameter("anneeUniversitaireId", $anneeUniversitaireId);
+                $b = SousRequetePerimetre::joindre($queryBuilder, $sub, $a['enseignementUes.ue.semestre.annee.pn'], 'anneeUniversitaire', 'ens_departement');
+                $anneeParameter = $queryNameGenerator->generateParameterName('anneeUniversitaireId');
+                $sub->andWhere($b['anneeUniversitaire'].'.id = :'.$anneeParameter);
+                $queryBuilder->setParameter($anneeParameter, $anneeUniversitaireId);
             }
+            $queryBuilder->andWhere(SousRequetePerimetre::condition($queryBuilder, $resourceClass, $alias, $sub));
         }
 
-
         if ('ue' === $property) {
-            $enseignementUeAlias = $queryNameGenerator->generateJoinAlias('enseignementUe');
-            $ueAlias = $queryNameGenerator->generateJoinAlias('ue');
-
-            $queryBuilder
-                ->join("$alias.enseignementUes", $enseignementUeAlias)
-                ->join("$enseignementUeAlias.ue", $ueAlias)
-                ->andWhere("$ueAlias.id = :ue")
-                ->setParameter("ue", $value);
+            [$sub, $a] = SousRequetePerimetre::chemin($queryBuilder, $resourceClass, 'enseignementUes.ue', 'ens_ue');
+            $parameter = $queryNameGenerator->generateParameterName('ue');
+            $sub->andWhere($a['enseignementUes.ue'].'.id = :'.$parameter);
+            $queryBuilder->andWhere(SousRequetePerimetre::condition($queryBuilder, $resourceClass, $alias, $sub))->setParameter($parameter, $value);
         }
     }
 

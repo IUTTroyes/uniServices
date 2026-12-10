@@ -72,20 +72,20 @@ export const useUsersStore = defineStore('users', () => {
 
         // Format déjà normalisé côté front : [{ ..., departementPersonnel: {...} }]
         if (items.every(item => item?.departementPersonnel)) {
-            return items;
+            return items.filter(item => item?.actif === true);
         }
 
         // Format retour endpoint change_departement : [{ defaut, permissions, departement: {...} }]
         if (items.every(item => item?.departement)) {
             return items
-                .filter(item => item.departement)
+                .filter(item => item.departement.actif === true)
                 .map(item => ({
                     ...item.departement,
                     departementPersonnel: item
                 }));
         }
 
-        return items;
+        return items.filter(item => item?.actif === true);
     };
 
     const extractEtudiantScolariteActif = (userData, scolarites = []) => {
@@ -154,7 +154,7 @@ export const useUsersStore = defineStore('users', () => {
 
                 // Traiter les départements pour extraire les informations spécifiques au personnel
                 if (Array.isArray(departements.value)) {
-                    departements.value = departements.value.map(departement => {
+                    departements.value = departements.value.filter(departement => departement?.actif === true).map(departement => {
                         if (!departement.departementPersonnels) return departement;
 
                         const targetUserId = Number(userId.value);
@@ -218,7 +218,8 @@ export const useUsersStore = defineStore('users', () => {
                             : (activeFromUser?.scolariteSemestre || []),
                         departement: activeFromList?.departement || activeFromUser?.departement || {}
                     };
-                    departementDefaut.value = scolariteActif.value?.departement || {};
+                    departementDefaut.value = scolariteActif.value?.departement?.actif === true
+                        ? scolariteActif.value.departement : {};
                     departements.value = departementDefaut.value?.id ? [departementDefaut.value] : [];
                     departementsNotDefaut.value = [];
                     departementPersonnelDefaut.value = {};
@@ -237,9 +238,19 @@ export const useUsersStore = defineStore('users', () => {
             await useSecurity().loadSecurityContext();
             if (userType.value === 'personnels') {
                 const security = useSecurity();
-                departements.value = security.departments;
-                departementDefaut.value = security.currentDepartment || {};
-                departementsNotDefaut.value = security.departments.filter(d => d.id !== security.currentDepartment?.id);
+                // Garder les rattachements du personnel dans le contexte autorisé par le serveur.
+                const accessibleIds = new Set(security.departments
+                    .filter(departement => departement.actif === true)
+                    .map(departement => String(departement.id)));
+                departements.value = departements.value.filter(departement => accessibleIds.has(String(departement.id)));
+                departementDefaut.value = departements.value.find(departement =>
+                    String(departement.id) === String(security.currentDepartment?.id)
+                ) || {};
+                departementsNotDefaut.value = departements.value.filter(d => d.id !== departementDefaut.value.id);
+                departementPersonnelDefaut.value = departementDefaut.value.departementPersonnel || {};
+                departementsPersonnelNotDefaut.value = departementsNotDefaut.value
+                    .map(departement => departement.departementPersonnel)
+                    .filter(Boolean);
             }
             return user.value;
         } catch (error) {

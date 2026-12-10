@@ -20,7 +20,7 @@ final class PersonnelDepartementMigrator extends AbstractMigrator
 
     /** Only roles with a clear semantic equivalent are converted automatically. */
     private const ROLE_MAP = [
-        'ROLE_PERMANENT' => 'ROLE_PERMANENT',
+        'ROLE_PERMANENT' => 'ROLE_TEACHER',
         'ROLE_CDD' => 'ROLE_CHEF_DEPARTEMENT',
         'ROLE_DDE' => 'ROLE_DIRECTEUR_ETUDES',
         'ROLE_ASS' => 'ROLE_ASSISTANT',

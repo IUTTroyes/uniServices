@@ -78,7 +78,7 @@ class StructureAnneeUniversitaire implements TimestampableInterface
     #[Groups(['annee_universitaire:detail', 'annee_universitaire:write', 'scolarite:read', 'annee-univ:light', 'annee_univ:light', 'stage_periode:read'])]
     private int $annee;
 
-    #[ORM\Column(type: Types::DATE_IMMUTABLE, nullable: true)]
+    #[ORM\Column(type: Types::DATETIME_IMMUTABLE, nullable: true)]
     #[Groups(['annee_universitaire:detail', 'annee_universitaire:write'])]
     private ?\DateTimeImmutable $dateDebutSemaineFormation = null;
 

@@ -46,17 +46,14 @@ final class OrganisationQueryExtension implements QueryCollectionExtensionInterf
             else $qb->andWhere('1 = 0');
             return;
         }
-        $alias = $qb->getRootAliases()[0];
-        $root = $alias;
+        $root = $qb->getRootAliases()[0];
         $national = $class === \UnifolioBundle\Entity\PortfolioModele::class;
-        foreach (explode('.', $path) as $association) {
-            $next = $names->generateJoinAlias('organisation');
-            if ($national || $personalEvent || $class === Personnel::class) $qb->leftJoin($alias.'.'.$association, $next);
-            else $qb->innerJoin($alias.'.'.$association, $next);
-            $alias = $next;
-        }
+        // Sous-requête plutôt que jointures : pas de lignes dupliquées ni de DISTINCT sur la requête principale.
+        // Les cas « OR » (national, événement personnel, soi-même) restent équivalents aux anciennes jointures externes.
+        [$sub, $aliases] = \App\Doctrine\SousRequetePerimetre::chemin($qb, $class, $path, 'organisation');
         $parameter = $names->generateParameterName('organisation');
-        $condition = $alias.'.id = :'.$parameter;
+        $sub->andWhere($aliases[$path].'.id = :'.$parameter);
+        $condition = \App\Doctrine\SousRequetePerimetre::condition($qb, $class, $root, $sub);
         if ($personalCondition !== null) $condition = '('.$condition.' OR '.$personalCondition.')';
         if ($national) $condition = '('.$condition.' OR '.$root.'.departement IS NULL)';
         if ($class === Personnel::class) {
@@ -65,6 +62,5 @@ final class OrganisationQueryExtension implements QueryCollectionExtensionInterf
             $qb->setParameter($selfParameter, $user->getId());
         }
         $qb->andWhere($condition)->setParameter($parameter, $etablissement->getId());
-        $qb->distinct();
     }
 }
