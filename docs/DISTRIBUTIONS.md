@@ -6,6 +6,7 @@
 | --- | --- | --- | --- |
 | `intranet` (défaut) | tous | `back/config/bundles.php` | `packages/shell/assets/bundles-registry.js` |
 | `unifolio` | auth, formation, unifolio | `back/config/distributions/unifolio.php` | `packages/shell/assets/distributions/unifolio.js` |
+| `parcauto` | auth, parcauto | `back/config/distributions/parcauto.php` | `packages/shell/assets/distributions/parcauto.js` |
 
 ```bash
 APP_DISTRIBUTION=unifolio php back/bin/console cache:clear

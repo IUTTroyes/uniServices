@@ -21,6 +21,7 @@ class DistributionsTest extends TestCase
     {
         yield 'intranet' => ['intranet', null];
         yield 'unifolio' => ['unifolio', ['AuthBundle', 'FormationBundle', 'UnifolioBundle']];
+        yield 'parcauto' => ['parcauto', ['AuthBundle', 'ParcautoBundle']];
     }
 
     #[DataProvider('distributions')]
@@ -54,7 +55,10 @@ class DistributionsTest extends TestCase
         self::assertSame([], array_values(array_unique($autres)));
 
         $chemins = array_map(static fn ($r): string => $r->getPath(), iterator_to_array($conteneur->get('router')->getRouteCollection()));
-        self::assertNotEmpty(preg_grep('~^/api/unifolio/~', $chemins));
+        // Chaque package présent expose ses routes ; un package absent n'en expose aucune.
+        foreach (['UnifolioBundle' => '~^/api/unifolio/~', 'ParcautoBundle' => '~^/api/parcauto~'] as $package => $motif) {
+            self::assertSame(\in_array($package, $attendus, true), preg_grep($motif, $chemins) !== [], $package);
+        }
         self::assertSame(\in_array('StageBundle', $attendus, true), preg_grep('~^/api/stage~', $chemins) !== []);
 
         $noyau->shutdown();

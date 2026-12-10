@@ -3,6 +3,7 @@ import path from 'path';
 
 const PACKAGES = {
   unifolio: ['auth', 'formation', 'unifolio'],
+  parcauto: ['auth', 'parcauto'],
 };
 
 export function distribution(shellDir, nom = process.env.APP_DISTRIBUTION || 'intranet') {
