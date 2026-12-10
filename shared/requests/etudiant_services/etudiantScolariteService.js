@@ -12,6 +12,7 @@ const buildEtudiantsScolariteQueryParams = (params = {}) => {
         prenom: filters.prenom?.value,
         mailUniv: filters.mailUniv?.value,
         annee: filters.annee?.value,
+        enFormation: filters.enFormation?.value,
     };
 
     Object.entries(filterValues).forEach(([key, value]) => {
@@ -27,31 +28,20 @@ const buildEtudiantsScolariteQueryParams = (params = {}) => {
 // ------------------- GET ----------------------
 // ----------------------------------------------
 
-const getEtudiantsScolariteService = async (params, scope = '', showToast = false) => {
+const getEtudiantsScolariteService = async (params = {}, scope = '', showToast = false) => {
     try {
-        // formater les filters
-        if (params.filters) {
-            if (params.filters.nom) {
-                params['nom'] = params.filters.nom.value;
-            }
-            if (params.filters.prenom) {
-                params['prenom'] = params.filters.prenom.value;
-            }
-            if (params.filters.mailUniv) {
-                params['mailUniv'] = params.filters.mailUniv.value;
-            }
-            if (params.filters.annee) {
-                params['annee'] = params.filters.annee.value;
-            }
-        }
+        const queryParams = buildEtudiantsScolariteQueryParams(params);
         const response = await apiCall(
             api.get,
-            [`/api${scope}/etudiant_scolarites`, { params }],
+            [`/api${scope}/etudiant_scolarites`, { params: queryParams }],
             'Étudiants récupérés avec succès',
             'Erreur lors de la récupération des étudiants',
             showToast
         );
-        return response.member;
+        if (scope === '/count') {
+            return response?.total ?? response?.member ?? response;
+        }
+        return response?.member ?? response;
     } catch (error) {
         console.error('Erreur dans getEtudiantScolariteService:', error);
         throw error;
