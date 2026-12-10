@@ -246,11 +246,11 @@ const submitNotes = async () => {
           const etudiant = etudiants.value.find(e => e.id === row.etudiantId);
           // mise à jour
           if (etudiant.note !== payload.note || etudiant.presenceStatut !== payload.presenceStatut || etudiant.commentaire !== payload.commentaire) {
-            await updateEtudiantNoteService(row.noteId, payload);
+            await updateEtudiantNoteService(row.noteId, payload, false);
           }
         } else {
           // création
-          await createEtudiantNoteService(payload);
+          await createEtudiantNoteService(payload, false);
         }
       }
     }

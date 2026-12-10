@@ -35,10 +35,10 @@ final class PerimetreAnnuelRegistry
 
     private const INDEPENDANTS = [
         'StructureAnneeUniversitaire', 'StructureDepartement', 'StructureTypeDiplome', 'StructureService', 'StructureDepartementPersonnel',
-        'Etudiant', 'Personnel', 'Salle', 'ScolBac', 'PersonnelEnseignantTypeHrs', 'EdtProgression',
+        'Etudiant', 'Personnel', 'PersonnelEtablissement', 'PersonnelService', 'Salle', 'ScolBac', 'PersonnelEnseignantTypeHrs', 'EdtProgression',
         'ApcReferentiel', 'ApcCompetence', 'ApcParcours', 'ApcNiveau', 'ApcApprentissageCritique',
-        'Etablissement', 'Universite', 'ResetToken', 'RefreshToken', 'EmailTemplate', 'DepartementActualite', 'LienUtile',
-        'Notification', 'PreferenceNotification', 'DashboardPreference', 'SchedulerTask',
+        'Etablissement', 'InstanceConfiguration', 'Universite', 'ResetToken', 'RefreshToken', 'EmailTemplate', 'DepartementActualite', 'LienUtile',
+        'Notification', 'PreferenceNotification', 'DashboardLayout', 'SchedulerTask',
     ];
 
     private const TOUTES_LES_ANNEES = ['Etudiant', 'StructureDiplome', 'EtudiantScolarite', 'EtudiantScolariteSemestre'];

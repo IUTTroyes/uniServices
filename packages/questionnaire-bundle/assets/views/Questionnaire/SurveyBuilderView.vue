@@ -15,7 +15,7 @@ import {
   ClockIcon
 } from '@heroicons/vue/24/outline';
 import ActionDropdown from '@components/components/ActionDropdown.vue';
-import { EmptyState, HeaderComponent } from '@components';
+import { EmptyState, ErrorState, HeaderComponent, ListSkeleton, ValidatedInput } from '@components';
 import { VueDraggableNext as draggable } from 'vue-draggable-next';
 
 import { useSurveyStore } from '@/stores/survey';
@@ -91,6 +91,8 @@ const actionsSection = [
 ];
 
 const currentSurvey = computed(() => surveyStore.currentSurvey);
+const isLoadingSurvey = ref(false);
+const hasError = ref(false);
 const currentSection = computed(() => surveyStore.currentSection);
 const sections = computed(() => surveyStore.currentSections);
 
@@ -161,7 +163,6 @@ function updateSurveySettings(payload: any) {
     surveyStore.updateSurvey({ opt: payload });
   }
   showSettings.value = false;
-  showSuccess('Les paramètres du questionnaire ont été mis à jour.', 'Paramètres enregistrés');
 }
 
 // Section management
@@ -175,7 +176,6 @@ async function saveSection(section: Section) {
   }
 
   closeSectionModal();
-  showSuccess('La section a été sauvegardée avec succès.', 'Section sauvegardée');
 }
 
 function closeSectionModal() {
@@ -223,7 +223,6 @@ async function deleteSection(section: Section) {
   if (!ok) return;
   try {
     await surveyStore.deleteSection(section.uuid);
-    showSuccess('La section a été supprimée.', 'Section supprimée');
   } catch (e) {
     // apiCall a affiché l'erreur du serveur (structure figée après publication…).
   }
@@ -265,10 +264,9 @@ async function confirmDuplicateQuestion(payload: { newLabel: string; copyRulesMo
     await surveyStore.duplicateQuestion(currentSection.value.uuid, duplicatingQuestion.value, payload);
     showDuplicateQuestionModal.value = false;
     duplicatingQuestion.value = null;
-    showSuccess('La question a été dupliquée avec succès.', 'Question dupliquée');
   } catch (error) {
+    // Toast d'erreur affiché par apiCall.
     console.error('Failed to duplicate question:', error);
-    showDanger('Une erreur est survenue lors de la duplication.', 'Erreur de duplication');
   }
 }
 
@@ -339,7 +337,16 @@ onMounted(async () => {
   const surveyId = route.params.id as string;
 
   if (surveyId && surveyId !== 'new') {
-    surveyStore.selectSurvey(surveyId);
+    isLoadingSurvey.value = true;
+    hasError.value = false;
+    try {
+      await surveyStore.selectSurvey(surveyId);
+    } catch (error) {
+      console.error('Erreur lors du chargement du questionnaire :', error);
+      hasError.value = true;
+    } finally {
+      isLoadingSurvey.value = false;
+    }
   } else {
     // Create new survey
     console.log('Creating new survey');
@@ -371,31 +378,37 @@ onMounted(async () => {
       description="Concevez, configurez et publiez vos enquêtes d'évaluation"
     />
 
-  <div class="flex dark:bg-gray-900">
+  <ErrorState v-if="hasError" />
+  <ListSkeleton v-else-if="isLoadingSurvey" />
+  <div v-else class="flex dark:bg-gray-900">
     <!-- Left Panel - Survey Structure -->
     <div class="w-80 bg-white dark:bg-gray-800 border-r border-gray-200 dark:border-gray-700 flex flex-col me-3">
       <!-- Survey Info -->
       <div class="p-4 border-b border-slate-200 dark:border-slate-700/80 bg-slate-50/50 dark:bg-slate-900/30 space-y-3">
         <div class="space-y-3">
-          <FormField label="Titre du questionnaire">
-            <input
-              v-model="surveyTitle"
-              @blur="updateSurveyTitle"
-              class="q-input font-semibold text-sm"
-              placeholder="Titre du questionnaire..."
-            />
-          </FormField>
+          <ValidatedInput
+            v-model="surveyTitle"
+            name="survey-title"
+            label="Titre du questionnaire"
+            @blur="updateSurveyTitle"
+            input-class="w-full font-semibold text-sm"
+            placeholder="Titre du questionnaire..."
+            compact
+          />
 
-          <FormField label="Description">
-            <textarea
-              v-model="surveyDescription"
-              @blur="updateSurveyDescription"
-              class="q-input text-sm resize-none"
-              placeholder="Description ou consignes (optionnelle)..."
-              rows="2"
-            />
-          </FormField>
+          <ValidatedInput
+            v-model="surveyDescription"
+            name="survey-description"
+            label="Description"
+            type="textarea"
+            @blur="updateSurveyDescription"
+            input-class="w-full text-sm resize-none"
+            placeholder="Description ou consignes (optionnelle)..."
+            :rows="2"
+            compact
+          />
 
+          <!-- Exception ValidatedInput : Select PrimeVue avec slots personnalisés (option et valeur), non pris en charge par ValidatedInput. -->
           <FormField label="Département ou portée" hint="Associez un département ou laissez vide pour tout l'établissement (réservé au super administrateur)">
             <Select
               v-model="surveyDepartementId"

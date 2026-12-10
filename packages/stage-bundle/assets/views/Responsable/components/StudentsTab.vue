@@ -6,7 +6,7 @@ import EvaluationEntreprisePanel from '@/components/EvaluationEntreprisePanel.vu
 import { ref, computed } from 'vue';
 import { useToast } from 'primevue/usetoast';
 import AutoComplete from 'primevue/autocomplete';
-import { Kpi, Card, EmptyState } from '@components';
+import { ButtonDelete, Kpi, Card, EmptyState, ValidatedInput, validationRules } from '@components';
 import {
   ArrowDownTrayIcon,
   ChartBarIcon,
@@ -452,10 +452,7 @@ const resetStudentSubmission = async () => {
 };
 
 const deleteStudentSubmission = async () => {
-  if (await confirmer({
-    message: `Supprimer définitivement la demande de convention de ${selectedRequest.value.studentName} ? Cela effacera ses données et bloquera son droit de saisie.`,
-    titre: 'Supprimer la demande', libelle: 'Supprimer', danger: true
-  })) {
+  {
     emit('update-student', {
       id: selectedRequest.value.id,
       changes: {
@@ -1083,20 +1080,16 @@ const finalizeSignature = (student) => {
             >
               <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div class="flex flex-col gap-1">
-                  <label class="q-label">Téléphone personnel</label>
-                  <input v-model="editForm.studentPhone" type="text" class="q-input q-input-sm" />
+                  <ValidatedInput v-model="editForm.studentPhone" name="edition-student-phone" label="Téléphone personnel" compact />
                 </div>
                 <div class="flex flex-col gap-1">
-                  <label class="q-label">E-mail personnel (de secours)</label>
-                  <input v-model="editForm.studentEmail" type="email" class="q-input q-input-sm" />
+                  <ValidatedInput v-model="editForm.studentEmail" name="edition-student-email" label="E-mail personnel (de secours)" type="email" :rules="[validationRules.email]" compact />
                 </div>
                 <div class="flex flex-col gap-1">
-                  <label class="q-label">Organisme de sécurité sociale</label>
-                  <input v-model="editForm.insuranceCompany" type="text" class="q-input q-input-sm" />
+                  <ValidatedInput v-model="editForm.insuranceCompany" name="edition-insurance-company" label="Organisme de sécurité sociale" compact />
                 </div>
                 <div class="flex flex-col gap-1">
-                  <label class="q-label">Adresse de l'organisme</label>
-                  <input v-model="editForm.insurancePolicyNumber" type="text" class="q-input q-input-sm" />
+                  <ValidatedInput v-model="editForm.insurancePolicyNumber" name="edition-insurance-policy-number" label="Adresse de l'organisme" compact />
                 </div>
               </div>
             </FormSection>
@@ -1109,35 +1102,28 @@ const finalizeSignature = (student) => {
             >
               <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div class="flex flex-col gap-1">
-                  <label class="q-label">Raison Sociale</label>
-                  <input v-model="editForm.companyName" type="text" class="q-input q-input-sm" />
+                  <ValidatedInput v-model="editForm.companyName" name="edition-company-name" label="Raison Sociale" compact />
                 </div>
                 <div class="flex flex-col gap-1">
-                  <label class="q-label">Numéro SIRET</label>
-                  <input v-model="editForm.companySiret" type="text" class="q-input q-input-sm" />
+                  <ValidatedInput v-model="editForm.companySiret" name="edition-company-siret" label="Numéro SIRET" compact />
                 </div>
                 <div class="flex flex-col gap-1 md:col-span-2">
-                  <label class="q-label">Téléphone standard entreprise</label>
-                  <input v-model="editForm.companyPhone" type="text" class="q-input q-input-sm" />
+                  <ValidatedInput v-model="editForm.companyPhone" name="edition-company-phone" label="Téléphone standard entreprise" compact />
                 </div>
 
                 <!-- Adresse de l'entreprise -->
                 <div class="md:col-span-2 grid grid-cols-1 md:grid-cols-3 gap-3 bg-white dark:bg-slate-800 p-3 rounded-xl border border-slate-200 dark:border-slate-700/80 shadow-2xs">
                   <div class="flex flex-col gap-1 md:col-span-3">
-                    <label class="q-label">Adresse (Rue, Avenue...)</label>
-                    <input v-model="editForm.companyAddress.adresse" type="text" class="q-input q-input-sm" />
+                    <ValidatedInput v-model="editForm.companyAddress.adresse" name="edition-adresse" label="Adresse (Rue, Avenue...)" compact />
                   </div>
                   <div class="flex flex-col gap-1">
-                    <label class="q-label">Code Postal</label>
-                    <input v-model="editForm.companyAddress.codePostal" type="text" class="q-input q-input-sm" />
+                    <ValidatedInput v-model="editForm.companyAddress.codePostal" name="edition-code-postal" label="Code Postal" compact />
                   </div>
                   <div class="flex flex-col gap-1">
-                    <label class="q-label">Ville</label>
-                    <input v-model="editForm.companyAddress.ville" type="text" class="q-input q-input-sm" />
+                    <ValidatedInput v-model="editForm.companyAddress.ville" name="edition-ville" label="Ville" compact />
                   </div>
                   <div class="flex flex-col gap-1">
-                    <label class="q-label">Pays</label>
-                    <input v-model="editForm.companyAddress.pays" type="text" class="q-input q-input-sm" />
+                    <ValidatedInput v-model="editForm.companyAddress.pays" name="edition-pays" label="Pays" compact />
                   </div>
                 </div>
               </div>
@@ -1151,31 +1137,22 @@ const finalizeSignature = (student) => {
             >
               <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
                 <div class="flex flex-col gap-1">
-                  <label class="q-label">Civilité</label>
-                  <select v-model="editForm.signatoryCivilite" class="q-input q-input-sm">
-                    <option value="M">Monsieur (M.)</option>
-                    <option value="Mme">Madame (Mme)</option>
-                  </select>
+                  <ValidatedInput v-model="editForm.signatoryCivilite" name="edition-signatory-civilite" label="Civilité" type="select" :options="[{ label: 'Monsieur (M.)', value: 'M' }, { label: 'Madame (Mme)', value: 'Mme' }]" compact />
                 </div>
                 <div class="flex flex-col gap-1">
-                  <label class="q-label">Prénom</label>
-                  <input v-model="editForm.signatoryPrenom" type="text" class="q-input q-input-sm" />
+                  <ValidatedInput v-model="editForm.signatoryPrenom" name="edition-signatory-prenom" label="Prénom" compact />
                 </div>
                 <div class="flex flex-col gap-1">
-                  <label class="q-label">Nom</label>
-                  <input v-model="editForm.signatoryNom" type="text" class="q-input q-input-sm" />
+                  <ValidatedInput v-model="editForm.signatoryNom" name="edition-signatory-nom" label="Nom" compact />
                 </div>
                 <div class="flex flex-col gap-1 md:col-span-3">
-                  <label class="q-label">Fonction / Titre</label>
-                  <input v-model="editForm.signatoryTitle" type="text" class="q-input q-input-sm" />
+                  <ValidatedInput v-model="editForm.signatoryTitle" name="edition-signatory-title" label="Fonction / Titre" compact />
                 </div>
                 <div class="flex flex-col gap-1 md:col-span-2">
-                  <label class="q-label">E-mail direct</label>
-                  <input v-model="editForm.signatoryEmail" type="email" class="q-input q-input-sm" />
+                  <ValidatedInput v-model="editForm.signatoryEmail" name="edition-signatory-email" label="E-mail direct" type="email" :rules="[validationRules.email]" compact />
                 </div>
                 <div class="flex flex-col gap-1">
-                  <label class="q-label">Téléphone direct</label>
-                  <input v-model="editForm.signatoryPhone" type="text" class="q-input q-input-sm" />
+                  <ValidatedInput v-model="editForm.signatoryPhone" name="edition-signatory-phone" label="Téléphone direct" compact />
                 </div>
               </div>
             </FormSection>
@@ -1186,7 +1163,7 @@ const finalizeSignature = (student) => {
               tone="purple"
               title="4. Maître de Stage (Tuteur entreprise)"
             >
-              <!-- Checkbox tuteurSameAsSignatory -->
+              <!-- Exception ValidatedInput : case en carte de choix (q-choice) avec description. -->
               <label class="q-choice mb-3">
                 <input type="checkbox" v-model="editForm.tuteurSameAsSignatory" class="q-check mt-0.5" />
                 <div class="flex-1 min-w-0">
@@ -1198,31 +1175,22 @@ const finalizeSignature = (student) => {
               <!-- Champs du tuteur, visibles si différent -->
               <div v-if="!editForm.tuteurSameAsSignatory" class="grid grid-cols-1 md:grid-cols-3 gap-4">
                 <div class="flex flex-col gap-1">
-                  <label class="q-label">Civilité</label>
-                  <select v-model="editForm.supervisorCivilite" class="q-input q-input-sm">
-                    <option value="M">Monsieur (M.)</option>
-                    <option value="Mme">Madame (Mme)</option>
-                  </select>
+                  <ValidatedInput v-model="editForm.supervisorCivilite" name="edition-supervisor-civilite" label="Civilité" type="select" :options="[{ label: 'Monsieur (M.)', value: 'M' }, { label: 'Madame (Mme)', value: 'Mme' }]" compact />
                 </div>
                 <div class="flex flex-col gap-1">
-                  <label class="q-label">Prénom</label>
-                  <input v-model="editForm.supervisorPrenom" type="text" class="q-input q-input-sm" />
+                  <ValidatedInput v-model="editForm.supervisorPrenom" name="edition-supervisor-prenom" label="Prénom" compact />
                 </div>
                 <div class="flex flex-col gap-1">
-                  <label class="q-label">Nom</label>
-                  <input v-model="editForm.supervisorNom" type="text" class="q-input q-input-sm" />
+                  <ValidatedInput v-model="editForm.supervisorNom" name="edition-supervisor-nom" label="Nom" compact />
                 </div>
                 <div class="flex flex-col gap-1 md:col-span-3">
-                  <label class="q-label">Fonction</label>
-                  <input v-model="editForm.supervisorFunction" type="text" class="q-input q-input-sm" />
+                  <ValidatedInput v-model="editForm.supervisorFunction" name="edition-supervisor-function" label="Fonction" compact />
                 </div>
                 <div class="flex flex-col gap-1 md:col-span-2">
-                  <label class="q-label">E-mail</label>
-                  <input v-model="editForm.supervisorEmail" type="email" class="q-input q-input-sm" />
+                  <ValidatedInput v-model="editForm.supervisorEmail" name="edition-supervisor-email" label="E-mail" type="email" :rules="[validationRules.email]" compact />
                 </div>
                 <div class="flex flex-col gap-1">
-                  <label class="q-label">Téléphone</label>
-                  <input v-model="editForm.supervisorPhone" type="text" class="q-input q-input-sm" />
+                  <ValidatedInput v-model="editForm.supervisorPhone" name="edition-supervisor-phone" label="Téléphone" compact />
                 </div>
               </div>
               <div v-else class="q-callout q-callout-info">
@@ -1239,22 +1207,19 @@ const finalizeSignature = (student) => {
             >
               <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div class="flex flex-col gap-1">
-                  <label class="q-label">Date de début</label>
-                  <input v-model="editForm.startDate" type="date" class="q-input q-input-sm" />
+                  <ValidatedInput v-model="editForm.startDate" name="edition-start-date" label="Date de début" type="native-date" compact />
                 </div>
                 <div class="flex flex-col gap-1">
-                  <label class="q-label">Date de fin</label>
-                  <input v-model="editForm.endDate" type="date" class="q-input q-input-sm" />
+                  <ValidatedInput v-model="editForm.endDate" name="edition-end-date" label="Date de fin" type="native-date" compact />
                 </div>
                 <div class="flex flex-col gap-1">
-                  <label class="q-label">Volume horaire hebdomadaire</label>
-                  <input v-model="editForm.weeklyHours" type="number" class="q-input q-input-sm" />
+                  <ValidatedInput v-model="editForm.weeklyHours" name="edition-weekly-hours" label="Volume horaire hebdomadaire" type="number" compact />
                 </div>
                 <div class="flex flex-col gap-1">
-                  <label class="q-label">Gratification horaire nette (€/h)</label>
-                  <input v-model="editForm.salaryAmount" type="number" step="0.01" class="q-input q-input-sm" />
+                  <ValidatedInput v-model="editForm.salaryAmount" name="edition-salary-amount" label="Gratification horaire nette (€/h)" type="number" :minfractiondigits="0" :maxfractiondigits="2" compact />
                 </div>
                 <div class="flex flex-col gap-1 md:col-span-2">
+                  <!-- Exception ValidatedInput : AutoComplete à liste déroulante et slots personnalisés (option, vide). -->
                   <label class="q-label">Tuteur Universitaire (IUT)</label>
                   <AutoComplete
                     v-model="tutorSelect"
@@ -1281,16 +1246,13 @@ const finalizeSignature = (student) => {
                   </AutoComplete>
                 </div>
                 <div class="flex flex-col gap-1 md:col-span-2">
-                  <label class="q-label">Sujet du stage / Mission principale</label>
-                  <input v-model="editForm.subject" type="text" class="q-input q-input-sm" />
+                  <ValidatedInput v-model="editForm.subject" name="edition-subject" label="Sujet du stage / Mission principale" compact />
                 </div>
                 <div class="flex flex-col gap-1 md:col-span-2">
-                  <label class="q-label">Détail des activités confiées</label>
-                  <textarea v-model="editForm.activities" rows="3" class="q-input q-input-sm"></textarea>
+                  <ValidatedInput v-model="editForm.activities" name="edition-activities" label="Détail des activités confiées" type="textarea" :rows="3" compact />
                 </div>
                 <div class="flex flex-col gap-1 md:col-span-2">
-                  <label class="q-label">Aménagements éventuels (ex: Télétravail...)</label>
-                  <input v-model="editForm.amenagementStage" type="text" class="q-input q-input-sm" />
+                  <ValidatedInput v-model="editForm.amenagementStage" name="edition-amenagement-stage" label="Aménagements éventuels (ex: Télétravail...)" compact />
                 </div>
               </div>
             </FormSection>
@@ -1352,10 +1314,9 @@ const finalizeSignature = (student) => {
               <i class="pi pi-refresh"></i>
               <span>Réinitialiser la saisie</span>
             </button>
-            <button @click="deleteStudentSubmission" class="px-3.5 py-2 border border-red-200 dark:border-red-900/40 hover:bg-red-50 dark:hover:bg-red-950/20 text-red-600 dark:text-red-400 font-bold rounded-xl text-[11px] transition-all flex items-center gap-1.5 cursor-pointer">
-              <i class="pi pi-trash"></i>
-              <span>Supprimer la demande</span>
-            </button>
+            <ButtonDelete label="Supprimer la demande" tooltip="Supprimer la demande"
+              :message="`Supprimer définitivement la demande de convention de ${selectedRequest.studentName} ? Cela effacera ses données et bloquera son droit de saisie.`"
+              @confirm-delete="deleteStudentSubmission" />
           </div>
           <div v-else></div>
 
@@ -1387,7 +1348,7 @@ const finalizeSignature = (student) => {
 
               <!-- Rejection input context -->
               <div class="flex items-center gap-2 border-l border-slate-200 dark:border-slate-700 pl-3">
-                <input v-model="rejectReason" type="text" placeholder="Motif de rejet..." class="p-2 text-xs border border-slate-200 dark:border-slate-700 rounded-lg bg-slate-50 dark:bg-slate-900 text-slate-800 dark:text-slate-200 focus:outline-none w-[140px]" />
+                <ValidatedInput v-model="rejectReason" name="motif-rejet" placeholder="Motif de rejet..." input-class="w-[140px]" :input-attrs="{ 'aria-label': 'Motif de rejet' }" compact />
                 <button @click="rejectRequest" class="px-3.5 py-2 bg-rose-600 hover:bg-rose-700 text-white font-bold rounded-xl text-xs transition-all flex items-center gap-1 cursor-pointer shadow-xs">
                   <i class="pi pi-times"></i>
                   <span>Rejeter</span>

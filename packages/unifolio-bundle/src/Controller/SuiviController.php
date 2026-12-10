@@ -53,14 +53,15 @@ class SuiviController extends AbstractController
     /** Campagnes suivies : celles où l'on a des étudiants affectés, plus (référents) celles des formations administrées. */
     #[Route('/suivi/campagnes', name: 'unifolio_suivi_campagnes', methods: ['GET'])]
     #[IsGranted(UnifolioVoter::CORRIGER)]
+    #[\App\AnneeUniversitaire\ContexteAnnuel('annuel', 'Périmètre du département et de l’année de travail.')]
     public function campagnes(): JsonResponse
     {
         $user = $this->personnel();
         $liste = [];
-        foreach ($this->affectations->findParEvaluateur($user) as $a) {
+        foreach ($this->affectations->findDansPerimetre($user, $this->contexte->departementActif($user), $this->contexte->anneeId()) as $a) {
             $liste[$a->getCampagne()->getId()] = $a->getCampagne();
         }
-        foreach ($this->campagnes->findPourDepartement($this->contexte->isSuperAdmin($user) ? null : $this->contexte->departement($user)) as $c) {
+        foreach ($this->campagnes->findPourDepartement($this->contexte->departementActif($user), $this->contexte->anneeId()) as $c) {
             if ($this->isGranted(CampagneVoter::GERER, $c)) {
                 $liste[$c->getId()] = $c;
             }
@@ -75,6 +76,7 @@ class SuiviController extends AbstractController
 
     #[Route('/suivi/campagnes/{uuid}', name: 'unifolio_suivi_campagne', requirements: ['uuid' => self::UUID], methods: ['GET'])]
     #[IsGranted(UnifolioVoter::CORRIGER)]
+    #[\App\AnneeUniversitaire\ContexteAnnuel('annuel', 'Périmètre du département et de l’année de travail.')]
     public function campagne(string $uuid): JsonResponse
     {
         [$campagne, $ids] = $this->portee($uuid);
@@ -84,6 +86,7 @@ class SuiviController extends AbstractController
 
     #[Route('/suivi/campagnes/{uuid}/export.csv', name: 'unifolio_suivi_export', requirements: ['uuid' => self::UUID], methods: ['GET'])]
     #[IsGranted(UnifolioVoter::CORRIGER)]
+    #[\App\AnneeUniversitaire\ContexteAnnuel('annuel', 'Périmètre du département et de l’année de travail.')]
     public function export(string $uuid): Response
     {
         [$campagne, $ids] = $this->portee($uuid);
@@ -103,6 +106,9 @@ class SuiviController extends AbstractController
     private function portee(string $uuid): array
     {
         $campagne = $this->campagnes->findOneByUuid($uuid) ?? throw $this->createNotFoundException('Campagne introuvable.');
+        if (!$this->contexte->campagne($this->personnel(), $campagne)) {
+            throw $this->createNotFoundException();
+        }
         if ($this->isGranted(CampagneVoter::GERER, $campagne)) {
             return [$campagne, null];
         }

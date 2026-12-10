@@ -1,8 +1,8 @@
 <script setup>
-import { ref } from 'vue';
+import { computed, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import { createBacService } from '@requests';
-import { ErrorState, HeaderComponent, Card } from '@components';
+import { ErrorState, HeaderComponent, Card, ValidatedInput, validationRules } from '@components';
 import { useToast } from 'primevue/usetoast';
 
 const router = useRouter();
@@ -16,6 +16,12 @@ const form = ref({
   libelleLong: '',
   codeApogee: ''
 });
+
+const formErrors = ref({});
+const formValid = computed(() => Object.values(formErrors.value).every(error => error === null));
+const handleValidation = (field, result) => {
+  formErrors.value = { ...formErrors.value, [field]: result.isValid ? null : result.errorMessage };
+};
 
 const save = async () => {
   if (!form.value.libelle || !form.value.libelle.trim()) {
@@ -36,22 +42,11 @@ const save = async () => {
       codeApogee: form.value.codeApogee ? form.value.codeApogee.trim() : null
     });
 
-    toast.add({
-      severity: 'success',
-      summary: 'Succès',
-      detail: 'Le type de bac a été créé avec succès.',
-      life: 3000
-    });
 
     router.push('/intranet/super-administration/bacs');
   } catch (error) {
     console.error('Erreur lors de la création du bac:', error);
-    toast.add({
-      severity: 'error',
-      summary: 'Erreur',
-      detail: 'Une erreur est survenue lors de la création du bac.',
-      life: 3000
-    });
+    // Toast d'erreur affiché par apiCall.
   } finally {
     isSubmitting.value = false;
   }
@@ -73,38 +68,15 @@ const save = async () => {
     <div v-else class="max-w-2xl">
       <form @submit.prevent="save" class="flex flex-col gap-6">
         <div class="flex flex-col gap-2">
-          <label for="libelle" class="font-semibold text-sm">Libellé court <span class="text-red-500">*</span></label>
-          <InputText
-            id="libelle"
-            v-model="form.libelle"
-            placeholder="Ex: Général, STI2D, STMG, Pro..."
-            class="w-full"
-            required
-            autofocus
-          />
-          <small class="text-muted-color">Libellé synthétique affiché dans les tableaux et filtres.</small>
+          <ValidatedInput v-model="form.libelle" name="libelle" label="Libellé court" placeholder="Ex: Général, STI2D, STMG, Pro..." help-text="Libellé synthétique affiché dans les tableaux et filtres." :input-attrs="{ autofocus: true }" :rules="[validationRules.required]" @validation="r => handleValidation('libelle', r)" />
         </div>
 
         <div class="flex flex-col gap-2">
-          <label for="libelle-long" class="font-semibold text-sm">Libellé long</label>
-          <InputText
-            id="libelle-long"
-            v-model="form.libelleLong"
-            placeholder="Ex: Baccalauréat Général"
-            class="w-full"
-          />
-          <small class="text-muted-color">Description complète du baccalauréat.</small>
+          <ValidatedInput v-model="form.libelleLong" name="libelle-long" label="Libellé long" placeholder="Ex: Baccalauréat Général" help-text="Description complète du baccalauréat." />
         </div>
 
         <div class="flex flex-col gap-2">
-          <label for="code-apogee" class="font-semibold text-sm">Code Apogée</label>
-          <InputText
-            id="code-apogee"
-            v-model="form.codeApogee"
-            placeholder="Ex: S, ES, L, 0001..."
-            class="w-full font-mono"
-          />
-          <small class="text-muted-color">Code de synchronisation Apogée (facultatif).</small>
+          <ValidatedInput v-model="form.codeApogee" name="code-apogee" label="Code Apogée" placeholder="Ex: S, ES, L, 0001..." input-class="w-full font-mono" help-text="Code de synchronisation Apogée (facultatif)." />
         </div>
 
         <div class="flex items-center gap-3 pt-4 border-t border-surface-200 dark:border-surface-700">
@@ -114,6 +86,7 @@ const save = async () => {
             icon="pi pi-check"
             severity="primary"
             :loading="isSubmitting"
+            :disabled="!formValid"
           />
           <Button
             type="button"

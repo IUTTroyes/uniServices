@@ -10,10 +10,11 @@ use App\Doctrine\AbstractVisibiliteDepartementExtension;
 use App\Entity\Users\Etudiant;
 use StageBundle\Entity\Stages\StageAvenant;
 use StageBundle\Entity\Stages\StageEtudiant;
+use StageBundle\Entity\Stages\StagePeriode;
 use StageBundle\Entity\Stages\StageSoutenance;
 use Doctrine\ORM\QueryBuilder;
 
-/** Un étudiant ne voit que ses stages ; le personnel, ceux de ses départements. */
+/** Un étudiant ne voit que ses stages ; le personnel, ceux de ses départements et établissements. */
 final class StageAccessExtension extends AbstractVisibiliteDepartementExtension
 {
     public function applyToCollection(
@@ -23,13 +24,14 @@ final class StageAccessExtension extends AbstractVisibiliteDepartementExtension
         ?Operation $operation = null,
         array $context = [],
     ): void {
-        if (!in_array($resourceClass, [StageEtudiant::class, StageAvenant::class, StageSoutenance::class], true) || $this->estSuperAdmin()) {
+        $periode = $resourceClass === StagePeriode::class;
+        if ((!$periode && !in_array($resourceClass, [StageEtudiant::class, StageAvenant::class, StageSoutenance::class], true)) || $this->estSuperAdmin()) {
             return;
         }
 
         $user = $this->security->getUser();
         $root = $queryBuilder->getRootAliases()[0];
-        if ($user instanceof Etudiant) {
+        if ($user instanceof Etudiant && !$periode) {
             $studentStage = $resourceClass === StageEtudiant::class
                 ? $root
                 : $this->join($queryBuilder, $queryNameGenerator, $root, 'stageEtudiant');
@@ -42,10 +44,12 @@ final class StageAccessExtension extends AbstractVisibiliteDepartementExtension
         $periodOwner = $resourceClass === StageAvenant::class
             ? $this->join($queryBuilder, $queryNameGenerator, $root, 'stageEtudiant')
             : $root;
-        $owner = $periodOwner;
-        foreach (['stagePeriode', 'semestreProgramme', 'annee', 'pn', 'diplome'] as $field) {
+        $owner = $periode ? $root : $this->join($queryBuilder, $queryNameGenerator, $periodOwner, 'stagePeriode');
+        foreach (['semestreProgramme', 'annee', 'pn', 'diplome'] as $field) {
             $owner = $this->join($queryBuilder, $queryNameGenerator, $owner, $field);
         }
-        $this->limiterAuxDepartements($queryBuilder, $queryNameGenerator, $owner, ['ROLE_STAGE_VIEW', 'ROLE_ADMIN', 'ROLE_CHEF_DEPT', 'ROLE_SCOLARITE']);
+        $this->limiterAuxDepartements($queryBuilder, $queryNameGenerator, $owner, $periode
+            ? ['ROLE_STAGE_MANAGER', 'ROLE_ADMIN', 'ROLE_CHEF_DEPT', 'ROLE_SCOLARITE']
+            : ['ROLE_STAGE_VIEW', 'ROLE_ADMIN', 'ROLE_CHEF_DEPT', 'ROLE_SCOLARITE']);
     }
 }

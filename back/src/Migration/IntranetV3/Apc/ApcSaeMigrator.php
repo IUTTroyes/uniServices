@@ -107,6 +107,11 @@ SQL, $joinTable);
         return new MigrationResult($created, $updated, $skipped, $failed, $messages);
     }
 
+    /**
+     * La V3 ne décline pas un enseignement par parcours : une même référence
+     * donne un seul enseignement par année universitaire, rattaché aux UE de
+     * tous les semestres concernés. Les prévisionnels V3 ont ainsi une cible unique.
+     */
     private function findSnapshotEnseignement(int $oldId, StructureSemestre $semestre): ?ScolEnseignement
     {
         return $this->entityManager->createQueryBuilder()
@@ -114,12 +119,16 @@ SQL, $joinTable);
             ->from(ScolEnseignement::class, 'e')
             ->innerJoin('e.enseignementUes', 'eu')
             ->innerJoin('eu.ue', 'ue')
+            ->innerJoin('ue.semestre', 's')
+            ->innerJoin('s.annee', 'a')
+            ->innerJoin('a.pn', 'pn')
             ->andWhere('e.oldId = :oldId')
             ->andWhere('e.type = :type')
-            ->andWhere('ue.semestre = :semestre')
+            ->andWhere('pn.anneeUniversitaire = :anneeUniversitaire')
             ->setParameter('oldId', $oldId)
             ->setParameter('type', TypeEnseignementEnum::TYPE_SAE)
-            ->setParameter('semestre', $semestre)
+            ->setParameter('anneeUniversitaire', $semestre->getAnnee()?->getPn()?->getAnneeUniversitaire())
+            ->orderBy('e.id', 'ASC')
             ->setMaxResults(1)
             ->getQuery()
             ->getOneOrNullResult();

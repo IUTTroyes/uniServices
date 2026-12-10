@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Extension;
 
+use App\Entity\Edt\EdtProgression;
 use App\Entity\Scolarite\ScolEnseignement;
 use App\Entity\Structure\StructureAnneeUniversitaire;
 use App\Entity\Users\Personnel;
@@ -19,6 +20,9 @@ interface AffectationsEnseignementInterface
 
     /** Sous-requête DQL des identifiants de personnels de l'enseignement désigné par le paramètre. */
     public function dqlPersonnels(string $alias, string $parametreEnseignement): string;
+
+    /** Enseignement auquel une progression d'emploi du temps est rattachée. */
+    public function enseignementDeProgression(EdtProgression $progression): ?ScolEnseignement;
 
     /** Requête DQL « existe une affectation », corrélée aux expressions de la requête englobante. */
     public function dqlAffectation(string $alias, string $parametrePersonnel, string $enseignement, string $annee): string;

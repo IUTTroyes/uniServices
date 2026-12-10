@@ -120,6 +120,9 @@ class Campagne implements TimestampableInterface
         if ($anneeFormation !== null && $anneeFormation->getDiplome()?->getId() !== $this->diplome->getId()) {
             throw new \InvalidArgumentException('Cette année de BUT n\'appartient pas au diplôme de la campagne.');
         }
+        if ($anneeFormation !== null && $anneeFormation->getPn()?->getAnneeUniversitaire()?->getId() !== $this->anneeUniversitaire->getId()) {
+            throw new \InvalidArgumentException('Cette année de BUT ne correspond pas à l’année universitaire de la campagne.');
+        }
         $this->anneeFormation = $anneeFormation;
 
         return $this;

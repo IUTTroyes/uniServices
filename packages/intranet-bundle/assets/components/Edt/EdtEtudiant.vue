@@ -51,7 +51,7 @@ function detectOverlap(event, allEvents) {
 
 const getEtudiantGroupes = async () => {
   try {
-    const scol = await getEtudiantScolaritesService(etudiant.id, true);
+    const scol = await getEtudiantScolaritesService(etudiant.id);
 
     if (scol && scol.length > 0) {
       etudiant.scolarites = scol;

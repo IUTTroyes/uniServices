@@ -16,9 +16,12 @@ Avant de concevoir du HTML ou des composants ad-hoc, exploitez les composants pa
    * **Règle absolue** : Ne jamais créer de spinner ad-hoc en CSS (`animate-spin`) ou de loader inline non standardisé.
 6. **Boutons d'action verticaux** : Utilisez `ActionButtonVertical` dans `#actions` du Header ou les toolbars.
 7. **Boutons avec confirmation** : Utilisez `ButtonDelete`, `ButtonSave`, `ButtonDuplicate` pour les actions critiques (intégration `ConfirmDialog`).
+   * Ne jamais utiliser `window.confirm`.
 8. **Statuts & Badges** : Utilisez le composant PrimeVue `<Tag :value="..." :severity="..." />` avec les sévérités : `'success' | 'warn' | 'info' | 'danger' | 'secondary' | 'primary'`.
 9. **Icônes polymorphes** : Les composants acceptent indifféremment les composants Heroicons (`@heroicons/vue/24/outline`) et les classes PrimeIcons (`pi pi-...`).
-10. **Thème de couleur** : Utilisez les clés de thème : `'blue' | 'emerald' | 'amber' | 'purple' | 'indigo' | 'red' | 'gray' | 'teal' | 'orange'`.
+10. **Formulaires** : Utilisez `ValidatedInput` et `validationRules` pour les champs saisis (types gérés, dont `toggle`, `autocomplete`, `checkbox` et `checkbox-group`, et options `input-attrs`, `compact`, `display`, `rows` : voir `shared/components/components/Forms/README.md`). Les filtres et recherches de liste restent des composants PrimeVue.
+11. **Droits** : Conditionnez un affichage aux droits avec `PermissionGuard` (rôle du catalogue ou permission composite de `shared/utils/permissions.js`), jamais avec un test de rôle en dur.
+12. **Thème de couleur** : Utilisez les clés de thème : `'blue' | 'emerald' | 'amber' | 'purple' | 'indigo' | 'red' | 'gray' | 'teal' | 'orange'`.
 
 Pour la documentation complète et les exemples de code, référez-vous à :
 [docs/STYLEGUIDE_AI_AGENTS.md](../../docs/STYLEGUIDE_AI_AGENTS.md).

@@ -1,9 +1,9 @@
 <script setup>
 import { ref, onMounted } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { HeaderComponent, CardSkeleton, ArticleSkeleton, EmptyState } from '@components';
+import { HeaderComponent, CardSkeleton, ArticleSkeleton, EmptyState, ErrorState } from '@components';
 import { useMessageStore } from '../stores/messageStore';
-import messageService from '../requests/messageService';
+import { getSentMessageStatsService } from '../service/messageService';
 import Button from 'primevue/button';
 import ProgressBar from 'primevue/progressbar';
 import Dialog from 'primevue/dialog';
@@ -18,6 +18,7 @@ const messageStore = useMessageStore();
 const messageId = parseInt(route.params.id, 10);
 const message = ref(null);
 const isLoading = ref(true);
+const hasError = ref(false);
 const stats = ref(null);
 const showStatsDialog = ref(false);
 
@@ -29,6 +30,7 @@ onMounted(async () => {
     }
   } catch (err) {
     console.error('Erreur chargement message:', err);
+    hasError.value = err?.response?.status !== 404 && err?.response?.status !== 403;
   } finally {
     isLoading.value = false;
   }
@@ -36,8 +38,7 @@ onMounted(async () => {
 
 const loadStats = async () => {
   try {
-    const res = await messageService.getSentMessageStats(messageId);
-    stats.value = res.data;
+    stats.value = await getSentMessageStatsService(messageId);
   } catch (e) {
     console.error('Erreur stats message:', e);
   }
@@ -138,7 +139,11 @@ const getFileIcon = (mimeType, filename) => {
     </div>
   </div>
 
-  <!-- Message introuvable ou erreur -->
+  <div v-else-if="hasError" class="card p-6">
+    <ErrorState compact />
+  </div>
+
+  <!-- Message introuvable ou accès refusé -->
   <div v-else-if="!message" class="card p-6">
     <EmptyState
       title="Message introuvable ou accès refusé"

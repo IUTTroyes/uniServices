@@ -102,11 +102,11 @@ final class FinanceVoter extends Voter
         }
         $departement = $commande->getDepartement();
         $statut = $commande->getStatut();
-        if ($precis === self::BC_SUPPRIMER && !$superAdmin && !$this->roleQuelquePart($user, self::ROLE_GESTIONNAIRE)) {
+        if ($precis === self::BC_SUPPRIMER && !$superAdmin && !$this->rolePourCommande($user, self::ROLE_GESTIONNAIRE, $commande)) {
             return $statut === StatutCommandeEnum::BROUILLON && $this->auteurAvecRole($user, $commande);
         }
         if ($precis === self::BC_DEPOSER_DOCUMENT) {
-            if ($superAdmin || $this->roleQuelquePart($user, self::ROLE_GESTIONNAIRE)) {
+            if ($superAdmin || $this->rolePourCommande($user, self::ROLE_GESTIONNAIRE, $commande)) {
                 return !\in_array($statut, [StatutCommandeEnum::CLOTURE, StatutCommandeEnum::REJETE], true);
             }
 
@@ -120,13 +120,13 @@ final class FinanceVoter extends Voter
         if ($attribute === self::CREATE) {
             return match (true) {
                 $departement !== null => $this->roleDans($user, self::ROLE_DEMANDEUR, $departement),
-                $commande->getService() !== null => $this->roleQuelquePart($user, self::ROLE_DEMANDEUR),
+                $commande->getService() !== null => $this->rolePourCommande($user, self::ROLE_DEMANDEUR, $commande),
                 default => $this->roleQuelquePart($user, self::ROLE_ACCES), // sans imputation : la validation répond (422)
             };
         }
 
         // Service financier : gestion et lecture de toutes les demandes de l'établissement.
-        if ($this->roleQuelquePart($user, self::ROLE_GESTIONNAIRE)) {
+        if ($this->rolePourCommande($user, self::ROLE_GESTIONNAIRE, $commande)) {
             return true;
         }
         if ($attribute === self::MANAGE) {
@@ -152,7 +152,23 @@ final class FinanceVoter extends Voter
 
         return $commande->getDepartement() !== null
             ? $this->roleDans($user, self::ROLE_DEMANDEUR, $commande->getDepartement())
-            : $this->roleQuelquePart($user, self::ROLE_DEMANDEUR);
+            : $this->rolePourCommande($user, self::ROLE_DEMANDEUR, $commande);
+    }
+
+    public function rolePourCommande(Personnel $user, string $role, FinanceBonCommande $commande): bool
+    {
+        if ($this->permissions->hasAnyInstancePermission($user, [$role])) return true;
+        $etablissement = $commande->getDepartement()?->getEtablissement() ?? $commande->getService()?->getEtablissement();
+        if ($etablissement === null) return false;
+        if ($this->permissions->hasAnyPermissionInEtablissement($user, [$role], $etablissement)) return true;
+        // Compatibilité : les gestionnaires historiques restent transversaux dans leur seul établissement.
+        foreach ($user->getDepartementsPersonnel() as $affectation) {
+            $department = $affectation->getDepartement();
+            $assigned = $department?->getEtablissement();
+            if (($assigned === $etablissement || ($etablissement->getId() !== null && $assigned?->getId() === $etablissement->getId()))
+                && $this->roleDans($user, $role, $department)) return true;
+        }
+        return false;
     }
 
     /** Le rôle donné dans ce département. */
@@ -164,6 +180,11 @@ final class FinanceVoter extends Voter
     /** Le rôle donné dans au moins un département. */
     public function roleQuelquePart(Personnel $user, string $role): bool
     {
+        if ($this->permissions->hasAnyInstancePermission($user, [$role])) return true;
+        foreach ($user->getEtablissementsPersonnel() as $affectation) {
+            if ($affectation->getEtablissement() !== null
+                && $this->permissions->hasAnyPermissionInEtablissement($user, [$role], $affectation->getEtablissement())) return true;
+        }
         foreach ($user->getDepartementsPersonnel() as $affectation) {
             if ($this->roleDans($user, $role, $affectation->getDepartement())) {
                 return true;

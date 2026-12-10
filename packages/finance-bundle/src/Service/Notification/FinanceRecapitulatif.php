@@ -24,7 +24,7 @@ class FinanceRecapitulatif
     ];
     private const STATUTS_VALIDEUR = [Statut::SOUMIS, Statut::AVIS_DIRECTION];
 
-    public function __construct(private readonly EntityManagerInterface $em)
+    public function __construct(private readonly EntityManagerInterface $em, private readonly \FinanceBundle\Security\FinanceAccess $access)
     {
     }
 
@@ -34,12 +34,12 @@ class FinanceRecapitulatif
      * @return array{total: int, resume: string, groupes: list<array{statut: string, nombre: int, lignes: list<array<string, string>>, autres: int}>}|null
      *         null si rien n'est en attente
      */
-    public function pour(array $roles, ?\DateTimeImmutable $maintenant = null): ?array
+    public function pour(array $roles, ?\DateTimeImmutable $maintenant = null, ?\App\Entity\Users\Personnel $personnel = null): ?array
     {
         $maintenant ??= new \DateTimeImmutable();
         $parStatut = [];
         // Service financier : toutes les demandes en cours de l'établissement.
-        if (($roles[FinanceAccess::ROLE_GESTIONNAIRE] ?? []) !== []) {
+        if ($personnel !== null ? array_key_exists(FinanceAccess::ROLE_GESTIONNAIRE, $roles) : ($roles[FinanceAccess::ROLE_GESTIONNAIRE] ?? []) !== []) {
             $this->ajouter($parStatut, $this->em->getRepository(FinanceBonCommande::class)->createQueryBuilder('c')
                 ->leftJoin('c.departement', 'd')->addSelect('d')
                 ->leftJoin('c.service', 's')->addSelect('s')
@@ -50,15 +50,37 @@ class FinanceRecapitulatif
         }
         // Valideur : les demandes soumises de ses départements.
         $departements = $roles[FinanceAccess::ROLE_VALIDEUR] ?? [];
-        if ($departements !== []) {
-            $this->ajouter($parStatut, $this->em->getRepository(FinanceBonCommande::class)->createQueryBuilder('c')
+        if ($departements !== [] || ($personnel !== null && array_key_exists(FinanceAccess::ROLE_VALIDEUR, $roles))) {
+            $query = $this->em->getRepository(FinanceBonCommande::class)->createQueryBuilder('c')
                 ->leftJoin('c.departement', 'd')->addSelect('d')
-                ->where('IDENTITY(c.departement) IN (:departements)')
+                ->where('c.departement IS NOT NULL')
                 ->andWhere('c.statut IN (:statuts)')
-                ->setParameter('departements', array_values(array_unique($departements)))
                 ->setParameter('statuts', array_map(static fn (Statut $s): string => $s->value, self::STATUTS_VALIDEUR))
-                ->orderBy('c.updatedAt', 'ASC')
-                ->getQuery()->getResult());
+                ->orderBy('c.updatedAt', 'ASC');
+            if ($personnel === null) {
+                $query->andWhere('IDENTITY(c.departement) IN (:departements)')
+                    ->setParameter('departements', array_values(array_unique($departements)));
+            }
+            $this->ajouter($parStatut, $query->getQuery()->getResult());
+        }
+        if ($personnel !== null) {
+            foreach ($parStatut as $statut => $commandes) {
+                $parStatut[$statut] = array_filter($commandes, fn ($commande) => $this->access->estGestionnaire($personnel, $commande) || $this->access->estValideur($personnel, $commande));
+                if ($parStatut[$statut] === []) unset($parStatut[$statut]);
+            }
+        } else {
+            $institutions = [];
+            foreach ($this->em->getRepository(\App\Entity\Structure\StructureDepartement::class)->findBy(['id' => $roles[FinanceAccess::ROLE_GESTIONNAIRE] ?? []]) as $department) {
+                if ($department->getEtablissement() !== null) $institutions[] = $department->getEtablissement()->getId();
+            }
+            foreach ($parStatut as $statut => $commandes) {
+                $parStatut[$statut] = array_filter($commandes, static function ($commande) use ($institutions, $roles): bool {
+                    $institution = $commande->getDepartement()?->getEtablissement() ?? $commande->getService()?->getEtablissement();
+                    return ($institution !== null && in_array($institution->getId(), $institutions, true))
+                        || ($commande->getDepartement() !== null && in_array($commande->getDepartement()->getId(), $roles[FinanceAccess::ROLE_VALIDEUR] ?? [], true));
+                });
+                if ($parStatut[$statut] === []) unset($parStatut[$statut]);
+            }
         }
         if ($parStatut === []) {
             return null;

@@ -1,11 +1,10 @@
 <script setup>
 import { Alert } from '@components';
-import { showSuccess } from '@helpers/toast';
 import { computed, reactive, ref, watch } from 'vue';
 import Dialog from 'primevue/dialog';
 import Button from 'primevue/button';
 import SelectButton from 'primevue/selectbutton';
-import { portfolioService, messagesErreur } from '../../requests/portfolioService';
+import { portfolioService, messagesErreur } from '../../service/portfolioService';
 import { COINS, ENTETES, LARGEURS, PALETTES, POLICES, THEME_DEFAUT, couleurLisible, texteSur } from './theme';
 
 const props = defineProps({
@@ -44,9 +43,8 @@ const enregistrer = async () => {
   envoi.value = true;
   erreurs.value = [];
   try {
-    const { data } = await portfolioService.apparence(props.portfolio.uuid, { ...form });
+    const data = await portfolioService.apparence(props.portfolio.uuid, { ...form });
     emit('change', data);
-    showSuccess('Republiez le portfolio pour l\'appliquer à la version en ligne.', 'Apparence enregistrée', 5000);
     emit('update:visible', false);
   } catch (e) {
     erreurs.value = messagesErreur(e);
@@ -62,7 +60,7 @@ const choisirLogo = async (event) => {
   logoEnCours.value = true;
   erreurs.value = [];
   try {
-    const { data } = await portfolioService.definirLogo(props.portfolio.uuid, fichier);
+    const data = await portfolioService.definirLogo(props.portfolio.uuid, fichier);
     versionLogo.value++;
     emit('change', data);
   } catch (e) {
@@ -75,7 +73,7 @@ const choisirLogo = async (event) => {
 const retirerLogo = async () => {
   logoEnCours.value = true;
   try {
-    const { data } = await portfolioService.retirerLogo(props.portfolio.uuid);
+    const data = await portfolioService.retirerLogo(props.portfolio.uuid);
     emit('change', data);
   } catch (e) {
     erreurs.value = messagesErreur(e);
@@ -132,6 +130,7 @@ const retirerLogo = async () => {
             @click="form.couleur = p.couleur"
           />
           <label class="flex items-center gap-2 ml-2 text-sm">
+            <!-- Exception ValidatedInput : sélecteur de couleur natif (type color non couvert). -->
             <input v-model="form.couleur" type="color" class="w-9 h-9 p-0 border-0 bg-transparent cursor-pointer" aria-label="Couleur personnalisée" />
             Personnalisée
           </label>
@@ -171,6 +170,7 @@ const retirerLogo = async () => {
         <span class="font-semibold w-full">Logo</span>
         <img v-if="urlLogo" :src="urlLogo" :alt="`Logo : ${portfolio.logo.nom}`" class="rounded border border-surface-200 p-1 bg-white" style="max-height: 3.5rem; max-width: 10rem; object-fit: contain" />
         <span v-else class="text-sm text-muted-color">Aucun logo.</span>
+        <!-- Exception ValidatedInput : champ fichier caché, déclenché par un bouton. -->
         <input ref="champFichier" type="file" accept="image/png,image/jpeg,image/webp" class="hidden" aria-label="Choisir un logo" @change="choisirLogo" />
         <Button :label="portfolio.logo ? 'Remplacer' : 'Ajouter un logo'" icon="pi pi-upload" size="small" severity="secondary" outlined :loading="logoEnCours" @click="champFichier.click()" />
         <Button v-if="portfolio.logo" label="Retirer" icon="pi pi-trash" size="small" severity="danger" text :loading="logoEnCours" @click="retirerLogo" />

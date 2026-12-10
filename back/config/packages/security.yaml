@@ -37,6 +37,12 @@ security:
                 check_path: /api/token/refresh
                 provider: chain_provider
 
+        # Assistant de première installation : aucun compte n'existe, un cookie JWT périmé ne doit pas le bloquer (401).
+        # Protégé par le jeton INSTALL_TOKEN et fermé dès qu'un utilisateur existe (InstallationController).
+        installation:
+            pattern: ^/api/installation(?:/|$)
+            security: false
+
         api:
             pattern: ^/api
             stateless: true

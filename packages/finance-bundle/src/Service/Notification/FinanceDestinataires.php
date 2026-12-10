@@ -5,7 +5,6 @@ namespace FinanceBundle\Service\Notification;
 use App\Entity\Structure\StructureDepartement;
 use App\Entity\Structure\StructureDepartementPersonnel;
 use App\Entity\Users\Personnel;
-use App\Security\PermissionResolver;
 use Doctrine\ORM\EntityManagerInterface;
 use FinanceBundle\Security\FinanceAccess;
 
@@ -18,7 +17,7 @@ class FinanceDestinataires
 {
     public function __construct(
         private readonly EntityManagerInterface $em,
-        private readonly PermissionResolver $resolver,
+        private readonly \FinanceBundle\Security\FinanceVoter $voter,
     ) {
     }
 
@@ -29,23 +28,22 @@ class FinanceDestinataires
      *
      * @return list<Personnel>
      */
-    public function avecRole(?StructureDepartement $departement, string $role): array
+    public function avecRole(?StructureDepartement $departement, string $role, ?\FinanceBundle\Entity\FinanceBonCommande $commande = null): array
     {
-        if ($departement === null || $role === FinanceAccess::ROLE_GESTIONNAIRE) {
-            return array_values(array_map(
-                static fn (array $e): Personnel => $e['personnel'],
-                $this->parRole([FinanceAccess::ROLE_GESTIONNAIRE]),
-            ));
+        if ($commande === null) {
+            if ($departement === null) return [];
+            $commande = (new \FinanceBundle\Entity\FinanceBonCommande())->setDepartement($departement);
         }
-        $personnels = [];
-        foreach ($this->em->getRepository(StructureDepartementPersonnel::class)->findBy(['departement' => $departement]) as $affectation) {
-            $personnel = $affectation->getPersonnel();
-            if ($personnel?->getId() !== null && \in_array($role, $this->resolver->resolveForDepartment($affectation), true)) {
-                $personnels[$personnel->getId()] = $personnel;
-            }
+        $requested = $departement === null ? FinanceAccess::ROLE_GESTIONNAIRE : $role;
+        $result = [];
+        foreach ($this->parRole([$requested]) as $entry) {
+            $p = $entry['personnel'];
+            $allowed = $requested === FinanceAccess::ROLE_GESTIONNAIRE || $departement === null
+                ? $this->voter->rolePourCommande($p, $requested, $commande)
+                : $this->voter->roleDans($p, $requested, $departement);
+            if ($allowed) $result[] = $p;
         }
-
-        return array_values($personnels);
+        return $result;
     }
 
     /**
@@ -58,24 +56,24 @@ class FinanceDestinataires
     public function parRole(array $roles): array
     {
         $resultat = [];
-        $affectations = $this->em->getRepository(StructureDepartementPersonnel::class)->createQueryBuilder('dp')
-            ->join('dp.personnel', 'p')->addSelect('p')
-            ->join('dp.departement', 'd')->addSelect('d')
-            ->getQuery()->toIterable();
-        foreach ($affectations as $affectation) {
-            \assert($affectation instanceof StructureDepartementPersonnel);
-            $resolus = $this->resolver->resolveForDepartment($affectation);
+        // Charger les affectations ensemble pour inclure les personnels directement rattachés.
+        $personnels = $this->em->getRepository(Personnel::class)->createQueryBuilder('p')
+            ->leftJoin('p.departementsPersonnel', 'dp')->addSelect('dp')
+            ->leftJoin('dp.departement', 'd')->addSelect('d')
+            ->leftJoin('p.etablissementsPersonnel', 'pe')->addSelect('pe')
+            ->getQuery()->getResult();
+        foreach ($personnels as $personnel) {
             foreach ($roles as $role) {
-                if (!\in_array($role, $resolus, true)) {
-                    continue;
-                }
-                $personnel = $affectation->getPersonnel();
-                $id = (int) $personnel->getId();
+                if (!$this->voter->roleQuelquePart($personnel, $role)) continue;
+                $id = $personnel->getId();
                 $resultat[$id] ??= ['personnel' => $personnel, 'roles' => []];
-                $resultat[$id]['roles'][$role][] = (int) $affectation->getDepartement()->getId();
+                $resultat[$id]['roles'][$role] = [];
+                foreach ($personnel->getDepartementsPersonnel() as $assignment) {
+                    $department = $assignment->getDepartement();
+                    if ($department !== null && $this->voter->roleDans($personnel, $role, $department)) $resultat[$id]['roles'][$role][] = $department->getId();
+                }
             }
         }
-
         return $resultat;
     }
 }

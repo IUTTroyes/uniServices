@@ -3,7 +3,7 @@ import ContexteSelection from '@components/components/Structure/ContexteSelectio
 import { onMounted, ref, computed, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { useAnneeUnivStore, useUsersStore } from '@stores'
-import { EmptyState, HeaderComponent } from '@components'
+import { EmptyState, ErrorState, HeaderComponent, ListSkeleton } from '@components'
 import { getDiplomesService, getPlansCoursService, getPlanCoursService, createPlanCoursService } from '@requests'
 import { showSuccess, showDanger } from '@helpers/toast'
 import PlanCoursShowDialog from '@/components/PlanCours/PlanCoursShowDialog.vue'
@@ -14,6 +14,8 @@ const usersStore = useUsersStore()
 
 const isLoadingDiplomes = ref(true)
 const isLoadingTable = ref(false)
+const hasError = ref(false)
+const hasErrorTable = ref(false)
 
 const diplomes = ref([])
 const selectedDiplome = ref(null)
@@ -44,6 +46,7 @@ const etatOptions = [
 
 const loadDiplomes = async () => {
   isLoadingDiplomes.value = true
+  hasError.value = false
   try {
     await anneeUnivStore.getCurrentAnneeUniv()
     const departementId = usersStore.departementDefaut?.id
@@ -61,7 +64,7 @@ const loadDiplomes = async () => {
     }
   } catch (error) {
     console.error('Erreur chargement diplômes:', error)
-    showDanger('Erreur lors du chargement des diplômes.')
+    hasError.value = true
   } finally {
     isLoadingDiplomes.value = false
   }
@@ -71,6 +74,7 @@ const loadTableData = async () => {
   if (!selectedDiplome.value?.id) return
 
   isLoadingTable.value = true
+  hasErrorTable.value = false
   try {
     const activeAnneeId = anneeUnivStore.selectedAnneeUniv?.id || anneeUnivStore.anneeUniv?.id
     const params = {
@@ -92,7 +96,7 @@ const loadTableData = async () => {
     enseignements.value = data.enseignements || []
   } catch (error) {
     console.error('Erreur chargement table admin:', error)
-    showDanger('Erreur lors du chargement des données.')
+    hasErrorTable.value = true
   } finally {
     isLoadingTable.value = false
   }
@@ -165,7 +169,7 @@ const openEditOrCreate = async (item) => {
       const res = await createPlanCoursService({
         enseignementId: item.enseignement.id,
         anneeUniversitaireId: activeAnneeId,
-      }, '/init_module')
+      }, '/init_module', false)
       router.push(`/intranet/pedagogie/plans-de-cours/edit/${res.id}`)
     } catch (e) {
       showDanger('Erreur lors de l\'initialisation du plan de cours.')
@@ -204,15 +208,15 @@ const getBadgeSeverity = (etat) => {
     />
 
     <!-- Loader initial -->
-    <div v-if="isLoadingDiplomes" class="flex justify-center p-12">
-      <ProgressSpinner />
-    </div>
+    <ErrorState v-if="hasError" />
+    <ListSkeleton v-else-if="isLoadingDiplomes" />
 
     <div v-else class="flex flex-col gap-6">
       <!-- Sélecteur de diplôme & Filtres -->
       <div class="card p-5 rounded-2xl border border-surface-200 dark:border-surface-700 flex flex-col md:flex-row items-center justify-between gap-4">
         <div class="flex items-center gap-3 w-full md:w-auto">
           <label for="diplomeSelect" class="font-bold text-sm text-surface-900 dark:text-surface-0 whitespace-nowrap">Diplôme :</label>
+          <!-- Filtre de liste : Select PrimeVue, hors ValidatedInput. -->
           <Select
             id="diplomeSelect"
             v-model="selectedDiplome"
@@ -296,9 +300,11 @@ const getBadgeSeverity = (etat) => {
           </div>
         </div>
 
+        <ListSkeleton v-if="isLoadingTable" />
+        <ErrorState v-else-if="hasErrorTable" compact />
         <DataTable
+          v-else
           :value="filteredEnseignements"
-          :loading="isLoadingTable"
           stripedRows
           paginator
           :rows="15"

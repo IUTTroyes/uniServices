@@ -9,7 +9,7 @@ use App\Repository\EtablissementRepository;
 class AuthWidgetProvider implements WidgetProviderInterface
 {
 
-    public function __construct(private EtablissementRepository $etablissementRepository)
+    public function __construct(private \App\Organisation\ContexteEtablissement $contexte)
     {
 
     }
@@ -27,8 +27,7 @@ class AuthWidgetProvider implements WidgetProviderInterface
 
     public function getEtablissementLibelle(): string
     {
-        // Implementation for getting etablissement libelle. Il n'y a qu'un seul établissement dans la base de données
-        $etablissement = $this->etablissementRepository->findOneBy([]);
+        $etablissement = $this->contexte->courant();
         return $etablissement ? $etablissement->getLibelle() : '';
     }
 

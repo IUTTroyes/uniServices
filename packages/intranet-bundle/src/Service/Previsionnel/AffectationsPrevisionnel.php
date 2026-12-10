@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace IntranetBundle\Service\Previsionnel;
 
+use App\Entity\Edt\EdtProgression;
 use App\Entity\Scolarite\ScolEnseignement;
 use App\Entity\Structure\StructureAnneeUniversitaire;
 use App\Extension\AffectationsEnseignementInterface;
@@ -33,6 +34,11 @@ final class AffectationsPrevisionnel implements AffectationsEnseignementInterfac
         }
 
         return array_values($personnels);
+    }
+
+    public function enseignementDeProgression(EdtProgression $progression): ?ScolEnseignement
+    {
+        return $this->em->getRepository(Previsionnel::class)->findOneBy(['progression' => $progression])?->getEnseignement();
     }
 
     public function dqlEnseignements(string $alias, string $parametrePersonnel, ?string $parametreAnnee = null): string

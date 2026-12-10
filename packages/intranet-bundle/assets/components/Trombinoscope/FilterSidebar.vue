@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue';
+import InputText from 'primevue/inputtext';
+import Select from 'primevue/select';
 import type { FilterState } from '@types';
 import { getDepartementSemestresService, getGroupesSemestreService } from '@requests';
 import { useUsersStore } from '@stores';
@@ -99,10 +101,10 @@ const hasActiveFilters = computed(() => {
   return Boolean(props.filters.staffFilters.statut || props.filters.staffFilters.department);
 });
 
-const searchInputRef = ref<HTMLInputElement | null>(null);
+const searchInputRef = ref<{ $el: HTMLInputElement } | null>(null);
 
 const focusSearch = () => {
-  searchInputRef.value?.focus();
+  searchInputRef.value?.$el?.focus();
 };
 
 defineExpose({
@@ -174,6 +176,13 @@ const updateStaffStatut = (statut: string | null) => {
 const updateSearch = (searchTerm: string) => {
   emit('updateFilters', { searchTerm });
 };
+
+const optionsTri = computed(() => [
+  { label: 'Nom', value: 'nom' },
+  { label: 'Prénom', value: 'prenom' },
+  ...(props.filters.mode === 'students' ? [{ label: 'Semestre', value: 'semester' }, { label: 'Groupe', value: 'groupe' }] : []),
+  ...(props.filters.mode === 'staff' ? [{ label: 'Statut', value: 'statut' }] : []),
+]);
 
 const updateSortBy = (sortBy: any) => {
   emit('updateFilters', { sortBy });
@@ -258,13 +267,14 @@ const updateViewMode = (viewMode: 'grid' | 'list') => {
         </label>
         <div class="relative">
           <i class="pi pi-search absolute left-3 top-1/2 -translate-y-1/2 text-gray-500 text-xs"></i>
-          <input
+          <InputText
               ref="searchInputRef"
-              type="text"
-              :value="filters.searchTerm"
-              @input="updateSearch(($event.target as HTMLInputElement).value)"
+              :model-value="filters.searchTerm"
+              @update:model-value="v => updateSearch(v ?? '')"
               :placeholder="filters.mode === 'students' ? 'Nom, prénom, email, N°...' : 'Nom, prénom, bureau, matière...'"
-              class="w-full pl-8 pr-8 py-2 text-xs bg-white border border-gray-300 rounded-lg text-gray-900 font-medium placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-primary-500/20 focus:border-primary-500 shadow-2xs transition-all"
+              aria-label="Rechercher"
+              size="small"
+              class="w-full pl-8 pr-8"
           />
           <button
               v-if="filters.searchTerm"
@@ -284,16 +294,18 @@ const updateViewMode = (viewMode: 'grid' | 'list') => {
           <label class="block text-xs font-bold text-gray-700 mb-1.5">
             Semestre
           </label>
-          <select
-              :value="filters.studentFilters.semester || ''"
-              @change="updateStudentSemester($event.target.value ? Number($event.target.value) : null)"
-              class="w-full text-xs py-2 px-3 bg-white border border-gray-300 rounded-lg text-gray-900 font-medium focus:outline-none focus:ring-2 focus:ring-primary-500/20 focus:border-primary-500 shadow-2xs transition-all cursor-pointer"
-          >
-            <option value="">Tous les semestres</option>
-            <option v-for="sem in semesters" :key="sem.id" :value="sem.id">
-              {{ sem.libelle }}
-            </option>
-          </select>
+          <Select
+              :model-value="filters.studentFilters.semester || null"
+              @update:model-value="v => updateStudentSemester(v ?? null)"
+              :options="semesters"
+              option-label="libelle"
+              option-value="id"
+              placeholder="Tous les semestres"
+              show-clear
+              aria-label="Semestre"
+              size="small"
+              class="w-full"
+          />
         </div>
 
         <!-- Group Type Selection -->
@@ -337,16 +349,18 @@ const updateViewMode = (viewMode: 'grid' | 'list') => {
             <span>Groupe spécifique</span>
             <span v-if="loadingGroups" class="text-[10px] text-gray-500 font-normal">Chargement...</span>
           </label>
-          <select
-              :value="filters.studentFilters.group || ''"
-              @change="updateStudentGroup($event.target.value || null)"
-              class="w-full text-xs py-2 px-3 bg-white border border-gray-300 rounded-lg text-gray-900 font-medium focus:outline-none focus:ring-2 focus:ring-primary-500/20 focus:border-primary-500 shadow-2xs transition-all cursor-pointer"
-          >
-            <option value="">Tous les groupes {{ filters.studentFilters.groupType }}</option>
-            <option v-for="grp in availableGroups" :key="grp.id" :value="grp.id">
-              {{ grp.libelle }}
-            </option>
-          </select>
+          <Select
+              :model-value="filters.studentFilters.group || null"
+              @update:model-value="v => updateStudentGroup(v ?? null)"
+              :options="availableGroups"
+              option-label="libelle"
+              option-value="id"
+              :placeholder="`Tous les groupes ${filters.studentFilters.groupType}`"
+              show-clear
+              aria-label="Groupe spécifique"
+              size="small"
+              class="w-full"
+          />
         </div>
       </div>
 
@@ -356,16 +370,16 @@ const updateViewMode = (viewMode: 'grid' | 'list') => {
           <label class="block text-xs font-bold text-gray-700 mb-1.5">
             Statut
           </label>
-          <select
-              :value="filters.staffFilters.statut || ''"
-              @change="updateStaffStatut($event.target.value || null)"
-              class="w-full text-xs py-2 px-3 bg-white border border-gray-300 rounded-lg text-gray-900 font-medium focus:outline-none focus:ring-2 focus:ring-primary-500/20 focus:border-primary-500 shadow-2xs transition-all cursor-pointer"
-          >
-            <option value="">Tous les statuts</option>
-            <option v-for="st in availableStaffStatuts" :key="st" :value="st">
-              {{ st }}
-            </option>
-          </select>
+          <Select
+              :model-value="filters.staffFilters.statut || null"
+              @update:model-value="v => updateStaffStatut(v ?? null)"
+              :options="availableStaffStatuts"
+              placeholder="Tous les statuts"
+              show-clear
+              aria-label="Statut"
+              size="small"
+              class="w-full"
+          />
         </div>
       </div>
 
@@ -381,17 +395,16 @@ const updateViewMode = (viewMode: 'grid' | 'list') => {
             Trier par
           </label>
           <div class="flex items-center gap-2">
-            <select
-                :value="filters.sortBy"
-                @change="updateSortBy($event.target.value)"
-                class="flex-1 text-xs py-2 px-3 bg-white border border-gray-300 rounded-lg text-gray-900 font-medium focus:outline-none focus:ring-2 focus:ring-primary-500/20 focus:border-primary-500 shadow-2xs transition-all cursor-pointer"
-            >
-              <option value="nom">Nom</option>
-              <option value="prenom">Prénom</option>
-              <option v-if="filters.mode === 'students'" value="semester">Semestre</option>
-              <option v-if="filters.mode === 'students'" value="groupe">Groupe</option>
-              <option v-if="filters.mode === 'staff'" value="statut">Statut</option>
-            </select>
+            <Select
+                :model-value="filters.sortBy"
+                @update:model-value="updateSortBy"
+                :options="optionsTri"
+                option-label="label"
+                option-value="value"
+                aria-label="Trier par"
+                size="small"
+                class="flex-1"
+            />
 
             <button
                 @click="toggleSortOrder"

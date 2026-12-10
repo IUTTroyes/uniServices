@@ -1,3 +1,4 @@
+import { prepareContexteEtablissement, reponseEtablissementObsolete, enregistrerEtablissement } from './contexteEtablissement.js';
 import axios from 'axios';
 import { prepareContexteAnnuel, reponseAnnuelleObsolete } from './contexteAnnuel.js';
 
@@ -37,6 +38,7 @@ const refreshToken = async () => {
 
 // Fonction de déconnexion
 const logout = () => {
+    enregistrerEtablissement(null);
     // Éviter les boucles de déconnexion si on est déjà sur la page de login
     const currentPath = window.location.pathname.replace(/\/+$/, '');
     if (currentPath === '/app/auth/login' || currentPath === '/auth/login') return;
@@ -95,7 +97,7 @@ api.interceptors.request.use(
 
         // Les cookies sont envoyés automatiquement grâce à withCredentials: true
         // Plus besoin de gérer le token manuellement dans le header
-        return prepareContexteAnnuel(config);
+        return prepareContexteAnnuel(prepareContexteEtablissement(config));
     },
     error => {
         return Promise.reject(error);
@@ -104,6 +106,7 @@ api.interceptors.request.use(
 
 api.interceptors.response.use(
     response => {
+        if (reponseEtablissementObsolete(response)) throw new axios.CanceledError('Changement d’établissement.');
         if (reponseAnnuelleObsolete(response)) throw new axios.CanceledError('Réponse ignorée après un changement d’année universitaire.');
         return response;
     },

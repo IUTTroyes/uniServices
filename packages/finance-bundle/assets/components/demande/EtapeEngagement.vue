@@ -2,7 +2,7 @@
 import { etapeParId, formatDate, nomPersonne } from '@/utils/finance';
 import Tag from 'primevue/tag';
 import Message from 'primevue/message';
-import { Card } from '@components';
+import { Card, ValidatedInput } from '@components';
 import ActionsWorkflow from '../ActionsWorkflow.vue';
 
 /** Étape 3 : visa d'engagement budgétaire puis transmission du bon de commande au fournisseur. */
@@ -34,10 +34,7 @@ const etape = etapeParId(3);
                 <div><dt class="q-label">Visa accordé par</dt><dd>{{ nomPersonne(commande.signataireVisaEngagement) }}</dd></div>
                 <div><dt class="q-label">N° de bon de commande</dt><dd>{{ commande.numeroBonCommande || '—' }}</dd></div>
             </dl>
-            <div class="mt-4 flex flex-col gap-1 max-w-xs">
-                <label for="engagement-date-bc" class="q-label">Date du bon de commande</label>
-                <input id="engagement-date-bc" v-model="form.dateBonCommande" type="date" :disabled="!modifiable('dateBonCommande')" class="q-input" />
-            </div>
+            <ValidatedInput v-model="form.dateBonCommande" name="engagement-date-bc" label="Date du bon de commande" type="native-date" :disabled="!modifiable('dateBonCommande')" compact class="mt-4 max-w-xs" />
             <div class="mt-4 pt-3 border-t border-gray-100 dark:border-gray-800">
                 <ActionsWorkflow :actions="actions" :etape="3" :envoi="envoi" @executer="emit('executer', $event)" />
             </div>

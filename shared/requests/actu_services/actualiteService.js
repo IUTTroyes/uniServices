@@ -25,7 +25,7 @@ const getActusService = async (params = {}, scope = '', showToast = false) => {
 // ------------------- CREATE -------------------
 // ----------------------------------------------
 
-const createActuService = async (data, scope = '', showToast = false) => {
+const createActuService = async (data, scope = '', showToast = true) => {
     try {
         const response = await apiCall(
             api.post,
@@ -50,7 +50,7 @@ const createActuService = async (data, scope = '', showToast = false) => {
 // ------------------- DELETE -------------------
 // ----------------------------------------------
 
-const deleteActuService = async (id, scope = '', showToast = false) => {
+const deleteActuService = async (id, scope = '', showToast = true) => {
     try {
         return await apiCall(
             api.delete,

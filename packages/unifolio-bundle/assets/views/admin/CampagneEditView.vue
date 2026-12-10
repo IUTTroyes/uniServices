@@ -1,19 +1,14 @@
 <script setup>
-import { showDanger, showSuccess } from '@helpers/toast';
 import { computed, onMounted, reactive, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { useConfirmation } from '@composables/useConfirmation';
-import { HeaderComponent, EmptyState, Card, Alert, LoadingBar } from '@components';
+import { HeaderComponent, EmptyState, Card, Alert, ValidatedInput, ButtonDelete, ListSkeleton, ErrorState } from '@components';
 import Button from 'primevue/button';
-import InputText from 'primevue/inputtext';
-import Select from 'primevue/select';
-import DatePicker from 'primevue/datepicker';
-import ToggleSwitch from 'primevue/toggleswitch';
 import Tag from 'primevue/tag';
-import campagneService from '../../requests/campagneService';
+import campagneService from '../../service/campagneService';
 import AffectationsPanel from '../../components/campagne/AffectationsPanel.vue';
-import { modeleService } from '../../requests/portfolioService';
-import { messageErreur } from '../../requests/traceService';
+import { modeleService } from '../../service/portfolioService';
+import { messageErreur } from '../../service/traceService';
 
 const route = useRoute();
 const router = useRouter();
@@ -21,6 +16,7 @@ const { confirmer } = useConfirmation();
 
 const campagne = ref(null);
 const chargement = ref(true);
+const erreurChargement = ref(null);
 const occupe = ref(false);
 const form = reactive({ libelle: '', ouvertureLe: null, depotLimite: null, evaluationLimite: null, clotureLe: null, autoEvaluationRequise: false, modele: null });
 const modeles = ref([]);
@@ -33,11 +29,11 @@ const verser = (c) => {
 
 onMounted(async () => {
   try {
-    const { data } = await campagneService.lire(route.params.uuid);
+    const data = await campagneService.lire(route.params.uuid);
     verser(data);
-    modeleService.liste().then(({ data: liste }) => { modeles.value = liste.filter((m) => m.actif); }).catch(() => {});
+    modeleService.liste().then((liste) => { modeles.value = liste.filter((m) => m.actif); }).catch(() => {});
   } catch (e) {
-    showDanger(messageErreur(e), 'Campagne introuvable', 6000);
+    erreurChargement.value = messageErreur(e);
   } finally {
     chargement.value = false;
   }
@@ -49,7 +45,7 @@ const iso = (d) => (d ? d.toISOString() : null);
 const enregistrer = async () => {
   occupe.value = true;
   try {
-    const { data } = await campagneService.modifier(campagne.value.uuid, {
+    const data = await campagneService.modifier(campagne.value.uuid, {
       libelle: form.libelle,
       ouvertureLe: iso(form.ouvertureLe),
       depotLimite: iso(form.depotLimite),
@@ -59,9 +55,8 @@ const enregistrer = async () => {
       modele: form.modele,
     });
     verser(data);
-    showSuccess(undefined, 'Campagne enregistrée', 3000);
-  } catch (e) {
-    showDanger(messageErreur(e), 'Enregistrement impossible', 8000);
+  } catch {
+    // erreur déjà signalée par le service (apiCall)
   } finally {
     occupe.value = false;
   }
@@ -75,37 +70,30 @@ const cloturer = () => confirmer({
   danger: true,
   accept: async () => {
     try {
-      const { data } = await campagneService.cloturer(campagne.value.uuid);
+      const data = await campagneService.cloturer(campagne.value.uuid);
       verser(data);
-      showSuccess(undefined, 'Campagne clôturée', 3000);
-    } catch (e) {
-      showDanger(messageErreur(e), 'Clôture impossible', 6000);
+    } catch {
+      // erreur déjà signalée par le service (apiCall)
     }
   },
 });
 
-const supprimer = () => confirmer({
-  header: 'Supprimer la campagne',
-  message: 'Supprimer cette campagne et ses affectations ?',
-  icon: 'pi pi-trash',
-  libelle: 'Supprimer',
-  danger: true,
-  accept: async () => {
-    try {
-      await campagneService.supprimer(campagne.value.uuid);
-      router.push('/unifolio/admin/campagnes');
-    } catch (e) {
-      showDanger(messageErreur(e), 'Suppression impossible', 7000);
-    }
-  },
-});
+const supprimer = async () => {
+  try {
+    await campagneService.supprimer(campagne.value.uuid);
+    router.push('/unifolio/admin/campagnes');
+  } catch {
+    // erreur déjà signalée par le service (apiCall)
+  }
+};
 
 // Les compteurs d'affectation de la campagne se mettent à jour après une affectation ou un retrait.
-const rafraichir = async () => { campagne.value = (await campagneService.lire(route.params.uuid)).data; };
+const rafraichir = async () => { campagne.value = await campagneService.lire(route.params.uuid); };
 </script>
 
 <template>
-  <LoadingBar v-if="chargement" />
+  <ListSkeleton v-if="chargement" />
+  <ErrorState v-else-if="erreurChargement" compact :message="erreurChargement" />
   <EmptyState v-else-if="!campagne" icon="pi pi-exclamation-triangle" color="rose" title="Campagne introuvable" />
 
   <template v-else>
@@ -128,40 +116,28 @@ const rafraichir = async () => { campagne.value = (await campagneService.lire(ro
         <h3 class="text-base font-semibold m-0">Calendrier</h3>
         <Alert icon-native :closable="false" v-if="cloturee" severity="info">Campagne clôturée : plus aucune modification possible.</Alert>
         <div class="flex flex-col gap-1">
-          <label for="e-libelle" class="font-medium">Libellé</label>
-          <InputText id="e-libelle" v-model="form.libelle" :disabled="cloturee" />
+          <ValidatedInput v-model="form.libelle" name="e-libelle" label="Libellé" :disabled="cloturee" compact />
         </div>
         <div class="flex flex-col gap-1">
-          <label for="e-ouv" class="font-medium">Ouverture</label>
-          <DatePicker id="e-ouv" v-model="form.ouvertureLe" show-time hour-format="24" date-format="dd/mm/yy" show-icon :disabled="cloturee" />
+          <ValidatedInput v-model="form.ouvertureLe" name="e-ouv" label="Ouverture" type="date" :disabled="cloturee" :input-attrs="{ showTime: true, hourFormat: '24', showButtonBar: false }" compact />
         </div>
         <div class="flex flex-col gap-1">
-          <label for="e-depot" class="font-medium">Limite de dépôt</label>
-          <DatePicker id="e-depot" v-model="form.depotLimite" show-time hour-format="24" date-format="dd/mm/yy" show-icon show-button-bar :disabled="cloturee" />
-          <small class="text-muted-color">Ensuite, seules les traces dont une révision est demandée peuvent être redéposées.</small>
+          <ValidatedInput v-model="form.depotLimite" name="e-depot" label="Limite de dépôt" type="date" :disabled="cloturee" help-text="Ensuite, seules les traces dont une révision est demandée peuvent être redéposées." :input-attrs="{ showTime: true, hourFormat: '24' }" compact />
         </div>
         <div class="flex flex-col gap-1">
-          <label for="e-eval" class="font-medium">Limite d'évaluation</label>
-          <DatePicker id="e-eval" v-model="form.evaluationLimite" show-time hour-format="24" date-format="dd/mm/yy" show-icon show-button-bar :disabled="cloturee" />
+          <ValidatedInput v-model="form.evaluationLimite" name="e-eval" label="Limite d'évaluation" type="date" :disabled="cloturee" :input-attrs="{ showTime: true, hourFormat: '24' }" compact />
         </div>
         <div class="flex flex-col gap-1">
-          <label for="e-clot" class="font-medium">Clôture</label>
-          <DatePicker id="e-clot" v-model="form.clotureLe" show-time hour-format="24" date-format="dd/mm/yy" show-icon show-button-bar :disabled="cloturee" />
-          <small class="text-muted-color">À la clôture, les évaluations sont figées et le dépôt est fermé.</small>
+          <ValidatedInput v-model="form.clotureLe" name="e-clot" label="Clôture" type="date" :disabled="cloturee" help-text="À la clôture, les évaluations sont figées et le dépôt est fermé." :input-attrs="{ showTime: true, hourFormat: '24' }" compact />
         </div>
         <div class="flex flex-col gap-1">
-          <label for="e-modele" class="font-medium">Modèle de portfolio</label>
-          <Select id="e-modele" v-model="form.modele" :options="modeles" option-label="libelle" option-value="uuid" show-clear placeholder="Structure par défaut (une page par compétence)" :disabled="cloturee" />
-          <small class="text-muted-color">Appliqué aux portfolios créés ensuite ; les portfolios existants ne changent pas.</small>
+          <ValidatedInput v-model="form.modele" name="e-modele" label="Modèle de portfolio" type="select" :options="modeles.map(o => ({ label: o.libelle, value: o.uuid }))" show-clear placeholder="Structure par défaut (une page par compétence)" :disabled="cloturee" help-text="Appliqué aux portfolios créés ensuite ; les portfolios existants ne changent pas." compact />
         </div>
-        <label class="flex items-center gap-3 cursor-pointer">
-          <ToggleSwitch v-model="form.autoEvaluationRequise" :disabled="cloturee" />
-          <span>Exiger l'auto-évaluation avant l'évaluation</span>
-        </label>
+        <ValidatedInput v-model="form.autoEvaluationRequise" name="e-autoeval" type="toggle" label="Exiger l'auto-évaluation avant l'évaluation" :disabled="cloturee" compact />
         <div v-if="!cloturee" class="flex flex-wrap gap-2">
           <Button label="Enregistrer" icon="pi pi-save" :loading="occupe" @click="enregistrer" />
           <Button label="Clôturer maintenant" icon="pi pi-lock" severity="warn" outlined @click="cloturer" />
-          <Button v-if="campagne.nbEvaluations === 0" icon="pi pi-trash" severity="danger" text aria-label="Supprimer la campagne" @click="supprimer" />
+          <ButtonDelete v-if="campagne.nbEvaluations === 0" label="Supprimer" tooltip="Supprimer la campagne" message="Supprimer cette campagne et ses affectations ?" @confirm-delete="supprimer" />
         </div>
       </Card>
 

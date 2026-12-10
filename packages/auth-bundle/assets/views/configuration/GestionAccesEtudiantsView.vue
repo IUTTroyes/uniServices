@@ -5,7 +5,8 @@ import {
   PhotoUser,
   ApplicationBadge,
   EtudiantApplicationsDialog,
-  EmptyState
+  EmptyState,
+  ErrorState
 } from '@components';
 import {
   getEtudiantsScolariteService,
@@ -36,6 +37,7 @@ const etudiants = ref([]);
 const totalEtudiants = ref(0);
 const selectedScolarites = ref([]);
 const isLoadingEtudiants = ref(false);
+const hasError = ref(false);
 
 // Pagination & Filtres
 const page = ref(0);
@@ -64,6 +66,7 @@ const formatAnnee = (data) => {
 // Charger la liste des départements
 const loadDepartements = async () => {
   isLoadingDepartements.value = true;
+  hasError.value = false;
   try {
     const list = await getAllDepartementsService();
     departements.value = Array.isArray(list) ? list : [];
@@ -76,6 +79,7 @@ const loadDepartements = async () => {
     }
   } catch (error) {
     console.error('Erreur lors du chargement des départements :', error);
+    hasError.value = true;
   } finally {
     isLoadingDepartements.value = false;
   }
@@ -114,6 +118,7 @@ const loadEtudiants = async () => {
   }
 
   isLoadingEtudiants.value = true;
+  hasError.value = false;
   try {
     const params = {
       departement: selectedDepartementId.value,
@@ -140,6 +145,7 @@ const loadEtudiants = async () => {
     totalEtudiants.value = data?.totalRecords ?? data?.totalItems ?? (items.length >= rowsPerPage.value ? (page.value + 2) * rowsPerPage.value : (page.value * rowsPerPage.value + items.length));
   } catch (error) {
     console.error('Erreur lors du chargement des étudiants :', error);
+    hasError.value = true;
     etudiants.value = [];
     totalEtudiants.value = 0;
   } finally {
@@ -273,6 +279,7 @@ onMounted(async () => {
           <!-- Sélecteur Département -->
           <div class="flex items-center gap-2">
             <span class="text-xs font-bold uppercase tracking-wider text-muted-color">Département :</span>
+            <!-- Sélecteur de contexte : Select PrimeVue, hors ValidatedInput comme les filtres. -->
             <Select
               v-model="selectedDepartementId"
               :options="departements"
@@ -287,6 +294,7 @@ onMounted(async () => {
           <!-- Sélecteur Année / Promo -->
           <div class="flex items-center gap-2">
             <span class="text-xs font-bold uppercase tracking-wider text-muted-color">Promotion :</span>
+            <!-- Sélecteur de contexte : Select PrimeVue, hors ValidatedInput comme les filtres. -->
             <Select
               v-model="selectedAnneeId"
               :options="anneesList"
@@ -321,7 +329,9 @@ onMounted(async () => {
 
     <!-- Tableau des étudiants -->
     <div class="card overflow-hidden">
+      <ErrorState v-if="hasError" compact />
       <DataTable
+        v-else
         v-model:selection="selectedScolarites"
         :value="etudiants"
         :loading="isLoadingEtudiants"

@@ -38,7 +38,7 @@ const annee = ref({});
 const semestres = ref([]);
 const semestre = ref({});
 const canViewAllEvaluations = computed(() =>
-  hasPermission('canViewNotes') || usersStore.isResponsableParcours(annee.value?.diplomeId)
+  hasPermission(['canViewNotes', { permission: 'isRespParcours', context: { diplome: annee.value?.diplomeId } }])
 );
 const isLoadingAnnees = ref(true);
 const isLoadingSemestres = ref(true);

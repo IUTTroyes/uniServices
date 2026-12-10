@@ -2,7 +2,7 @@
 import ContexteSelection from '@components/components/Structure/ContexteSelection.vue';
 import { onMounted, ref, watch } from "vue";
 import { getGroupesService, getSemestresService, updateGroupeService } from "@requests";
-import { SimpleSkeleton, ListSkeleton, PermissionGuard, ButtonDelete, ButtonEdit, ButtonInfo, HeaderComponent } from "@components";
+import { EmptyState, ErrorState, SimpleSkeleton, ListSkeleton, PermissionGuard, ButtonDelete, ButtonEdit, ButtonInfo, HeaderComponent } from "@components";
 import { useUsersStore, useSemestreStore, useAnneeStore } from "@stores";
 import {typesGroupes} from "@config/uniServices.js";
 import {useRoute, useRouter} from "vue-router";
@@ -210,7 +210,9 @@ const deleteGroupeFromSemestre = async (groupeId, semestre) => {
       </div>
     </div>
     <div class="card-body flex items-start justify-center gap-2">
-      <ListSkeleton v-if="isLoadingGroupes" class="w-full" />
+      <ErrorState v-if="hasError" compact />
+      <ListSkeleton v-else-if="isLoadingGroupes" class="w-full" />
+      <EmptyState v-else-if="!semestres.length" compact icon="pi pi-users" title="Aucun semestre trouvé." />
       <div v-else v-for="semestre in semestres" :key="semestre.id" class="p-4 w-full card">
         <div>
           <div class="uppercase text-xs font-bold mb-0! text-muted-color">semestre</div>

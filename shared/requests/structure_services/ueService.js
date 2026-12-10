@@ -48,7 +48,7 @@ const getSemestreUesService = async (semestre, showToast = false) => {
 // ------------------- DELETE -------------------
 // ----------------------------------------------
 
-const deleteUeService = async (ueId, showToast = false) => {
+const deleteUeService = async (ueId, showToast = true) => {
     try {
         return await apiCall(
             api.delete,

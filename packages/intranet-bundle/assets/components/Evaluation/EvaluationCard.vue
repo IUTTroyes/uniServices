@@ -124,7 +124,7 @@ const onPublishResults = async () => {
       etat: 'publiee',
       modifiable: false,
     }
-    await updateEvaluationService(props.evaluation.id, dataEval);
+    await updateEvaluationService(props.evaluation.id, dataEval, false);
     const paramsEtudiantsNotes = {
       evaluationId: props.evaluation.id,
     }
@@ -133,7 +133,7 @@ const onPublishResults = async () => {
       const dataNotes = {
         publiee: true,
       }
-      await updateEtudiantNoteService(etudiantNote.id, dataNotes);
+      await updateEtudiantNoteService(etudiantNote.id, dataNotes, false);
     })
     emit('saved');
   } catch (error) {
@@ -174,12 +174,12 @@ const onCancelEvaluation = async () => {
       const dataNotes = {
         publiee: false,
       }
-      await updateEtudiantNoteService(etudiantNote.id, dataNotes);
+      await updateEtudiantNoteService(etudiantNote.id, dataNotes, false);
     })
     const dataEval = {
       etat: 'annulee',
     }
-    await updateEvaluationService(props.evaluation.id, dataEval);
+    await updateEvaluationService(props.evaluation.id, dataEval, false);
     emit('cancel-eval');
   } catch (error) {
     console.error('Erreur lors de l\'annulation de l\'évaluation:', error);
@@ -215,7 +215,7 @@ const reactiverEval = async () => {
     const dataEval = {
       etat: etat,
     }
-    await updateEvaluationService(props.evaluation.id, dataEval);
+    await updateEvaluationService(props.evaluation.id, dataEval, false);
     emit('reactiver-eval');
   } catch (error) {
     console.error('Erreur lors de la réactivation de l\'évaluation:', error);
@@ -304,6 +304,7 @@ const reactiverEval = async () => {
       <Button v-if="evaluation.etat !== 'non_initialisee' && evaluation.etat !== 'annulee'" label="Annuler" icon="pi pi-times" outlined severity="danger" size="small" v-tooltip.top="'Annuler l\'évaluation'" @click="showCancelDialog()"/>
     </div>
     <div v-if="evaluation.etat !== 'non_initialisee' && evaluation.etat !== 'annulee' && evaluation.etat !== 'publiee'" class="flex items-center justify-end gap-4">
+      <!-- Exception ValidatedInput : interrupteurs d'action immédiate (visibilité, verrouillage), pas un formulaire. -->
       <div class="flex items-center justify-end gap-1" v-tooltip.top="evaluation.visible ? 'Masquer l\'évaluation aux étudiants' : 'Rendre visible l\'évaluation aux étudiants'">
         <i :class="evaluation.visible ? 'pi pi-eye text-green-500' : 'pi pi-eye-slash text-red-400'"></i>
         <span class="text-sm">{{ evaluation.visible ? 'Visible' : 'Masquée' }}</span>

@@ -48,12 +48,12 @@ const getAnneesUniv = async () => {
 
 const deleteAnneeUniv = async (anneeUniv) => {
   try {
-    await deleteAnneeUniversitaireService(anneeUniv.id, true);
+    await deleteAnneeUniversitaireService(anneeUniv.id);
     await getAnneesUniv();
     await getCurrentAnneeUniv();
   } catch (error) {
+    // Toast d'erreur affiché par apiCall.
     console.error("Erreur lors de la suppression de l'année universitaire:", error);
-    hasError.value = true;
   }
 }
 
@@ -97,14 +97,14 @@ const editAnneeUniv = (anneeUniv) => {
         <span><strong>Attention !</strong> Aucune année universitaire n'est activée.</span>
       </Message>
 
-      <DataTable
+      <ListSkeleton v-if="isLoadingAnneesUniv" />
+      <DataTable v-else
         :value="anneesUniv"
         striped-rows
         paginator
         :first="offset"
         :rows="limit"
         :rowsPerPageOptions="rowOptions"
-        :loading="isLoadingAnneesUniv"
       >
         <Column field="libelle" header="Libellé"></Column>
         <Column field="annee" header="Année"></Column>

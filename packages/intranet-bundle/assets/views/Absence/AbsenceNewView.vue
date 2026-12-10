@@ -1,7 +1,7 @@
 <script setup>
 import ContexteSelection from '@components/components/Structure/ContexteSelection.vue';
 import { onMounted, ref, watch, computed } from "vue";
-import { EmptyState, SimpleSkeleton, ValidatedInput, ListSkeleton, HeaderComponent, UserCard, EdtEventRow, Kpi} from "@components";
+import { EmptyState, ErrorState, SimpleSkeleton, ValidatedInput, ListSkeleton, HeaderComponent, UserCard, EdtEventRow, Kpi} from "@components";
 import {useAnneeStore, useSemestreStore, useUsersStore} from "@stores";
 import {getAnneeService, getSemestresService, getGroupesService, getEtudiantScolariteSemestresService, getEdtEventsService, createEtudiantAbsenceService, getEtudiantAbsencesService} from "@requests";
 import {useRoute, useRouter} from "vue-router";
@@ -544,7 +544,7 @@ const confirmAbsencesCreation = async () => {
     const skippedAbsencesCount = absencesSummary.value.length - absencesToCreate.length;
 
     for (const absenceSummaryItem of absencesToCreate) {
-      await createEtudiantAbsenceService(absenceSummaryItem.payload);
+      await createEtudiantAbsenceService(absenceSummaryItem.payload, '', false);
     }
 
     toast.add({
@@ -586,6 +586,7 @@ const confirmAbsencesCreation = async () => {
         </Select>
     </div>
     <div class="flex flex-col gap-2"><label for="contexte-semestre" class="text-sm font-semibold text-muted-color">Semestre</label>
+      <!-- Sélecteur de contexte : Select PrimeVue, hors ValidatedInput comme les filtres. -->
       <Select :loading="isLoadingSemestres" :disabled="isLoadingSemestres" input-id="contexte-semestre"
             v-model="semestre" class="w-full sm:w-60"
             option-label="libelle"
@@ -624,6 +625,7 @@ const confirmAbsencesCreation = async () => {
     </header>
 
     <div class="card-body">
+      <ErrorState v-if="hasError" compact class="mb-4" />
 
       <!-- Formulaire de recherche -->
       <fieldset class="flex flex-row gap-4 border-0 p-0 m-0">
@@ -802,9 +804,7 @@ const confirmAbsencesCreation = async () => {
           </Column>
         </DataTable>
 
-        <Message v-if="isCheckingAbsences" severity="info" class="mt-4" icon="pi pi-spin pi-spinner">
-          Vérification des absences existantes en cours...
-        </Message>
+        <ListSkeleton v-if="isCheckingAbsences" class="mt-4" />
 
         <EmptyState v-if="absencesSummary.length === 0" class="mt-4" compact title="Aucune absence à créer. Ajoutez des lignes ou fermez la fenêtre." />
 
@@ -834,22 +834,8 @@ const confirmAbsencesCreation = async () => {
           :style="{ width: '40rem' }"
       >
         <div class="flex flex-col gap-4">
-          <Select
-              v-model="editedEtudiantId"
-              :options="etudiantOptions"
-              option-label="label"
-              option-value="value"
-              placeholder="Sélectionner un étudiant"
-              class="w-full"
-          />
-          <Select
-              v-model="editedEventId"
-              :options="eventOptions"
-              option-label="label"
-              option-value="value"
-              placeholder="Sélectionner un cours"
-              class="w-full"
-          />
+          <ValidatedInput v-model="editedEtudiantId" name="absence-edit-etudiant" type="select" label="Étudiant" :options="etudiantOptions" placeholder="Sélectionner un étudiant" :filter="true" compact />
+          <ValidatedInput v-model="editedEventId" name="absence-edit-cours" type="select" label="Cours" :options="eventOptions" placeholder="Sélectionner un cours" compact />
         </div>
 
         <template #footer>

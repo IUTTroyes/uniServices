@@ -71,7 +71,7 @@ class EdtStatsProvider implements ProviderInterface
                 if (!isset($byType[$type])) $byType[$type] = 0.0;
                 $byType[$type] += $duration;
 
-                $semestre = (string) $item->getSemestre()->getLibelle();
+                $semestre = $item->getSemestre()?->getLibelle() ?? 'Sans semestre';
                 if (!isset($bySemestre[$semestre])) $bySemestre[$semestre] = 0.0;
                 $bySemestre[$semestre] += $duration;
 

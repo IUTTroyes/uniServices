@@ -1,13 +1,13 @@
 <script setup>
 import { computed, ref, watch } from 'vue';
 import { useRouter } from 'vue-router';
-import { HeaderComponent, EmptyState, Card, LoadingBar, Kpi } from '@components';
+import { HeaderComponent, EmptyState, Card, Kpi, ListSkeleton, ErrorState } from '@components';
 import Button from 'primevue/button';
 import Select from 'primevue/select';
 import Tag from 'primevue/tag';
 import ToggleSwitch from 'primevue/toggleswitch';
-import { suiviService, pourcent, teinteScore, ALERTES } from '../requests/suiviService';
-import { messageErreur } from '../requests/traceService';
+import { suiviService, pourcent, teinteScore, ALERTES } from '../service/suiviService';
+import { messageErreur } from '../service/traceService';
 import { useChargement } from '../composables/useChargement';
 import { couleurCompetence, texteSurCompetence } from '../components/traces/options';
 
@@ -33,7 +33,7 @@ watch(choix, async (uuid) => {
   chargementMatrice.value = true;
   erreurMatrice.value = null;
   try {
-    suivi.value = (await suiviService.campagne(uuid)).data;
+    suivi.value = await suiviService.campagne(uuid);
   } catch (e) {
     erreurMatrice.value = messageErreur(e, 'Impossible de charger le suivi de cette campagne.');
   } finally {
@@ -72,19 +72,20 @@ const ouvrir = (l) => router.push(`/unifolio/evaluations/etudiants/${choix.value
     </template>
   </HeaderComponent>
 
-  <LoadingBar v-if="chargement" />
-  <EmptyState v-else-if="erreurCampagnes" icon="pi pi-exclamation-triangle" color="rose" title="Erreur" :description="erreurCampagnes" />
+  <ListSkeleton v-if="chargement" />
+  <ErrorState v-else-if="erreurCampagnes" compact :message="erreurCampagnes" />
   <EmptyState v-else-if="!campagnes.length" icon="pi pi-users" color="emerald" title="Aucune campagne à suivre" description="Vous n'avez pas d'étudiant affecté. Un référent portfolio peut vous en affecter." />
 
   <template v-else>
     <div class="flex flex-wrap items-center gap-3">
+      <!-- Sélecteur de contexte et filtre : composants PrimeVue, hors ValidatedInput. -->
       <Select v-model="choix" :options="campagnes" option-value="uuid" :option-label="libelleCampagne" class="min-w-80" aria-label="Campagne" />
       <Tag v-if="campagnes.find((c) => c.uuid === choix)" :value="campagnes.find((c) => c.uuid === choix).perimetre === 'promo' ? 'Toute la promo' : 'Vos étudiants'" severity="secondary" />
       <label class="flex items-center gap-2 text-sm cursor-pointer ml-auto"><ToggleSwitch v-model="seulementAlertes" /> Uniquement les étudiants à surveiller</label>
     </div>
 
-    <LoadingBar v-if="chargementMatrice" />
-    <EmptyState v-else-if="erreurMatrice" icon="pi pi-exclamation-triangle" color="rose" title="Erreur" :description="erreurMatrice" />
+    <ListSkeleton v-if="chargementMatrice" />
+    <ErrorState v-else-if="erreurMatrice" compact :message="erreurMatrice" />
 
     <template v-else-if="suivi">
       <p v-if="suivi.message && !suivi.disponible" class="text-muted-color">{{ suivi.message }}</p>

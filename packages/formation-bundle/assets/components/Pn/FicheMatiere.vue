@@ -3,8 +3,7 @@ import { estInstalle } from '@utils/distribution';
 import {ref, computed, onMounted} from 'vue';
 import { marked } from 'marked';
 import {getEnseignementService} from "@requests";
-import {ErrorState, ListSkeleton} from "@components";
-import { useUsersStore } from "@stores";
+import {ErrorState, ListSkeleton, PermissionGuard } from '@components';
 import { useRouter } from "vue-router";
 
 const router = useRouter();
@@ -26,8 +25,6 @@ const props = defineProps({
 
 const isLoading = ref(false);
 const enseignementLocal = ref([]);
-const usersStore = useUsersStore();
-const isAdmin = computed(() => usersStore.isAdmin);
 const hasError = ref(false);
 
 
@@ -293,12 +290,14 @@ onMounted(async () => {
           </Column>
         </DataTable>
       </div>
-      <div v-if="isAdmin & (enseignementLocal.heures?.Total?.IUT !== enseignementLocal.heures?.Total?.PN)" class="flex justify-center w-full items-center gap-4">
-        <Message severity="error" icon="pi pi-exclamation-triangle">
-          Attention, le volume horaire saisi ne correspond pas au volume horaire attendu dans la maquette.
-        </Message>
-        <Button v-if="estInstalle('intranet')" label="Corriger le prévisionnel" severity="danger" @click="router.push('/intranet/administration/previsionnel/semestre')"> </Button>
-      </div>
+      <PermissionGuard permission="canManagePrevisionnel">
+        <div v-if="enseignementLocal.heures?.Total?.IUT !== enseignementLocal.heures?.Total?.PN" class="flex justify-center w-full items-center gap-4">
+          <Message severity="error" icon="pi pi-exclamation-triangle">
+            Attention, le volume horaire saisi ne correspond pas au volume horaire attendu dans la maquette.
+          </Message>
+          <Button v-if="estInstalle('intranet')" label="Corriger le prévisionnel" severity="danger" @click="router.push('/intranet/administration/previsionnel/semestre')"> </Button>
+        </div>
+      </PermissionGuard>
       <div>
         <div class="font-bold text-lg">Objectif(s) de la matière :</div>
         <div v-if="enseignement.objectifs" v-html="enseignement.objectifs"></div>

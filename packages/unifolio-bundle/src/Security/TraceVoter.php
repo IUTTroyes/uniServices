@@ -28,6 +28,7 @@ class TraceVoter extends Voter
     private const ATTRIBUTS = [self::VOIR, self::MODIFIER, self::SUPPRIMER, self::DEPOSER];
 
     public function __construct(
+        private readonly ReferentContexte $contexte,
         private readonly UserEffectivePermissionService $permissions,
         private readonly EvaluateurAcces $evaluateurs,
     ) {
@@ -60,9 +61,9 @@ class TraceVoter extends Voter
         }
 
         if ($user instanceof Personnel && $attribute === self::VOIR) {
-            return $this->permissions->isSuperAdmin($user)
-                || $this->permissions->hasAnyPermission($user, [UnifolioRoles::REFERENT])
-                || $this->evaluateurs->peutVoirTrace($user, $subject);
+            return $this->contexte->scolarite($user, $subject->getScolarite()) && ($this->permissions->isSuperAdmin($user)
+                || $this->permissions->hasAnyPermissionInDepartment($user, [UnifolioRoles::REFERENT], $subject->getScolarite()?->getDepartement())
+                || $this->evaluateurs->peutVoirTrace($user, $subject));
         }
 
         return false;

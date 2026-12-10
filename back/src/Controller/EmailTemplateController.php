@@ -8,7 +8,6 @@ use App\Entity\Users\Etudiant;
 use App\Entity\Users\Personnel;
 use App\Enum\ModeNotificationEnum;
 use App\Notification\NotificationTypeRegistry;
-use App\Repository\EtablissementRepository;
 use App\Repository\Email\EmailTemplateRepository;
 use App\Repository\Structure\StructureDepartementRepository;
 use App\Service\Email\AbstractEmailDefinition;
@@ -41,7 +40,7 @@ class EmailTemplateController extends AbstractController
         private readonly EmailService $emails,
         private readonly EntityManagerInterface $em,
         private readonly NotificationTypeRegistry $notifications,
-        private readonly EtablissementRepository $etablissements,
+        private readonly \App\Organisation\ContexteEtablissement $contexte,
     ) {
     }
 
@@ -244,7 +243,7 @@ class EmailTemplateController extends AbstractController
     #[Route('/habillage', name: 'habillage', methods: ['GET'])]
     public function habillage(): JsonResponse
     {
-        $etab = $this->etablissements->findPrincipal() ?? throw $this->createNotFoundException('Aucun établissement configuré.');
+        $etab = $this->contexte->courant() ?? throw $this->createNotFoundException('Aucun établissement configuré.');
 
         return $this->json([
             'reglages' => $etab->getHabillageEmails(),
@@ -260,7 +259,7 @@ class EmailTemplateController extends AbstractController
     #[Route('/habillage', name: 'habillage_save', methods: ['PUT'])]
     public function enregistrerHabillage(Request $request): JsonResponse
     {
-        $etab = $this->etablissements->findPrincipal() ?? throw $this->createNotFoundException('Aucun établissement configuré.');
+        $etab = $this->contexte->courant() ?? throw $this->createNotFoundException('Aucun établissement configuré.');
         [$reglages, $erreurs] = $this->reglagesHabillage(json_decode($request->getContent(), true) ?? []);
         if ($erreurs !== []) {
             return $this->json(['error' => implode("\n", $erreurs), 'erreurs' => $erreurs], Response::HTTP_UNPROCESSABLE_ENTITY);

@@ -142,7 +142,7 @@ const actions = [
     </PermissionGuard>
 
     <p class="m-0! text-xs text-muted-color flex items-center gap-2"><i class="pi pi-info-circle" aria-hidden="true" />Les enseignements, rappels, messages et indicateurs de suivi utilisent des données de démonstration.</p>
-    <PermissionGuard :permission="userStore.isRespParcours">
+    <PermissionGuard permission="isRespParcours">
       <IntranetDashboardSection section="parcours" title="Les diplômes dont vous êtes responsable" icon="pi pi-compass" />
     </PermissionGuard>
     <PermissionGuard permission="isEnseignant">

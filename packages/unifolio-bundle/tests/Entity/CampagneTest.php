@@ -93,6 +93,20 @@ class CampagneTest extends TestCase
         $this->campagne()->setAnneeFormation($annee);
     }
 
+    public function testRefuseUneAnneeDuDiplomeSurUnAutreMillesime(): void
+    {
+        $autre = $this->createMock(StructureAnneeUniversitaire::class);
+        $autre->method('getId')->willReturn(42);
+        $pn = $this->createMock(\App\Entity\Structure\StructurePn::class);
+        $pn->method('getAnneeUniversitaire')->willReturn($autre);
+        $annee = $this->createMock(StructureAnnee::class);
+        $annee->method('getDiplome')->willReturn($this->diplome);
+        $annee->method('getPn')->willReturn($pn);
+
+        $this->expectException(\InvalidArgumentException::class);
+        $this->campagne()->setAnneeFormation($annee);
+    }
+
     private function campagne(): Campagne
     {
         return new Campagne('Campagne 2026', $this->diplome, $this->createMock(StructureAnneeUniversitaire::class), $this->d('2026-09-01'));

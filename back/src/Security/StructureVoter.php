@@ -211,12 +211,10 @@ class StructureVoter extends Voter
         ], $subject);
     }
 
+    /** Supprimer une structure relève de la configuration de l'établissement. */
     private function canDeleteDepartement(Personnel|Etudiant $user, mixed $subject): bool
     {
-        return $user instanceof Personnel && $this->effectivePermissionService->hasAnyPermissionForResource($user, [
-            'SUPER_ADMIN',
-            'ROLE_ADMIN'
-        ], $subject);
+        return $this->isSuperAdmin($user);
     }
 
     // ========== Diplôme ==========
@@ -344,7 +342,7 @@ class StructureVoter extends Voter
         $semesters = $group->getSemestres();
         if ($semesters->isEmpty()) {
             return $group->getId() === null && $this->effectivePermissionService->hasAnyPermissionInDepartment(
-                $user, $roles, $this->effectivePermissionService->getActiveDepartementPersonnel($user)?->getDepartement(),
+                $user, $roles, $this->effectivePermissionService->getActiveDepartment($user),
             );
         }
 

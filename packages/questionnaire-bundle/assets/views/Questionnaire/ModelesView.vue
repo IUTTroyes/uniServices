@@ -3,12 +3,10 @@ import { computed, onMounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import Button from 'primevue/button';
 import Dialog from 'primevue/dialog';
-import Select from 'primevue/select';
 import Tag from 'primevue/tag';
-import { ActionButtonVertical, Card, EmptyState, HeaderComponent, ListSkeleton } from '@components';
+import { ActionButtonVertical, ButtonDelete, Card, EmptyState, ErrorState, HeaderComponent, ListSkeleton, ValidatedInput, validationRules } from '@components';
 import { useUsersStore } from '@stores';
-import { useConfirmation } from '@composables/useConfirmation';
-import { createQuestionnaireService, deleteQuestionnaireService, getModelesService, instancierModeleService } from '@/requests/questionnaire_service';
+import { createQuestionnaireService, deleteQuestionnaireService, getModelesService, instancierModeleService } from '@/service/questionnaire_service';
 import { useEtablissement } from '@/composables/useEtablissement';
 
 /**
@@ -18,10 +16,10 @@ import { useEtablissement } from '@/composables/useEtablissement';
  */
 const router = useRouter();
 const userStore = useUsersStore();
-const { confirmer } = useConfirmation();
 const { libelleGlobal } = useEtablissement();
 
 const chargement = ref(true);
+const hasError = ref(false);
 const modeles = ref<any[]>([]);
 const choisi = ref<any>(null);
 const titre = ref('');
@@ -32,9 +30,13 @@ const departements = computed(() => (userStore.departements || []).map((d: any) 
 
 async function charger() {
   chargement.value = true;
+  hasError.value = false;
   try {
     const res = await getModelesService();
     modeles.value = res?.member || res || [];
+  } catch (error) {
+    console.error('Erreur lors du chargement des modèles :', error);
+    hasError.value = true;
   } finally {
     chargement.value = false;
   }
@@ -69,15 +71,12 @@ async function nouveauModele() {
 }
 
 async function supprimer(modele: any) {
-  const ok = await confirmer({
-    titre: 'Supprimer le modèle',
-    message: `Supprimer le modèle « ${modele.title} » ? Les questionnaires déjà créés à partir de lui sont conservés.`,
-    libelle: 'Supprimer',
-    danger: true,
-  });
-  if (!ok) return;
-  await deleteQuestionnaireService(modele.uuid, true);
-  await charger();
+  try {
+    await deleteQuestionnaireService(modele.uuid);
+    await charger();
+  } catch {
+    // Toast d'erreur affiché par apiCall.
+  }
 }
 
 onMounted(charger);
@@ -96,7 +95,8 @@ onMounted(charger);
       </template>
     </HeaderComponent>
 
-    <ListSkeleton v-if="chargement" />
+    <ErrorState v-if="hasError" />
+    <ListSkeleton v-else-if="chargement" />
 
     <EmptyState
       v-else-if="modeles.length === 0"
@@ -117,21 +117,19 @@ onMounted(charger);
           <Button label="Utiliser" icon="pi pi-copy" size="small" @click="utiliser(modele)" />
           <Button label="Modifier" icon="pi pi-pencil" size="small" severity="secondary" outlined @click="router.push({ name: 'questionnaire_builder', params: { id: modele.uuid } })" />
           <Button label="Comparer les campagnes" icon="pi pi-chart-line" size="small" severity="secondary" text @click="router.push({ name: 'questionnaire_comparaison', params: { id: modele.uuid } })" />
-          <Button icon="pi pi-trash" size="small" severity="danger" text :aria-label="`Supprimer le modèle ${modele.title}`" @click="supprimer(modele)" />
+          <ButtonDelete :tooltip="`Supprimer le modèle ${modele.title}`" :message="`Supprimer le modèle « ${modele.title} » ? Les questionnaires déjà créés à partir de lui sont conservés.`" @confirm-delete="supprimer(modele)" />
         </div>
       </Card>
     </div>
 
     <Dialog :visible="!!choisi" modal header="Créer un questionnaire depuis ce modèle" :style="{ width: '92vw', maxWidth: '520px' }" @update:visible="(v) => !v && (choisi = null)">
       <form class="q-form" @submit.prevent="creerDepuisModele">
-        <label class="q-label" for="modele-titre">Titre du questionnaire</label>
-        <input id="modele-titre" v-model="titre" class="q-input" maxlength="255" required />
-        <label class="q-label" for="modele-departement">Département</label>
-        <Select v-model="departement" input-id="modele-departement" :options="departements" option-label="label" option-value="value" placeholder="Choisir un département" class="w-full" />
+        <ValidatedInput v-model="titre" name="modele-titre" label="Titre du questionnaire" :rules="[validationRules.required, validationRules.maxLength(255)]" :input-attrs="{ maxlength: 255 }" compact />
+        <ValidatedInput v-model="departement" name="modele-departement" label="Département" type="select" :options="departements" :filter="true" placeholder="Choisir un département" :rules="[validationRules.required]" compact />
         <p class="q-hint">Le questionnaire est créé en brouillon pour l'année universitaire en cours ; vous pouvez l'adapter avant de le publier.</p>
         <div class="q-actions">
           <Button label="Annuler" severity="secondary" outlined @click="choisi = null" />
-          <Button type="submit" label="Créer" icon="pi pi-check" :loading="creation" :disabled="!departement" />
+          <Button type="submit" label="Créer" icon="pi pi-check" :loading="creation" :disabled="!departement || !titre.trim()" />
         </div>
       </form>
     </Dialog>

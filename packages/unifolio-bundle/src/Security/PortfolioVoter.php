@@ -9,7 +9,6 @@ use Symfony\Component\Security\Core\Authentication\Token\TokenInterface;
 use Symfony\Component\Security\Core\Authorization\Voter\Vote;
 use Symfony\Component\Security\Core\Authorization\Voter\Voter;
 use UnifolioBundle\Entity\Portfolio;
-use UnifolioBundle\Service\Perimetre\UnifolioPerimetre;
 
 /**
  * Droits sur un portfolio : l'étudiant gère le sien ; un référent du département le consulte.
@@ -25,7 +24,6 @@ class PortfolioVoter extends Voter
     public function __construct(
         private readonly UserEffectivePermissionService $permissions,
         private readonly ReferentContexte $contexte,
-        private readonly UnifolioPerimetre $perimetre,
     ) {
     }
 
@@ -50,14 +48,8 @@ class PortfolioVoter extends Voter
         }
 
         if ($user instanceof Personnel && $attribute === self::VOIR) {
-            if ($this->contexte->isSuperAdmin($user)) {
-                return true;
-            }
-            $diplome = $subject->getScolarite() !== null ? $this->perimetre->getDiplome($subject->getScolarite()) : null;
-
-            return $diplome !== null
-                && $this->permissions->hasAnyPermission($user, [UnifolioRoles::REFERENT])
-                && $this->contexte->administre($user, $diplome->getDepartement());
+            return $this->contexte->scolarite($user, $subject->getScolarite())
+                && ($this->contexte->isSuperAdmin($user) || $this->permissions->hasAnyPermissionInDepartment($user, [UnifolioRoles::REFERENT], $subject->getScolarite()?->getDepartement()));
         }
 
         return false;

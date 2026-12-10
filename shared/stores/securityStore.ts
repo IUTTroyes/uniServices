@@ -7,6 +7,7 @@ export const useSecurity = defineStore('security', () => {
   const currentDepartment = ref<any>(null);
   const departments = ref<any[]>([]);
   const activePackages = ref<string[]>([]);
+  const instancePermissions = ref<string[]>([]);
   const resolvedPermissions = ref<string[]>([]);
   const scopedPermissions = ref<Record<string, { diplomeIds: number[] }>>({});
   const isLoaded = ref(false);
@@ -22,6 +23,7 @@ export const useSecurity = defineStore('security', () => {
         currentDepartment.value = response.currentDepartment || null;
         departments.value = response.departments || [];
         activePackages.value = response.packages || [];
+        instancePermissions.value = response.instancePermissions || [];
         resolvedPermissions.value = response.permissions || [];
         scopedPermissions.value = response.scopedPermissions || {};
         isLoaded.value = true;
@@ -47,11 +49,6 @@ export const useSecurity = defineStore('security', () => {
   };
 
   const hasPackage = (packageName: string): boolean => {
-    // SuperAdmin override or core
-    if (resolvedPermissions.value.includes('SUPER_ADMIN')) {
-      return true;
-    }
-
     if (packageName === 'auth') {
       return true;
     }
@@ -67,6 +64,7 @@ export const useSecurity = defineStore('security', () => {
     departments.value = [];
     activePackages.value = [];
     resolvedPermissions.value = [];
+    instancePermissions.value = [];
     scopedPermissions.value = {};
     isLoaded.value = false;
   };
@@ -77,6 +75,8 @@ export const useSecurity = defineStore('security', () => {
     departments,
     activePackages,
     resolvedPermissions,
+    instancePermissions,
+    hasInstancePermission: (role: string) => resolvedPermissions.value.includes('SUPER_ADMIN') || instancePermissions.value.includes(role),
     scopedPermissions,
     isLoaded,
     isLoading,

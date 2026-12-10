@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { EmptyState, ListSkeleton } from '@components';
+import { EmptyState, ErrorState, ListSkeleton, ValidatedInput, validationRules } from '@components';
 import { computed, onMounted, ref, watch } from 'vue';
 import Button from 'primevue/button';
 import Dialog from 'primevue/dialog';
@@ -20,9 +20,9 @@ import {
   getSemestrePreviService,
   getEnseignementsService
 } from '@requests';
-import { getMiniSemestresService } from '@/requests/questionnaire_service';
+import { getMiniSemestresService } from '@/service/questionnaire_service';
 import { v4 as uuidv4 } from 'uuid';
-import { DialogHeader, FormField, FormSection } from '../Form';
+import { DialogHeader, FormSection } from '../Form';
 
 interface Props {
   section?: Section | null;
@@ -58,6 +58,7 @@ const isEditing = computed(() => !!props.section);
 
 const semestres = ref<any>({});
 const isLoadingElements = ref(false);
+const hasErrorElements = ref(false);
 const availableElements = ref<ConfigurableElement[]>([]);
 
 const targetDepartementId = computed(() => {
@@ -116,6 +117,7 @@ const fetchElements = async () => {
   }
 
   isLoadingElements.value = true;
+  hasErrorElements.value = false;
   try {
     if (sourceType === 'previsionnel') {
       const responses = await Promise.all(
@@ -187,6 +189,7 @@ const fetchElements = async () => {
     }
   } catch (error) {
     console.error('Erreur lors du chargement des éléments configurables:', error);
+    hasErrorElements.value = true;
   } finally {
     isLoadingElements.value = false;
   }
@@ -416,43 +419,36 @@ onMounted(async () => {
       <!-- Basic Section Info -->
       <FormSection :icon="DocumentTextIcon" tone="slate" title="Informations générales">
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <FormField label="Titre de la section" for="section-title" required>
-            <input
-              id="section-title"
-              v-model="localSection.title"
-              type="text"
-              class="q-input"
-              placeholder="Ex: Évaluation pédagogique"
-              required
-            />
-          </FormField>
+          <ValidatedInput
+            v-model="localSection.title"
+            name="section-title"
+            label="Titre de la section"
+            :rules="[validationRules.required]"
+            placeholder="Ex: Évaluation pédagogique"
+            compact
+          />
 
           <div v-if="localSection.typeSection === 'configurable' && localSection.opt">
-            <FormField
+            <ValidatedInput
+              v-model="localSection.opt.titleTemplate"
+              name="section-title-template"
               label="Modèle de titre dynamique"
-              for="section-title-template"
-              hint="Utilisez {element} pour insérer automatiquement le nom"
-            >
-              <input
-                id="section-title-template"
-                v-model="localSection.opt.titleTemplate"
-                type="text"
-                class="q-input"
-                placeholder="Évaluation de {element}"
-              />
-            </FormField>
+              help-text="Utilisez {element} pour insérer automatiquement le nom"
+              placeholder="Évaluation de {element}"
+              compact
+            />
           </div>
         </div>
 
-        <FormField label="Description (optionnelle)" for="section-description">
-          <textarea
-            id="section-description"
-            v-model="localSection.description"
-            rows="3"
-            class="q-input"
-            placeholder="Précisez le contexte ou les consignes pour cette section..."
-          />
-        </FormField>
+        <ValidatedInput
+          v-model="localSection.description"
+          name="section-description"
+          label="Description (optionnelle)"
+          type="textarea"
+          :rows="3"
+          placeholder="Précisez le contexte ou les consignes pour cette section..."
+          compact
+        />
       </FormSection>
 
       <!-- Configurable Section Settings -->
@@ -502,6 +498,7 @@ onMounted(async () => {
             </div>
 
             <div class="flex flex-wrap items-center gap-2 p-2.5 rounded-xl border border-slate-200 dark:border-slate-700/80 bg-white dark:bg-slate-800">
+              <!-- Exception ValidatedInput : sélection en puces (chips) cliquables, design non couvert par ValidatedInput. -->
               <label
                 v-for="semestre in semestresList"
                 :key="semestre.id"
@@ -538,12 +535,14 @@ onMounted(async () => {
               </div>
             </div>
 
-            <ListSkeleton v-if="isLoadingElements" />
+            <ErrorState v-if="hasErrorElements" compact :show-navigation="false" />
+            <ListSkeleton v-else-if="isLoadingElements" />
 
             <EmptyState v-else-if="availableElements.length === 0" compact icon="pi pi-inbox" title="Aucun élément disponible" description="Aucun élément pour les semestres sélectionnés." />
 
             <div v-else class="grid grid-cols-1 md:grid-cols-2 gap-2 max-h-60 overflow-y-auto border border-slate-200 dark:border-slate-700/80 rounded-xl p-3 bg-white dark:bg-slate-800">
-              <label 
+              <!-- Exception ValidatedInput : cartes sélectionnables avec code, design non couvert par ValidatedInput. -->
+              <label
                 v-for="avail in availableElements" 
                 :key="avail.id" 
                 :class="[
@@ -590,18 +589,20 @@ onMounted(async () => {
                 class="flex items-center gap-2 p-2.5 border border-slate-200 dark:border-slate-700/80 rounded-xl bg-white dark:bg-slate-800"
               >
                 <div class="flex-1 grid grid-cols-1 sm:grid-cols-2 gap-2">
-                  <input
+                  <ValidatedInput
                     v-model="element.name"
-                    type="text"
-                    class="q-input q-input-sm"
+                    :name="`element-nom-${element.id}`"
                     placeholder="Nom de l'élément"
-                    required
+                    :rules="[validationRules.required]"
+                    :input-attrs="{ 'aria-label': 'Nom de l\'élément' }"
+                    compact
                   />
-                  <input
+                  <ValidatedInput
                     v-model="element.code"
-                    type="text"
-                    class="q-input q-input-sm"
+                    :name="`element-code-${element.id}`"
                     placeholder="Code (optionnel)"
+                    :input-attrs="{ 'aria-label': 'Code de l\'élément' }"
+                    compact
                   />
                 </div>
                 <Button

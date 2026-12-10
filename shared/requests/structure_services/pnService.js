@@ -83,7 +83,7 @@ const getPnDiplome = async (diplomeId, anneeUnivId, showToast = false) => {
 // ------------------- DELETE -------------------
 // ----------------------------------------------
 
-const deletePnService = async (pnId, showToast = false) => {
+const deletePnService = async (pnId, showToast = true) => {
     try {
         return await apiCall(
             api.delete,

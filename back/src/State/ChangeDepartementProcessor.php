@@ -15,6 +15,7 @@ class ChangeDepartementProcessor implements ProcessorInterface
         protected Security $security,
         protected StructureDepartementPersonnelRepository $structureDepartementPersonnelRepository,
         private EntityManagerInterface $entityManager,
+        private \App\Organisation\ContexteEtablissement $contexte,
     )
     {
     }
@@ -25,13 +26,15 @@ class ChangeDepartementProcessor implements ProcessorInterface
         // Handle the state
         if ($data instanceof StructureDepartementPersonnel && $data->getPersonnel() === $user) {
             //récupérer tous les départements de mon user
-            $departements = $this->structureDepartementPersonnelRepository->findBy(['personnel' => $user]);
+            $selected = $this->contexte->courant();
+            if ($selected !== null && $data->getDepartement()?->getEtablissement() !== $selected) throw new \Symfony\Component\Security\Core\Exception\AccessDeniedException('Département hors établissement.');
+            $departements = array_filter($this->structureDepartementPersonnelRepository->findBy(['personnel' => $user]), fn ($dp) => $selected === null || $dp->getDepartement()?->getEtablissement() === $selected);
             foreach ($departements as $departement) {
                 $departement->setDefaut(false);
             }
             $data->setDefaut(true);
             $this->entityManager->flush();
         }
-        return $this->structureDepartementPersonnelRepository->findBy(['personnel' => $user]);
+        return array_values(array_filter($this->structureDepartementPersonnelRepository->findBy(['personnel' => $user]), fn ($dp) => $this->contexte->courant() === null || $dp->getDepartement()?->getEtablissement() === $this->contexte->courant()));
     }
 }

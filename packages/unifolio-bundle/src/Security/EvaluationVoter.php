@@ -49,7 +49,7 @@ class EvaluationVoter extends Voter
                 && $subject->isVisibleEtudiant()
                 && $subject->getStatut() !== StatutEvaluationEnum::EN_COURS;
         }
-        if (!$user instanceof Personnel) {
+        if (!$user instanceof Personnel || !$this->contexte->campagne($user, $subject->getCampagne())) {
             return false;
         }
 
@@ -63,10 +63,10 @@ class EvaluationVoter extends Voter
         }
 
         if ($this->contexte->isSuperAdmin($user)
-            || ($this->permissions->hasAnyPermission($user, [UnifolioRoles::REFERENT]) && $this->contexte->administre($user, $subject->getCampagne()->getDiplome()->getDepartement()))) {
+            || ($this->permissions->hasAnyPermissionInDepartment($user, [UnifolioRoles::REFERENT], $subject->getCampagne()->getDiplome()->getDepartement()) && $this->contexte->administre($user, $subject->getCampagne()->getDiplome()->getDepartement()))) {
             return true;
         }
 
-        return $subject->getStatut() === StatutEvaluationEnum::RENDUE && $this->acces->estAffecte($user, $subject->getEtudiant());
+        return $subject->getStatut() === StatutEvaluationEnum::RENDUE && $this->acces->estAffecte($user, $subject->getEtudiant(), $subject->getCampagne());
     }
 }

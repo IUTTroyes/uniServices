@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { HeaderComponent, ListSkeleton } from '@components';
+import { EmptyState, ErrorState, HeaderComponent, ListSkeleton, ValidatedInput } from '@components';
 import { showDanger } from '@helpers/toast.js';
 import { ref, computed, onMounted, onUnmounted } from 'vue';
 import { useRoute } from 'vue-router';
@@ -22,7 +22,7 @@ import {
   getInvitationSectionService, 
   saveInvitationAnswersService, 
   submitInvitationService 
-} from '@/requests/questionnaire_service';
+} from '@/service/questionnaire_service';
 
 const route = useRoute();
 const surveyStore = useSurveyStore();
@@ -30,6 +30,7 @@ const responseStore = useResponseStore();
 
 const token = route.params.token as string;
 const loading = ref(true);
+const hasError = ref(false);
 const currentSectionIndex = ref(0);
 const answers = ref<Record<string, any>>({});
 const errors = ref<Record<string, string>>({});
@@ -375,6 +376,7 @@ async function loadSectionQuestions(index: number) {
   const sec = survey.value.sections[index];
   
   loading.value = true;
+  hasError.value = false;
   try {
     const secDetails = await getInvitationSectionService(token, sec.id);
     const questionsList = Array.isArray(secDetails.questions) ? secDetails.questions : (secDetails.questions?.member || secDetails.questions || []);
@@ -400,6 +402,7 @@ async function loadSectionQuestions(index: number) {
     initializeRankingItems();
   } catch (error) {
     console.error('Failed to load section questions:', error);
+    hasError.value = true;
   } finally {
     loading.value = false;
   }
@@ -465,7 +468,7 @@ async function completeSurvey() {
   if (!survey.value) return;
 
   try {
-    await submitInvitationService(token);
+    await submitInvitationService(token, false);
     isCompleted.value = true;
     // Le serveur dit si les réponses restent modifiables (réglage du questionnaire).
     modifiable.value = !!(await getInvitationService(token).catch(() => null))?.modifiable;
@@ -537,8 +540,12 @@ onMounted(async () => {
       }
     }
   } catch (error) {
-    console.error('Failed to load survey invitation:', error);
     survey.value = null;
+    // 403 / 404 / 410 : lien invalide ou questionnaire fermé (état vide) ; sinon erreur.
+    if (![403, 404, 410].includes((error as any)?.response?.status)) {
+      console.error('Failed to load survey invitation:', error);
+      hasError.value = true;
+    }
   } finally {
     loading.value = false;
     startTime.value = new Date();
@@ -580,18 +587,17 @@ onUnmounted(async () => {
       </div>
 
       <!-- Loading State -->
-      <ListSkeleton v-if="loading" />
+      <ErrorState v-if="hasError" :show-navigation="false" />
+      <ListSkeleton v-else-if="loading" />
 
       <!-- Survey Not Found -->
-      <div v-else-if="!survey" class="text-center py-12">
-        <ExclamationTriangleIcon class="w-16 h-16 text-yellow-500 mx-auto mb-4" />
-        <h2 class="text-2xl font-bold text-gray-900 dark:text-white mb-2">
-          Questionnaire introuvable
-        </h2>
-        <p class="text-gray-600 dark:text-gray-400">
-          Le lien que vous avez suivi n'est pas valide ou le questionnaire n'est plus disponible.
-        </p>
-      </div>
+      <EmptyState
+        v-else-if="!survey"
+        :icon="ExclamationTriangleIcon"
+        color="amber"
+        title="Questionnaire introuvable"
+        description="Le lien que vous avez suivi n'est pas valide ou le questionnaire n'est plus disponible."
+      />
 
       <!-- Survey Completed -->
       <div v-else-if="isCompleted" class="text-center py-12">
@@ -650,6 +656,7 @@ onUnmounted(async () => {
               </div>
 
               <!-- Question Input -->
+              <!-- Exception ValidatedInput : choix (q-choice), échelle et matrice sont des rendus de réponse spécifiques ; les réponses texte utilisent ValidatedInput. -->
               <div class="space-y-2">
                 <!-- Single Choice -->
                 <div v-if="question.type === 'single_choice'" class="space-y-2">
@@ -658,6 +665,7 @@ onUnmounted(async () => {
                     :key="option.id"
                     :class="['q-choice', answers[question.id] === option.text && 'q-choice-active']"
                   >
+                    <!-- Exception ValidatedInput : réponses au questionnaire (cartes de choix, matrice), rendu propre au module. -->
                     <input
                       type="radio"
                       :name="`question_${question.id}`"
@@ -679,6 +687,7 @@ onUnmounted(async () => {
                     :key="option.id"
                     :class="['q-choice', (answers[question.id] as string[] || []).includes(option.text) && 'q-choice-active']"
                   >
+                    <!-- Exception ValidatedInput : réponses au questionnaire (cartes de choix, matrice), rendu propre au module. -->
                     <input
                       type="checkbox"
                       :checked="(answers[question.id] as string[] || []).includes(option.text)"
@@ -693,13 +702,12 @@ onUnmounted(async () => {
 
                 <!-- Text Short -->
                 <div v-else-if="question.type === 'text_short'">
-                  <input
-                    type="text"
-                    :value="answers[question.id] || ''"
-                    @input="setAnswer(question.id, ($event.target as HTMLInputElement).value)"
-                    class="q-input"
+                  <ValidatedInput
+                    :model-value="answers[question.id] || ''"
+                    :name="`reponse-${question.id}`"
                     placeholder="Votre réponse..."
-                    :maxlength="question.validation?.maxLength"
+                    :input-attrs="{ maxlength: question.validation?.maxLength, 'aria-label': question.title }"
+                    @update:model-value="v => setAnswer(question.id, v)"
                   />
                   <div
                     v-if="question.validation?.maxLength"
@@ -711,13 +719,14 @@ onUnmounted(async () => {
 
                 <!-- Text Long -->
                 <div v-else-if="question.type === 'text_long'">
-                  <textarea
-                    :value="answers[question.id] || ''"
-                    @input="setAnswer(question.id, ($event.target as HTMLTextAreaElement).value)"
-                    class="q-input"
-                    rows="4"
+                  <ValidatedInput
+                    :model-value="answers[question.id] || ''"
+                    :name="`reponse-${question.id}`"
+                    type="textarea"
+                    :rows="4"
                     placeholder="Votre réponse..."
-                    :maxlength="question.validation?.maxLength"
+                    :input-attrs="{ maxlength: question.validation?.maxLength, 'aria-label': question.title }"
+                    @update:model-value="v => setAnswer(question.id, v)"
                   />
                   <div
                     v-if="question.validation?.maxLength"
@@ -773,6 +782,7 @@ onUnmounted(async () => {
                       >
                         <td class="p-2.5 font-medium text-slate-800 dark:text-slate-200">{{ row }}</td>
                         <td v-for="(col) in ['Pas du tout', 'Peu', 'Moyennement', 'Beaucoup', 'Énormément']" :key="col" class="p-2.5 text-center">
+                          <!-- Exception ValidatedInput : réponses au questionnaire (cartes de choix, matrice), rendu propre au module. -->
                           <input
                             type="radio"
                             :name="`matrix_${question.id}_${row}`"

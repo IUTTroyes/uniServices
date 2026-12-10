@@ -170,11 +170,15 @@ const goBack = () => {
         </Message>
 
         <form @submit.prevent="createAnneeUniv()" class="flex flex-col">
-          <div class="mb-6">
-            <label for="debut-semaine-formation" class="block mb-2 font-medium">Lundi de la semaine de formation n°1</label>
-            <input id="debut-semaine-formation" v-model="anneeUniv.dateDebutSemaineFormation" type="date" class="border rounded p-2" />
-            <p class="text-sm text-muted-color mt-2">Date communiquée en interne. Le compteur reste continu jusqu’au 31 août de l’année suivante. Sans date, le calendrier n’est pas configuré.</p>
-          </div>
+          <ValidatedInput
+              v-model="anneeUniv.dateDebutSemaineFormation"
+              name="dateDebutSemaineFormation"
+              label="Lundi de la semaine de formation n°1"
+              type="native-date"
+              help-text="Date communiquée en interne. Le compteur reste continu jusqu’au 31 août de l’année suivante. Sans date, le calendrier n’est pas configuré."
+              input-class="w-full md:w-60"
+              class="mb-6"
+          />
           <div>
             <div class="flex flex-row gap-4 items-center">
               <ValidatedInput
@@ -210,20 +214,13 @@ const goBack = () => {
                 help-text="Entrez un commentaire optionnel pour cette année universitaire"
             />
 
-            <div class="mb-4">
-              <label class="block mb-2 font-medium">Définir l'année universitaire comme active après sa création ?</label>
-              <div class="flex gap-4">
-                <div v-for="choice in activeChoice" :key="choice.value" class="flex items-center gap-2">
-                  <RadioButton
-                      v-model="anneeUniv.actif"
-                      :inputId="`actif-${choice.value}`"
-                      name="actif"
-                      :value="choice.value"
-                  />
-                  <label :for="`actif-${choice.value}`">{{ choice.label }}</label>
-                </div>
-              </div>
-            </div>
+            <ValidatedInput
+                v-model="anneeUniv.actif"
+                name="actif"
+                type="radio"
+                label="Définir l'année universitaire comme active après sa création ?"
+                :options="activeChoice"
+            />
           </div>
 
           <Divider></Divider>

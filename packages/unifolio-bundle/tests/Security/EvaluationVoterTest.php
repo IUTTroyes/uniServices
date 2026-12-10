@@ -29,6 +29,15 @@ class EvaluationVoterTest extends TestCase
         $this->assertSame(VoterInterface::ACCESS_GRANTED, $voter->vote($this->token($this->personnel(7)), $e, [EvaluationVoter::MODIFIER]));
     }
 
+    public function testAuteurHorsPerimetreNePeutPasModifier(): void
+    {
+        $auteur = $this->personnel(7);
+        $evaluation = $this->evaluation($auteur, StatutEvaluationEnum::EN_COURS);
+        $vote = $this->voter(dansPerimetre: false)->vote($this->token($auteur), $evaluation, [EvaluationVoter::MODIFIER]);
+
+        $this->assertSame(VoterInterface::ACCESS_DENIED, $vote);
+    }
+
     public function testAutreEvaluateurVoitSeulementLesRendues(): void
     {
         $voter = $this->voter(affecte: true);
@@ -91,11 +100,13 @@ class EvaluationVoterTest extends TestCase
     }
 
     /** @param string[] $roles */
-    private function voter(array $roles = [], bool $administre = false, bool $affecte = false): EvaluationVoter
+    private function voter(array $roles = [], bool $administre = false, bool $affecte = false, bool $dansPerimetre = true): EvaluationVoter
     {
         $permissions = $this->createMock(UserEffectivePermissionService::class);
         $permissions->method('hasAnyPermission')->willReturnCallback(static fn ($u, array $d) => array_intersect($d, $roles) !== []);
+        $permissions->method('hasAnyPermissionInDepartment')->willReturnCallback(static fn ($u, array $d) => array_intersect($d, $roles) !== []);
         $contexte = $this->createMock(ReferentContexte::class);
+        $contexte->method('campagne')->willReturn($dansPerimetre);
         $contexte->method('isSuperAdmin')->willReturn(false);
         $contexte->method('administre')->willReturn($administre);
         $acces = $this->createMock(EvaluateurAcces::class);

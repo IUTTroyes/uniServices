@@ -16,7 +16,6 @@ const token = ref('');
 const formValid = ref(false);
 const formErrors = ref({});
 const errorMessage = ref('');
-const successMessage = ref('');
 const loading = ref(false);
 
 const validationState = ref({
@@ -46,12 +45,10 @@ const handleSubmit = async () => {
   }
 
   loading.value = true;
-  errorMessage.value = '';
-  successMessage.value = '';
 
   try {
+    // Succès et erreur affichés en toast par apiCall.
     await resetPasswordService(token.value, password.value);
-    successMessage.value = 'Votre mot de passe a été réinitialisé avec succès.';
 
     // Rediriger vers la page de connexion après 3 secondes
     setTimeout(() => {
@@ -59,7 +56,6 @@ const handleSubmit = async () => {
     }, 3000);
   } catch (error) {
     console.error('Error:', error);
-    errorMessage.value = error.response?.data?.error || 'Une erreur est survenue lors de la réinitialisation du mot de passe.';
   } finally {
     loading.value = false;
   }
@@ -111,9 +107,6 @@ const handleSubmit = async () => {
               </Message>
               <Message v-else-if="errorMessage" severity="error">
                 {{ errorMessage }}
-              </Message>
-              <Message v-else-if="successMessage" severity="success">
-                {{ successMessage }}
               </Message>
               <Button label="Réinitialiser le mot de passe" class="w-full" type="submit" :disabled="!formValid || loading"
                       severity="secondary"></Button>

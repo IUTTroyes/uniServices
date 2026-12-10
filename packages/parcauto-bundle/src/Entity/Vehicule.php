@@ -28,6 +28,24 @@ class Vehicule
     #[ORM\Column(nullable: true)]
     public ?int $consommationReference = null;
 
+    #[ORM\ManyToOne]
+    #[ORM\JoinColumn(onDelete: 'RESTRICT')]
+    public ?\App\Entity\Etablissement $etablissement = null;
+
+    /** @var \Doctrine\Common\Collections\Collection<int, \App\Entity\Etablissement> */
+    #[ORM\ManyToMany(targetEntity: \App\Entity\Etablissement::class)]
+    #[ORM\JoinTable(name: 'parcauto_vehicule_etablissement')]
+    public \Doctrine\Common\Collections\Collection $etablissementsAutorises;
+
+    public function autorise(\App\Entity\Etablissement $etablissement): bool
+    {
+        if ($this->etablissement === $etablissement) return true;
+        foreach ($this->etablissementsAutorises as $autorise) {
+            if ($autorise === $etablissement || ($etablissement->getId() !== null && $autorise->getId() === $etablissement->getId())) return true;
+        }
+        return false;
+    }
+
     public function __construct(
         #[ORM\Column(length: 24, unique: true)]
         public private(set) string $immatriculation,
@@ -42,6 +60,7 @@ class Vehicule
         #[ORM\Column]
         public private(set) bool $actif = true,
     ) {
+        $this->etablissementsAutorises = new \Doctrine\Common\Collections\ArrayCollection();
     }
 
     public function modifier(string $libelle, string $site, string $energie, bool $actif): void

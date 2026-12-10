@@ -33,7 +33,14 @@ Le cœur (`back/src`) ne cite aucun package ; un package ne cite que le cœur et
 | Entité sans année (modèle) | `HorsAnneeInterface` |
 | Fournir les affectations personnel / enseignement | `AffectationsEnseignementInterface` |
 | Empêcher la suppression d'un objet du cœur | `SuppressionBloqueeInterface` |
+| Indiquer une vue globale (toute l'instance) dans le contexte d'organisation | `PerimetreGlobalInterface` |
+| Ressource visible de tous les établissements quand elle n'a pas de département | `DisponibleSansDepartementInterface` |
 | Déduire le département d'un objet | `RattachementPerimetreInterface` |
+
+Le périmètre multi-établissements (départements, établissements, habilitations d'instance) est appliqué par
+`AbstractVisibiliteDepartementExtension::limiterAuxDepartements()`, que les packages réutilisent.
+
+La reprise de l'intranet V3 (`App\Migration\IntranetV3`) n'est chargée que si `IntranetBundle` est enregistré.
 
 Supprimer en cascade : écouteur Doctrine `preRemove` dans le package. Restreindre une collection : extension de requête
 dans le package (base : `App\Doctrine\AbstractVisibiliteDepartementExtension`).
@@ -53,5 +60,5 @@ refusent un package cité par une autre distribution.
 - Migrations initiales : `back/migrations/` (cœur) et `packages/*/migrations/` (MySQL).
 - Base vide : `php bin/console doctrine:migrations:migrate`.
 - Base existante : la même commande enregistre les migrations initiales sans exécuter de requête.
-  Elle doit avoir reçu auparavant les migrations de `back/migrations-archive/`.
+  Elle doit déjà correspondre au mapping (`doctrine:schema:update --dump-sql` ne doit rien proposer).
 - Nouvelle migration : la placer dans le dossier du package dont les tables changent, avec la bonne `--namespace`.

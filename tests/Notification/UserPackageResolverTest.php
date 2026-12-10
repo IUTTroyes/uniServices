@@ -53,7 +53,7 @@ class UserPackageResolverTest extends TestCase
 
     public function testLeSuperAdministrateurAToutes(): void
     {
-        self::assertTrue($this->resolver(true)->hasPackage($this->etudiant(['intranet']), 'unifolio'));
+        self::assertTrue($this->resolver(true)->hasPackage(new \App\Entity\Users\Personnel(), 'unifolio'));
     }
 
     public function testNomsCanoniques(): void

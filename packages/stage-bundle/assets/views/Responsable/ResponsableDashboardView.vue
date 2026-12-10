@@ -1,11 +1,11 @@
 <script setup>
-import { useConfirmation } from '@composables/useConfirmation';
 import { aUneDemande, dateFr, etatDepuisStatut, statutConvention } from '@/utils/stage';
 import { messageErreurApi } from '@/utils/erreurApi';
 import { ref, computed, onMounted, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { useToast } from 'primevue/usetoast';
 import { useUsersStore } from '@stores';
+import { hasPermission } from '@utils/permissions';
 
 const userStore = useUsersStore();
 import {
@@ -17,7 +17,7 @@ import {
   createStageEtudiantService,
   updateStageEtudiantService,
   deleteStageEtudiantService
-} from '@/requests/stage_service';
+} from '@/service/stage_service';
 import { getPersonnelsService } from '@requests/user_services/personnelService';
 import { getAnneesUniversitairesService } from '@requests/structure_services/anneeUnivService';
 import { getSemestresService } from '@requests/structure_services/semestreService';
@@ -56,10 +56,9 @@ import {
   Cog6ToothIcon,
 } from '@heroicons/vue/24/outline';
 
-import { HeaderComponent, ActionButtonVertical, Kpi, SimpleSkeleton, Card, EmptyState } from '@components';
+import { HeaderComponent, ActionButtonVertical, Kpi, SimpleSkeleton, Card, EmptyState, ErrorState } from '@components';
 
 const toast = useToast();
-const { confirmer } = useConfirmation();
 const route = useRoute();
 const router = useRouter();
 
@@ -171,9 +170,10 @@ const fetchAllStudents = async () => {
     }
     const data = await getStageEtudiantsService(params);
     students.value = (data || []).map(mapStageEtudiantToVue);
+    hasError.value = false;
   } catch (error) {
     console.error('Erreur lors du chargement des étudiants:', error);
-    toast.add({ severity: 'error', summary: 'Erreur', detail: 'Impossible de charger la liste des étudiants.', life: 4000 });
+    hasError.value = true;
   }
 };
 
@@ -281,6 +281,7 @@ const dbPersonnels = ref([]);
 const dbAnneeUnivs = ref([]);
 const dbSemestres = ref([]);
 const isLoading = ref(true);
+const hasError = ref(false);
 
 const loadPersonnelsForDepartment = async (deptId) => {
   const targetDeptId = deptId || userStore.departementDefaut?.id;
@@ -519,12 +520,13 @@ const formatPeriodPayload = (formValue) => {
 // Lifecycle Data Loading
 const loadAllData = async () => {
   isLoading.value = true;
+  hasError.value = false;
   try {
     const years = await getAnneesUniversitairesService();
     dbAnneeUnivs.value = years || [];
 
     const semestresParams = { limit: 100 };
-    if (!userStore.isSuperAdmin && userStore.departementDefaut?.id) {
+    if (!hasPermission('canViewAllDepartements') && userStore.departementDefaut?.id) {
       semestresParams.departement = userStore.departementDefaut.id;
     }
     const semestres = await getSemestresService(semestresParams);
@@ -552,7 +554,7 @@ const loadAllData = async () => {
     await syncRouteState();
   } catch (error) {
     console.error('Erreur au chargement des données:', error);
-    toast.add({ severity: 'error', summary: 'Erreur de chargement', detail: 'Erreur de communication avec le serveur.', life: 4000 });
+    hasError.value = true;
   } finally {
     isLoading.value = false;
   }
@@ -759,7 +761,7 @@ const handleUpdateStudent = async ({ id, changes }) => {
       await updateEtudiantService(student.studentId, {
         tel1: changes.studentPhone,
         mailPerso: changes.studentEmail
-      });
+      }, '', false);
     }
 
     // 2. Prepare payload for StageEtudiant patch / post
@@ -892,9 +894,9 @@ const handleUpdateStudent = async ({ id, changes }) => {
         gratificationMontant: changes.salaryAmount ? parseFloat(changes.salaryAmount) : 0,
         ...patchPayload
       };
-      await createStageEtudiantService(createPayload);
+      await createStageEtudiantService(createPayload, false);
     } else if (Object.keys(patchPayload).length > 0) {
-      await updateStageEtudiantService(id, patchPayload);
+      await updateStageEtudiantService(id, patchPayload, false);
     }
 
     // 4. Reload all students to get updated status and database structure
@@ -914,7 +916,7 @@ const savePeriod = async (formValue) => {
 
   try {
     if (isEditing.value) {
-      const updated = await updateStagePeriodeService(editingPeriodId.value, payload);
+      const updated = await updateStagePeriodeService(editingPeriodId.value, payload, false);
       const index = allPeriods.value.findIndex(p => p.id === editingPeriodId.value);
       if (index !== -1 && updated) {
         allPeriods.value[index] = mapPeriodToVue(updated);
@@ -926,7 +928,7 @@ const savePeriod = async (formValue) => {
         });
       }
     } else {
-      const created = await createStagePeriodeService(payload);
+      const created = await createStagePeriodeService(payload, false);
       if (created) {
         const nouvelle = mapPeriodToVue(created);
         allPeriods.value.push(nouvelle);
@@ -952,10 +954,11 @@ const savePeriod = async (formValue) => {
   }
 };
 
+// La confirmation est portée par ButtonDelete dans PeriodsTab.
 const confirmDeletePeriod = async (p) => {
-  if (await confirmer({ message: `Supprimer la période « ${p.name} » ?`, titre: 'Supprimer la période', libelle: 'Supprimer', danger: true })) {
+  {
     try {
-      await deleteStagePeriodeService(p.id);
+      await deleteStagePeriodeService(p.id, false);
       allPeriods.value = allPeriods.value.filter(item => item.id !== p.id);
       if (selectedPeriodId.value === p.id && periods.value.length > 0) {
         selectedPeriodId.value = periods.value[0].id;
@@ -985,6 +988,8 @@ const confirmDeletePeriod = async (p) => {
 
     <!-- Content loading state -->
     <SimpleSkeleton v-if="isLoading" class="!w-full !h-96" />
+
+    <ErrorState v-else-if="hasError" compact />
 
     <div v-else>
       <!-- TABLEAU DE BORD GÉNÉRAL (viewMode === 'dashboard') -->

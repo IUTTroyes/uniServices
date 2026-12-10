@@ -13,6 +13,7 @@ class PermissionResolver
         private readonly PermissionRegistry $registry,
         #[Autowire('%app.paquets_implicites%')]
         private readonly array $paquetsImplicites = [],
+        private readonly ?\App\Service\Etablissement\EtablissementSettingsService $settings = null,
     ) {}
 
     /**
@@ -25,10 +26,10 @@ class PermissionResolver
      */
     public function resolve(array $assignedRoles, array $activePackages): array
     {
-        $activePackages = array_values(array_unique(array_map(
+        $activePackages = array_values(array_unique(array_merge(array_map(
             static fn (string $package): string => $package === 'stage' ? 'stages' : $package,
             array_merge($activePackages, $this->paquetsImplicites)
-        )));
+        ), ['auth']))); // Le socle (auth) est toujours actif, comme dans UserPackageResolver.
         // A scoped role must never be granted by a flat role list or inheritance.
         $assignedRoles = array_values(array_diff($assignedRoles, ['ROLE_RESP_PARCOURS']));
         $aliases = ['ROLE_NOTE' => 'ROLE_NOTES_MANAGER', 'ROLE_RESP_NOTES' => 'ROLE_NOTES_MANAGER', 'ROLE_STAGE' => 'ROLE_STAGE_MANAGER'];
@@ -72,9 +73,18 @@ class PermissionResolver
         unset($resolved['ROLE_RESP_PARCOURS']);
         return array_keys($resolved);
     }
+    public function resolveForEtablissement(array $roles, array $packages, ?\App\Entity\Etablissement $etablissement): array
+    {
+        if ($etablissement !== null && $this->settings !== null) {
+            if (!$etablissement->isActif()) return [];
+            $packages = array_values(array_filter($packages, fn ($package) => $this->settings->bundleActif($etablissement, $package)));
+        }
+        return $this->resolve($roles, $packages);
+    }
+
     public function resolveForDepartment(StructureDepartementPersonnel $assignment, ?StructureDiplome $diplome = null): array
     {
-        $permissions = $this->resolve($assignment->getPermissions(), $assignment->getPackages());
+        $permissions = $this->resolveForEtablissement($assignment->getPermissions(), $assignment->getPackages(), $assignment->getDepartement()?->getEtablissement());
         if ($diplome !== null
             && $assignment->isResponsableParcoursForDiplome($diplome)
             && in_array('intranet', array_merge($assignment->getPackages(), $this->paquetsImplicites), true)

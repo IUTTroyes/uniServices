@@ -1,60 +1,56 @@
 <script setup>
-import { showDanger } from '@helpers/toast';
 import { formatDateFr } from '@helpers/date';
-import { computed, onMounted, reactive, ref } from 'vue';
+import { onMounted, reactive, ref } from 'vue';
 import { useRouter } from 'vue-router';
-import { HeaderComponent, EmptyState, Card, LoadingBar } from '@components';
+import { HeaderComponent, EmptyState, Card, ValidatedInput, ButtonDelete, ListSkeleton, ErrorState } from '@components';
 import Button from 'primevue/button';
 import Dialog from 'primevue/dialog';
-import InputText from 'primevue/inputtext';
-import Select from 'primevue/select';
-import DatePicker from 'primevue/datepicker';
-import ToggleSwitch from 'primevue/toggleswitch';
 import Tag from 'primevue/tag';
-import campagneService from '../../requests/campagneService';
-import { messageErreur } from '../../requests/traceService';
+import campagneService from '../../service/campagneService';
+import { messageErreur } from '../../service/traceService';
 
 const router = useRouter();
+
+const consultation = ref(null);
+const consultationVisible = ref(false);
 
 const campagnes = ref([]);
 const options = ref(null);
 const chargement = ref(true);
+const erreurChargement = ref(null);
 const dialogue = ref(false);
 const envoi = ref(false);
-const form = reactive({ diplome: null, anneeUniversitaire: null, anneeFormation: null, libelle: '', ouvertureLe: null, depotLimite: null, evaluationLimite: null, autoEvaluationRequise: false });
+const form = reactive({ anneeFormation: null, libelle: '', ouvertureLe: null, depotLimite: null, evaluationLimite: null, autoEvaluationRequise: false });
 
 const charger = async () => {
+  erreurChargement.value = null;
   try {
-    const [{ data: liste }, { data: opt }] = await Promise.all([campagneService.liste(), campagneService.options()]);
+    const [liste, opt] = await Promise.all([campagneService.liste(), campagneService.options()]);
     campagnes.value = liste;
     options.value = opt;
   } catch (e) {
-    showDanger(messageErreur(e), 'Chargement impossible', 6000);
+    erreurChargement.value = messageErreur(e);
   } finally {
     chargement.value = false;
   }
 };
 onMounted(charger);
 
-const formation = computed(() => options.value?.formations.find((f) => f.id === form.diplome) ?? null);
-const anneesDeBut = computed(() => (formation.value?.annees ?? []).filter((a) => a.anneeUniversitaire === form.anneeUniversitaire));
-
 const ouvrir = () => {
-  Object.assign(form, { diplome: null, anneeUniversitaire: options.value?.anneeCourante ?? null, anneeFormation: null, libelle: '', ouvertureLe: new Date(), depotLimite: null, evaluationLimite: null, autoEvaluationRequise: false });
+  Object.assign(form, { anneeFormation: null, libelle: '', ouvertureLe: new Date(), depotLimite: null, evaluationLimite: null, autoEvaluationRequise: false });
   dialogue.value = true;
 };
 
 const libelleAuto = () => {
-  const annee = options.value?.anneesUniversitaires.find((a) => a.id === form.anneeUniversitaire)?.libelle;
-  const but = anneesDeBut.value.find((a) => a.id === form.anneeFormation)?.libelle;
-  return [formation.value?.parcours ?? formation.value?.libelle, but, annee].filter(Boolean).join(' — ');
+  const annee = options.value?.annees.find((a) => a.id === form.anneeFormation);
+  return [annee?.libelle, options.value?.anneeUniversitaire].filter(Boolean).join(' — ');
 };
 
 const iso = (d) => (d ? d.toISOString() : null);
 const creer = async () => {
   envoi.value = true;
   try {
-    const { data } = await campagneService.creer({
+    const data = await campagneService.creer({
       ...form,
       libelle: form.libelle.trim() || libelleAuto(),
       ouvertureLe: iso(form.ouvertureLe),
@@ -63,10 +59,24 @@ const creer = async () => {
     });
     dialogue.value = false;
     router.push(`/unifolio/admin/campagnes/${data.uuid}`);
-  } catch (e) {
-    showDanger(messageErreur(e), 'Création impossible', 8000);
+  } catch {
+    // erreur déjà signalée par le service (apiCall)
   } finally {
     envoi.value = false;
+  }
+};
+
+const voir = (campagne) => {
+  consultation.value = campagne;
+  consultationVisible.value = true;
+};
+
+const supprimer = async (campagne) => {
+  try {
+    await campagneService.supprimer(campagne.uuid);
+    campagnes.value = campagnes.value.filter((c) => c.uuid !== campagne.uuid);
+  } catch {
+    // erreur déjà signalée par le service (apiCall)
   }
 };
 
@@ -87,16 +97,12 @@ const date = (iso) => formatDateFr(iso, 'moyenne', '—');
     </template>
   </HeaderComponent>
 
-  <LoadingBar v-if="chargement" />
+  <ListSkeleton v-if="chargement" />
+  <ErrorState v-else-if="erreurChargement" compact :message="erreurChargement" />
   <EmptyState v-else-if="campagnes.length === 0" icon="pi pi-calendar" color="emerald" title="Aucune campagne" description="Créez une campagne pour qu'une formation puisse faire évaluer ses traces." />
 
   <div v-else class="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-    <Card bare tag="button"
- v-for="c in campagnes"
- :key="c.uuid"
- type="button"
- class="p-4 m-0 text-left flex flex-col gap-3 hover:shadow-md transition-shadow cursor-pointer"
- @click="router.push(`/unifolio/admin/campagnes/${c.uuid}`)">
+    <Card v-for="c in campagnes" :key="c.uuid" bare tag="article" class="p-4 m-0 flex flex-col gap-3">
       <div class="flex items-start justify-between gap-2">
         <span class="font-semibold">{{ c.libelle }}</span>
         <Tag :value="c.phase.libelle" :severity="c.phase.badge" />
@@ -114,51 +120,53 @@ const date = (iso) => formatDateFr(iso, 'moyenne', '—');
         <Tag :value="`${c.nbEvaluations} évaluation(s)`" severity="secondary" />
         <Tag v-if="c.enRetard" value="En retard" severity="danger" />
       </div>
+      <div class="mt-auto flex flex-wrap gap-2">
+        <Button label="Voir" icon="pi pi-eye" size="small" outlined @click="voir(c)" />
+        <Button label="Éditer" icon="pi pi-pencil" size="small" outlined :disabled="c.phase.value === 'cloturee'" @click="router.push(`/unifolio/admin/campagnes/${c.uuid}`)" />
+        <ButtonDelete :disabled="c.phase.value === 'cloturee' || c.nbEvaluations !== 0" label="Supprimer" :tooltip="`Supprimer ${c.libelle}`" :message="`Supprimer la campagne « ${c.libelle} » et ses affectations ?`" @confirm-delete="supprimer(c)" />
+      </div>
     </Card>
   </div>
+
+  <Dialog v-model:visible="consultationVisible" :header="consultation?.libelle" modal :style="{ width: '32rem' }" :breakpoints="{ '640px': '95vw' }">
+    <dl v-if="consultation" class="grid grid-cols-2 gap-2">
+      <dt>Formation</dt><dd>{{ consultation.diplome.parcours ?? consultation.diplome.libelle }}</dd>
+      <dt>Année universitaire</dt><dd>{{ consultation.anneeUniversitaire.libelle }}</dd>
+      <dt>Année de BUT</dt><dd>{{ consultation.anneeFormation?.libelle ?? 'Toutes les années' }}</dd>
+      <dt>Phase</dt><dd>{{ consultation.phase.libelle }}</dd>
+      <dt>Ouverture</dt><dd>{{ date(consultation.ouvertureLe) }}</dd>
+      <dt>Limite de dépôt</dt><dd>{{ date(consultation.depotLimite) }}</dd>
+      <dt>Limite d’évaluation</dt><dd>{{ date(consultation.evaluationLimite) }}</dd>
+      <dt>Clôture</dt><dd>{{ date(consultation.clotureLe) }}</dd>
+      <dt>Modèle de portfolio</dt><dd>{{ consultation.modele?.libelle ?? 'Structure par défaut' }}</dd>
+      <dt>Auto-évaluation requise</dt><dd>{{ consultation.autoEvaluationRequise ? 'Oui' : 'Non' }}</dd>
+    </dl>
+  </Dialog>
 
   <Dialog v-model:visible="dialogue" header="Nouvelle campagne" modal :style="{ width: '40rem' }" :breakpoints="{ '640px': '95vw' }">
     <div v-if="options" class="flex flex-col gap-4">
       <div class="flex flex-col gap-1">
-        <label for="c-formation" class="font-medium">Formation</label>
-        <Select id="c-formation" v-model="form.diplome" :options="options.formations" option-label="libelle" option-value="id" filter placeholder="Choisir la formation" @change="form.anneeFormation = null" />
-      </div>
-      <div class="grid gap-4 sm:grid-cols-2">
-        <div class="flex flex-col gap-1">
-          <label for="c-annee" class="font-medium">Année universitaire</label>
-          <Select id="c-annee" v-model="form.anneeUniversitaire" :options="options.anneesUniversitaires" option-label="libelle" option-value="id" @change="form.anneeFormation = null" />
-        </div>
-        <div class="flex flex-col gap-1">
-          <label for="c-but" class="font-medium">Année de BUT</label>
-          <Select id="c-but" v-model="form.anneeFormation" :options="anneesDeBut" option-label="libelle" option-value="id" show-clear placeholder="Toutes les années" :disabled="!form.diplome" />
-        </div>
+        <ValidatedInput v-model="form.anneeFormation" name="c-but" label="Année de BUT" type="select" :options="options.annees.map(o => ({ label: o.libelle, value: o.id }))" filter placeholder="Choisir une année" :input-attrs="{ emptyMessage: 'Aucune année de BUT dans ce périmètre' }" compact />
       </div>
       <div class="flex flex-col gap-1">
-        <label for="c-libelle" class="font-medium">Libellé</label>
-        <InputText id="c-libelle" v-model="form.libelle" :placeholder="libelleAuto() || 'Généré à partir de la formation'" />
+        <ValidatedInput v-model="form.libelle" name="c-libelle" label="Libellé" :placeholder="libelleAuto() || 'Généré à partir de la formation'" compact />
       </div>
       <div class="grid gap-4 sm:grid-cols-3">
         <div class="flex flex-col gap-1">
-          <label for="c-ouv" class="font-medium">Ouverture</label>
-          <DatePicker id="c-ouv" v-model="form.ouvertureLe" show-time hour-format="24" date-format="dd/mm/yy" show-icon />
+          <ValidatedInput v-model="form.ouvertureLe" name="c-ouv" label="Ouverture" type="date" :input-attrs="{ showTime: true, hourFormat: '24', showButtonBar: false }" compact />
         </div>
         <div class="flex flex-col gap-1">
-          <label for="c-depot" class="font-medium">Limite de dépôt</label>
-          <DatePicker id="c-depot" v-model="form.depotLimite" show-time hour-format="24" date-format="dd/mm/yy" show-icon show-button-bar />
+          <ValidatedInput v-model="form.depotLimite" name="c-depot" label="Limite de dépôt" type="date" :input-attrs="{ showTime: true, hourFormat: '24' }" compact />
         </div>
         <div class="flex flex-col gap-1">
-          <label for="c-eval" class="font-medium">Limite d'évaluation</label>
-          <DatePicker id="c-eval" v-model="form.evaluationLimite" show-time hour-format="24" date-format="dd/mm/yy" show-icon show-button-bar />
+          <ValidatedInput v-model="form.evaluationLimite" name="c-eval" label="Limite d'évaluation" type="date" :input-attrs="{ showTime: true, hourFormat: '24' }" compact />
         </div>
       </div>
-      <label class="flex items-center gap-3 cursor-pointer">
-        <ToggleSwitch v-model="form.autoEvaluationRequise" />
-        <span>Exiger l'auto-évaluation de l'étudiant avant l'évaluation</span>
-      </label>
+      <ValidatedInput v-model="form.autoEvaluationRequise" name="c-autoeval" type="toggle" label="Exiger l'auto-évaluation de l'étudiant avant l'évaluation" compact />
     </div>
     <template #footer>
       <Button label="Annuler" severity="secondary" outlined @click="dialogue = false" />
-      <Button label="Créer" icon="pi pi-check" :loading="envoi" :disabled="!form.diplome || !form.anneeUniversitaire" @click="creer" />
+      <Button label="Créer" icon="pi pi-check" :loading="envoi" :disabled="!form.anneeFormation" @click="creer" />
     </template>
   </Dialog>
 </template>

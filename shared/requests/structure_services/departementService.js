@@ -144,7 +144,24 @@ const deleteDepartementService = async (departementId, showToast = true) => {
     }
 }
 
+/** Accès d'un personnel dans un département (modules, permissions, rattachement par défaut, affectation). */
+const updateDepartementPersonnelAccesService = async (departementPersonnelId, data, showToast = true) => {
+    try {
+        return await apiCall(
+            api.patch,
+            [`/api/structure_departement_personnels/${departementPersonnelId}`, data, { headers: { 'Content-Type': 'application/merge-patch+json' } }],
+            'Accès mis à jour',
+            'Erreur lors de la mise à jour des accès',
+            showToast
+        );
+    } catch (error) {
+        console.error('Erreur dans updateDepartementPersonnelAccesService:', error);
+        throw error;
+    }
+}
+
 export {
+    updateDepartementPersonnelAccesService,
     getAllDepartementsService,
     getDepartementService,
     getDepartementsPersonnelService,

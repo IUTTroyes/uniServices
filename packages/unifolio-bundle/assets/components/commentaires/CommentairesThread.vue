@@ -1,13 +1,11 @@
 <script setup>
-import { showWarn } from '@helpers/toast';
+import { ErrorState, ListSkeleton, ValidatedInput } from '@components';
 import { formatDateFr } from '@helpers/date';
 import { computed, onMounted, ref, watch } from 'vue';
 import Button from 'primevue/button';
-import Textarea from 'primevue/textarea';
-import Select from 'primevue/select';
 import Tag from 'primevue/tag';
-import { commentaireService } from '../../requests/evaluationService';
-import { messageErreur } from '../../requests/traceService';
+import { commentaireService } from '../../service/evaluationService';
+import { messageErreur } from '../../service/traceService';
 
 /** Fil de discussion d'une trace entre l'étudiant et ses évaluateurs. */
 const props = defineProps({
@@ -23,13 +21,15 @@ const reponseA = ref(null);
 const reponse = ref('');
 const envoi = ref(false);
 const chargement = ref(true);
+const erreurChargement = ref(null);
 
 const charger = async () => {
+  erreurChargement.value = null;
   try {
-    const { data } = await commentaireService.lister(props.traceUuid);
+    const data = await commentaireService.lister(props.traceUuid);
     commentaires.value = data;
   } catch (e) {
-    showWarn(messageErreur(e), 'Commentaires indisponibles', 5000);
+    erreurChargement.value = messageErreur(e);
   } finally {
     chargement.value = false;
   }
@@ -46,11 +46,10 @@ const envoyer = async (contenu, extra = {}) => {
   if (!contenu.trim()) return false;
   envoi.value = true;
   try {
-    const { data } = await commentaireService.ajouter(props.traceUuid, { contenu, ...extra });
+    const data = await commentaireService.ajouter(props.traceUuid, { contenu, ...extra });
     commentaires.value.push(data);
     return true;
   } catch (e) {
-    showWarn(messageErreur(e), 'Commentaire non envoyé', 6000);
     return false;
   } finally {
     envoi.value = false;
@@ -76,7 +75,9 @@ const date = (iso) => formatDateFr(iso, 'jourMoisHeure', '');
 <template>
   <section class="flex flex-col gap-4" aria-label="Discussion">
     <h3 class="text-base font-semibold m-0">Discussion</h3>
-    <p v-if="!chargement && racines.length === 0" class="text-sm text-muted-color m-0">Aucun message pour l'instant.</p>
+    <ListSkeleton v-if="chargement" />
+    <ErrorState v-else-if="erreurChargement" compact :message="erreurChargement" />
+    <p v-else-if="racines.length === 0" class="text-sm text-muted-color m-0">Aucun message pour l'instant.</p>
 
     <div v-for="c in racines" :key="c.uuid" class="flex flex-col gap-2">
       <article class="rounded-lg p-3 flex flex-col gap-1 text-sm" :class="c.auteur.type === 'etudiant' ? 'bg-surface-100' : 'bg-emerald-50 dark:bg-emerald-950/30'">
@@ -105,7 +106,7 @@ const date = (iso) => formatDateFr(iso, 'jourMoisHeure', '');
 
       <div class="ml-6">
         <div v-if="reponseA === c.uuid" class="flex flex-col gap-2">
-          <Textarea v-model="reponse" rows="2" auto-resize placeholder="Votre réponse" />
+          <ValidatedInput v-model="reponse" name="commentaires-thread-reponse" type="textarea" :rows="2" placeholder="Votre réponse" :input-attrs="{ autoResize: true }" compact />
           <div class="flex justify-end gap-2">
             <Button label="Annuler" severity="secondary" text size="small" @click="reponseA = null" />
             <Button label="Répondre" icon="pi pi-send" size="small" :disabled="!reponse.trim()" :loading="envoi" @click="repondre(c)" />
@@ -116,17 +117,18 @@ const date = (iso) => formatDateFr(iso, 'jourMoisHeure', '');
     </div>
 
     <div class="flex flex-col gap-2">
-      <Select
+      <ValidatedInput
         v-if="options.length"
         v-model="ancrage"
-        :options="options"
-        option-label="label"
-        option-value="id"
+        name="commentaire-ancrage"
+        type="select"
+        :options="options.map(o => ({ label: o.label, value: o.id }))"
         show-clear
         placeholder="À propos de… (facultatif)"
-        aria-label="Ancrer le commentaire sur un rattachement"
+        :input-attrs="{ 'aria-label': 'Ancrer le commentaire sur un rattachement' }"
+        compact
       />
-      <Textarea v-model="nouveau" rows="3" auto-resize placeholder="Écrire un message" aria-label="Nouveau message" />
+      <ValidatedInput v-model="nouveau" name="commentaires-thread-nouveau" type="textarea" :rows="3" placeholder="Écrire un message" :input-attrs="{ autoResize: true, 'aria-label': 'Nouveau message' }" compact />
       <Button label="Publier" icon="pi pi-send" class="self-end" :disabled="!nouveau.trim()" :loading="envoi" @click="publier" />
     </div>
   </section>

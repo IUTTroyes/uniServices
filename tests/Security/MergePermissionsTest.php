@@ -19,6 +19,7 @@ use FinanceBundle\Security\FinancePermissionProvider;
 use FinanceBundle\Security\FinanceVoter;
 use PHPUnit\Framework\TestCase;
 use QuestionnaireBundle\Entity\Questionnaires\Questionnaire;
+use QuestionnaireBundle\Security\QuestionnairePermissionProvider;
 use QuestionnaireBundle\Security\QuestionnaireVoter;
 use StageBundle\Entity\Stages\StageEtudiant;
 use StageBundle\Entity\Stages\StagePeriode;
@@ -37,10 +38,13 @@ final class MergePermissionsTest extends TestCase
     protected function setUp(): void
     {
         $this->permissions = new UserEffectivePermissionService(new PermissionResolver(new PermissionRegistry([
-            new CorePermissionProvider(), new FinancePermissionProvider(), new StagePermissionProvider(),
+            new CorePermissionProvider(), new FinancePermissionProvider(), new StagePermissionProvider(), new QuestionnairePermissionProvider(),
         ])));
         $this->a = new StructureDepartement();
         $this->b = new StructureDepartement();
+        $etablissement = new \App\Entity\Etablissement();
+        $this->a->setEtablissement($etablissement);
+        $this->b->setEtablissement($etablissement);
         (new \ReflectionProperty($this->a, 'id'))->setValue($this->a, 1);
         (new \ReflectionProperty($this->b, 'id'))->setValue($this->b, 2);
     }
@@ -86,7 +90,7 @@ final class MergePermissionsTest extends TestCase
     {
         $voter = new FinanceVoter($this->permissions);
         $access = new FinanceAccess($this->permissions, $this->createMock(DepartmentPermissionChecker::class), $voter);
-        $service = (new \App\Entity\Structure\StructureService())->setLibelle('Informatique');
+        $service = ((new \App\Entity\Structure\StructureService())->setEtablissement($this->a->getEtablissement()))->setLibelle('Informatique');
         $demandeur = $this->user(['ROLE_FINANCE_DEMANDEUR']);
         $sansRole = $this->user([], ['intranet']);
         $valideur = $this->user(['ROLE_FINANCE_VALIDEUR']);
@@ -129,13 +133,22 @@ final class MergePermissionsTest extends TestCase
         $user = $this->user([]);
         $q = (new Questionnaire())->setDepartement($this->a)->setAuthor($user);
         $voter = new QuestionnaireVoter($this->permissions);
+        // L'auteur consulte son questionnaire et ses résultats, mais ne le gère pas sans le rôle local.
+        self::assertTrue($voter->allows(QuestionnaireVoter::CAN_VIEW_QUESTIONNAIRE, $q, $user));
+        self::assertTrue($voter->allows(QuestionnaireVoter::SYNTHESE, $q, $user));
         self::assertFalse($voter->allows(QuestionnaireVoter::MANAGE, $q, $user));
-        self::assertFalse($voter->allows(QuestionnaireVoter::SYNTHESE, $q, $user));
+        self::assertFalse($voter->allows(QuestionnaireVoter::CAN_EDIT_QUESTIONNAIRE, $q, $user));
+        self::assertFalse($voter->allows(QuestionnaireVoter::DELETE, $q, $user));
+        // La direction du département voit les résultats sans gérer le questionnaire.
         $chef = $this->user(['ROLE_CHEF_DEPT']);
-        self::assertTrue($voter->allows(QuestionnaireVoter::MANAGE, $q, $chef));
-        self::assertFalse($voter->allows(QuestionnaireVoter::DELETE, $q, $chef));
-        $q->setDepartement($this->b);
+        self::assertTrue($voter->allows(QuestionnaireVoter::SYNTHESE, $q, $chef));
         self::assertFalse($voter->allows(QuestionnaireVoter::MANAGE, $q, $chef));
+        $gestionnaire = $this->user(['ROLE_QUESTIONNAIRE_MANAGER'], ['intranet', 'questionnaire']);
+        self::assertTrue($voter->allows(QuestionnaireVoter::MANAGE, $q, $gestionnaire));
+        self::assertTrue($voter->allows(QuestionnaireVoter::DELETE, $q, $gestionnaire));
+        $q->setDepartement($this->b);
+        self::assertFalse($voter->allows(QuestionnaireVoter::MANAGE, $q, $gestionnaire));
+        self::assertFalse($voter->allows(QuestionnaireVoter::SYNTHESE, $q, $chef));
     }
 
     public function testStageTuteurSansHabilitationEtEtudiantProprietaire(): void
@@ -202,11 +215,11 @@ final class MergePermissionsTest extends TestCase
 
     public function testCreationSectionControleLaPermissionLocaleApresAffectationDuParent(): void
     {
-        $chef = $this->user(['ROLE_CHEF_DEPT']);
-        $q = (new Questionnaire())->setDepartement($this->a);
+        $gestionnaire = $this->user(['ROLE_QUESTIONNAIRE_MANAGER'], ['intranet', 'questionnaire']);
+        $q = (new Questionnaire())->setDepartement($this->b);
         $voter = new QuestionnaireVoter($this->permissions);
         $security = $this->createMock(\Symfony\Bundle\SecurityBundle\Security::class);
-        $security->method('isGranted')->willReturnCallback(fn ($attribute, $subject) => $voter->allows($attribute, $subject, $chef));
+        $security->method('isGranted')->willReturnCallback(fn ($attribute, $subject) => $voter->allows($attribute, $subject, $gestionnaire));
         $repository = $this->createMock(\QuestionnaireBundle\Repository\Questionnaires\QuestionnaireRepository::class);
         $repository->method('findOneBy')->willReturn($q);
         $resolver = new \QuestionnaireBundle\Security\QuestionnaireResolver($repository, $security);
@@ -216,8 +229,10 @@ final class MergePermissionsTest extends TestCase
             $persist, $this->createMock(\ApiPlatform\State\ProcessorInterface::class), $resolver,
             $this->createMock(\Doctrine\ORM\EntityManagerInterface::class), $security,
         );
-        // Le chef peut modifier le questionnaire mais le voter local exige d'autres rôles pour sa structure.
-        self::assertTrue($voter->allows(QuestionnaireVoter::CAN_EDIT_QUESTIONNAIRE, $q, $chef));
+        // La gestion est réservée au gestionnaire des questionnaires, et seulement dans son département.
+        self::assertFalse($voter->allows(QuestionnaireVoter::CAN_EDIT_QUESTIONNAIRE, (new Questionnaire())->setDepartement($this->a), $this->user(['ROLE_CHEF_DEPT'])));
+        self::assertTrue($voter->allows(QuestionnaireVoter::CAN_EDIT_QUESTIONNAIRE, (new Questionnaire())->setDepartement($this->a), $gestionnaire));
+        self::assertFalse($voter->allows(QuestionnaireVoter::CAN_EDIT_QUESTIONNAIRE, $q, $gestionnaire));
         $this->expectException(\Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException::class);
         $processor->process(new \QuestionnaireBundle\Entity\Questionnaires\QuestionnaireSection(), new \ApiPlatform\Metadata\Post(), ['questionnaireId' => (string) $q->getUuid()]);
     }

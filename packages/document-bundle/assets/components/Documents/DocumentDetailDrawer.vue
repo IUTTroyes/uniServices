@@ -50,7 +50,9 @@
 
         <ButtonDelete
           v-permission="'isPersonnel'"
-          @confirm="$emit('delete', document)"
+          tooltip="Supprimer le document"
+          :message="`Voulez-vous vraiment supprimer définitivement « ${document.title} » ?`"
+          @confirm-delete="$emit('delete', document)"
         />
       </div>
 

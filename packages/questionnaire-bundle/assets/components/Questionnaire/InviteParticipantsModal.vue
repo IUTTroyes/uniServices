@@ -6,8 +6,9 @@ import { DocumentArrowUpIcon, InformationCircleIcon, UserPlusIcon, UsersIcon } f
 import { showDanger, showSuccess } from '@helpers/toast.js';
 import { useResponseStore } from '@/stores/responses';
 import { extraireAdresses, extraireAdressesCsv } from '@/utils/participants';
-import { DialogHeader, FormField, FormSection } from '../Form';
+import { DialogHeader, FormSection } from '../Form';
 
+import { ValidatedInput } from '@components';
 /**
  * Invitation de nouveaux participants à un questionnaire publié : le serveur crée les invitations et envoie
  * l'e-mail « Questionnaires — invitation à répondre » (modèle réglable dans l'éditeur des e-mails).
@@ -92,9 +93,15 @@ async function sendInvitations() {
       </div>
 
       <FormSection v-if="activeTab === 'manual'" :icon="UsersIcon" tone="blue" title="Adresses e-mail" subtitle="Une par ligne, ou séparées par des virgules">
-        <FormField label="Adresses à inviter" for="invite-adresses">
-          <textarea id="invite-adresses" v-model="saisie" rows="6" class="q-input" placeholder="prenom.nom@exemple.fr" />
-        </FormField>
+        <ValidatedInput
+          v-model="saisie"
+          name="invite-adresses"
+          label="Adresses à inviter"
+          type="textarea"
+          :rows="6"
+          placeholder="prenom.nom@exemple.fr"
+          compact
+        />
       </FormSection>
 
       <FormSection v-else :icon="DocumentArrowUpIcon" tone="purple" title="Fichier CSV" subtitle="Colonne « email » (séparateur , ou ;)">

@@ -1,9 +1,9 @@
 <script setup>
 import { computed, ref } from 'vue';
-import { Card, EmptyState, PermissionGuard } from '@components';
+import { ButtonDelete, Card, EmptyState, PermissionGuard } from '@components';
 import PageParcauto from '../components/PageParcauto.vue';
 import FormulaireParcauto from '../components/FormulaireParcauto.vue';
-import { messageErreur } from '../components/parcautoDates';
+import { erreurLocale } from '../components/parcautoDates';
 import { enregistrerParcautoService, supprimerValeurReferentielService } from '../service/parcautoService';
 
 const groupes = [
@@ -31,19 +31,24 @@ async function enregistrer(actualiser) {
   erreur.value = '';
   try {
     const { code, libelle } = formulaire.value;
-    if (action.value === 'Supprimer') {
-      await supprimerValeurReferentielService(groupe.value, code);
-    } else {
-      const modifier = action.value === 'Modifier';
-      const chemin = '/referentiels/' + groupe.value + (modifier ? '/' + encodeURIComponent(code) : '');
-      await enregistrerParcautoService(chemin, { code, libelle }, modifier);
-    }
+    const modifier = action.value === 'Modifier';
+    const chemin = '/referentiels/' + groupe.value + (modifier ? '/' + encodeURIComponent(code) : '');
+    await enregistrerParcautoService(chemin, { code, libelle }, modifier);
     action.value = null;
     await actualiser();
   } catch (e) {
-    erreur.value = messageErreur(e);
+    erreur.value = erreurLocale(e);
   } finally {
     enCours.value = false;
+  }
+}
+
+async function supprimer(valeur, actualiser) {
+  try {
+    await supprimerValeurReferentielService(groupe.value, valeur.code);
+    await actualiser();
+  } catch {
+    // Erreur affichée par apiCall.
   }
 }
 </script>
@@ -60,17 +65,12 @@ async function enregistrer(actualiser) {
           <Column field="code" header="Code" />
           <Column header="Actions"><template #body="{ data }">
             <Button text label="Modifier" @click="ouvrir('Modifier', data)" />
-            <Button text severity="danger" label="Supprimer" :disabled="data.protegee" @click="ouvrir('Supprimer', data)" />
+            <ButtonDelete v-if="!data.protegee" :tooltip="`Supprimer ${data.libelle}`" :message="`Supprimer « ${data.libelle} » ?`" @confirm-delete="supprimer(data, actualiser)" />
           </template></Column>
         </DataTable>
       </Card>
       <Dialog :visible="Boolean(action)" modal :header="action + ' une valeur'" :closable="!enCours" @update:visible="!$event && (action = null)">
-        <template v-if="action === 'Supprimer'">
-          <p>Supprimer « {{ formulaire.libelle }} » ?</p>
-          <Message v-if="erreur" severity="error">{{ erreur }}</Message>
-          <Button label="Supprimer" severity="danger" :loading="enCours" @click="enregistrer(actualiser)" />
-        </template>
-        <FormulaireParcauto v-else v-model="formulaire" :champs="champs" :sauvegarde="enCours" :erreur="erreur" @submit="enregistrer(actualiser)" />
+        <FormulaireParcauto v-model="formulaire" :champs="champs" :sauvegarde="enCours" :erreur="erreur" @submit="enregistrer(actualiser)" />
       </Dialog>
     </PermissionGuard>
   </PageParcauto>

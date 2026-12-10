@@ -40,7 +40,7 @@ final class RecapitulatifCommand extends Command
         $simulation = (bool) $input->getOption('dry-run');
         $envois = 0;
         foreach ($this->destinataires->parRole([FinanceAccess::ROLE_GESTIONNAIRE, FinanceAccess::ROLE_VALIDEUR]) as ['personnel' => $personnel, 'roles' => $roles]) {
-            $contenu = $this->recapitulatif->pour($roles);
+            $contenu = $this->recapitulatif->pour($roles, personnel: $personnel);
             if ($contenu === null) {
                 continue;
             }

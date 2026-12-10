@@ -7,8 +7,9 @@
 import { computed, onMounted, ref } from 'vue';
 import { useToast } from 'primevue/usetoast';
 import Button from 'primevue/button';
+import InputText from 'primevue/inputtext';
 import { DocumentTextIcon, ArrowDownTrayIcon, TrashIcon, CheckIcon } from '@heroicons/vue/24/outline';
-import { ActionButtonVertical, Card, EmptyState, HeaderComponent, ListSkeleton } from '@components';
+import { ActionButtonVertical, Card, EmptyState, ErrorState, HeaderComponent, ListSkeleton } from '@components';
 import {
   getStageTemplatesService,
   updateStageTemplateService,
@@ -17,7 +18,7 @@ import {
   getModeleConventionDefautService,
   getBalisesModeleConventionService,
   apercuModeleConventionService
-} from '@/requests/stage_service';
+} from '@/service/stage_service';
 import { useConfirmation } from '@composables/useConfirmation';
 import { messageErreurApi } from '@/utils/erreurApi';
 
@@ -26,6 +27,7 @@ const toast = useToast();
 const { confirmer } = useConfirmation();
 
 const chargement = ref(true);
+const erreurChargement = ref(false);
 const enregistrement = ref(false);
 const modele = ref(null);        // modèle enregistré en base (null : le gabarit intégré est utilisé)
 const texte = ref('');
@@ -43,14 +45,15 @@ const erreur = (error, defaut) => toast.add({ severity: 'error', summary: 'Erreu
 
 const charger = async () => {
   chargement.value = true;
+  erreurChargement.value = false;
   try {
     const [modeles, listeBalises] = await Promise.all([getStageTemplatesService(), getBalisesModeleConventionService()]);
     balises.value = listeBalises || [];
     modele.value = [...(modeles?.member || modeles || [])].find(m => m.code === CODE) || null;
     texte.value = modele.value?.texte || '';
     texteEnregistre.value = texte.value;
-  } catch (error) {
-    erreur(error, 'Impossible de charger le modèle.');
+  } catch {
+    erreurChargement.value = true;
   } finally {
     chargement.value = false;
   }
@@ -73,8 +76,8 @@ const enregistrer = async () => {
   enregistrement.value = true;
   try {
     modele.value = modele.value?.id
-      ? await updateStageTemplateService(modele.value.id, { texte: texte.value })
-      : await createStageTemplateService({ code: CODE, libelle: 'Convention de stage', texte: texte.value });
+      ? await updateStageTemplateService(modele.value.id, { texte: texte.value }, false)
+      : await createStageTemplateService({ code: CODE, libelle: 'Convention de stage', texte: texte.value }, false);
     texteEnregistre.value = texte.value;
     toast.add({ severity: 'success', summary: 'Modèle enregistré', detail: 'Les prochaines conventions seront générées avec ce modèle.', life: 3000 });
   } catch (error) {
@@ -90,7 +93,7 @@ const supprimer = async () => {
     titre: 'Supprimer le modèle', libelle: 'Supprimer', danger: true
   })) return;
   try {
-    await deleteStageTemplateService(modele.value.id);
+    await deleteStageTemplateService(modele.value.id, false);
     modele.value = null;
     texte.value = '';
     texteEnregistre.value = '';
@@ -148,10 +151,13 @@ onMounted(charger);
 
     <ListSkeleton v-if="chargement" />
 
+    <ErrorState v-else-if="erreurChargement" compact message="Impossible de charger le modèle." />
+
     <div v-else class="grid grid-cols-1 xl:grid-cols-12 gap-6">
       <Card class="xl:col-span-7" title="Modèle (HTML)" :icon="DocumentTextIcon" color="teal"
         :badge="modele ? (modifie ? 'Modifié' : 'Utilisé pour les conventions') : 'Gabarit intégré utilisé'"
         :badge-severity="modele ? (modifie ? 'warn' : 'success') : 'secondary'" body-class="space-y-2">
+        <!-- Exception ValidatedInput : zone native nécessaire pour insérer une balise à la position du curseur (ref zoneTexte). -->
         <label for="modele-texte" class="sr-only">Modèle HTML</label>
         <textarea id="modele-texte" ref="zoneTexte" v-model="texte" spellcheck="false"
           placeholder="Collez ou rédigez le document HTML de la convention, ou partez du modèle par défaut."
@@ -162,7 +168,7 @@ onMounted(charger);
       <div class="xl:col-span-5 space-y-6">
         <Card :title="`Balises (${balises.length})`" icon="pi pi-tags" color="teal">
           <template #header-actions>
-            <input v-model="filtreBalise" type="search" placeholder="Filtrer…" aria-label="Filtrer les balises" class="q-input q-input-sm w-36" />
+            <InputText v-model="filtreBalise" type="search" placeholder="Filtrer…" aria-label="Filtrer les balises" size="small" class="w-36" />
           </template>
           <div class="flex flex-wrap gap-1.5 max-h-48 overflow-y-auto">
             <Button v-for="b in balisesFiltrees" :key="b" :label="b" size="small" severity="secondary" outlined class="!font-mono"

@@ -13,8 +13,9 @@ import {
   CheckCircleIcon
 } from '@heroicons/vue/24/outline';
 import type { Question, Section, ConditionalRule } from '@/types/survey';
-import { DialogHeader, FormField, FormSection } from '../Form';
+import { DialogHeader, FormSection } from '../Form';
 
+import { ValidatedInput, validationRules } from '@components';
 interface Props {
   question: Question;
   allQuestions: Question[];
@@ -149,6 +150,10 @@ const otherQuestions = computed(() => {
 });
 
 const availableSections = computed(() => props.allSections);
+const optionsAutresQuestions = computed(() => otherQuestions.value.map(q => ({ label: q.label, value: q.uuid || q.id })));
+const optionsToutesQuestions = computed(() => props.allQuestions.map(q => ({ label: q.label, value: q.uuid || q.id })));
+const optionsChoix = (id: string) => (getQuestionById(id)?.choices || []).map(o => ({ label: o.text, value: o.text }));
+const optionsSections = computed(() => availableSections.value.map(s => ({ label: s.title, value: s.uuid || s.id })));
 
 function getQuestionById(id: string) {
   return props.allQuestions.find(q => String(q.uuid || q.id) === String(id));
@@ -518,74 +523,66 @@ function getRuleTypeLabel(type: string): string {
 
                 <!-- Source Question Dropdown -->
                 <div class="flex-1 min-w-0">
-                  <select
+                  <ValidatedInput
                     v-model="cond.sourceQuestionId"
+                    :name="`condition-question-${idx}`"
+                    type="select"
+                    :options="logicMode === 'trigger' ? optionsToutesQuestions : optionsAutresQuestions"
+                    placeholder="Sélectionnez la question..."
                     :disabled="logicMode === 'trigger' && idx === 0"
-                    class="q-input q-input-sm"
-                    @change="onSourceQuestionChange(cond)"
-                  >
-                    <option value="">Sélectionnez la question...</option>
-                    <option
-                      v-for="q in (logicMode === 'trigger' ? allQuestions : otherQuestions)"
-                      :key="q.uuid || q.id"
-                      :value="q.uuid || q.id"
-                    >
-                      {{ q.label }}
-                    </option>
-                  </select>
+                    filter
+                    :input-attrs="{ 'aria-label': 'Question source' }"
+                    compact
+                    @update:model-value="onSourceQuestionChange(cond)"
+                  />
                 </div>
 
                 <!-- Operator Dropdown -->
                 <div class="w-full sm:w-44">
-                  <select
+                  <ValidatedInput
                     v-model="cond.operator"
+                    :name="`condition-operateur-${idx}`"
+                    type="select"
+                    :options="getOperatorsForQuestion(cond.sourceQuestionId)"
+                    placeholder="Condition..."
                     :disabled="!cond.sourceQuestionId"
-                    class="q-input q-input-sm"
-                  >
-                    <option value="">Condition...</option>
-                    <option
-                      v-for="op in getOperatorsForQuestion(cond.sourceQuestionId)"
-                      :key="op.value"
-                      :value="op.value"
-                    >
-                      {{ op.label }}
-                    </option>
-                  </select>
+                    :input-attrs="{ 'aria-label': 'Condition' }"
+                    compact
+                  />
                 </div>
 
                 <!-- Answer Value input -->
                 <div class="w-full sm:w-48" v-if="cond.operator && !['is_empty', 'is_not_empty'].includes(cond.operator)">
-                  <select
+                  <ValidatedInput
                     v-if="getQuestionById(cond.sourceQuestionId) && ['single_choice', 'multiple_choice', 'ranking'].includes(getQuestionById(cond.sourceQuestionId).typeQuestion)"
                     v-model="cond.value"
-                    class="q-input q-input-sm"
-                  >
-                    <option value="">Option...</option>
-                    <option
-                      v-for="option in getQuestionById(cond.sourceQuestionId).choices"
-                      :key="option.id"
-                      :value="option.text"
-                    >
-                      {{ option.text }}
-                    </option>
-                  </select>
+                    :name="`condition-valeur-${idx}`"
+                    type="select"
+                    :options="optionsChoix(cond.sourceQuestionId)"
+                    placeholder="Option..."
+                    :input-attrs="{ 'aria-label': 'Valeur' }"
+                    compact
+                  />
 
-                  <input
+                  <ValidatedInput
                     v-else-if="getQuestionById(cond.sourceQuestionId)?.typeQuestion === 'scale'"
-                    v-model.number="cond.value"
+                    v-model="cond.value"
+                    :name="`condition-valeur-${idx}`"
                     type="number"
                     :min="getQuestionById(cond.sourceQuestionId).opt?.min || getQuestionById(cond.sourceQuestionId).validation?.min || 1"
                     :max="getQuestionById(cond.sourceQuestionId).opt?.max || getQuestionById(cond.sourceQuestionId).validation?.max || 10"
-                    class="q-input q-input-sm"
                     placeholder="Valeur"
+                    :input-attrs="{ 'aria-label': 'Valeur' }"
+                    compact
                   />
 
-                  <input
+                  <ValidatedInput
                     v-else
                     v-model="cond.value"
-                    type="text"
-                    class="q-input q-input-sm"
+                    :name="`condition-valeur-${idx}`"
                     placeholder="Valeur à comparer"
+                    :input-attrs="{ 'aria-label': 'Valeur' }"
+                    compact
                   />
                 </div>
 
@@ -622,6 +619,7 @@ function getRuleTypeLabel(type: string): string {
             <div v-if="logicMode === 'trigger' && selectedRuleType === 'show_hide'" class="space-y-3">
               <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                 <label :class="['q-choice', rule.action === 'show' && 'q-choice-active']">
+                  <!-- Exception ValidatedInput : radios en cartes de choix (q-choice) avec description, design non couvert par ValidatedInput. -->
                   <input v-model="rule.action" type="radio" value="show" class="q-check mt-0.5" />
                   <div>
                     <span class="q-choice-title">Afficher les questions cibles</span>
@@ -630,6 +628,7 @@ function getRuleTypeLabel(type: string): string {
                 </label>
 
                 <label :class="['q-choice', rule.action === 'hide' && 'q-choice-active']">
+                  <!-- Exception ValidatedInput : radios en cartes de choix avec description. -->
                   <input v-model="rule.action" type="radio" value="hide" class="q-check mt-0.5" />
                   <div>
                     <span class="q-choice-title">Masquer les questions cibles</span>
@@ -638,22 +637,23 @@ function getRuleTypeLabel(type: string): string {
                 </label>
               </div>
 
-              <div class="border border-slate-200 dark:border-slate-700/80 bg-white dark:bg-slate-800 rounded-xl p-3 max-h-40 overflow-y-auto space-y-1.5">
-                <label v-for="q in otherQuestions" :key="q.uuid || q.id" class="flex items-center gap-2 cursor-pointer p-1 rounded hover:bg-slate-50 dark:hover:bg-slate-700/50">
-                  <input v-model="rule.targetQuestionIds" type="checkbox" :value="q.uuid || q.id" class="q-check !w-3.5 !h-3.5" />
-                  <span class="text-sm text-slate-800 dark:text-slate-200">{{ q.label }}</span>
-                </label>
+              <div class="border border-slate-200 dark:border-slate-700/80 bg-white dark:bg-slate-800 rounded-xl p-3 max-h-40 overflow-y-auto">
+                <ValidatedInput v-model="rule.targetQuestionIds" name="questions-cibles" type="checkbox-group" :options="optionsAutresQuestions" :input-attrs="{ 'aria-label': 'Questions cibles' }" compact />
               </div>
             </div>
 
             <!-- Jump Section (Trigger Mode) -->
             <div v-else-if="logicMode === 'trigger' && selectedRuleType === 'jump_section'">
-              <FormField label="Section destination" for="jump-section-select">
-                <select id="jump-section-select" v-model="rule.targetSectionId" class="q-input">
-                  <option value="">Sélectionnez la section destination...</option>
-                  <option v-for="s in availableSections" :key="s.uuid || s.id" :value="s.uuid || s.id">{{ s.title }}</option>
-                </select>
-              </FormField>
+              <ValidatedInput
+                v-model="rule.targetSectionId"
+                name="jump-section-select"
+                label="Section destination"
+                type="select"
+                :options="optionsSections"
+                placeholder="Sélectionnez la section destination..."
+                :rules="[validationRules.required]"
+                compact
+              />
             </div>
 
             <!-- End Survey (Trigger Mode) -->
@@ -662,13 +662,14 @@ function getRuleTypeLabel(type: string): string {
                 <ExclamationCircleIcon class="w-4 h-4 shrink-0 mt-0.5" />
                 <p>Cette action terminera immédiatement le questionnaire pour le participant.</p>
               </div>
-              <textarea v-model="rule.endMessage" class="q-input" rows="2" placeholder="Message de fin personnalisé (optionnel)" />
+              <ValidatedInput v-model="rule.endMessage" name="end-message" type="textarea" :rows="2" :input-attrs="{ 'aria-label': 'Message de fin' }" placeholder="Message de fin personnalisé (optionnel)" compact />
             </div>
 
             <!-- Set Required (Trigger Mode) -->
             <div v-else-if="logicMode === 'trigger' && selectedRuleType === 'set_required'" class="space-y-3">
               <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                 <label :class="['q-choice', rule.action === 'require' && 'q-choice-active']">
+                  <!-- Exception ValidatedInput : radios en cartes de choix avec description. -->
                   <input v-model="rule.action" type="radio" value="require" class="q-check mt-0.5" />
                   <div>
                     <span class="q-choice-title">Rendre obligatoire</span>
@@ -682,17 +683,15 @@ function getRuleTypeLabel(type: string): string {
                 </label>
               </div>
 
-              <div class="border border-slate-200 dark:border-slate-700/80 bg-white dark:bg-slate-800 rounded-xl p-3 max-h-40 overflow-y-auto space-y-1.5">
-                <label v-for="q in otherQuestions" :key="q.uuid || q.id" class="flex items-center gap-2 cursor-pointer p-1 rounded hover:bg-slate-50 dark:hover:bg-slate-700/50">
-                  <input v-model="rule.targetQuestionIds" type="checkbox" :value="q.uuid || q.id" class="q-check !w-3.5 !h-3.5" />
-                  <span class="text-sm text-slate-800 dark:text-slate-200">{{ q.label }}</span>
-                </label>
+              <div class="border border-slate-200 dark:border-slate-700/80 bg-white dark:bg-slate-800 rounded-xl p-3 max-h-40 overflow-y-auto">
+                <ValidatedInput v-model="rule.targetQuestionIds" name="questions-cibles" type="checkbox-group" :options="optionsAutresQuestions" :input-attrs="{ 'aria-label': 'Questions cibles' }" compact />
               </div>
             </div>
 
             <!-- Actions list (Dependency Mode) -->
             <div v-else-if="logicMode === 'dependency'" class="grid grid-cols-1 sm:grid-cols-3 gap-2">
               <label :class="['q-choice', rule.action === 'show' && 'q-choice-active']">
+                <!-- Exception ValidatedInput : radios en cartes de choix (q-choice) avec description, design non couvert par ValidatedInput. -->
                 <input v-model="rule.action" type="radio" value="show" class="q-check mt-0.5" />
                 <div>
                   <span class="q-choice-title">Afficher la question</span>
@@ -701,6 +700,7 @@ function getRuleTypeLabel(type: string): string {
               </label>
 
               <label :class="['q-choice', rule.action === 'hide' && 'q-choice-active']">
+                <!-- Exception ValidatedInput : radios en cartes de choix avec description. -->
                 <input v-model="rule.action" type="radio" value="hide" class="q-check mt-0.5" />
                 <div>
                   <span class="q-choice-title">Masquer la question</span>

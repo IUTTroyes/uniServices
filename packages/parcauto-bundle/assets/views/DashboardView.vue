@@ -1,15 +1,16 @@
 <script setup>
+import ContenuParcauto from '../components/ContenuParcauto.vue';
 import { computed, onMounted, ref } from 'vue';
-import { ActionButtonVertical, Card, EmptyState, HeaderComponent, Kpi, ListSkeleton, PermissionGuard } from '@components';
+import { ActionButtonVertical, Card, EmptyState, ErrorState, HeaderComponent, Kpi, ListSkeleton, PermissionGuard } from '@components';
 import { useUsersStore } from '@stores';
 import ReservationsAccueil from '../components/ReservationsAccueil.vue';
-import { dateHeure, messageErreur } from '../components/parcautoDates';
+import { dateHeure } from '../components/parcautoDates';
 import { getAccueilService, getParcService } from '../service/parcautoService';
 
 const utilisateur = useUsersStore();
 const accueil = ref(null);
 const chargement = ref(false);
-const erreur = ref('');
+const hasError = ref(false);
 const vehicules = computed(() => new Map(accueil.value?.parc.vehicules.map(v => [v.id, v])));
 const bloques = computed(() => (accueil.value?.parc.vehicules ?? []).filter(v => v.blocage));
 const bornes = computed(() => (accueil.value?.parc.equipements ?? []).filter(e => e.type === 'borne' && e.actif));
@@ -31,13 +32,14 @@ const sectionsPersonnellesVisibles = computed(() => {
 
 async function charger() {
   chargement.value = true;
-  erreur.value = '';
+  hasError.value = false;
   try {
     const [parc, reservations] = await Promise.all([getParcService(), getAccueilService()]);
     accueil.value = { parc, reservations };
   } catch (e) {
     accueil.value = null;
-    erreur.value = messageErreur(e);
+    console.error('Erreur lors du chargement du tableau de bord :', e);
+    hasError.value = true;
   } finally {
     chargement.value = false;
   }
@@ -58,9 +60,9 @@ onMounted(charger);
       </div>
     </template>
   </HeaderComponent>
-  <Message v-if="erreur" severity="error">{{ erreur }}</Message>
-  <ListSkeleton v-if="!accueil && chargement" />
-  <div v-if="accueil" class="grid gap-5">
+  <ErrorState v-if="hasError" />
+  <ListSkeleton v-else-if="!accueil && chargement" />
+  <ContenuParcauto v-if="accueil" class="grid w-full min-w-0 grid-cols-1 gap-5 [overflow-wrap:anywhere]">
     <PermissionGuard :permission="Boolean(gestion) && 'canManageParcauto'">
       <h2 class="text-lg font-semibold">À traiter aujourd’hui</h2>
       <Message v-for="depart in accueil.reservations.preparation.priorites" :key="depart.id" severity="warn">
@@ -69,7 +71,7 @@ onMounted(charger);
         </RouterLink>
         · {{ depart.blocage }}
       </Message>
-      <div class="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <Kpi label="Demandes à valider" :value="accueil.reservations.aValider.total" icon="pi pi-calendar-plus" color="amber" />
         <Kpi label="Retours en retard" :value="accueil.reservations.retoursEnRetard.total" icon="pi pi-clock" color="red" />
         <Kpi label="Véhicules éligibles à la réservation" :value="vehicules.size - bloques.length" icon="pi pi-car" color="emerald" :to="parc" />
@@ -123,7 +125,7 @@ onMounted(charger);
                          vide="Aucune demande à valider" icon="pi pi-calendar-plus" couleur="amber"
                          :groupe="accueil.reservations.aValider" :vehicules="vehicules" gestion />
     <h2 v-if="responsable || gestion" class="text-lg font-semibold">{{ responsable ? 'Mes missions' : 'Mes réservations' }}</h2>
-    <div class="grid gap-4 lg:grid-cols-2" :class="{ 'xl:grid-cols-3': !responsable }">
+    <div class="grid grid-cols-1 gap-4 lg:grid-cols-2" :class="{ 'xl:grid-cols-3': !responsable }">
       <ReservationsAccueil v-for="section in sectionsPersonnellesVisibles" :key="section.cle"
                            v-bind="section" :titre="section.titre + ' · ' + accueil.reservations[section.cle].total"
                            :groupe="accueil.reservations[section.cle]" :vehicules="vehicules" />
@@ -133,12 +135,12 @@ onMounted(charger);
         <RouterLink :to="parc" class="text-sm font-semibold text-primary">Voir les équipements</RouterLink>
       </template>
       <EmptyState v-if="!bornes.length" title="Aucune borne active renseignée" icon="pi pi-bolt" compact />
-      <ul v-else class="grid gap-3 sm:grid-cols-3">
+      <ul v-else class="grid grid-cols-1 gap-3 sm:grid-cols-3">
         <li v-for="borne in bornes.slice(0, 3)" :key="borne.id">
           <div class="font-semibold">{{ borne.libelle }}</div>
           <div class="text-sm text-muted-color">{{ borne.coordonnees }}</div>
         </li>
       </ul>
     </Card>
-  </div>
+  </ContenuParcauto>
 </template>

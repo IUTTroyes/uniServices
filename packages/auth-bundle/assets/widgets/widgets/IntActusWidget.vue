@@ -163,18 +163,16 @@ const deleteActus = async (actus) => {
     }
 
     for (const actu of actusToDelete) {
-      await deleteActuService(actu.id, '');
+      await deleteActuService(actu.id, '', false);
     }
 
     // Remove the deleted actu from the local list
     items.value = items.value.filter(item => !actusToDelete.some(actu => actu.id === item.id));
     selectedActus.value = selectedActus.value.filter(item => !actusToDelete.some(actu => actu.id === item.id));
-    console.log('Actu deleted successfully:', actusToDelete);
+    toast.add({ severity: 'success', summary: 'Succès', detail: 'L\'actualité a été supprimée avec succès.' });
   } catch (error) {
     console.error('Error deleting actu:', error);
     toast.add({ severity: 'error', summary: 'Erreur', detail: 'Une erreur est survenue lors de la suppression de l\'actualité.' });
-  } finally {
-    toast.add({ severity: 'success', summary: 'Succès', detail: 'L\'actualité a été supprimée avec succès.' });
   }
 }
 </script>

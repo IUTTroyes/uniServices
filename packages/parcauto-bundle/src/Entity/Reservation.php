@@ -14,6 +14,10 @@ use Doctrine\ORM\Mapping as ORM;
 #[ORM\Index(name: 'idx_parcauto_reservation_planning', columns: ['vehicule_id', 'statut', 'debut', 'fin'])]
 class Reservation
 {
+    #[ORM\ManyToOne]
+    #[ORM\JoinColumn(nullable: false, onDelete: 'RESTRICT')]
+    public ?\App\Entity\Etablissement $etablissementDemandeur = null;
+
     public const DEMANDEE = 'demandee';
     public const VALIDEE = 'validee';
     public const EN_COURS = 'en_cours';

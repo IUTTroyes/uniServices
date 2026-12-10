@@ -3,6 +3,7 @@
 namespace App\Tests\Referentiel;
 
 use App\Entity\Apc\ApcReferentiel;
+use App\Entity\Etablissement;
 use App\Entity\Structure\StructureDepartement;
 use App\Entity\Structure\StructureDiplome;
 use App\Entity\Structure\StructureTypeDiplome;
@@ -149,7 +150,10 @@ class ImportReferentielTest extends TestCase
 
     private function diplome(): StructureDiplome
     {
-        $departement = (new StructureDepartement())->setLibelle('Dept test '.bin2hex(random_bytes(4)))->setActif(true);
+        $etablissement = (new Etablissement())->setLibelle('IUT de test');
+        $etablissement->getUniversite()->setLibelle('Université de test');
+        $this->em->persist($etablissement);
+        $departement = (new StructureDepartement())->setLibelle('Dept test '.bin2hex(random_bytes(4)))->setActif(true)->setEtablissement($etablissement);
         $type = (new StructureTypeDiplome())->setLibelle('BUT test')->setSigle('BUT')->setApc(true);
         $diplome = (new StructureDiplome())->setLibelle('BUT EX')->setVolumeHoraire(1800)->setDepartement($departement)->setTypeDiplome($type);
         foreach ([$departement, $type, $diplome] as $entite) {

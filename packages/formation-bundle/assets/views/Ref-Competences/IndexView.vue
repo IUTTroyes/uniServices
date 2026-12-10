@@ -1,14 +1,15 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from "vue";
 import { useUsersStore } from '@stores';
-import { getReferentiels } from '@requests';
+import { getReferentiels, createReferentielCompetenceService } from '@requests';
 import { useToast } from "primevue/usetoast";
-import api from '@helpers/axios';
 import {
   ErrorState,
   ListSkeleton,
   SimpleSkeleton,
-  HeaderComponent
+  HeaderComponent,
+  ValidatedInput,
+  validationRules
 } from "@components";
 import AfficheReferentielCompetences from "@/components/Pn/AfficheReferentielCompetences.vue";
 import SynchronisationOrebut from "@/components/Pn/SynchronisationOrebut.vue";
@@ -142,30 +143,15 @@ const handleCreateReferentiel = async () => {
       departement: `/api/structure_departements/${selectedDepartementId.value}`
     };
 
-    const res = await api.post('/api/apc_referentiels', payload, {
-      headers: { 'Content-Type': 'application/ld+json' }
-    });
-
-    toast.add({
-      severity: 'success',
-      summary: 'Créé',
-      detail: 'Le référentiel a été créé avec succès.',
-      life: 3000
-    });
+    const cree = await createReferentielCompetenceService(payload);
 
     createDialogVisible.value = false;
     await loadReferentiels();
-    if (res.data) {
-      selectedReferentiel.value = res.data;
+    if (cree) {
+      selectedReferentiel.value = cree;
     }
-  } catch (error) {
-    console.error('Erreur création référentiel:', error);
-    toast.add({
-      severity: 'error',
-      summary: 'Erreur',
-      detail: 'Impossible de créer le référentiel.',
-      life: 4000
-    });
+  } catch {
+    // Erreur affichée par apiCall.
   } finally {
     isCreating.value = false;
   }
@@ -330,43 +316,17 @@ const handleCreateReferentiel = async () => {
     >
       <div class="space-y-4 pt-2">
         <div class="flex flex-col gap-1.5">
-          <label for="ref-libelle" class="font-medium text-sm text-surface-700 dark:text-surface-200">
-            Libellé du référentiel <span class="text-red-500">*</span>
-          </label>
-          <InputText
-            id="ref-libelle"
-            v-model="newReferentiel.libelle"
-            placeholder="Ex : Référentiel de compétences du B.U.T. MMI"
-            class="w-full"
-          />
+          <ValidatedInput v-model="newReferentiel.libelle" name="ref-libelle" label="Libellé du référentiel" placeholder="Ex : Référentiel de compétences du B.U.T. MMI" :rules="[validationRules.required]" />
         </div>
 
         <div class="grid gap-3">
           <div class="flex flex-col gap-1.5">
-            <label for="ref-annee" class="font-medium text-sm text-surface-700 dark:text-surface-200">
-              Année de publication
-            </label>
-            <InputText
-              id="ref-annee"
-              v-model="newReferentiel.anneePublication"
-              type="number"
-              placeholder="Ex : 2024"
-              class="w-full"
-            />
+            <ValidatedInput v-model="newReferentiel.anneePublication" name="ref-annee" label="Année de publication" placeholder="Ex : 2024" :input-attrs="{ type: 'number' }" />
           </div>
         </div>
 
         <div class="flex flex-col gap-1.5">
-          <label for="ref-desc" class="font-medium text-sm text-surface-700 dark:text-surface-200">
-            Description
-          </label>
-          <Textarea
-            id="ref-desc"
-            v-model="newReferentiel.description"
-            rows="3"
-            placeholder="Description succincte du référentiel..."
-            class="w-full"
-          />
+          <ValidatedInput v-model="newReferentiel.description" name="ref-desc" label="Description" type="textarea" :rows="3" placeholder="Description succincte du référentiel..." />
         </div>
 
         <div class="p-3 rounded-xl bg-surface-50 dark:bg-surface-800 text-xs text-muted-color">

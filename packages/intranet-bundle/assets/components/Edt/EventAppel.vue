@@ -41,7 +41,7 @@ const getEtudiants = async () => {
   const params = {
     groupe: props.event.groupe.id,
   }
-  etudiants.value = await getEtudiantsService(params, '', false, false);
+  etudiants.value = await getEtudiantsService(params);
 
   console.log(etudiants.value);
 }

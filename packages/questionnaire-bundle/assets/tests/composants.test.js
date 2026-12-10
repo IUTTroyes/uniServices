@@ -9,6 +9,8 @@ import Tooltip from 'primevue/tooltip';
 import Skeleton from 'primevue/skeleton';
 import Button from 'primevue/button';
 import Tag from 'primevue/tag';
+import Select from 'primevue/select';
+import Textarea from 'primevue/textarea';
 
 // jsdom ne fournit pas matchMedia (utilisé par les fenêtres PrimeVue).
 window.matchMedia ??= () => ({ matches: false, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {} });
@@ -18,9 +20,14 @@ vi.mock('vue-router', () => ({ useRoute: () => ({ params: { id: 'uuid-1' }, quer
 vi.mock('@components', async () => ({
   Card: (await import('@components/components/Card.vue')).default,
   EmptyState: (await import('@components/components/EmptyState.vue')).default,
+  ErrorState: (await import('@components/components/ErrorState.vue')).default,
   ListSkeleton: (await import('@components/loader/ListSkeleton.vue')).default,
   SimpleSkeleton: (await import('@components/loader/SimpleSkeleton.vue')).default,
+  ValidatedInput: (await import('@components/components/Forms/ValidatedInput.vue')).default,
+  validationRules: (await import('@components/utils/formValidation.js')).validationRules,
+  validateField: (await import('@components/utils/formValidation.js')).validateField,
   HeaderComponent: defineComponent({ props: ['titre', 'description', 'icon', 'color', 'showBack', 'backUrl'], setup: (p, { slots }) => () => h('header', [h('h1', p.titre), h('p', p.description), slots.actions?.()]) }),
+  ButtonDelete: defineComponent({ props: ['tooltip', 'label', 'message'], emits: ['confirm-delete'], setup: (p, { emit }) => () => h('button', { type: 'button', 'aria-label': p.tooltip, onClick: () => emit('confirm-delete') }, p.label) }),
   ActionButtonVertical: defineComponent({ props: ['label', 'icon', 'severity', 'disabled', 'to'], emits: ['click'], setup: (p, { emit }) => () => h('button', { type: 'button', disabled: p.disabled, onClick: () => emit('click') }, p.label) }),
 }));
 
@@ -66,6 +73,7 @@ const monter = async (composant, props = {}) => {
   // Comme dans le shell : composants PrimeVue courants et directive tooltip enregistrés globalement ; RouterLink simulé.
   app.use(createPinia()).use(PrimeVue).use(ToastService).directive('tooltip', Tooltip)
     .component('Skeleton', Skeleton).component('Button', Button).component('Tag', Tag)
+    .component('Select', Select).component('Textarea', Textarea)
     .component('RouterLink', defineComponent({ props: ['to'], setup: (_, { slots }) => () => h('a', slots.default?.()) }));
   app.config.warnHandler = (msg) => avertissements.push(msg);
   app.mount(el);

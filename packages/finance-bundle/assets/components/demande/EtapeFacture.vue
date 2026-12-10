@@ -4,7 +4,7 @@ import { computed, ref, watch } from 'vue';
 import Tag from 'primevue/tag';
 import Message from 'primevue/message';
 import Button from 'primevue/button';
-import { Card } from '@components';
+import { Card, ValidatedInput, validationRules } from '@components';
 import ActionsWorkflow from '../ActionsWorkflow.vue';
 
 /**
@@ -65,40 +65,28 @@ const etape = etapeParId(5);
 
             <!-- Étape en cours : saisie de la date qui fait avancer le circuit -->
             <form v-if="actionFacture" class="rounded-lg border-2 border-pink-300 dark:border-pink-800 bg-pink-50/60 dark:bg-pink-950/30 p-4 flex flex-wrap items-end gap-3" @submit.prevent="enregistrerFacture">
-                <div class="flex flex-col gap-1">
-                    <label for="facture-arrivee-saisie" class="q-label q-label-required">Date d'arrivée de la facture</label>
-                    <input id="facture-arrivee-saisie" v-model="dateFacture" type="date" :max="aujourdhui()" required class="q-input" />
-                </div>
+                <ValidatedInput v-model="dateFacture" name="facture-arrivee-saisie" label="Date d'arrivée de la facture" type="native-date" :input-attrs="{ max: aujourdhui() }" :rules="[validationRules.required]" compact class="!w-auto" />
                 <Button type="submit" label="Enregistrer l'arrivée de la facture" icon="pi pi-inbox" :disabled="!dateValide(dateFacture)" :loading="envoi === 'recevoir_facture'" />
             </form>
             <form v-else-if="actionPaiement" class="rounded-lg border-2 border-pink-300 dark:border-pink-800 bg-pink-50/60 dark:bg-pink-950/30 p-4 flex flex-wrap items-end gap-3" @submit.prevent="enregistrerPaiement">
-                <div class="flex flex-col gap-1">
-                    <label for="facture-paiement-saisie" class="q-label q-label-required">Date du paiement</label>
-                    <input id="facture-paiement-saisie" v-model="datePaiement" type="date" :max="aujourdhui()" required class="q-input" />
-                </div>
-                <label for="facture-finale-saisie" class="flex items-center gap-2 text-sm pb-2">
-                    <input id="facture-finale-saisie" v-model="factureFinale" type="checkbox" class="q-check" />
-                    <span>Facture finale (commande soldée)</span>
-                </label>
+                <ValidatedInput v-model="datePaiement" name="facture-paiement-saisie" label="Date du paiement" type="native-date" :input-attrs="{ max: aujourdhui() }" :rules="[validationRules.required]" compact class="!w-auto" />
+                <ValidatedInput v-model="factureFinale" name="facture-finale-saisie" type="checkbox" label="Facture finale (commande soldée)" compact class="!w-auto pb-2" />
                 <Button type="submit" label="Enregistrer le paiement" icon="pi pi-check" :disabled="!dateValide(datePaiement)" :loading="envoi === 'payer'" />
             </form>
 
             <!-- Dates enregistrées : corrigeables par le service financier, sinon en lecture -->
             <div class="grid grid-cols-1 md:grid-cols-2 gap-4" :class="{ 'mt-4': actionFacture || actionPaiement }">
-                <div class="flex flex-col gap-1">
-                    <label for="facture-arrivee" class="q-label">Date d'arrivée de la facture</label>
-                    <input v-if="modifiable('dateArriveeFacture')" id="facture-arrivee" v-model="form.dateArriveeFacture" type="date" class="q-input" />
-                    <span v-else id="facture-arrivee" class="text-sm">{{ commande.dateArriveeFacture ? formatDate(commande.dateArriveeFacture) : 'Non reçue' }}</span>
+                <ValidatedInput v-if="modifiable('dateArriveeFacture')" v-model="form.dateArriveeFacture" name="facture-arrivee" label="Date d'arrivée de la facture" type="native-date" compact />
+                <div v-else class="flex flex-col gap-1">
+                    <span class="q-label">Date d'arrivée de la facture</span>
+                    <span id="facture-arrivee" class="text-sm">{{ commande.dateArriveeFacture ? formatDate(commande.dateArriveeFacture) : 'Non reçue' }}</span>
                 </div>
-                <div class="flex flex-col gap-1">
-                    <label for="facture-paiement" class="q-label">Date du paiement</label>
-                    <input v-if="modifiable('datePaiement')" id="facture-paiement" v-model="form.datePaiement" type="date" class="q-input" />
-                    <span v-else id="facture-paiement" class="text-sm">{{ commande.datePaiement ? formatDate(commande.datePaiement) : 'Non payée' }}</span>
+                <ValidatedInput v-if="modifiable('datePaiement')" v-model="form.datePaiement" name="facture-paiement" label="Date du paiement" type="native-date" compact />
+                <div v-else class="flex flex-col gap-1">
+                    <span class="q-label">Date du paiement</span>
+                    <span id="facture-paiement" class="text-sm">{{ commande.datePaiement ? formatDate(commande.datePaiement) : 'Non payée' }}</span>
                 </div>
-                <label v-if="modifiable('factureFinale')" for="facture-finale" class="flex items-center gap-2 text-sm md:col-span-2">
-                    <input id="facture-finale" v-model="form.factureFinale" type="checkbox" class="q-check" />
-                    <span>Facture finale (commande soldée)</span>
-                </label>
+                <ValidatedInput v-if="modifiable('factureFinale')" v-model="form.factureFinale" name="facture-finale" type="checkbox" label="Facture finale (commande soldée)" compact class="md:col-span-2" />
                 <p v-if="modifiable('dateArriveeFacture')" class="q-hint md:col-span-2">Correction des dates : enregistrez avec le bouton « Enregistrer » en haut de la page.</p>
             </div>
             <div class="mt-4 pt-3 border-t border-gray-100 dark:border-gray-800">

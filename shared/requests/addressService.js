@@ -1,4 +1,5 @@
-import axios from 'axios';
+import api from '@helpers/axios';
+import apiCall from '@helpers/apiCall';
 
 /**
  * Service pour l'autocomplétion des adresses via Géoplateforme (IGN)
@@ -23,14 +24,10 @@ const searchAddresses = async (query, countryCode = 'fr') => {
 
   try {
     // Appel à notre endpoint API local qui proxy vers Géoplateforme
-    const response = await axios.get(`${API_BASE_URL}/search`, {
-      params: {
-        q: query,  // Paramètre officiel Géoplateforme
-      },
-    });
+    const data = await apiCall(api.get, [`${API_BASE_URL}/search`, { params: { q: query } }], 'Adresses récupérées', 'Recherche d\'adresse impossible', false);
 
     // Géoplateforme retourne un objet avec une propriété "features"
-    const features = response.data.features || [];
+    const features = data?.features || [];
 
     return features.map(feature => {
       const props = feature.properties || {};
@@ -103,14 +100,9 @@ const searchAddresses = async (query, countryCode = 'fr') => {
 const reverseGeocode = async (lat, lon) => {
   try {
     // Appel à notre endpoint API local qui proxy vers Géoplateforme
-    const response = await axios.get(`${API_BASE_URL}/reverse`, {
-      params: {
-        lon,
-        lat,
-      },
-    });
+    const data = await apiCall(api.get, [`${API_BASE_URL}/reverse`, { params: { lon, lat } }], 'Adresse récupérée', 'Géocodage impossible', false);
 
-    const features = response.data.features || [];
+    const features = data?.features || [];
     if (features.length === 0) {
       return null;
     }

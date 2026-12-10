@@ -1,13 +1,11 @@
 <script setup>
 import { computed, ref, watch } from 'vue';
-import { useToast } from 'primevue/usetoast';
 import { getDiplomesService } from '@requests';
 import { getSpecialitesOrebutService, synchroniserOrebutService } from '../../service/orebutService.js';
 
 const visible = defineModel('visible', { type: Boolean, default: false });
 const props = defineProps({ departementId: { type: Number, default: null } });
 const emit = defineEmits(['synchronise']);
-const toast = useToast();
 
 const diplomes = ref([]);
 const specialites = ref([]);
@@ -63,16 +61,16 @@ const lancer = async (simulation) => {
   isSyncing.value = true;
   erreur.value = '';
   try {
+    // La prévisualisation s'affiche dans la fenêtre ; seule l'écriture donne lieu à une notification.
     const resultat = await synchroniserOrebutService({
       diplomeId: diplomeId.value,
       specialite: sigle.value,
       parcours: parcours.value,
       simulation,
-    });
+    }, !simulation);
     if (simulation) {
       rapport.value = resultat;
     } else {
-      toast.add({ severity: 'success', summary: 'Référentiel synchronisé', detail: resultat.referentiel.libelle, life: 4000 });
       visible.value = false;
       emit('synchronise');
     }

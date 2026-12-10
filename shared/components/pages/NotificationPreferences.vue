@@ -1,21 +1,20 @@
 <script setup>
 import { computed, onMounted, ref } from 'vue';
-import api from '@helpers/axios';
+import { getNotificationPreferencesService, updateNotificationPreferencesService } from '@requests/notificationService.js';
 import { formatDateFr } from '@helpers/date';
-import { showDanger, showSuccess } from '@helpers/toast';
 import SelectButton from 'primevue/selectbutton';
 import ToggleSwitch from 'primevue/toggleswitch';
 import HeaderComponent from '../Header.vue';
 import EmptyState from '../components/EmptyState.vue';
 import Card from '../components/Card.vue';
 import Alert from '../components/Alert.vue';
-import LoadingBar from '../components/LoadingBar.vue';
+import ListSkeleton from '../loader/ListSkeleton.vue';
+import ErrorState from '../components/ErrorState.vue';
 
 /**
  * Préférences de notification par e-mail de la personne connectée, pour toute l'application.
  * La cloche reçoit toujours tout ; ces réglages ne concernent que les e-mails.
  */
-const base = '/api/notifications/preferences';
 const prefs = ref(null);
 const chargement = ref(true);
 const erreur = ref(null);
@@ -25,7 +24,7 @@ const messages = (e) => e?.response?.data?.erreurs?.join(' ') || e?.response?.da
 
 onMounted(async () => {
   try {
-    prefs.value = (await api.get(base)).data;
+    prefs.value = await getNotificationPreferencesService();
   } catch (e) {
     erreur.value = messages(e);
   } finally {
@@ -37,11 +36,10 @@ onMounted(async () => {
 const enregistrer = async (changement) => {
   enregistrement.value = true;
   try {
-    prefs.value = (await api.put(base, changement)).data;
-    showSuccess(undefined, 'Préférences enregistrées', 2000);
-  } catch (e) {
-    showDanger(messages(e), 'Enregistrement impossible', 6000);
-    prefs.value = (await api.get(base)).data; // revient à l'état réel
+    prefs.value = await updateNotificationPreferencesService(changement);
+  } catch {
+    // Toast d'erreur affiché par apiCall.
+    prefs.value = await getNotificationPreferencesService(); // revient à l'état réel
   } finally {
     enregistrement.value = false;
   }
@@ -71,13 +69,14 @@ const groupes = computed(() => {
     color="emerald"
   />
 
-  <LoadingBar v-if="chargement" />
-  <EmptyState v-else-if="erreur" icon="pi pi-exclamation-triangle" color="rose" title="Erreur" :description="erreur" />
+  <ListSkeleton v-if="chargement" />
+  <ErrorState v-else-if="erreur" compact :message="erreur" />
 
   <div v-else class="grid gap-4 xl:grid-cols-3 items-start">
     <div class="xl:col-span-2 flex flex-col gap-4">
       <Card bare tag="section" class="p-4 flex flex-col gap-4">
         <label class="flex items-center gap-3 cursor-pointer">
+          <!-- Exception ValidatedInput : réglage enregistré immédiatement au changement. -->
           <ToggleSwitch :model-value="prefs.actif" :disabled="enregistrement" @update:model-value="enregistrer({ actif: $event })" />
           <span class="flex flex-col">
             <span class="font-semibold">Recevoir des notifications par e-mail</span>

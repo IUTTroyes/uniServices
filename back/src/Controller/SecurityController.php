@@ -182,7 +182,9 @@ class SecurityController extends AbstractController
         StructureDepartementPersonnelRepository $sdpRepo,
         PermissionResolver $resolver,
         UserEffectivePermissionService $effectivePermissionService,
-        UserPackageResolver $packageResolver
+        UserPackageResolver $packageResolver,
+        \App\Organisation\ContexteEtablissement $contexte,
+        \App\Repository\Structure\StructureDepartementRepository $departementsRepository,
     ): JsonResponse
     {
         $user = $this->getUser();
@@ -196,7 +198,8 @@ class SecurityController extends AbstractController
         $resolvedPermissions = [];
 
         if ($user instanceof Personnel) {
-            $dps = $sdpRepo->findBy(['personnel' => $user]);
+            $selected = $contexte->courant();
+            $dps = array_values(array_filter($sdpRepo->findBy(['personnel' => $user]), fn ($dp) => $selected === null || $dp->getDepartement()?->getEtablissement() === $selected));
             foreach ($dps as $dp) {
                 $dept = $dp->getDepartement();
                 if (!$dept) {
@@ -232,7 +235,17 @@ class SecurityController extends AbstractController
                     $resolvedPermissions = $resolver->resolveForDepartment($dp);
                 }
             }
+            if ($selected !== null) {
+                foreach ($departementsRepository->findBy(['etablissement' => $selected]) as $department) {
+                    if ($effectivePermissionService->isSuperAdmin($user) || $effectivePermissionService->hasAnyPermissionInDepartment($user, ['ROLE_ADMIN', 'ROLE_SCOLARITE', 'ROLE_ASSISTANT', 'ROLE_NOTES_MANAGER', 'ROLE_EDT', 'ROLE_REFERENT_PORTFOLIO', 'ROLE_STAGE_MANAGER'], $department)) {
+                        if (!in_array($department->getId(), array_column($departmentsData, 'id'), true)) $departmentsData[] = ['id' => $department->getId(), 'libelle' => $department->getLibelle(), 'couleur' => $department->getCouleur(), 'defaut' => false];
+                    }
+                }
+            }
+            $active = $effectivePermissionService->getActiveDepartment($user);
+            if ($active !== null) $currentDepartment = ['id' => $active->getId(), 'libelle' => $active->getLibelle(), 'couleur' => $active->getCouleur()];
             $activePackages = $packageResolver->packages($user);
+            $resolvedPermissions = $effectivePermissionService->getEffectivePermissions($user);
         } elseif ($user instanceof Etudiant) {
             $studentDept = $checker->getStudentDepartment($user);
             if ($studentDept) {
@@ -263,6 +276,7 @@ class SecurityController extends AbstractController
             'departments' => $departmentsData,
             'packages' => $activePackages,
             'permissions' => $resolvedPermissions,
+            'instancePermissions' => $user instanceof Personnel ? $resolver->resolve($user->getInstancePermissions(), $user->getInstancePackages()) : [],
             'scopedPermissions' => $effectivePermissionService->getScopedPermissions($user),
         ]);
     }

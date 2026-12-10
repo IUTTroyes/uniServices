@@ -68,6 +68,41 @@ const getPersonnelService = async (id, scope = '', showToast = false) => {
     }
 };
 
-export { getPersonnelsService, getPersonnelService };
+/** Recherche d'un personnel dans le LDAP par code RH : { nom, prenom, login, mail }. 404 si absent, 409 si déjà créé. */
+const getPersonnelLdapService = async (codeRh, showToast = false) => {
+    try {
+        return await apiCall(
+            api.get,
+            [`/api/ldap/personnel/${encodeURIComponent(codeRh)}`],
+            'Personnel trouvé dans le LDAP',
+            'Erreur lors de la recherche dans le LDAP',
+            showToast
+        );
+    } catch (error) {
+        console.error('Erreur dans getPersonnelLdapService:', error);
+        throw error;
+    }
+};
+
+// ----------------------------------------------
+// ------------------- CREATE -------------------
+// ----------------------------------------------
+
+const createPersonnelService = async (data, showToast = true) => {
+    try {
+        return await apiCall(
+            api.post,
+            ['/api/personnels', data, { headers: { 'Content-Type': 'application/ld+json' } }],
+            'Personnel créé avec succès',
+            'Impossible de créer le personnel.',
+            showToast
+        );
+    } catch (error) {
+        console.error('Erreur dans createPersonnelService:', error);
+        throw error;
+    }
+};
+
+export { getPersonnelsService, getPersonnelService, getPersonnelLdapService, createPersonnelService };
 
 

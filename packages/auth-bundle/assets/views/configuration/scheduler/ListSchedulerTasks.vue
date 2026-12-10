@@ -1,32 +1,25 @@
 <script setup lang="ts">
-import { EmptyState } from '@components';
+import { ButtonDelete, EmptyState, ErrorState, ListSkeleton } from '@components';
 import { ref, onMounted } from 'vue';
 import { useRouter } from 'vue-router';
-import api from '@helpers/axios';
+import { getSchedulerTasksService, updateSchedulerTaskService, deleteSchedulerTaskService } from '@/service/schedulerService';
 import { useToast } from 'primevue/usetoast';
-import { useConfirm } from 'primevue/useconfirm';
-import Toast from 'primevue/toast';
-import ConfirmDialog from 'primevue/confirmdialog';
 
 const router = useRouter();
 const toast = useToast();
-const confirm = useConfirm();
 
 const tasks = ref<any[]>([]);
 const loading = ref(true);
+const hasError = ref(false);
 
 const loadTasks = async () => {
   loading.value = true;
+  hasError.value = false;
   try {
-    const response = await api.get('/api/scheduler_tasks');
-    tasks.value = response.data['member'] || response.data['hydra:member'] || response.data || [];
+    tasks.value = await getSchedulerTasksService();
   } catch (error) {
-    toast.add({
-      severity: 'error',
-      summary: 'Erreur',
-      detail: 'Impossible de charger la liste des tâches.',
-      life: 3000
-    });
+    console.error('Erreur lors du chargement des tâches planifiées :', error);
+    hasError.value = true;
   } finally {
     loading.value = false;
   }
@@ -34,17 +27,15 @@ const loadTasks = async () => {
 
 const toggleActive = async (task: any) => {
   try {
-    await api.patch(`/api/scheduler_tasks/${task.id}`, 
-      { active: task.active },
-      { headers: { 'Content-Type': 'application/merge-patch+json' } }
-    );
+    // Messages propres à l'action (activée / désactivée) : toasts gérés ici, pas par apiCall.
+    await updateSchedulerTaskService(task.id, { active: task.active }, false);
     toast.add({
       severity: 'success',
       summary: 'Succès',
       detail: `La tâche "${task.name}" a été ${task.active ? 'activée' : 'désactivée'}.`,
       life: 3000
     });
-  } catch (error) {
+  } catch {
     // Revert switch state on error
     task.active = !task.active;
     toast.add({
@@ -56,34 +47,13 @@ const toggleActive = async (task: any) => {
   }
 };
 
-const deleteTask = (task: any) => {
-  confirm.require({
-    message: `Voulez-vous vraiment supprimer définitivement la tâche planifiée "${task.name}" ?`,
-    header: 'Confirmation de suppression',
-    icon: 'pi pi-exclamation-triangle',
-    acceptLabel: 'Oui, supprimer',
-    rejectLabel: 'Annuler',
-    acceptClass: 'p-button-danger',
-    accept: async () => {
-      try {
-        await api.delete(`/api/scheduler_tasks/${task.id}`);
-        tasks.value = tasks.value.filter(t => t.id !== task.id);
-        toast.add({
-          severity: 'success',
-          summary: 'Supprimée',
-          detail: 'La tâche planifiée a été supprimée avec succès.',
-          life: 3000
-        });
-      } catch (error) {
-        toast.add({
-          severity: 'error',
-          summary: 'Erreur',
-          detail: 'Impossible de supprimer la tâche planifiée.',
-          life: 3000
-        });
-      }
-    }
-  });
+const deleteTask = async (task: any) => {
+  try {
+    await deleteSchedulerTaskService(task.id);
+    tasks.value = tasks.value.filter(t => t.id !== task.id);
+  } catch {
+    // Erreur affichée par apiCall.
+  }
 };
 
 const formatDate = (dateStr: string | null) => {
@@ -105,8 +75,6 @@ onMounted(() => {
 
 <template>
   <div class="h-full p-4">
-    <Toast />
-    <ConfirmDialog />
 
     <div class="flex justify-between items-center mb-6">
       <div>
@@ -139,7 +107,9 @@ onMounted(() => {
     </div>
 
     <div class="card p-4 shadow-sm border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 rounded-xl">
-      <DataTable :value="tasks" :loading="loading" responsiveLayout="scroll" :rows="10" :paginator="true"
+      <ErrorState v-if="hasError" compact />
+      <ListSkeleton v-else-if="loading" />
+      <DataTable v-else :value="tasks" responsiveLayout="scroll" :rows="10" :paginator="true"
                  paginatorTemplate="FirstPageLink PrevPageLink PageLinks NextPageLink LastPageLink CurrentPageReport RowsPerPageDropdown"
                  currentPageReportTemplate="Affichage de {first} à {last} sur {totalRecords} tâches">
         <template #empty>
@@ -171,6 +141,7 @@ onMounted(() => {
         <Column field="active" header="Statut" sortable style="width: 10%">
           <template #body="{ data }">
             <div class="flex items-center gap-2">
+              <!-- Exception ValidatedInput : bascule en ligne dans le tableau, enregistrée au changement. -->
               <ToggleSwitch v-model="data.active" @change="toggleActive(data)" />
               <Tag :severity="data.active ? 'success' : 'secondary'" :value="data.active ? 'Actif' : 'Inactif'" />
             </div>
@@ -193,7 +164,7 @@ onMounted(() => {
           <template #body="{ data }">
             <div class="flex gap-2 justify-end">
               <Button icon="pi pi-pencil" severity="secondary" rounded @click="router.push(`/auth/configuration/scheduler/${data.id}/edit`)" />
-              <Button icon="pi pi-trash" severity="danger" rounded @click="deleteTask(data)" />
+              <ButtonDelete tooltip="Supprimer la tâche" :message="`Voulez-vous vraiment supprimer définitivement la tâche planifiée « ${data.name} » ?`" @confirm-delete="deleteTask(data)" />
             </div>
           </template>
         </Column>

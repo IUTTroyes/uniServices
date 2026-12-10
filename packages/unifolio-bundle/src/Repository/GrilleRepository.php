@@ -36,6 +36,8 @@ class GrilleRepository extends ServiceEntityRepository
             ->orderBy('g.libelle', 'ASC');
         if ($departement !== null) {
             $qb->andWhere('g.departement IS NULL OR g.departement = :departement')->setParameter('departement', $departement);
+        } else {
+            $qb->andWhere('g.departement IS NULL');
         }
 
         return $qb->getQuery()->getResult();

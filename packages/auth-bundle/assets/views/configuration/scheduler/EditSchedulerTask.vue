@@ -1,16 +1,15 @@
 <script setup lang="ts">
 import { ref, onMounted, computed } from 'vue';
 import { useRouter, useRoute } from 'vue-router';
-import api from '@helpers/axios';
-import { useToast } from 'primevue/usetoast';
-import Toast from 'primevue/toast';
+import { getSchedulerCommandsService, getSchedulerTaskService, createSchedulerTaskService, updateSchedulerTaskService } from '@/service/schedulerService';
+import { ErrorState, ListSkeleton, ValidatedInput, validationRules } from '@components';
 
 const router = useRouter();
 const route = useRoute();
-const toast = useToast();
 
 const isEdit = computed(() => !!route.params.id);
 const loading = ref(false);
+const hasError = ref(false);
 const saving = ref(false);
 
 const task = ref({
@@ -24,6 +23,14 @@ const task = ref({
 
 const argumentsText = ref('');
 const availableCommands = ref<any[]>([]);
+const commandOptions = computed(() => availableCommands.value.map(c => ({ label: c.name, value: c.name })));
+const commandDescription = computed(() => availableCommands.value.find(c => c.name === task.value.command)?.description ?? '');
+
+const formErrors = ref<Record<string, string | null>>({});
+const formValid = computed(() => Object.values(formErrors.value).every(error => error === null));
+const handleValidation = (field: string, result: { isValid: boolean; errorMessage: string | null }) => {
+  formErrors.value = { ...formErrors.value, [field]: result.isValid ? null : result.errorMessage };
+};
 
 // Presets pour l'expression Cron
 const cronPresets = [
@@ -37,15 +44,10 @@ const cronPresets = [
 
 const loadAvailableCommands = async () => {
   try {
-    const response = await api.get('/api/scheduler/available-commands');
-    availableCommands.value = response.data || [];
+    availableCommands.value = await getSchedulerCommandsService();
   } catch (error) {
-    toast.add({
-      severity: 'error',
-      summary: 'Erreur',
-      detail: 'Impossible de charger la liste des commandes disponibles.',
-      life: 3000
-    });
+    console.error('Erreur lors du chargement des commandes disponibles :', error);
+    hasError.value = true;
   }
 };
 
@@ -53,8 +55,7 @@ const loadTask = async () => {
   if (!isEdit.value) return;
   loading.value = true;
   try {
-    const response = await api.get(`/api/scheduler_tasks/${route.params.id}`);
-    const data = response.data;
+    const data = await getSchedulerTaskService(route.params.id);
     task.value = {
       name: data.name || '',
       description: data.description || '',
@@ -65,13 +66,8 @@ const loadTask = async () => {
     };
     argumentsText.value = (data.arguments || []).join(' ');
   } catch (error) {
-    toast.add({
-      severity: 'error',
-      summary: 'Erreur',
-      detail: 'Impossible de charger la tâche planifiée.',
-      life: 3000
-    });
-    router.push('/auth/configuration/scheduler');
+    console.error('Erreur lors du chargement de la tâche planifiée :', error);
+    hasError.value = true;
   } finally {
     loading.value = false;
   }
@@ -82,18 +78,7 @@ const setCronPreset = (expr: string) => {
 };
 
 const saveTask = async () => {
-  if (!task.value.name.trim()) {
-    toast.add({ severity: 'warn', summary: 'Validation', detail: 'Veuillez saisir un nom de tâche.', life: 3000 });
-    return;
-  }
-  if (!task.value.command) {
-    toast.add({ severity: 'warn', summary: 'Validation', detail: 'Veuillez sélectionner une commande.', life: 3000 });
-    return;
-  }
-  if (!task.value.cronExpression.trim()) {
-    toast.add({ severity: 'warn', summary: 'Validation', detail: 'Veuillez saisir une expression Cron.', life: 3000 });
-    return;
-  }
+  if (!formValid.value) return;
 
   saving.value = true;
 
@@ -113,32 +98,17 @@ const saveTask = async () => {
 
   try {
     if (isEdit.value) {
-      await api.patch(
-        `/api/scheduler_tasks/${route.params.id}`, 
-        payload,
-        { headers: { 'Content-Type': 'application/merge-patch+json' } }
-      );
-      toast.add({ severity: 'success', summary: 'Succès', detail: 'Tâche planifiée mise à jour.', life: 3000 });
+      await updateSchedulerTaskService(route.params.id, payload);
     } else {
-      await api.post(
-        '/api/scheduler_tasks', 
-        payload,
-        { headers: { 'Content-Type': 'application/ld+json' } }
-      );
-      toast.add({ severity: 'success', summary: 'Succès', detail: 'Tâche planifiée créée.', life: 3000 });
+      await createSchedulerTaskService(payload);
     }
     
     // Attendre un peu avant redirection
     setTimeout(() => {
       router.push('/auth/configuration/scheduler');
     }, 1000);
-  } catch (error) {
-    toast.add({
-      severity: 'error',
-      summary: 'Erreur',
-      detail: 'Une erreur est survenue lors de l\'enregistrement.',
-      life: 3000
-    });
+  } catch {
+    // Erreur affichée par apiCall.
   } finally {
     saving.value = false;
   }
@@ -154,7 +124,6 @@ onMounted(async () => {
 
 <template>
   <div class="h-full p-4 max-w-4xl mx-auto">
-    <Toast />
 
     <div class="flex items-center gap-4 mb-6">
       <Button icon="pi pi-arrow-left" severity="secondary" rounded @click="router.push('/auth/configuration/scheduler')" />
@@ -169,61 +138,69 @@ onMounted(async () => {
       </div>
     </div>
 
-    <div v-if="loading" class="card p-8 text-center bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 shadow-sm">
-      <i class="pi pi-spin pi-spinner text-4xl text-primary"></i>
-      <p class="mt-4 text-slate-500">Chargement de la tâche...</p>
-    </div>
+    <ErrorState v-if="hasError" />
+    <ListSkeleton v-else-if="loading" />
 
     <div v-else class="card p-6 bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col gap-6">
-      <!-- Nom de la tâche -->
-      <div class="flex flex-col gap-2">
-        <label for="task-name" class="font-semibold text-slate-700 dark:text-slate-300">Nom de la tâche</label>
-        <InputText id="task-name" v-model="task.name" placeholder="Ex: Relance des Questionnaires de fin d'année" class="w-full" />
-      </div>
+      <ValidatedInput
+        v-model="task.name"
+        name="name"
+        label="Nom de la tâche"
+        placeholder="Ex: Relance des Questionnaires de fin d'année"
+        :rules="[validationRules.required]"
+        compact
+        @validation="result => handleValidation('name', result)"
+      />
 
-      <!-- Description -->
-      <div class="flex flex-col gap-2">
-        <label for="task-description" class="font-semibold text-slate-700 dark:text-slate-300">Description</label>
-        <Textarea id="task-description" v-model="task.description" rows="3" placeholder="Saisissez une courte description de son rôle..." class="w-full" />
-      </div>
+      <ValidatedInput
+        v-model="task.description"
+        name="description"
+        label="Description"
+        type="textarea"
+        :rows="3"
+        placeholder="Saisissez une courte description de son rôle..."
+        compact
+      />
 
       <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-        <!-- Commande Symfony -->
-        <div class="flex flex-col gap-2">
-          <label for="task-command" class="font-semibold text-slate-700 dark:text-slate-300">Commande Symfony</label>
-          <Dropdown 
-            id="task-command" 
-            v-model="task.command" 
-            :options="availableCommands" 
-            optionLabel="name" 
-            optionValue="name" 
-            placeholder="Sélectionnez une commande console" 
-            class="w-full" 
-          >
-            <template #option="slotProps">
-              <div>
-                <div class="font-semibold font-mono text-sm">{{ slotProps.option.name }}</div>
-                <div class="text-xs text-slate-400">{{ slotProps.option.description }}</div>
-              </div>
-            </template>
-          </Dropdown>
-        </div>
+        <ValidatedInput
+          v-model="task.command"
+          name="command"
+          label="Commande Symfony"
+          type="select"
+          :options="commandOptions"
+          :filter="true"
+          placeholder="Sélectionnez une commande console"
+          :help-text="commandDescription"
+          :rules="[validationRules.required]"
+          compact
+          @validation="result => handleValidation('command', result)"
+        />
 
-        <!-- Arguments & Options -->
-        <div class="flex flex-col gap-2">
-          <label for="task-arguments" class="font-semibold text-slate-700 dark:text-slate-300">Arguments & Options</label>
-          <InputText id="task-arguments" v-model="argumentsText" placeholder="Ex: --days=3 -vv" class="w-full font-mono text-sm" />
-          <small class="text-slate-400">Séparez les arguments et options par des espaces simples.</small>
-        </div>
+        <ValidatedInput
+          v-model="argumentsText"
+          name="arguments"
+          label="Arguments & Options"
+          placeholder="Ex: --days=3 -vv"
+          help-text="Séparez les arguments et options par des espaces simples."
+          input-class="w-full font-mono text-sm"
+          compact
+        />
       </div>
 
       <!-- Planification Cron -->
       <div class="flex flex-col gap-2">
-        <label for="task-cron" class="font-semibold text-slate-700 dark:text-slate-300">Expression Cron</label>
-        <div class="flex gap-4">
-          <InputText id="task-cron" v-model="task.cronExpression" placeholder="Ex: 0 2 * * *" class="w-full font-mono" />
-        </div>
-        
+        <ValidatedInput
+          v-model="task.cronExpression"
+          name="cronExpression"
+          label="Expression Cron"
+          placeholder="Ex: 0 2 * * *"
+          input-class="w-full font-mono"
+          :rules="[validationRules.required]"
+          compact
+          @validation="result => handleValidation('cronExpression', result)"
+        />
+
         <!-- Description du codage cron -->
         <div class="flex flex-col gap-1 p-3 bg-slate-50 dark:bg-slate-800 rounded-lg border border-slate-200 dark:border-slate-700">
           <span class="text-xs font-semibold text-slate-500 dark:text-slate-400">Structure d'une expression Cron (5 champs séparés par des espaces) :</span>
@@ -269,22 +246,19 @@ onMounted(async () => {
       </div>
 
       <!-- Activation / Désactivation -->
-      <div class="flex items-center justify-between p-4 bg-slate-50 dark:bg-slate-800 rounded-lg border border-slate-200 dark:border-slate-700">
-        <div>
-          <div class="font-semibold text-slate-800 dark:text-white">Activer la planification</div>
-          <div class="text-xs text-slate-400 mt-0.5">Si décoché, la tâche sera ignorée par le planificateur.</div>
-        </div>
-        <ToggleSwitch v-model="task.active" />
+      <div class="p-4 bg-slate-50 dark:bg-slate-800 rounded-lg border border-slate-200 dark:border-slate-700">
+        <ValidatedInput v-model="task.active" name="task-active" type="toggle" label="Activer la planification" help-text="Si désactivé, la tâche sera ignorée par le planificateur." compact />
       </div>
 
       <!-- Actions -->
       <div class="flex justify-end gap-3 mt-4">
         <Button label="Annuler" severity="secondary" @click="router.push('/auth/configuration/scheduler')" />
         <Button 
-          :label="saving ? 'Enregistrement...' : 'Enregistrer'" 
-          :icon="saving ? 'pi pi-spin pi-spinner' : 'pi pi-check'" 
+          label="Enregistrer"
+          icon="pi pi-check"
+          :loading="saving"
           severity="primary" 
-          :disabled="saving"
+          :disabled="saving || !formValid"
           @click="saveTask" 
         />
       </div>

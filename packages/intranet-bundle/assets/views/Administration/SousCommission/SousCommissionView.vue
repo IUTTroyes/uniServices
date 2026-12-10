@@ -2,7 +2,8 @@
 import ContexteSelection from '@components/components/Structure/ContexteSelection.vue';
 import { ref, computed, onMounted, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { HeaderComponent, SimpleSkeleton, Kpi } from '@components';
+import { ErrorState, HeaderComponent, ListSkeleton, SimpleSkeleton, Kpi, ValidatedInput, validationRules } from '@components';
+import { showDanger } from '@helpers/toast.js';
 import {
   UsersIcon,
   ChartBarIcon,
@@ -13,14 +14,16 @@ import {
 import { useAnneeStore, useAnneeUnivStore, useUsersStore } from '@stores';
 import { getAnneesService, getSemestresService } from '@requests';
 import {
-  getCommissionSemestre,
-  validerCommission, rouvrirCommission, restaurerCommission, getHistoriqueCommission,
+  getCommissionSemestreService,
+  validerCommissionService, rouvrirCommissionService, restaurerCommissionService, getHistoriqueCommissionService,
   type CommissionRevision,
   type CommissionViewData,
   type CommissionRow,
 } from '@/service/commissionService';
 import SousCommissionApcTable from './components/SousCommissionApcTable.vue';
 import SousCommissionClassiqueTable from './components/SousCommissionClassiqueTable.vue';
+
+const OPTIONS_DECISION = [{ label: 'Validé', value: true }, { label: 'Non validé', value: false }];
 
 const route = useRoute();
 const router = useRouter();
@@ -50,6 +53,7 @@ const isLoadingSemestres = ref(true);
 const commissionData = ref<CommissionViewData | null>(null);
 const isLoadingCommission = ref(false);
 const errorMessage = ref<string | null>(null);
+const erreurChargement = ref<string | null>(null);
 
 const validationDialog = ref(false);
 const reouvertureDialog = ref(false);
@@ -76,7 +80,7 @@ const valider = async () => {
   saving.value = true;
   try {
     const decisions = Object.entries(decisionsJury.value).map(([id, d]) => ({ inscriptionId: Number(id), decision: d.decision as boolean, motif: d.motif || null }));
-    commissionData.value = await validerCommission(selectedSemestre.value.id, commissionData.value.empreinte, decisions);
+    commissionData.value = await validerCommissionService(selectedSemestre.value.id, commissionData.value.empreinte, decisions);
     validationDialog.value = false;
     errorMessage.value = null;
   } catch (e) { errorMessage.value = messageErreur(e); }
@@ -87,7 +91,7 @@ const rouvrir = async () => {
   if (!revision || !selectedSemestre.value) return;
   saving.value = true;
   try {
-    commissionData.value = await rouvrirCommission(selectedSemestre.value.id, revision.numero, motifReouverture.value);
+    commissionData.value = await rouvrirCommissionService(selectedSemestre.value.id, revision.numero, motifReouverture.value);
     reouvertureDialog.value = false;
     motifReouverture.value = '';
     errorMessage.value = null;
@@ -98,13 +102,13 @@ const voirHistorique = async () => {
   if (!selectedSemestre.value) return;
   saving.value = true;
   try {
-    historique.value = await getHistoriqueCommission(selectedSemestre.value.id);
+    historique.value = await getHistoriqueCommissionService(selectedSemestre.value.id);
     historiqueSelection.value = null;
     revisionARestaurer.value = null;
     motifRestauration.value = '';
     erreurRestauration.value = null;
     historiqueDialog.value = true;
-  } catch (e) { errorMessage.value = messageErreur(e); }
+  } catch (e) { showDanger(messageErreur(e)); }
   finally { saving.value = false; }
 };
 
@@ -120,7 +124,7 @@ const restaurer = async () => {
   saving.value = true;
   erreurRestauration.value = null;
   try {
-    commissionData.value = await restaurerCommission(selectedSemestre.value.id, revisionARestaurer.value.numero, numeroRevision, motifRestauration.value.trim());
+    commissionData.value = await restaurerCommissionService(selectedSemestre.value.id, revisionARestaurer.value.numero, numeroRevision, motifRestauration.value.trim());
     historiqueDialog.value = false;
     errorMessage.value = null;
   } catch (e) {
@@ -201,16 +205,17 @@ const loadCommission = async () => {
 
   isLoadingCommission.value = true;
   errorMessage.value = null;
+  erreurChargement.value = null;
 
   try {
-    const data = await getCommissionSemestre(semestreId);
+    const data = await getCommissionSemestreService(semestreId);
     if (requestId === commissionRequestId && sameId(selectedSemestre.value?.id, semestreId)) {
       commissionData.value = data;
     }
   } catch (e: any) {
     console.error('Erreur chargement commission:', e);
     if (requestId === commissionRequestId) {
-      errorMessage.value = e?.response?.data?.error || 'Impossible de charger la commission pour ce semestre.';
+      erreurChargement.value = e?.response?.data?.error || 'Impossible de charger la commission pour ce semestre.';
       commissionData.value = null;
     }
   } finally {
@@ -525,17 +530,8 @@ watch([departementId, selectedAnneeUnivId], async () => {
       />
     </div>
 
-    <!-- Message d'erreur -->
-    <div v-if="errorMessage" class="p-4 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 text-rose-700 dark:text-rose-300 text-sm flex items-center gap-3">
-      <i class="pi pi-exclamation-circle text-lg"></i>
-      <span>{{ errorMessage }}</span>
-    </div>
-
-    <!-- Loader de commission -->
-    <div v-if="isLoadingCommission" class="card p-8 rounded-xl border border-surface-200 dark:border-surface-800 bg-surface-0 dark:bg-surface-900 flex flex-col items-center justify-center gap-3">
-      <i class="pi pi-spin pi-spinner text-3xl text-primary-500"></i>
-      <span class="text-sm text-surface-500">Calcul et chargement des moyennes de la sous-commission en cours...</span>
-    </div>
+    <ErrorState v-if="erreurChargement" :message="erreurChargement" />
+    <ListSkeleton v-else-if="isLoadingCommission" />
 
     <section v-if="commissionData && !isLoadingCommission" class="card space-y-4">
       <p v-if="estValidee" class="font-medium">
@@ -596,10 +592,11 @@ watch([departementId, selectedAnneeUnivId], async () => {
         <thead><tr><th class="text-left">Étudiant</th><th>Proposition calculée</th><th>Décision du jury</th><th>Motif de dérogation</th></tr></thead>
         <tbody><tr v-for="row in commissionData?.rows ?? []" :key="row.scolariteSemestreId">
           <td>{{ row.nom }} {{ row.prenom }}</td><td>{{ row.decisionLibelle }}</td>
-          <td class="p-2"><select v-if="decisionsJury[row.scolariteSemestreId]" v-model="decisionsJury[row.scolariteSemestreId].decision" class="border rounded p-2" :disabled="saving">
-            <option :value="null">Choisir</option><option :value="true">Validé</option><option :value="false">Non validé</option>
-          </select></td>
-          <td><input v-if="decisionsJury[row.scolariteSemestreId]" v-model="decisionsJury[row.scolariteSemestreId].motif" class="border rounded p-2 w-full" aria-label="Motif de dérogation" :disabled="saving" /></td>
+          <td class="p-2"><ValidatedInput v-if="decisionsJury[row.scolariteSemestreId]" v-model="decisionsJury[row.scolariteSemestreId].decision"
+            :name="`decision-jury-${row.scolariteSemestreId}`" type="select" :options="OPTIONS_DECISION" placeholder="Choisir"
+            :disabled="saving" :input-attrs="{ 'aria-label': 'Décision du jury' }" compact /></td>
+          <td><ValidatedInput v-if="decisionsJury[row.scolariteSemestreId]" v-model="decisionsJury[row.scolariteSemestreId].motif"
+            :name="`motif-derogation-${row.scolariteSemestreId}`" :disabled="saving" :input-attrs="{ 'aria-label': 'Motif de dérogation' }" compact /></td>
         </tr></tbody>
       </table>
       <Message v-if="errorMessage" severity="error" class="mt-4">{{ errorMessage }}</Message>
@@ -607,8 +604,7 @@ watch([departementId, selectedAnneeUnivId], async () => {
     </Dialog>
     <Dialog v-model:visible="reouvertureDialog" modal header="Rouvrir la sous-commission" :closable="!saving">
       <p class="mb-4">La révision actuelle sera invalidée et conservée dans l’historique. Les résultats redeviendront provisoires.</p>
-      <label for="motif-reouverture" class="block mb-2">Motif obligatoire</label>
-      <textarea id="motif-reouverture" v-model="motifReouverture" class="border rounded p-2 w-full" :disabled="saving" />
+      <ValidatedInput v-model="motifReouverture" name="motif-reouverture" label="Motif" type="textarea" :rows="3" :disabled="saving" :rules="[validationRules.required]" />
       <Message v-if="errorMessage" severity="error">{{ errorMessage }}</Message>
       <template #footer><Button label="Annuler" severity="secondary" :disabled="saving" @click="reouvertureDialog = false" /><Button label="Rouvrir et invalider" severity="warn" :loading="saving" :disabled="!motifReouverture.trim()" @click="rouvrir" /></template>
     </Dialog>
@@ -623,8 +619,7 @@ watch([departementId, selectedAnneeUnivId], async () => {
       </div>
       <form v-if="revisionARestaurer" class="border rounded p-3 mb-3" @submit.prevent="restaurer">
         <p class="mb-3">Les résultats de la révision {{ revisionARestaurer.numero }} deviendront officiels dans une nouvelle révision validée.</p>
-        <label for="motif-restauration" class="block">Motif de restauration</label>
-        <InputText id="motif-restauration" v-model="motifRestauration" class="w-full mb-3" required :disabled="saving" />
+        <ValidatedInput v-model="motifRestauration" name="motif-restauration" label="Motif de restauration" class="mb-3" :disabled="saving" :rules="[validationRules.required]" />
         <Message v-if="erreurRestauration" severity="error" class="mb-3">{{ erreurRestauration }}</Message>
         <Button type="button" label="Annuler" text :disabled="saving" @click="revisionARestaurer = null" />
         <Button type="submit" label="Confirmer la restauration" :loading="saving" :disabled="saving || !motifRestauration.trim()" />

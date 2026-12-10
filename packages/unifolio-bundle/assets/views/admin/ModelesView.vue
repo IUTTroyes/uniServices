@@ -1,33 +1,32 @@
 <script setup>
-import { showDanger } from '@helpers/toast';
+import SupprimerElement from '../../components/SupprimerElement.vue';
 import { onMounted, reactive, ref } from 'vue';
 import { useRouter } from 'vue-router';
-import { HeaderComponent, EmptyState, Card, LoadingBar } from '@components';
+import { HeaderComponent, EmptyState, Card, ValidatedInput, ListSkeleton, ErrorState } from '@components';
 import Button from 'primevue/button';
 import Dialog from 'primevue/dialog';
-import InputText from 'primevue/inputtext';
-import Textarea from 'primevue/textarea';
-import Select from 'primevue/select';
 import SelectButton from 'primevue/selectbutton';
 import Tag from 'primevue/tag';
-import { modeleService, messagesErreur } from '../../requests/portfolioService';
-import campagneService from '../../requests/campagneService';
+import { modeleService, messagesErreur } from '../../service/portfolioService';
+import adminService from '../../service/adminService';
 
 const router = useRouter();
 const modeles = ref([]);
 const formations = ref([]);
 const chargement = ref(true);
+const erreurChargement = ref(null);
 const dialogue = ref(false);
 const envoi = ref(false);
 const form = reactive({ libelle: '', description: '', portee: 'departement', diplome: null });
 
 const charger = async () => {
+  erreurChargement.value = null;
   try {
-    const [{ data: liste }, { data: options }] = await Promise.all([modeleService.liste(), campagneService.options()]);
+    const [liste, options] = await Promise.all([modeleService.liste(), adminService.formations()]);
     modeles.value = liste;
     formations.value = options.formations;
   } catch (e) {
-    showDanger(messagesErreur(e).join(' '), 'Chargement impossible', 6000);
+    erreurChargement.value = messagesErreur(e).join(' ');
   } finally {
     chargement.value = false;
   }
@@ -42,11 +41,11 @@ const ouvrir = () => {
 const creer = async () => {
   envoi.value = true;
   try {
-    const { data } = await modeleService.creer(form);
+    const data = await modeleService.creer(form);
     dialogue.value = false;
     router.push(`/unifolio/admin/modeles/${data.uuid}`);
-  } catch (e) {
-    showDanger(messagesErreur(e).join(' '), 'Création impossible', 7000);
+  } catch {
+    // erreur déjà signalée par le service (apiCall)
   } finally {
     envoi.value = false;
   }
@@ -54,10 +53,10 @@ const creer = async () => {
 
 const adapter = async (m) => {
   try {
-    const { data } = await modeleService.dupliquer(m.uuid, { portee: 'departement', libelle: `${m.libelle} (département)` });
+    const data = await modeleService.dupliquer(m.uuid, { portee: 'departement', libelle: `${m.libelle} (département)` });
     router.push(`/unifolio/admin/modeles/${data.uuid}`);
-  } catch (e) {
-    showDanger(messagesErreur(e).join(' '), 'Copie impossible', 7000);
+  } catch {
+    // erreur déjà signalée par le service (apiCall)
   }
 };
 
@@ -79,7 +78,8 @@ const libellePortee = { national: 'National', departement: 'Département', diplo
     </template>
   </HeaderComponent>
 
-  <LoadingBar v-if="chargement" />
+  <ListSkeleton v-if="chargement" />
+  <ErrorState v-else-if="erreurChargement" compact :message="erreurChargement" />
   <EmptyState
     v-else-if="modeles.length === 0"
     icon="pi pi-clone"
@@ -103,7 +103,8 @@ const libellePortee = { national: 'National', departement: 'Département', diplo
       </div>
       <div class="flex gap-2 mt-auto">
         <Button :label="m.modifiable ? 'Modifier' : 'Consulter'" :icon="m.modifiable ? 'pi pi-pencil' : 'pi pi-eye'" size="small" outlined @click="router.push(`/unifolio/admin/modeles/${m.uuid}`)" />
-        <Button v-if="!m.modifiable" label="Adapter pour mon département" icon="pi pi-copy" size="small" text @click="adapter(m)" />
+        <SupprimerElement v-if="m.modifiable" titre="Supprimer le modèle" :message="`Supprimer définitivement « ${m.libelle} » ?`" :supprimer="() => modeleService.supprimer(m.uuid)" @supprime="charger" />
+          <Button v-if="!m.modifiable" label="Adapter pour mon département" icon="pi pi-copy" size="small" text @click="adapter(m)" />
       </div>
     </Card>
   </div>
@@ -111,17 +112,16 @@ const libellePortee = { national: 'National', departement: 'Département', diplo
   <Dialog v-model:visible="dialogue" header="Nouveau modèle" modal :style="{ width: '34rem' }" :breakpoints="{ '640px': '95vw' }">
     <div class="flex flex-col gap-4">
       <div class="flex flex-col gap-1">
-        <label for="m-libelle" class="font-medium">Libellé</label>
-        <InputText id="m-libelle" v-model="form.libelle" />
+        <ValidatedInput v-model="form.libelle" name="m-libelle" label="Libellé" compact />
       </div>
       <div class="flex flex-col gap-1">
         <span class="font-medium">S'applique à</span>
+        <!-- Exception ValidatedInput : SelectButton (bouton segmenté), non couvert par ValidatedInput. -->
         <SelectButton v-model="form.portee" :options="[{ v: 'departement', l: 'Mon département' }, { v: 'diplome', l: 'Une formation' }]" option-label="l" option-value="v" :allow-empty="false" />
-        <Select v-if="form.portee === 'diplome'" v-model="form.diplome" :options="formations" option-label="libelle" option-value="id" filter placeholder="Choisir la formation" class="mt-2" />
+        <ValidatedInput v-if="form.portee === 'diplome'" v-model="form.diplome" name="m-diplome" type="select" :options="formations.map(f => ({ label: f.libelle, value: f.id }))" filter placeholder="Choisir la formation" :input-attrs="{ 'aria-label': 'Formation' }" class="mt-2" compact />
       </div>
       <div class="flex flex-col gap-1">
-        <label for="m-desc" class="font-medium">Description</label>
-        <Textarea id="m-desc" v-model="form.description" rows="3" auto-resize />
+        <ValidatedInput v-model="form.description" name="m-desc" label="Description" type="textarea" :rows="3" :input-attrs="{ autoResize: true }" compact />
       </div>
     </div>
     <template #footer>

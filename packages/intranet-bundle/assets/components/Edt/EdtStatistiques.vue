@@ -658,6 +658,7 @@ const exportDataHeures = async () => {
         <template #fallback>
           <div>
             <div>Mes statistiques</div>
+            <!-- Filtre d'affichage : ToggleSwitch PrimeVue, hors ValidatedInput. -->
             <ToggleSwitch
                 v-model="selectedEnseignantId"
                 @change="!selectedEnseignantId ? selectedEnseignantId = null : selectedEnseignantId = usersStore.user.id"

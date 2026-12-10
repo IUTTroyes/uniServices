@@ -1,16 +1,13 @@
 <script setup>
 import { ref, onMounted, computed } from 'vue'
-import { HeaderComponent, ButtonEdit, PhotoUser } from '@components'
-import { getPersonnelsService } from '@requests'
+import { EmptyState, ErrorState, HeaderComponent, ButtonEdit, PhotoUser, PermissionGuard } from '@components'
+import { getPersonnelsService, getPermissionsParModuleService, updateDepartementPersonnelAccesService } from '@requests'
 import { useEtablissementStore, useAnneeUnivStore, useUsersStore } from '@stores'
-import api from '@helpers/axios'
-import { hasPermission } from '@utils/permissions'
 import { normalizeIutDirectionRoles } from '@utils/roleCatalog'
 import AccessPersonnelDialog from "./components/AccessPersonnelDialog.vue";
 import CreatePersonnelDialog from "./components/CreatePersonnelDialog.vue";
 import { usePersonnelFilters } from '@composables/filters/usersFilters/usePersonnelFilters.ts';
 
-const isSuperAdmin = computed(() => hasPermission('SUPER_ADMIN'))
 const anneeUnivStore = useAnneeUnivStore();
 const selectedAnneeUniversitaireId = computed(() => anneeUnivStore.selectedAnneeUniv?.id ?? null);
 const etablissementStore = useEtablissementStore()
@@ -22,6 +19,7 @@ const accessDialogVisible = ref(false)
 const createDialogVisible = ref(false)
 const permissionCatalog = ref({})
 const isLoading = ref(false)
+const hasError = ref(false)
 const isSaving = ref(false)
 const page = ref(0)
 const rowOptions = [30, 60, 120]
@@ -34,6 +32,7 @@ const flattenUnique = (values = []) => [...new Set((Array.isArray(values) ? valu
 
 const getPersonnels = async () => {
   isLoading.value = true
+  hasError.value = false
   try {
     const params = {
       anneeUniversitaire: selectedAnneeUniversitaireId.value,
@@ -55,14 +54,16 @@ const getPersonnels = async () => {
           }))
         : [],
     }))
+  } catch (error) {
+    console.error('Erreur lors du chargement des personnels :', error)
+    hasError.value = true
   } finally {
     isLoading.value = false
   }
 }
 
 const getPermissionCatalog = async () => {
-  const response = await api.get('/api/security/permissions')
-  permissionCatalog.value = response.data ?? {}
+  permissionCatalog.value = await getPermissionsParModuleService()
 }
 
 const openAccessDialog = (personnel) => {
@@ -81,8 +82,9 @@ const saveAccess = async () => {
       selectedPersonnel.value.departements.map(async (department) => {
         if (!department.id) return
 
-        await api.patch(
-          `/api/structure_departement_personnels/${department.id}`,
+        // Un appel par département : pas de toast par appel.
+        await updateDepartementPersonnelAccesService(
+          department.id,
           {
             packages: flattenUnique(department.packages),
             permissions: flattenUnique(department.permissions),
@@ -90,7 +92,7 @@ const saveAccess = async () => {
             defaut: !!department.defaut,
             affectation: !!department.affectation,
           },
-          { headers: { 'Content-Type': 'application/merge-patch+json' } }
+          false
         )
       })
     )
@@ -146,9 +148,11 @@ watchChanges(async() => {
     description="Visualisez et gérez les rôles, permissions et packages par affectation départementale."
   />
 
-  <div v-if="isSuperAdmin" class="flex justify-end mb-3">
+  <PermissionGuard permission="isSuperAdmin">
+  <div class="flex justify-end mb-3">
     <Button as="router-link" to="/auth/configuration/aide-acces" label="Rôles et accès : aide globale" icon="pi pi-question-circle" severity="secondary" text size="small" data-test="lien-aide-acces" />
   </div>
+  </PermissionGuard>
   <div class="card">
     <div class="flex flex-col md:flex-row justify-between items-start w-full card-header">
       <div>
@@ -167,7 +171,9 @@ watchChanges(async() => {
       <Message severity="info" :closable="false" icon="pi pi-info-circle" class="mb-2">
       Maintenez Ctrl ou Cmd et cliquez sur plusieurs colonnes pour trier par plusieurs champs à la fois.
       </Message>
+      <ErrorState v-if="hasError" compact />
       <DataTable
+        v-else
         :value="personnels"
         v-model:expandedRows="expandedRows"
         dataKey="_rowKey"
@@ -190,6 +196,7 @@ watchChanges(async() => {
         @page="onPageChange($event)"
         @sort="onSortChange($event)"
         @update:rows="limit = $event">
+        <template #empty><EmptyState compact icon="pi pi-users" title="Aucun personnel trouvé." /></template>
         <Column expander style="width: 3rem" />
         <Column field="photo" :showFilterMenu="false" header="" style="width: 4rem">
           <template #body="{ data }">
@@ -273,14 +280,12 @@ watchChanges(async() => {
               </span>
             </div>
 
-            <Message
+            <EmptyState
               v-if="!slotProps.data.departements?.length"
-              severity="info"
-              :closable="false"
-              icon="pi pi-info-circle"
-            >
-              Aucun département affecté.
-            </Message>
+              compact
+              icon="pi pi-building"
+              title="Aucun département affecté."
+            />
 
             <DataTable
               v-else

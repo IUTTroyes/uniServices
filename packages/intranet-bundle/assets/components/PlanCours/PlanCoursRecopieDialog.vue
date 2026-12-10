@@ -1,6 +1,7 @@
 <script setup>
 import { computed, ref, watch } from 'vue'
 import { createPlanCoursService } from '@requests'
+import { ValidatedInput, validationRules } from '@components'
 import { showSuccess, showDanger } from '@helpers/toast'
 
 const props = defineProps({
@@ -38,7 +39,7 @@ const planOptions = computed(() => {
   return props.availablePlans
     .filter(p => p.planCours?.id && p.planCours.id !== props.targetPlanCoursId)
     .map(p => ({
-      id: p.planCours.id,
+      value: p.planCours.id,
       label: `${p.enseignement.codeEnseignement} - ${p.enseignement.libelle} (${p.planCours.etatLibelle})`
     }))
 })
@@ -77,19 +78,16 @@ const handleRecopie = async () => {
         La recopie dupliquera les objectifs, la description, les volumes horaires prévus, les modalités d'évaluation et l'ensemble des séquences d'apprentissage vers votre plan de cours actuel.
       </Message>
 
-      <div class="flex flex-col gap-2">
-        <label for="sourcePlan" class="font-semibold text-sm">Sélectionnez le plan de cours source :</label>
-        <Select
-          id="sourcePlan"
-          v-model="selectedSourceId"
-          :options="planOptions"
-          optionLabel="label"
-          optionValue="id"
-          placeholder="Choisir un module à copier..."
-          filter
-          class="w-full"
-        />
-      </div>
+      <ValidatedInput
+        v-model="selectedSourceId"
+        name="sourcePlan"
+        type="select"
+        label="Plan de cours source"
+        :options="planOptions"
+        :filter="true"
+        placeholder="Choisir un module à copier..."
+        :rules="[validationRules.required]"
+      />
     </div>
 
     <template #footer>

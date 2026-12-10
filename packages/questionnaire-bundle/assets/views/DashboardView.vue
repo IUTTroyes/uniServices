@@ -4,7 +4,7 @@ import DashboardStudent from '../components/Dashboard/DashboardStudent.vue';
 import DashboardAdmin from '../components/Dashboard/DashboardAdmin.vue';
 import { useSurveyStore } from '@/stores/survey';
 import { useUsersStore } from '@stores';
-import { HeaderComponent } from '@components';
+import { EmptyState, HeaderComponent } from '@components';
 import Button from 'primevue/button';
 import { hasPermission } from '@utils/permissions';
 
@@ -14,10 +14,7 @@ const surveyStore = useSurveyStore();
 const activeTab = ref<'admin' | 'teacher'>('admin');
 
 // Pilotage : mêmes rôles que côté serveur (QuestionnaireAccess).
-const isQualiteUser = computed(() => hasPermission([
-  'isQualite', 'ROLE_QUESTIONNAIRE_MANAGER', 'isChefDepartement',
-  'isDirecteurEtudes', 'isDirection', 'ROLE_ADMIN', 'SUPER_ADMIN',
-]));
+const isQualiteUser = computed(() => hasPermission('canManageQuestionnaires'));
 const isTeacherUser = computed(() => hasPermission('isEnseignant'));
 const isStudentUser = computed(() => hasPermission('isEtudiant'));
 
@@ -79,7 +76,12 @@ onMounted(async () => {
       <DashboardAdmin v-if="currentView === 'admin'" />
       <!-- Questionnaires à remplir : étudiants et personnels invités -->
       <DashboardStudent v-else-if="currentView === 'teacher' || currentView === 'student'" />
-      <Message v-else severity="info">Aucun dashboard n’est disponible avec vos responsabilités actuelles. Vous pouvez consulter les questionnaires depuis le menu.</Message>
+      <EmptyState
+        v-else
+        icon="pi pi-info-circle"
+        title="Aucun tableau de bord disponible"
+        description="Aucun tableau de bord n’est disponible avec vos responsabilités actuelles. Vous pouvez consulter les questionnaires depuis le menu."
+      />
     </div>
   </div>
 </template>

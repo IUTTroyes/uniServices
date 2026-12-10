@@ -24,6 +24,7 @@ defineEmits(['action']);
       <div v-if="mission.destinations" class="text-sm">Destination(s) · {{ mission.destinations }}</div>
     </div>
     <div class="flex flex-wrap items-center gap-2">
+      <Tag v-if="mission.proprietaire" severity="secondary" icon="pi pi-user" value="Ma réservation" />
       <Tag v-if="mission.urgence" severity="warn" value="Urgence · sans validation préalable" />
       <Tag :value="statut[0]" :severity="statut[1]" />
       <PermissionGuard :permission="mission.peutDecider">

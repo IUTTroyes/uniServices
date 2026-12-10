@@ -174,12 +174,7 @@ const createEtudiant = async () => {
         });
       } catch (error) {
         console.error('Erreur lors de l\'import des étudiants :', error);
-        toast.add({
-          severity: 'error',
-          summary: 'Erreur',
-          detail: 'Une erreur est survenue lors de l\'import des étudiants. Veuillez réessayer plus tard.',
-          life: 5000,
-        });
+        // Toast d'erreur affiché par apiCall.
       }
     };
 
@@ -253,8 +248,8 @@ const downloadCsv = () => {
             </Message>
             <Button label="Voir les codes étape" class="mx-auto" @click="visible = true"/>
           </div>
-          <Toast />
           <!--    todo: définir la taille max du fichier      -->
+          <!-- Exception ValidatedInput : zone de dépôt FileUpload avec gabarits personnalisés (#header, #content). -->
           <FileUpload
               name="csvUpload"
               :multiple="false"
@@ -318,7 +313,7 @@ const downloadCsv = () => {
               </ul>
             </Message>
           </div>
-          <Toast />
+          <!-- Exception ValidatedInput : zone de dépôt FileUpload avec gabarits personnalisés (#header, #content). -->
           <FileUpload
               name="zipUpload"
               :multiple="false"

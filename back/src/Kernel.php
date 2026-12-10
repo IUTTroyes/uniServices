@@ -8,6 +8,8 @@ use App\Extension\PerimetreAnnuelProviderInterface;
 use App\Extension\SuppressionBloqueeInterface;
 use App\Notification\NotificationTypeProviderInterface;
 use Symfony\Bundle\FrameworkBundle\Kernel\MicroKernelTrait;
+use Symfony\Component\DependencyInjection\Compiler\CompilerPassInterface;
+use Symfony\Component\DependencyInjection\Compiler\PassConfig;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
 use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigurator;
 use Symfony\Component\HttpKernel\Bundle\Bundle;
@@ -27,6 +29,7 @@ class Kernel extends BaseKernel
         AffectationsEnseignementInterface::class => 'app.affectations_enseignement',
         PerimetreAnnuelProviderInterface::class => 'app.perimetre_annuel',
         SuppressionBloqueeInterface::class => 'app.suppression_bloquee',
+        \App\Extension\PerimetreGlobalInterface::class => 'app.perimetre_global',
     ];
 
     /** Application servie : « intranet » (tous les packages) ou un fichier de config/distributions/. */
@@ -94,5 +97,22 @@ class Kernel extends BaseKernel
         foreach (self::EXTENSIONS as $interface => $tag) {
             $container->registerForAutoconfiguration($interface)->addTag($tag);
         }
+
+        // La reprise de l'intranet V3 alimente aussi les tables de l'intranet : sans ce package, elle n'est pas chargée.
+        $container->addCompilerPass(new class implements CompilerPassInterface {
+            public function process(ContainerBuilder $container): void
+            {
+                if (isset($container->getParameter('kernel.bundles')['IntranetBundle'])) {
+                    return;
+                }
+                foreach ($container->getDefinitions() as $id => $definition) {
+                    // Les définitions dérivées (« .instanceof.… ») portent le nom de la classe dans leur identifiant.
+                    $classe = (string) ($definition->getClass() ?? $id);
+                    if (preg_match('~(^|\.)App\\\\(Migration\\\\IntranetV3\\\\|Command\\\\(Migrate|Verify)IntranetV3Command)~', $classe.' '.$id) === 1) {
+                        $container->removeDefinition($id);
+                    }
+                }
+            }
+        }, PassConfig::TYPE_BEFORE_OPTIMIZATION, 100);
     }
 }

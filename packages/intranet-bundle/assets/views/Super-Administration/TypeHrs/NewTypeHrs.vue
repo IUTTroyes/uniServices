@@ -1,8 +1,8 @@
 <script setup>
-import { ref } from 'vue';
+import { computed, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import { createTypeHrsService } from '@requests';
-import { ErrorState, HeaderComponent, Card } from '@components';
+import { ErrorState, HeaderComponent, Card, ValidatedInput, validationRules } from '@components';
 import { useToast } from 'primevue/usetoast';
 
 const router = useRouter();
@@ -26,6 +26,12 @@ const form = ref({
   maximum: 96
 });
 
+const formErrors = ref({});
+const formValid = computed(() => Object.values(formErrors.value).every(error => error === null));
+const handleValidation = (field, result) => {
+  formErrors.value = { ...formErrors.value, [field]: result.isValid ? null : result.errorMessage };
+};
+
 const save = async () => {
   if (!form.value.libelle || !form.value.libelle.trim()) {
     toast.add({
@@ -46,22 +52,11 @@ const save = async () => {
       maximum: form.value.maximum !== null ? Number(form.value.maximum) : null
     });
 
-    toast.add({
-      severity: 'success',
-      summary: 'Succès',
-      detail: 'Le type d\'heures a été créé avec succès.',
-      life: 3000
-    });
 
     router.push('/intranet/super-administration/types-hrs');
   } catch (error) {
     console.error('Erreur lors de la création du type d\'heures:', error);
-    toast.add({
-      severity: 'error',
-      summary: 'Erreur',
-      detail: 'Une erreur est survenue lors de la création.',
-      life: 3000
-    });
+    // Toast d'erreur affiché par apiCall.
   } finally {
     isSubmitting.value = false;
   }
@@ -83,58 +78,18 @@ const save = async () => {
     <div v-else class="max-w-2xl">
       <form @submit.prevent="save" class="flex flex-col gap-6">
         <div class="flex flex-col gap-2">
-          <label for="type" class="font-semibold text-sm">Catégorie <span class="text-red-500">*</span></label>
-          <Select
-            id="type"
-            v-model="form.type"
-            :options="typeOptions"
-            optionLabel="label"
-            optionValue="value"
-            placeholder="Sélectionner une catégorie"
-            class="w-full font-bold"
-            required
-          />
-          <small class="text-muted-color">Classification du type d'heure (HRS, PCA, PRP...).</small>
+          <ValidatedInput v-model="form.type" name="type" label="Catégorie" type="select" :options="typeOptions" placeholder="Sélectionner une catégorie" input-class="w-full font-bold" help-text="Classification du type d'heure (HRS, PCA, PRP...)." :rules="[validationRules.required]" @validation="r => handleValidation('type', r)" />
         </div>
 
         <div class="flex flex-col gap-2">
-          <label for="libelle" class="font-semibold text-sm">Libellé <span class="text-red-500">*</span></label>
-          <InputText
-            id="libelle"
-            v-model="form.libelle"
-            placeholder="Ex: Responsabilité de diplôme, Suivi stage..."
-            class="w-full"
-            required
-            autofocus
-          />
-          <small class="text-muted-color">Intitulé exact de la fonction ou responsabilité.</small>
+          <ValidatedInput v-model="form.libelle" name="libelle" label="Libellé" placeholder="Ex: Responsabilité de diplôme, Suivi stage..." help-text="Intitulé exact de la fonction ou responsabilité." :input-attrs="{ autofocus: true }" :rules="[validationRules.required]" @validation="r => handleValidation('libelle', r)" />
         </div>
 
         <div class="flex flex-col gap-2">
-          <label for="maximum" class="font-semibold text-sm">Plafond maximum (heures)</label>
-          <InputNumber
-            id="maximum"
-            v-model="form.maximum"
-            :min="0"
-            :max="1000"
-            :minFractionDigits="0"
-            :maxFractionDigits="2"
-            suffix=" h"
-            class="w-full"
-          />
-          <small class="text-muted-color">Nombre maximal d'heures pouvant être attribuées.</small>
+          <ValidatedInput v-model="form.maximum" name="maximum" label="Plafond maximum (heures)" type="number" :min="0" :max="1000" :minfractiondigits="0" :maxfractiondigits="2" help-text="Nombre maximal d'heures pouvant être attribuées." :input-attrs="{ suffix: ' h' }" />
         </div>
 
-        <div class="flex items-center gap-3 pt-2">
-          <Checkbox
-            id="inclu-service"
-            v-model="form.incluService"
-            :binary="true"
-          />
-          <label for="inclu-service" class="font-medium text-sm cursor-pointer select-none">
-            Inclus dans le calcul du service obligatoire
-          </label>
-        </div>
+        <ValidatedInput v-model="form.incluService" name="inclu-service" type="checkbox" label="Inclus dans le calcul du service obligatoire" compact />
 
         <div class="flex items-center gap-3 pt-4 border-t border-surface-200 dark:border-surface-700">
           <Button
@@ -143,6 +98,7 @@ const save = async () => {
             icon="pi pi-check"
             severity="primary"
             :loading="isSubmitting"
+            :disabled="!formValid"
           />
           <Button
             type="button"

@@ -25,7 +25,7 @@ const getEtudiantAbsencesService = async (params = {}, scope = '', showToast = f
 // ------------------- CREATE -------------------
 // ----------------------------------------------
 
-const createEtudiantAbsenceService = async (data, scope = '', showToast = false) => {
+const createEtudiantAbsenceService = async (data, scope = '', showToast = true) => {
     try {
         const response = await apiCall(
             api.post,
@@ -49,7 +49,7 @@ const createEtudiantAbsenceService = async (data, scope = '', showToast = false)
 // ------------------- DELETE -------------------
 // ----------------------------------------------
 
-const deleteEtudiantAbsenceService = async (id, scope = '', showToast = false) => {
+const deleteEtudiantAbsenceService = async (id, scope = '', showToast = true) => {
     try {
         return await apiCall(
             api.delete,

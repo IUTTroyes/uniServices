@@ -3,8 +3,9 @@ import { ref, computed } from 'vue';
 import Button from 'primevue/button';
 import Dialog from 'primevue/dialog';
 import { BoltIcon, ClipboardDocumentListIcon, DocumentDuplicateIcon } from '@heroicons/vue/24/outline';
-import { DialogHeader, FormField, FormSection } from '../Form';
+import { DialogHeader, FormSection } from '../Form';
 
+import { ValidatedInput, validationRules } from '@components';
 interface Props {
   survey: Record<string, any>;
 }
@@ -47,16 +48,15 @@ function confirmDuplicate() {
     </template>
 
     <div class="q-form">
-      <FormField label="Titre du nouveau questionnaire" for="dup-survey-title" required>
-        <input
-          id="dup-survey-title"
-          v-model="newTitle"
-          type="text"
-          class="q-input"
-          placeholder="Titre du questionnaire"
-          autofocus
-        />
-      </FormField>
+      <ValidatedInput
+        v-model="newTitle"
+        name="dup-survey-title"
+        label="Titre du nouveau questionnaire"
+        :rules="[validationRules.required]"
+        :input-attrs="{ autofocus: true }"
+        placeholder="Titre du questionnaire"
+        compact
+      />
 
       <FormSection :icon="ClipboardDocumentListIcon" tone="slate" title="Contenu qui sera dupliqué">
         <div class="grid grid-cols-2 gap-3">

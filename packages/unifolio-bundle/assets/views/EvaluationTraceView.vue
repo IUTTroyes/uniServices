@@ -2,13 +2,13 @@
 import { formatDateFr } from '@helpers/date';
 import { computed, onMounted, ref } from 'vue';
 import { useRoute } from 'vue-router';
-import { HeaderComponent, EmptyState, Card, LoadingBar } from '@components';
+import { HeaderComponent, Card, ListSkeleton, ErrorState } from '@components';
 import Tag from 'primevue/tag';
-import MediaPreview from '../components/traces/MediaPreview.vue';
+import TracePreuves from '../components/traces/TracePreuves.vue';
 import EvaluationLot from '../components/evaluation/EvaluationLot.vue';
 import CommentairesThread from '../components/commentaires/CommentairesThread.vue';
-import evaluationService from '../requests/evaluationService';
-import { messageErreur } from '../requests/traceService';
+import evaluationService from '../service/evaluationService';
+import { messageErreur } from '../service/traceService';
 
 const route = useRoute();
 
@@ -19,7 +19,7 @@ const erreur = ref(null);
 const charger = async (silencieux = false) => {
   if (silencieux !== true) chargement.value = true;
   try {
-    const { data } = await evaluationService.trace(route.params.uuid);
+    const data = await evaluationService.trace(route.params.uuid);
     donnees.value = data;
   } catch (e) {
     erreur.value = e?.response?.status === 403 ? 'Vous n\'avez pas accès à cette trace.' : messageErreur(e, 'Impossible de charger la trace.');
@@ -37,8 +37,8 @@ const formatDate = (iso) => formatDateFr(iso, 'longue');
 </script>
 
 <template>
-  <LoadingBar v-if="chargement" />
-  <EmptyState v-else-if="erreur" icon="pi pi-exclamation-triangle" color="rose" title="Trace indisponible" :description="erreur" />
+  <ListSkeleton v-if="chargement" />
+  <ErrorState v-else-if="erreur" compact :message="erreur" />
 
   <template v-else-if="trace">
     <HeaderComponent
@@ -63,9 +63,7 @@ const formatDate = (iso) => formatDateFr(iso, 'longue');
         </Card>
 
         <Card bare tag="section" class="p-4 flex flex-col gap-6">
-          <h3 class="text-base font-semibold m-0">Preuves</h3>
-          <p v-if="trace.medias.length === 0" class="text-muted-color m-0">Aucune preuve.</p>
-          <MediaPreview v-for="media in trace.medias" :key="media.id" :media="media" />
+          <TracePreuves :medias="trace.medias" />
         </Card>
 
         <Card bare tag="section" class="p-4 flex flex-col gap-2 text-sm">

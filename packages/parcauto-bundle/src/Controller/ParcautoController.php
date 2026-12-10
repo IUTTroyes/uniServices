@@ -41,6 +41,7 @@ final class ParcautoController extends AbstractController
         private readonly GestionParcauto $gestion,
         private readonly OrdreMissionOmer $omer,
         private readonly UserEffectivePermissionService $permissions,
+        private readonly \ParcautoBundle\Service\PerimetreParcauto $perimetre,
     ) {
     }
 
@@ -52,9 +53,13 @@ final class ParcautoController extends AbstractController
         $maintenant = SaisieParcauto::maintenant();
         $vehicules = [];
         $plans = $this->planning->echeancesParVehicule();
-        foreach ($this->em->getRepository(Vehicule::class)->findBy([], ['site' => 'ASC', 'libelle' => 'ASC']) as $vehicule) {
+        foreach ($this->perimetre->vehicules() as $vehicule) {
             $vehicules[] = [
                 'id' => $vehicule->id,
+                'etablissement' => $vehicule->etablissement?->getId(),
+                'etablissementLibelle' => $vehicule->etablissement?->getLibelle(),
+                'modifiable' => $this->perimetre->global() || $vehicule->etablissement === $this->perimetre->demandeur(),
+                'etablissementsAutorises' => array_map(fn ($e) => $e->getId(), $vehicule->etablissementsAutorises->toArray()),
                 'libelle' => $vehicule->libelle,
                 'immatriculation' => $vehicule->immatriculation,
                 'site' => $vehicule->site,
@@ -62,7 +67,7 @@ final class ParcautoController extends AbstractController
                 'kilometrage' => $vehicule->kilometrage,
                 'actif' => $vehicule->actif,
                 'blocage' => $this->planning->blocage($vehicule, $maintenant, $vehicule->kilometrage, $plans[$vehicule->id] ?? []),
-            ] + ($gestion ? [
+            ] + ($gestion && ($this->perimetre->global() || $vehicule->etablissement === $this->perimetre->demandeur()) ? [
                 'misEnServiceLe' => $this->jour($vehicule->misEnServiceLe),
                 'reformePrevueLe' => $this->jour($vehicule->reformePrevueLe),
                 'reformeKm' => $vehicule->reformeKm,
@@ -71,21 +76,21 @@ final class ParcautoController extends AbstractController
             ] : []);
         }
 
-        $equipements = $this->em->getRepository(Equipement::class)->findBy(
-            $gestion ? [] : ($entretien ? ['actif' => true] : ['type' => Equipement::BORNE, 'actif' => true]),
-            ['libelle' => 'ASC'],
-        );
+        $equipements = $this->perimetre->equipements($gestion ? [] : ($entretien ? ['actif' => true] : ['type' => Equipement::BORNE, 'actif' => true]));
 
         return $this->json([
             'portatifs' => array_map(static fn (Equipement $e) => [
                 'value' => $e->id, 'label' => $e->libelle.' · '.$e->reference,
                 'vehicule' => $e->vehicule?->id, 'sorti' => $e->sortie !== null,
-            ], $this->em->getRepository(Equipement::class)->findBy(['portatif' => true, 'actif' => true], ['libelle' => 'ASC'])),
+            ], $this->perimetre->equipements(['portatif' => true, 'actif' => true])),
             'passTelepeage' => array_map(static fn (Equipement $pass) => [
                 'value' => $pass->id, 'label' => $pass->libelle, 'vehicule' => $pass->vehicule?->id,
-            ], $this->em->getRepository(Equipement::class)->findBy(['type' => Equipement::PASS, 'actif' => true], ['libelle' => 'ASC'])),
+            ], $this->perimetre->equipements(['type' => Equipement::PASS, 'actif' => true])),
             'referentiels' => $this->em->getRepository(ValeurReferentiel::class)->findBy([], ['groupe' => 'ASC', 'libelle' => 'ASC']),
             'gestion' => $gestion,
+            'gestionInstance' => $this->perimetre->global(),
+            'etablissementCourant' => $this->perimetre->demandeur()->getId(),
+            'etablissements' => $this->perimetre->global() ? array_map(static fn ($e) => ['value' => $e->getId(), 'label' => $e->getLibelle()], $this->em->getRepository(\App\Entity\Etablissement::class)->findBy(['actif' => true], ['libelle' => 'ASC'])) : [],
             'entretien' => $entretien,
             'vehicules' => $vehicules,
             'equipements' => array_map(static fn (Equipement $e) => [
@@ -101,6 +106,7 @@ final class ParcautoController extends AbstractController
     #[IsGranted(ParcautoVoter::GESTION)]
     public function referentiel(Request $request, string $groupe, ?string $code = null): JsonResponse
     {
+        if (!$this->perimetre->global()) throw $this->createAccessDeniedException('Le référentiel est géré à l’échelle de l’instance.');
         if (!isset(ValeurReferentiel::GROUPES[$groupe])) {
             throw $this->createNotFoundException();
         }
@@ -167,7 +173,8 @@ final class ParcautoController extends AbstractController
                     ->setParameter('occupants', [Reservation::DEMANDEE, Reservation::VALIDEE, Reservation::EN_COURS]);
             }
 
-            return array_map(fn (Reservation $r) => $this->reservationData($r, $gestion), $qb->getQuery()->getResult());
+            $this->perimetre->planning($qb);
+            return array_map(fn (Reservation $r) => $this->reservationData($r, $gestion, !$this->perimetre->vueGlobale() && $r->etablissementDemandeur !== $this->perimetre->demandeur()), $qb->getQuery()->getResult());
         });
     }
 
@@ -181,6 +188,7 @@ final class ParcautoController extends AbstractController
             ->where('r.statut = :statut')
             ->setParameter('maintenant', SaisieParcauto::maintenant());
 
+        $this->perimetre->reservations($base);
         $groupes = [
             'mesDemandes' => [Reservation::DEMANDEE, true, 'r.fin > :maintenant'],
             'mesDeparts' => [Reservation::VALIDEE, true, 'r.fin > :maintenant'],
@@ -227,18 +235,18 @@ final class ParcautoController extends AbstractController
         return $this->json($resultat);
     }
 
-    private function reservationData(Reservation $reservation, bool $gestion): array
+    private function reservationData(Reservation $reservation, bool $gestion, bool $masquer = false): array
     {
-        $proprietaire = $this->isGranted(ParcautoVoter::MISSION, $reservation);
-        $peutDecider = $reservation->statut === Reservation::DEMANDEE && $this->isGranted(ParcautoVoter::DECIDER, $reservation);
-        $visible = $gestion || $proprietaire || $peutDecider;
+        $proprietaire = !$masquer && $this->isGranted(ParcautoVoter::MISSION, $reservation);
+        $peutDecider = !$masquer && $reservation->statut === Reservation::DEMANDEE && $this->isGranted(ParcautoVoter::DECIDER, $reservation);
+        $visible = !$masquer && ($gestion || $proprietaire || $peutDecider);
 
         return [
             'id' => $visible ? $reservation->id : null,
             'vehicule' => $reservation->vehicule->id,
             'debut' => $reservation->debut->format(DATE_ATOM),
             'fin' => $reservation->fin->format(DATE_ATOM),
-            'statut' => ($visible || $reservation->statut === Reservation::DEMANDEE) ? $reservation->statut : 'occupee',
+            'statut' => (!$masquer && ($visible || $reservation->statut === Reservation::DEMANDEE)) ? $reservation->statut : 'occupee',
             'proprietaire' => $proprietaire,
             'peutDecider' => $peutDecider,
             'debutOccupation' => ($reservation->departLe ?? $reservation->debut)->format(DATE_ATOM),
@@ -294,6 +302,7 @@ final class ParcautoController extends AbstractController
             }
 
             $reservation = (!$urgence ? $existante : null) ?? new Reservation($vehicule, $conducteur, $debut, $fin, $ordreMission, $typeOm, $motif, $destinations, $urgence);
+            $reservation->etablissementDemandeur ??= $this->perimetre->demandeur();
             $kilometrage = $urgence ? $saisie->entier('kilometrage') : null;
             $this->planning->verifierDisponibilite($reservation, $kilometrage);
             if ($urgence) {
@@ -381,6 +390,7 @@ final class ParcautoController extends AbstractController
     public function suivi(int $id): JsonResponse
     {
         $vehicule = $this->em->find(Vehicule::class, $id) ?? throw $this->createNotFoundException();
+        $this->perimetre->exiger($vehicule, true);
         $echeances = $this->em->getRepository(EcheanceEntretien::class)->findBy(['vehicule' => $vehicule], ['echeance' => 'ASC']);
         $journal = $this->em->getRepository(JournalVehicule::class)->findBy(['vehicule' => $vehicule], ['date' => 'DESC', 'id' => 'DESC'], 100);
 
@@ -441,6 +451,7 @@ final class ParcautoController extends AbstractController
             $entree = $this->em->getRepository(JournalVehicule::class)->findOneBy([
                 'id' => $entreeId, 'vehicule' => $vehicule, 'type' => JournalVehicule::TELEPEAGE,
             ]) ?? throw $this->createNotFoundException();
+            $this->perimetre->exiger($vehicule, true);
             $numero = $saisie->texte('numeroFacture', 120, true);
             $entree->numeroFacture = $numero === '' ? null : $numero;
             $entree->montantCentimes = $saisie->entier('montantCentimes', 0, true);
@@ -456,12 +467,18 @@ final class ParcautoController extends AbstractController
     {
         return $this->ecrire($request, function (SaisieParcauto $saisie) use ($id): Equipement {
             $equipement = $id === null ? null : ($this->em->find(Equipement::class, $id, LockMode::PESSIMISTIC_WRITE) ?? throw $this->createNotFoundException());
+            if ($equipement !== null) {
+                if ($equipement->vehicule === null && !$this->perimetre->global()) throw $this->createAccessDeniedException();
+                if ($equipement->vehicule !== null) $this->perimetre->exiger($equipement->vehicule, true);
+            }
             $type = $equipement !== null ? $equipement->type : $this->gestion->codeReferentiel('equipement', $saisie->texte('type', 20));
             $vehiculeId = $saisie->entier('vehicule', 1, true);
             if (!in_array($type, [Equipement::CARTE, Equipement::PASS], true) && $vehiculeId !== null) {
                 throw new \InvalidArgumentException('Seuls une carte et un pass peuvent être affectés à un véhicule.');
             }
             $vehicule = $vehiculeId === null ? null : ($this->em->find(Vehicule::class, $vehiculeId) ?? throw $this->createNotFoundException());
+            if ($vehicule === null && !$this->perimetre->global()) throw $this->createAccessDeniedException();
+            if ($vehicule !== null) $this->perimetre->exiger($vehicule, true);
             $libelle = $saisie->texte('libelle', 150);
             $coordonnees = $saisie->texte('coordonnees', 255, true);
             $actif = $saisie->booleen('actif');
@@ -498,6 +515,8 @@ final class ParcautoController extends AbstractController
                 throw new \InvalidArgumentException('La date de l’infraction doit être passée.');
             }
 
+            $vehicule = $this->em->find(Vehicule::class, $saisie->entier('vehicule', 1)) ?? throw $this->createNotFoundException();
+            $this->perimetre->exiger($vehicule, true);
             $missions = $this->em->createQueryBuilder()
                 ->select('r.id', 'r.nomConducteur', 'r.typeOm', 'r.ordreMission', 'r.departLe', 'r.retourLe')
                 ->from(Reservation::class, 'r')
@@ -558,12 +577,18 @@ final class ParcautoController extends AbstractController
         // Conserver le même ordre de verrouillage pour le journal, le départ et le retour.
         $this->vehiculeVerrouille($vehiculeId);
 
-        return $this->em->find(Reservation::class, $id, LockMode::PESSIMISTIC_WRITE) ?? throw $this->createNotFoundException();
+        $reservation = $this->em->find(Reservation::class, $id, LockMode::PESSIMISTIC_WRITE) ?? throw $this->createNotFoundException();
+        if (!$this->perimetre->global() && $reservation->etablissementDemandeur !== $this->perimetre->demandeur()) {
+            throw $this->createAccessDeniedException('Réservation hors établissement.');
+        }
+        return $reservation;
     }
 
     private function vehiculeVerrouille(int $id): Vehicule
     {
-        return $this->em->find(Vehicule::class, $id, LockMode::PESSIMISTIC_WRITE) ?? throw $this->createNotFoundException();
+        $vehicule = $this->em->find(Vehicule::class, $id, LockMode::PESSIMISTIC_WRITE) ?? throw $this->createNotFoundException();
+        $this->perimetre->exiger($vehicule);
+        return $vehicule;
     }
 
     private function jour(?\DateTimeImmutable $date): ?string

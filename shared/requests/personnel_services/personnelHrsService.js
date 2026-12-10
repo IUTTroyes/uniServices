@@ -51,7 +51,7 @@ const getPersonnelEnseignantTypesHrsService = async (personnelId, anneeUnivId, s
 // ------------------- DELETE -------------------
 // ----------------------------------------------
 
-const deletePersonnelEnseignantHrsService = async (hrsId, showToast = false) => {
+const deletePersonnelEnseignantHrsService = async (hrsId, showToast = true) => {
     try {
         return await apiCall(
             api.delete,
@@ -66,4 +66,49 @@ const deletePersonnelEnseignantHrsService = async (hrsId, showToast = false) => 
     }
 }
 
-export { getPersonnelEnseignantHrsService, getPersonnelEnseignantTypesHrsService, deletePersonnelEnseignantHrsService };
+// ----------------------------------------------
+// ------------------- CREATE -------------------
+// ----------------------------------------------
+
+/** Crée une HRS ou prime ; `data` contient les IRI (personnel, anneeUniversitaire, enseignantTypeHrs, semestre, diplome). */
+const createPersonnelEnseignantHrsService = async (data, showToast = true, messageSucces = 'HRS ajoutée avec succès') => {
+    try {
+        return await apiCall(
+            api.post,
+            ['/api/personnel_enseignant_hrs', data, { headers: { 'Content-Type': 'application/ld+json' } }],
+            messageSucces,
+            'Erreur lors de la création de la HRS',
+            showToast
+        );
+    } catch (error) {
+        console.error('Erreur dans createPersonnelEnseignantHrsService:', error);
+        throw error;
+    }
+};
+
+// ----------------------------------------------
+// ------------------- UPDATE -------------------
+// ----------------------------------------------
+
+const updatePersonnelEnseignantHrsService = async (hrsId, data, showToast = true) => {
+    try {
+        return await apiCall(
+            api.patch,
+            [`/api/personnel_enseignant_hrs/${hrsId}`, data, { headers: { 'Content-Type': 'application/merge-patch+json' } }],
+            'HRS mise à jour',
+            'Erreur lors de la mise à jour de la HRS',
+            showToast
+        );
+    } catch (error) {
+        console.error('Erreur dans updatePersonnelEnseignantHrsService:', error);
+        throw error;
+    }
+};
+
+export {
+    getPersonnelEnseignantHrsService,
+    getPersonnelEnseignantTypesHrsService,
+    createPersonnelEnseignantHrsService,
+    updatePersonnelEnseignantHrsService,
+    deletePersonnelEnseignantHrsService,
+};

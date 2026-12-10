@@ -5,7 +5,8 @@ import Logo from "@images/logo/logo_intranet_iut_troyes.svg";
 import LayoutComponent from '@components/components/layout/AppLayout.vue';
 import { registerWidgets } from './widgets/registerWidgets';
 
-const GESTIONNAIRES = ['ROLE_QUESTIONNAIRE_MANAGER', 'isQualite', 'SUPER_ADMIN'];
+// Permission composite partagée avec les routes (shared/utils/permissions.js).
+const GESTIONNAIRES = 'canManageQuestionnaires';
 
 const questionnaireMenu = {
   label: 'Questionnaires',
@@ -13,7 +14,7 @@ const questionnaireMenu = {
   items: [
     { label: 'Tableau de bord', icon: 'pi pi-fw pi-home', to: '/questionnaire/' },
     // Gestion : mêmes rôles que côté serveur (QuestionnaireAccess), dans le département actif.
-    { label: 'Tous les questionnaires', icon: 'pi pi-fw pi-list', to: '/questionnaire/qualite/enquetes/liste', permission: GESTIONNAIRES },
+    { label: 'Tous les questionnaires', icon: 'pi pi-fw pi-list', to: '/questionnaire/qualite/enquetes/liste', permission: 'canViewQuestionnaireResults' },
     { label: 'Créer un questionnaire', icon: 'pi pi-fw pi-plus', to: '/questionnaire/qualite/enquetes/builder/new', permission: GESTIONNAIRES },
     { label: 'Modèles', icon: 'pi pi-fw pi-bookmark', to: '/questionnaire/qualite/enquetes/modeles', permission: GESTIONNAIRES },
   ],

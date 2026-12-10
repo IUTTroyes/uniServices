@@ -13,7 +13,8 @@ class DocumentWidgetDataProvider implements WidgetDataProviderInterface
 {
     public function __construct(
         private readonly DocumentRepository $documentRepository,
-        private readonly DocumentCategoryRepository $categoryRepository
+        private readonly DocumentCategoryRepository $categoryRepository,
+        private readonly \DocumentBundle\Doctrine\DocumentScope $scope
     ) {}
 
     public function supports(string $code): bool
@@ -23,6 +24,10 @@ class DocumentWidgetDataProvider implements WidgetDataProviderInterface
 
     public function getData(string $code, Personnel|Etudiant $user, ?DashboardContext $context = null): array
     {
+        $documents = $this->documentRepository->createQueryBuilder('d');
+        $categories = $this->categoryRepository->createQueryBuilder('c');
+        $this->scope->apply($documents, true);
+        $this->scope->apply($categories, false);
         return match ($code) {
             'document.recents' => [
                 'items' => array_map(
@@ -35,13 +40,13 @@ class DocumentWidgetDataProvider implements WidgetDataProviderInterface
                         'updatedAt' => $doc->getUpdatedAt()?->format('d/m/Y H:i') ?? $doc->getCreatedAt()?->format('d/m/Y H:i'),
                         'author' => $doc->getAuthor(),
                     ],
-                    $this->documentRepository->findBy([], ['createdAt' => 'DESC'], 5)
+                    $documents->orderBy('d.createdAt', 'DESC')->setMaxResults(5)->getQuery()->getResult()
                 ),
             ],
             'document.stats' => [
-                'totalDocuments' => $this->documentRepository->count([]),
-                'totalCategories' => $this->categoryRepository->count([]),
-                'favoriteCount' => $this->documentRepository->count(['isFavorite' => true]),
+                'totalDocuments' => (int) (clone $documents)->select('COUNT(d.id)')->getQuery()->getSingleScalarResult(),
+                'totalCategories' => (int) $categories->select('COUNT(c.id)')->getQuery()->getSingleScalarResult(),
+                'favoriteCount' => (int) (clone $documents)->select('COUNT(d.id)')->andWhere('d.isFavorite = true')->getQuery()->getSingleScalarResult(),
             ],
             default => [],
         };

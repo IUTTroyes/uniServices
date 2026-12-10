@@ -8,15 +8,15 @@ import { computed, onMounted, ref } from 'vue';
 import { useToast } from 'primevue/usetoast';
 import Button from 'primevue/button';
 import ColorPicker from 'primevue/colorpicker';
-import InputText from 'primevue/inputtext';
-import Textarea from 'primevue/textarea';
 import { CheckIcon, EyeIcon } from '@heroicons/vue/24/outline';
-import { ActionButtonVertical, Card, EmptyState, HeaderComponent, ListSkeleton } from '@components';
+import { ActionButtonVertical, Card, EmptyState, ErrorState, HeaderComponent, ListSkeleton, ValidatedInput, validationRules } from '@components';
+import { messageErreur } from '@helpers/apiCall';
 import { getEmailHabillageService, saveEmailHabillageService, previewEmailHabillageService } from '@requests';
 
 const toast = useToast();
 
 const chargement = ref(true);
+const hasError = ref(false);
 const enCours = ref('');
 const infos = ref({ etablissement: '', universite: '', logo: false });
 const reglages = ref({ couleur: '#1a3a5c', expediteur_nom: '', reply_to: '', signature: '', mentions_legales: '', contact_rgpd: '' });
@@ -42,7 +42,12 @@ const appliquer = (r) => {
   };
   enregistres.value = JSON.stringify(reglages.value);
 };
-const messageErreur = (e, defaut) => e?.response?.data?.error || defaut;
+const couleurHex = { pattern: /^#[0-9a-fA-F]{6}$/, message: 'Format attendu : #RRGGBB' };
+const formErrors = ref({});
+const formValid = computed(() => Object.values(formErrors.value).every(error => error === null));
+const handleValidation = (field, result) => {
+  formErrors.value = { ...formErrors.value, [field]: result.isValid ? null : result.errorMessage };
+};
 
 const afficherApercu = async () => {
   erreur.value = '';
@@ -60,7 +65,7 @@ const enregistrer = async () => {
   erreur.value = '';
   enCours.value = 'enregistrer';
   try {
-    appliquer((await saveEmailHabillageService(reglages.value)).reglages);
+    appliquer((await saveEmailHabillageService(reglages.value, false)).reglages);
     toast.add({ severity: 'success', summary: 'Habillage enregistré', detail: 'Il s\'applique à tous les e-mails de l\'établissement.', life: 3000 });
     await afficherApercu();
   } catch (e) {
@@ -77,7 +82,7 @@ onMounted(async () => {
     appliquer(data.reglages);
     await afficherApercu();
   } catch {
-    toast.add({ severity: 'error', summary: 'Erreur', detail: 'Impossible de charger l\'habillage des e-mails.', life: 4000 });
+    hasError.value = true;
   } finally {
     chargement.value = false;
   }
@@ -91,12 +96,13 @@ onMounted(async () => {
       <template #actions>
         <div class="flex items-center gap-2">
           <ActionButtonVertical :icon="EyeIcon" label="Aperçu" :disabled="!!enCours" @click="afficherApercu" />
-          <ActionButtonVertical :icon="CheckIcon" label="Enregistrer" severity="primary" :disabled="!!enCours || !modifie" @click="enregistrer" />
+          <ActionButtonVertical :icon="CheckIcon" label="Enregistrer" severity="primary" :disabled="!!enCours || !modifie || !formValid" @click="enregistrer" />
         </div>
       </template>
     </HeaderComponent>
 
-    <ListSkeleton v-if="chargement" />
+    <ErrorState v-if="hasError" />
+    <ListSkeleton v-else-if="chargement" />
 
     <template v-else>
       <div v-if="erreur" class="q-callout q-callout-danger text-sm whitespace-pre-line" role="alert">
@@ -114,36 +120,26 @@ onMounted(async () => {
               <label for="habillage-couleur" class="q-label">Couleur principale</label>
               <div class="flex items-center gap-2">
                 <ColorPicker v-model="couleurSansDiese" input-id="habillage-couleur" />
-                <InputText v-model="reglages.couleur" aria-label="Couleur (format #RRGGBB)" class="w-32 font-mono" />
+                <ValidatedInput v-model="reglages.couleur" name="couleur" :rules="[validationRules.required, couleurHex]"
+                  :input-attrs="{ 'aria-label': 'Couleur (format #RRGGBB)' }" input-class="w-32 font-mono" compact class="!w-auto"
+                  @validation="result => handleValidation('couleur', result)" />
               </div>
               <p class="q-hint">Un département qui a sa propre couleur l'utilise pour ses e-mails.</p>
             </div>
-            <div>
-              <label for="habillage-expediteur" class="q-label">Nom de l'expéditeur</label>
-              <InputText id="habillage-expediteur" v-model="reglages.expediteur_nom" :placeholder="infos.etablissement" class="w-full" />
-            </div>
-            <div>
-              <label for="habillage-reply" class="q-label">Adresse de réponse</label>
-              <InputText id="habillage-reply" v-model="reglages.reply_to" type="email" placeholder="(aucune : ne pas répondre)" class="w-full" />
-            </div>
+            <ValidatedInput v-model="reglages.expediteur_nom" name="expediteur_nom" label="Nom de l'expéditeur"
+              :placeholder="infos.etablissement" compact />
+            <ValidatedInput v-model="reglages.reply_to" name="reply_to" label="Adresse de réponse" type="email"
+              placeholder="(aucune : ne pas répondre)" :rules="[validationRules.email]" compact
+              @validation="result => handleValidation('reply_to', result)" />
           </Card>
 
           <Card title="Signature et mentions" icon="pi pi-shield" color="teal" body-class="q-form">
-            <div>
-              <label for="habillage-signature" class="q-label">Signature</label>
-              <Textarea id="habillage-signature" v-model="reglages.signature" rows="3" maxlength="500" auto-resize class="w-full"
-                placeholder="Le service de la scolarité de l'IUT…" />
-            </div>
-            <div>
-              <label for="habillage-mentions" class="q-label">Mentions légales</label>
-              <Textarea id="habillage-mentions" v-model="reglages.mentions_legales" rows="4" maxlength="2000" auto-resize class="w-full"
-                placeholder="Adresse, statut de l'établissement, confidentialité du message…" />
-            </div>
-            <div>
-              <label for="habillage-rgpd" class="q-label">Contact pour les données personnelles</label>
-              <InputText id="habillage-rgpd" v-model="reglages.contact_rgpd" placeholder="dpo@univ-….fr" class="w-full" />
-              <p class="q-hint">Ajoute la mention RGPD (exercice des droits) au pied de page.</p>
-            </div>
+            <ValidatedInput v-model="reglages.signature" name="signature" label="Signature" type="textarea" :rows="3"
+              :input-attrs="{ maxlength: 500, autoResize: true }" placeholder="Le service de la scolarité de l'IUT…" compact />
+            <ValidatedInput v-model="reglages.mentions_legales" name="mentions_legales" label="Mentions légales" type="textarea" :rows="4"
+              :input-attrs="{ maxlength: 2000, autoResize: true }" placeholder="Adresse, statut de l'établissement, confidentialité du message…" compact />
+            <ValidatedInput v-model="reglages.contact_rgpd" name="contact_rgpd" label="Contact pour les données personnelles"
+              placeholder="dpo@univ-….fr" help-text="Ajoute la mention RGPD (exercice des droits) au pied de page." compact />
             <div class="q-callout q-callout-info">
               <i class="pi pi-info-circle" aria-hidden="true"></i>
               <span>Le lien « gérer mes préférences de notification » est ajouté automatiquement aux notifications ;

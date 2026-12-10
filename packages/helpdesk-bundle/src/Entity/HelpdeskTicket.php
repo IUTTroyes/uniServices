@@ -44,6 +44,7 @@ use Symfony\Component\Serializer\Attribute\Groups;
             normalizationContext: ['groups' => ['ticket:read']],
         ),
         new Patch(
+            denormalizationContext: ['groups' => ['ticket:update']],
             security: "is_granted('CAN_EDIT_TICKET', object)",
             securityPostDenormalize: "is_granted('CAN_EDIT_TICKET', object)",
             normalizationContext: ['groups' => ['ticket:write']],
@@ -72,15 +73,15 @@ class HelpdeskTicket implements TimestampableInterface
     private ?int $id = null;
 
     #[ORM\Column(length: 50)]
-    #[Groups(['ticket:write','ticket:read','ticket:delete'])]
+    #[Groups(['ticket:write','ticket:update','ticket:read','ticket:delete'])]
     private ?string $subject = null;
 
     #[ORM\Column(type:Types::TEXT, nullable:true)]
-    #[Groups(['ticket:write','ticket:read','ticket:delete'])]
+    #[Groups(['ticket:write','ticket:update','ticket:read','ticket:delete'])]
     private ?string $description = null;
 
     #[ORM\Column(length: 20, enumType: StatutTicketEnum::class )]
-    #[Groups(['ticket:read','ticket:write','ticket:delete'])]
+    #[Groups(['ticket:read','ticket:write','ticket:update','ticket:delete'])]
     private StatutTicketEnum $statut=StatutTicketEnum::A_TRAITER;
 
     #[Groups(['ticket:read'])]
@@ -90,7 +91,7 @@ class HelpdeskTicket implements TimestampableInterface
     }
 
     #[ORM\Column(type: Types::STRING, nullable: true)]
-    #[Groups(['ticket:write','ticket:read','ticket:delete'])]
+    #[Groups(['ticket:write','ticket:update','ticket:read','ticket:delete'])]
     private ?string $priority = null;
 
     #[ORM\Column( nullable: true)]
@@ -105,7 +106,7 @@ class HelpdeskTicket implements TimestampableInterface
     /**
      * @var Collection<int, HelpdeskMessage>
      */
-    #[ORM\OneToMany(targetEntity: HelpdeskMessage::class, mappedBy: 'ticket')]
+    #[ORM\OneToMany(targetEntity: HelpdeskMessage::class, mappedBy: 'ticket', cascade: ['remove'])]
     #[Groups(['ticket:write','ticket:read','ticket:delete'])]
     private Collection $helpdeskMessages;
 

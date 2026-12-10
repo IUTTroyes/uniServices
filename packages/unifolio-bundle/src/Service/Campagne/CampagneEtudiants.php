@@ -44,14 +44,17 @@ class CampagneEtudiants
     /** @return array<int, EtudiantScolarite> étudiants d'un groupe, limités à la campagne */
     public function duGroupe(Campagne $campagne, StructureGroupe $groupe): array
     {
-        $dansGroupe = [];
-        foreach ($groupe->getScolariteSemestres() as $scolariteSemestre) {
-            $etudiant = $scolariteSemestre->getScolarite()?->getEtudiant();
-            if ($etudiant !== null) {
-                $dansGroupe[$etudiant->getId()] = true;
+        return array_filter($this->scolarites($campagne), static function (EtudiantScolarite $scolarite) use ($groupe, $campagne): bool {
+            foreach ($scolarite->getScolariteSemestre() as $inscription) {
+                $semestre = $inscription->getSemestre();
+                if ($semestre?->getDiplome() === $campagne->getDiplome()
+                    && ($campagne->getAnneeFormation() === null || $semestre->getAnnee() === $campagne->getAnneeFormation())
+                    && $inscription->getGroupes()->contains($groupe)) {
+                    return true;
+                }
             }
-        }
 
-        return array_intersect_key($this->scolarites($campagne), $dansGroupe);
+            return false;
+        });
     }
 }

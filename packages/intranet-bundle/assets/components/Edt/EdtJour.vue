@@ -46,7 +46,7 @@ const isEventOngoing = (event) => {
 
 const getEtudiantGroupes = async () => {
   try {
-    const scol = await getEtudiantScolaritesService(user.id, true);
+    const scol = await getEtudiantScolaritesService(user.id);
 
     if (scol && scol.length > 0) {
       user.scolarites = scol;

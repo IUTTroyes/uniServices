@@ -53,7 +53,8 @@ class EdtVoter extends Voter
     ];
 
     public function __construct(
-        private readonly UserEffectivePermissionService $effectivePermissionService
+        private readonly UserEffectivePermissionService $effectivePermissionService,
+        private readonly \App\Service\Enseignement\AffectationsEnseignement $affectations = new \App\Service\Enseignement\AffectationsEnseignement(),
     ) {}
 
     public function supportsAttribute(string $attribute): bool
@@ -106,7 +107,7 @@ class EdtVoter extends Voter
             // Progression
             self::CAN_VIEW_EDT_PROGRESSION => $this->canViewProgression($subject, $user),
             self::CAN_EDIT_EDT_PROGRESSION => $this->canEditProgression($subject, $user),
-            self::CAN_DELETE_EDT_PROGRESSION => $this->canDeleteProgression($user),
+            self::CAN_DELETE_EDT_PROGRESSION => $this->canDeleteProgression($subject, $user),
 
             default => false,
         };
@@ -117,11 +118,6 @@ class EdtVoter extends Voter
     private function isSuperAdmin(Personnel|Etudiant $user): bool
     {
         return $this->effectivePermissionService->isSuperAdmin($user);
-    }
-
-    private function hasAnyRole(Personnel $user, array $roles): bool
-    {
-        return $this->effectivePermissionService->hasAnyPermission($user, $roles);
     }
 
     // ========== EdtEvent ==========
@@ -193,7 +189,7 @@ class EdtVoter extends Voter
 
         // Sans rattachement, seule une création locale peut utiliser le département actif.
         return $event->getId() === null && $this->effectivePermissionService->hasAnyPermissionInDepartment(
-            $user, $roles, $this->effectivePermissionService->getActiveDepartementPersonnel($user)?->getDepartement(),
+            $user, $roles, $this->effectivePermissionService->getActiveDepartment($user),
         );
     }
 
@@ -216,50 +212,23 @@ class EdtVoter extends Voter
 
     private function canViewProgression(mixed $subject, Personnel|Etudiant $user): bool
     {
-        if ($user instanceof Personnel) {
-            // Rôles avec accès complet
-            if ($this->hasAnyRole($user, [
-                'SUPER_ADMIN',
-                'ROLE_ADMIN',
-                'ROLE_CHEF_DEPT',
-                'ROLE_DIRECTEUR_ETUDES',
-                'ROLE_PERMANENT'
-            ])) {
-                return true;
-            }
-        }
-
-        return false;
+        return $this->canEditProgression($subject, $user);
     }
 
     private function canEditProgression(mixed $subject, Personnel|Etudiant $user): bool
     {
-        if (!$user instanceof Personnel) {
-            return false;
-        }
-
-        // Rôles avec accès complet
-        if ($this->hasAnyRole($user, [
-            'SUPER_ADMIN',
-            'ROLE_ADMIN',
-            'ROLE_CHEF_DEPT',
-            'ROLE_DIRECTEUR_ETUDES',
-            'ROLE_PERMANENT'
-        ])) {
-            return true;
-        }
-
-        return false;
+        return $this->progressionPermission($subject, $user, ['ROLE_ADMIN', 'ROLE_CHEF_DEPT', 'ROLE_DIRECTEUR_ETUDES', 'ROLE_PERMANENT', 'ROLE_EDT']);
     }
 
-    private function canDeleteProgression(Personnel|Etudiant $user): bool
+    private function canDeleteProgression(mixed $subject, Personnel|Etudiant $user): bool
     {
-        return $user instanceof Personnel && $this->hasAnyRole($user, [
-            'SUPER_ADMIN',
-            'ROLE_ADMIN',
-            'ROLE_CHEF_DEPT'
-        ]);
+        return $this->progressionPermission($subject, $user, ['ROLE_ADMIN', 'ROLE_CHEF_DEPT']);
+    }
+
+    private function progressionPermission(mixed $subject, Personnel|Etudiant $user, array $roles): bool
+    {
+        if (!$user instanceof Personnel || !$subject instanceof \App\Entity\Edt\EdtProgression) return false;
+        $teaching = $this->affectations->enseignementDeProgression($subject);
+        return $teaching !== null && $this->effectivePermissionService->hasAnyPermissionForTeaching($user, $teaching, $roles);
     }
 }
-
-

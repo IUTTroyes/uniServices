@@ -2,8 +2,7 @@
 
 namespace UnifolioBundle\Controller;
 
-use App\Entity\Structure\StructureAnneeUniversitaire;
-use App\Entity\Structure\StructureDiplome;
+use App\Entity\Structure\StructureAnnee;
 use App\Entity\Structure\StructureGroupe;
 use App\Entity\Users\Personnel;
 use Doctrine\ORM\EntityManagerInterface;
@@ -31,7 +30,7 @@ use UnifolioBundle\Service\Trace\UnifolioValidationException;
 /** Administration des campagnes d'évaluation et des affectations d'évaluateurs (référents). */
 #[Route('/api/unifolio/admin/campagnes')]
 #[IsGranted(UnifolioVoter::GERER)]
-#[\App\AnneeUniversitaire\ContexteAnnuel('transversal', 'Historique, cursus, publications ou ressources explicitement choisis par le métier.')]
+#[\App\AnneeUniversitaire\ContexteAnnuel('annuel', 'Campagnes du département et de l’année de travail.')]
 class AdminCampagneController extends AbstractController
 {
     private const UUID = '[0-9a-fA-F-]{36}';
@@ -55,45 +54,30 @@ class AdminCampagneController extends AbstractController
     public function liste(): JsonResponse
     {
         $campagnes = array_filter(
-            $this->campagnes->findPourDepartement($this->contexte->departement($this->personnel())),
-            fn (Campagne $c) => $this->isGranted(CampagneVoter::GERER, $c) && $c->getAnneeUniversitaire()->getId() === $this->anneeContext->requireId()
+            $this->campagnes->findPourDepartement($this->contexte->departementActif($this->personnel()), $this->anneeContext->requireId()),
+            fn (Campagne $c) => $this->isGranted(CampagneVoter::GERER, $c)
         );
 
         return $this->json(array_map($this->avecCompteurs(...), array_values($campagnes)));
     }
 
-    /** Formations BUT, années universitaires et années de BUT proposées à la création. */
+    /** Années de BUT proposées dans le contexte de travail. */
     #[Route('/options', name: 'unifolio_admin_campagnes_options', methods: ['GET'])]
     public function options(): JsonResponse
     {
-        $departement = $this->contexte->departement($this->personnel());
-        $diplomes = $this->em->getRepository(StructureDiplome::class)->findBy($departement !== null ? ['departement' => $departement] : [], ['libelle' => 'ASC']);
+        $departement = $this->contexte->departementActif($this->personnel());
+        $anneeId = $this->anneeContext->requireId();
+        $annees = $this->em->getRepository(StructureAnnee::class)->createQueryBuilder('a')
+            ->join('a.pn', 'pn')->join('pn.diplome', 'd')->join('d.typeDiplome', 't')
+            ->where('d.departement = :departement AND pn.anneeUniversitaire = :annee AND t.apc = true')
+            ->setParameter('departement', $departement)->setParameter('annee', $anneeId)
+            ->orderBy('a.ordre', 'ASC')->addOrderBy('a.libelle', 'ASC')
+            ->getQuery()->getResult();
 
-        $formations = [];
-        foreach ($diplomes as $diplome) {
-            if ($diplome->getTypeDiplome()?->isApc() !== true || !$this->isGranted(CampagneVoter::GERER, $diplome)) {
-                continue;
-            }
-            $annees = [];
-            foreach ($diplome->getPns() as $pn) {
-                foreach ($pn->getAnnees() as $annee) {
-                    $annees[] = ['id' => $annee->getId(), 'libelle' => $annee->getLibelle(), 'ordre' => $annee->getOrdre(), 'anneeUniversitaire' => $pn->getAnneeUniversitaire()?->getId()];
-                }
-            }
-            usort($annees, static fn (array $a, array $b) => [$a['ordre'], $a['id']] <=> [$b['ordre'], $b['id']]);
-            $formations[] = ['id' => $diplome->getId(), 'libelle' => $diplome->getLibelle(), 'parcours' => $diplome->getParcours()?->getLibelle(), 'departement' => $diplome->getDepartement()?->getLibelle(), 'annees' => $annees];
-        }
-
-        $repo = $this->em->getRepository(StructureAnneeUniversitaire::class);
-
-        return $this->json([
-            'formations' => $formations,
-            'anneesUniversitaires' => array_map(
-                static fn (StructureAnneeUniversitaire $a) => ['id' => $a->getId(), 'libelle' => $a->getLibelle()],
-                $repo->findBy([], ['annee' => 'DESC'])
-            ),
-            'anneeCourante' => ($repo->findOneBy(['actif' => true]) ?? $repo->findOneBy([], ['annee' => 'DESC']))?->getId(),
-        ]);
+        return $this->json(['annees' => array_map(static fn (StructureAnnee $a) => [
+            'id' => $a->getId(),
+            'libelle' => $a->getLibelleLong() ?: $a->getLibelle(),
+        ], $annees), 'anneeUniversitaire' => $annees ? $annees[0]->getPn()->getAnneeUniversitaire()->getLibelle() : null]);
     }
 
     #[Route('', name: 'unifolio_admin_campagnes_creer', methods: ['POST'])]
@@ -102,7 +86,11 @@ class AdminCampagneController extends AbstractController
     {
         $d = $this->corps($request);
         $d['anneeUniversitaire'] = $this->anneeContext->requireId();
-        $diplome = $this->em->find(StructureDiplome::class, (int) ($d['diplome'] ?? 0)) ?? throw UnifolioValidationException::un('Choisissez la formation.');
+        $annee = $this->em->find(StructureAnnee::class, (int) ($d['anneeFormation'] ?? 0));
+        $diplome = $annee?->getDiplome();
+        if ($diplome?->getTypeDiplome()?->isApc() !== true || $annee->getPn()->getAnneeUniversitaire()?->getId() !== $d['anneeUniversitaire']) {
+            throw UnifolioValidationException::un('Choisissez une année de BUT de l’année universitaire sélectionnée.');
+        }
         $this->denyAccessUnlessGranted(CampagneVoter::GERER, $diplome);
         $this->verifierModele($d);
 
@@ -169,6 +157,11 @@ class AdminCampagneController extends AbstractController
         foreach ($scolarites as $id => $scolarite) {
             $nomsGroupes = [];
             foreach ($scolarite->getScolariteSemestre() as $ess) {
+                $semestre = $ess->getSemestre();
+                if ($semestre?->getDiplome() !== $campagne->getDiplome()
+                    || ($campagne->getAnneeFormation() !== null && $semestre->getAnnee() !== $campagne->getAnneeFormation())) {
+                    continue;
+                }
                 foreach ($ess->getGroupes() as $g) {
                     $nomsGroupes[$g->getId()] = $g->getLibelle();
                     $groupes[$g->getId()] ??= ['id' => $g->getId(), 'libelle' => $g->getLibelle(), 'nbEtudiants' => 0];

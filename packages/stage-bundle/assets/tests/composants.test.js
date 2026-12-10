@@ -6,6 +6,8 @@ import PrimeVue from 'primevue/config';
 import ToastService from 'primevue/toastservice';
 import Tooltip from 'primevue/tooltip';
 import Skeleton from 'primevue/skeleton';
+import Select from 'primevue/select';
+import Textarea from 'primevue/textarea';
 
 const route = { params: { jeton: 'jeton-de-test-0123456789' }, query: {}, meta: {} };
 vi.mock('vue-router', () => ({ useRoute: () => route, useRouter: () => ({ push: vi.fn() }) }));
@@ -15,6 +17,11 @@ vi.mock('@components', async () => ({
   EmptyState: (await import('@components/components/EmptyState.vue')).default,
   ListSkeleton: (await import('@components/loader/ListSkeleton.vue')).default,
   SimpleSkeleton: (await import('@components/loader/SimpleSkeleton.vue')).default,
+  ValidatedInput: (await import('@components/components/Forms/ValidatedInput.vue')).default,
+  validationRules: (await import('@components/utils/formValidation.js')).validationRules,
+  validateField: (await import('@components/utils/formValidation.js')).validateField,
+  ButtonDelete: defineComponent({ props: ['tooltip', 'label', 'message'], emits: ['confirm-delete'], setup: (p, { emit }) => () => h('button', { 'aria-label': p.tooltip, onClick: () => emit('confirm-delete') }, p.label) }),
+  ErrorState: defineComponent({ props: ['message', 'compact'], setup: (p) => () => h('div', { class: 'erreur' }, p.message) }),
   HeaderComponent: defineComponent({ props: ['titre', 'description', 'icon', 'color', 'showBack', 'backUrl'], setup: (p) => () => h('header', [h('h1', p.titre), h('p', p.description)]) }),
 }));
 
@@ -23,7 +30,14 @@ vi.mock('primevue/useconfirm', () => ({ useConfirm: () => ({ require: (options) 
 
 const api = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn(), patch: vi.fn(), delete: vi.fn() }));
 vi.mock('@helpers/axios', () => ({ default: api }));
-vi.mock('@helpers/apiCall', () => ({ default: async (fn, args) => (await fn(...args)).data }));
+// apiCall sans toasts, avec la même normalisation des collections que l'original.
+vi.mock('@helpers/apiCall', async () => {
+    const { normalizeCollectionResponse } = await vi.importActual('@helpers/collectionResponse.js');
+    return { default: async (fn, args) => {
+        const data = (await fn(...args)).data;
+        return Array.isArray(data) || data?.member !== undefined ? normalizeCollectionResponse(data) : data;
+    } };
+});
 
 import RapportStage from '../components/RapportStage.vue';
 import AvenantsEtudiant from '../components/AvenantsEtudiant.vue';
@@ -44,8 +58,8 @@ const monter = async (composant, props = {}) => {
       onCree: () => { evenements.cree = true; },
     }),
   }));
-  // Comme dans le shell : Skeleton et la directive tooltip sont enregistrés globalement.
-  app.use(PrimeVue).use(ToastService).directive('tooltip', Tooltip).component('Skeleton', Skeleton);
+  // Comme dans le shell : Skeleton, Select, Textarea et la directive tooltip sont enregistrés globalement.
+  app.use(PrimeVue).use(ToastService).directive('tooltip', Tooltip).component('Skeleton', Skeleton).component('Select', Select).component('Textarea', Textarea);
   app.config.warnHandler = (msg) => avertissements.push(msg);
   app.mount(el);
   montages.push({ app, el });

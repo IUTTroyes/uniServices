@@ -306,7 +306,7 @@ class PostVoter extends Voter
 
         $departmentId = $subject->getDepartementId();
         $activeDepartmentId = $this->effectivePermissionService
-            ->getActiveDepartementPersonnel($user)?->getDepartement()?->getId();
+            ->getActiveDepartment($user)?->getId();
 
         return $departmentId !== null && $departmentId === $activeDepartmentId
             && $this->hasAnyRole($user, [

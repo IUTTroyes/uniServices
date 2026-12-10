@@ -20,6 +20,7 @@ class FileEvaluation
     private const STATUTS_EVALUABLES = [StatutTraceEnum::DEPOSEE, StatutTraceEnum::EN_EVALUATION, StatutTraceEnum::EVALUEE, StatutTraceEnum::A_REVISER];
 
     public function __construct(
+        private readonly \UnifolioBundle\Security\ReferentContexte $contexte,
         private readonly CampagneAffectationRepository $affectations,
         private readonly CampagneEtudiants $etudiants,
         private readonly TraceRepository $traces,
@@ -33,7 +34,7 @@ class FileEvaluation
     public function pour(Personnel $evaluateur): array
     {
         $parCampagne = [];
-        foreach ($this->affectations->findParEvaluateur($evaluateur) as $a) {
+        foreach ($this->affectations->findDansPerimetre($evaluateur, $this->contexte->departementActif($evaluateur), $this->contexte->anneeId()) as $a) {
             $parCampagne[$a->getCampagne()->getId()]['campagne'] = $a->getCampagne();
             $parCampagne[$a->getCampagne()->getId()]['etudiants'][] = $a->getEtudiant();
         }

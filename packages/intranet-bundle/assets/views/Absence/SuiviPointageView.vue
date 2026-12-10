@@ -1,7 +1,7 @@
 <script setup>
 import ContexteSelection from '@components/components/Structure/ContexteSelection.vue';
 import {computed, onMounted, onUnmounted, ref, watch} from "vue";
-import { EmptyState, SimpleSkeleton, HeaderComponent, Kpi, ListSkeleton} from "@components";
+import { EmptyState, ErrorState, SimpleSkeleton, HeaderComponent, Kpi, ListSkeleton} from "@components";
 import {useAnneeStore, useEtablissementStore, useUsersStore} from "@stores";
 import {getAnneeService, getEdtEventsService} from "@requests";
 import { formatDateCourt, heuresMinutesDate } from "@helpers/date";
@@ -166,9 +166,9 @@ const getEdtEvents = async () => {
 
     events.value = await getEdtEventsService(params, '/pointage');
     totalEvents.value = events.value?.totalItems || 0;
-    console.log("Events récupérés :", events.value);
   } catch (error) {
     console.error("Erreur lors de la récupération des événements :", error);
+    hasError.value = true;
   } finally {
     isLoadingEvents.value = false;
   }
@@ -242,7 +242,8 @@ const pointageStats = computed(() => {
         <Message severity="info" :closable="false" icon="pi pi-info-circle" class="mb-2">
           Maintenez Ctrl ou Cmd et cliquez sur plusieurs colonnes pour trier par plusieurs champs à la fois.
         </Message>
-        <EmptyState class="w-full flex justify-center" v-if="!isLoadingEvents && (!events || events.length === 0)" compact title="Aucun événement trouvé pour cette année." />
+        <ErrorState v-if="hasError" compact />
+        <EmptyState class="w-full flex justify-center" v-else-if="!isLoadingEvents && (!events || events.length === 0)" compact title="Aucun événement trouvé pour cette année." />
         <DataTable
             v-else
             :value="events"

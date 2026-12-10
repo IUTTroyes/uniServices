@@ -78,6 +78,7 @@ class GrilleVoterTest extends TestCase
     {
         $permissions = $this->createMock(UserEffectivePermissionService::class);
         $permissions->method('hasAnyPermission')->willReturnCallback(static fn ($u, array $d) => array_intersect($d, $roles) !== []);
+        $permissions->method('hasAnyPermissionInDepartment')->willReturnCallback(static fn ($u, array $d) => array_intersect($d, $roles) !== []);
 
         $contexte = $this->createMock(ReferentContexte::class);
         $contexte->method('isSuperAdmin')->willReturn($superAdmin);

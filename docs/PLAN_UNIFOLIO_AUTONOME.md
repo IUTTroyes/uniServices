@@ -107,6 +107,10 @@ Limites : seul le début des trois dernières réponses a été lu en détail ; 
 
 ## 3. Plan d'action
 
+> Mise à jour du 10 décembre 2026, après fusion de `main` : l'assistant d'installation de `main` (`docs/INSTALLATION.md`)
+> couvre une partie de l'étape 6 (établissement, premier administrateur, année universitaire, modules). Les modules
+> activables (`ModuleCatalog`) sont déduits des bundles enregistrés, donc de la distribution.
+
 Étapes 1 et 2 et migration initiale réalisées (voir `docs/DISTRIBUTIONS.md`). Reste notamment : lancer les tests en CI (job « architecture » ajouté, pas encore exécuté sur GitHub). Les scripts de bundles sont adaptés. Les constats de la section 2 décrivent l'état **avant** ces travaux.
 
 Taille indicative : S (petit), M (moyen), L (gros).

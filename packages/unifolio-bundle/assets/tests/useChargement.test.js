@@ -14,7 +14,7 @@ const monter = async (charger, options) => {
 
 describe('useChargement', () => {
   it('charge au montage et expose les données', async () => {
-    const etat = await monter(() => Promise.resolve({ data: [1, 2] }), { initial: [] });
+    const etat = await monter(() => Promise.resolve([1, 2]), { initial: [] });
     expect(etat.donnees.value).toEqual([1, 2]);
     expect(etat.chargement.value).toBe(false);
     expect(etat.erreur.value).toBeNull();
@@ -25,7 +25,7 @@ describe('useChargement', () => {
     const etat = await monter(() => new Promise((r) => { fin = r; }), { initial: [] });
     expect(etat.donnees.value).toEqual([]);
     expect(etat.chargement.value).toBe(true);
-    fin({ data: ['x'] });
+    fin(['x']);
     await Promise.resolve(); await nextTick();
     expect(etat.donnees.value).toEqual(['x']);
   });
@@ -45,7 +45,7 @@ describe('useChargement', () => {
 
   it('traitement personnalisé de la réponse et rechargement', async () => {
     let n = 0; const vus = [];
-    const etat = await monter(() => Promise.resolve({ data: ++n }), { apres: (d) => vus.push(d) });
+    const etat = await monter(() => Promise.resolve(++n), { apres: (d) => vus.push(d) });
     await etat.recharger();
     expect(vus).toEqual([1, 2]);
     expect(etat.donnees.value).toBeNull();
@@ -53,7 +53,7 @@ describe('useChargement', () => {
 
   it('immediat: false ne charge qu\'à la demande', async () => {
     let appels = 0;
-    const etat = await monter(() => { appels++; return Promise.resolve({ data: 1 }); }, { immediat: false });
+    const etat = await monter(() => { appels++; return Promise.resolve(1); }, { immediat: false });
     expect(appels).toBe(0);
     await etat.recharger();
     expect(appels).toBe(1);

@@ -19,6 +19,14 @@ export const validationRules = {
     message: "Veuillez entrer une URL valide (ex: https://exemple.com)"
   },
 
+  // URL validation accepting also a local server (localhost, 127.0.0.1, [::1]) with an optional port.
+  // The `url` rule stays unchanged: use this one only where a local address makes sense (integrations).
+  urlOuLocal: {
+    validate: value => /^https?:\/\/(localhost|127\.0\.0\.1|\[::1\])(:\d{1,5})?([/?#][^\s]*)?$/.test(value)
+      || validationRules.url.pattern.test(value),
+    message: "Veuillez entrer une URL valide (ex: https://exemple.com ou http://localhost:8000)"
+  },
+
   // Phone number validation (French format)
   phone: {
     pattern: /^(?:(?:\+|00)33|0)\s*[1-9](?:[\s.-]*\d{2}){4}$/,

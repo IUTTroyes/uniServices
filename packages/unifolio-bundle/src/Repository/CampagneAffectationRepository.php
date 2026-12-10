@@ -22,12 +22,6 @@ class CampagneAffectationRepository extends ServiceEntityRepository
         return $this->count(['campagne' => $campagne, 'evaluateur' => $evaluateur, 'etudiant' => $etudiant]) > 0;
     }
 
-    /** L'évaluateur est affecté à cet étudiant dans au moins une campagne. */
-    public function estAffecte(Personnel $evaluateur, Etudiant $etudiant): bool
-    {
-        return $this->count(['evaluateur' => $evaluateur, 'etudiant' => $etudiant]) > 0;
-    }
-
     /** @return CampagneAffectation[] */
     public function findParCampagne(Campagne $campagne): array
     {
@@ -55,12 +49,28 @@ class CampagneAffectationRepository extends ServiceEntityRepository
         return $qb->getQuery()->getResult();
     }
 
-    /** @return Personnel[] évaluateurs affectés à un étudiant (toutes campagnes) */
-    public function evaluateursDe(Etudiant $etudiant): array
+    /** @return CampagneAffectation[] */
+    public function findDansPerimetre(Personnel $evaluateur, ?\App\Entity\Structure\StructureDepartement $departement, int $anneeId): array
     {
+        return $this->createQueryBuilder('a')
+            ->join('a.campagne', 'c')->addSelect('c')
+            ->join('c.diplome', 'd')->join('a.etudiant', 'e')->addSelect('e')
+            ->where('a.evaluateur = :evaluateur AND c.anneeUniversitaire = :annee AND d.departement = :departement')
+            ->setParameter('evaluateur', $evaluateur)->setParameter('annee', $anneeId)->setParameter('departement', $departement)
+            ->orderBy('e.nom', 'ASC')->addOrderBy('e.prenom', 'ASC')
+            ->getQuery()->getResult();
+    }
+
+    /** @return Personnel[] évaluateurs affectés à un étudiant pour la campagne concernée */
+    public function evaluateursDe(Etudiant $etudiant, ?Campagne $campagne): array
+    {
+        if ($campagne === null) {
+            return [];
+        }
+
         return array_map(
             static fn (CampagneAffectation $a) => $a->getEvaluateur(),
-            $this->findBy(['etudiant' => $etudiant])
+            $this->findBy(['etudiant' => $etudiant, 'campagne' => $campagne])
         );
     }
 }

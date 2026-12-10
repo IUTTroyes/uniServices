@@ -7,9 +7,7 @@ import EtudiantDashboardView from './Etudiant/EtudiantDashboardView.vue';
 
 const isPersonnel = computed(() => hasPermission('isPersonnel'));
 const isEtudiant = computed(() => hasPermission('isEtudiant'));
-const isCoordinator = computed(() => isPersonnel.value && hasPermission([
-  'ROLE_STAGE_MANAGER', 'isChefDepartement', 'SUPER_ADMIN',
-]));
+const isCoordinator = computed(() => isPersonnel.value && hasPermission('canCoordinateStages'));
 </script>
 
 <template>

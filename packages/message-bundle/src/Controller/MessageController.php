@@ -8,6 +8,7 @@ use App\Entity\Structure\StructureGroupe;
 use App\Entity\Structure\StructureSemestre;
 use App\Entity\Users\Etudiant;
 use App\Entity\Users\Personnel;
+use App\Organisation\ContexteEtablissement;
 use App\Repository\EtudiantRepository;
 use App\Repository\PersonnelRepository;
 use App\Repository\Structure\StructureGroupeRepository;
@@ -47,6 +48,7 @@ class MessageController extends AbstractController
         private readonly StructureGroupeRepository $groupeRepository,
         private readonly StructureSemestreRepository $semestreRepository,
         private readonly UserEffectivePermissionService $permissions,
+        private readonly ContexteEtablissement $contexte,
         private readonly ?EmailService $emailService = null,
     ) {
     }
@@ -404,10 +406,9 @@ class MessageController extends AbstractController
             return new JsonResponse(['message' => 'Accès réservé au personnel'], Response::HTTP_FORBIDDEN);
         }
 
-        $assignment = $this->permissions->getActiveDepartementPersonnel($user);
-        $departement = $assignment?->getDepartement();
-
-        if ($departement === null) {
+        $departement = $this->permissions->getActiveDepartment($user);
+        $etablissement = $departement?->getEtablissement() ?? $this->contexte->courant();
+        if ($etablissement === null) {
             return new JsonResponse([
                 'departement' => null,
                 'semestres' => [],
@@ -418,7 +419,7 @@ class MessageController extends AbstractController
             ]);
         }
 
-        // 1. Tous les semestres du département dans l’année demandée.
+        // 1. Semestres du département actif (à défaut, de l’établissement sélectionné) dans l’année demandée.
         $anneeUniversitaire = $request->query->get('anneeUniversitaire');
         if ($anneeUniversitaire !== 'courante' && (!ctype_digit((string) $anneeUniversitaire) || (int) $anneeUniversitaire < 1)) {
             return new JsonResponse(['message' => 'Année universitaire invalide.'], Response::HTTP_BAD_REQUEST);
@@ -427,11 +428,11 @@ class MessageController extends AbstractController
             ->innerJoin('s.annee', 'sa')
             ->innerJoin('sa.pn', 'pn')
             ->innerJoin('pn.diplome', 'd')
-            ->where('d.departement = :dept')
+            ->innerJoin('d.departement', 'dep')
             ->innerJoin('pn.anneeUniversitaire', 'au')
-            ->setParameter('dept', $departement)
             ->orderBy('s.ordreLmd', 'ASC')
             ->addOrderBy('s.libelle', 'ASC');
+        $this->restreindreAuPerimetre($query, 'dep', $departement, $etablissement);
         if ($anneeUniversitaire === 'courante') $query->andWhere('au.actif = true');
         else $query->andWhere('au.id = :anneeUniversitaire')->setParameter('anneeUniversitaire', (int) $anneeUniversitaire);
         $semestresAnnee = $query->getQuery()->getResult();
@@ -499,11 +500,12 @@ class MessageController extends AbstractController
             return strnatcasecmp((string) $a['libelle'], (string) $b['libelle']);
         });
 
-        // Compléter avec les étudiants ayant une scolarité active dans le département
-        $scols = $this->em->getRepository(\App\Entity\Etudiant\EtudiantScolarite::class)->findBy([
-            'departement' => $departement,
-            'actif' => true,
-        ]);
+        // Compléter avec les étudiants ayant une scolarité active dans le même périmètre
+        $scolarites = $this->em->getRepository(\App\Entity\Etudiant\EtudiantScolarite::class)->createQueryBuilder('sc')
+            ->innerJoin('sc.departement', 'dep')
+            ->andWhere('sc.actif = true');
+        $this->restreindreAuPerimetre($scolarites, 'dep', $departement, $etablissement);
+        $scols = $scolarites->getQuery()->getResult();
         foreach ($scols as $sc) {
             $etudiant = $sc->getEtudiant();
             if ($etudiant && !isset($etudiantIdsMap[$etudiant->getId()])) {
@@ -525,23 +527,10 @@ class MessageController extends AbstractController
             return 0 !== $c ? $c : strcasecmp((string) $a['prenom'], (string) $b['prenom']);
         });
 
-        // 2. Enseignants et Personnels du département
-        $departementPersonnels = $this->em->getRepository(StructureDepartementPersonnel::class)->findBy([
-            'departement' => $departement,
-        ]);
-
+        // 2. Enseignants et personnels du même périmètre
         $enseignants = [];
         $personnels = [];
-        $seenPersonnelIds = [];
-
-        foreach ($departementPersonnels as $dp) {
-            $p = $dp->getPersonnel();
-            if ($p === null || isset($seenPersonnelIds[$p->getId()])) {
-                continue;
-            }
-            $seenPersonnelIds[$p->getId()] = true;
-
-            $permissions = $dp->getPermissions();
+        foreach ($this->personnelsDuPerimetre($departement, $etablissement) as ['personnel' => $p, 'permissions' => $permissions]) {
             $statutVal = $p->getStatut()?->value;
             $isNonTeacher = in_array(mb_strtoupper(trim((string) $statutVal)), ['ADM', 'TEC', 'ASS', 'BIATSS'], true);
             $isTeacher = !$isNonTeacher && (
@@ -584,8 +573,8 @@ class MessageController extends AbstractController
 
         return new JsonResponse([
             'departement' => [
-                'id' => $departement->getId(),
-                'libelle' => $departement->getLibelle(),
+                'id' => $departement?->getId(),
+                'libelle' => $departement?->getLibelle(),
             ],
             'semestres' => $semestres,
             'groupes' => $groupes,
@@ -640,8 +629,7 @@ class MessageController extends AbstractController
             return new JsonResponse(['message' => 'Le sujet et le contenu sont requis.'], Response::HTTP_BAD_REQUEST);
         }
 
-        $assignment = $this->permissions->getActiveDepartementPersonnel($user);
-        $departement = $assignment?->getDepartement();
+        $departement = $this->permissions->getActiveDepartment($user);
 
         /** @var Etudiant[] $primaryEtudiants */
         $primaryEtudiants = [];
@@ -660,7 +648,7 @@ class MessageController extends AbstractController
             $nomsSemestres = [];
 
             if (!empty($semestreIds)) {
-                $semestres = $this->semestreRepository->findBy(['id' => $semestreIds]);
+                $semestres = array_filter($this->semestreRepository->findBy(['id' => $semestreIds]), fn (StructureSemestre $s): bool => $this->dansPerimetre($s->getDepartement(), $departement));
                 foreach ($semestres as $semestre) {
                     $nomsSemestres[] = $semestre->getLibelle();
                     foreach ($semestre->getScolariteSemestre() as $scol) {
@@ -694,7 +682,7 @@ class MessageController extends AbstractController
             $nomsGroupes = [];
 
             if (!empty($groupeIds)) {
-                $groupes = $this->groupeRepository->findBy(['id' => $groupeIds]);
+                $groupes = array_filter($this->groupeRepository->findBy(['id' => $groupeIds]), fn (StructureGroupe $g): bool => $g->getSemestres()->exists(fn ($k, StructureSemestre $s): bool => $this->dansPerimetre($s->getDepartement(), $departement)));
                 foreach ($groupes as $groupe) {
                     $nomsGroupes[] = $groupe->getLibelle();
                     foreach ($groupe->getScolariteSemestres() as $scolSem) {
@@ -716,7 +704,7 @@ class MessageController extends AbstractController
         } elseif (in_array($destinataireType, ['ETUDIANTS', 'INDIVIDUEL'], true)) {
             $etudiantIds = array_map('intval', (array) ($payload['etudiantIds'] ?? []));
             if (!empty($etudiantIds)) {
-                $primaryEtudiants = $this->etudiantRepository->findBy(['id' => $etudiantIds]);
+                $primaryEtudiants = array_values(array_filter($this->etudiantRepository->findBy(['id' => $etudiantIds]), fn (Etudiant $e): bool => $e->getScolarites()->exists(fn ($k, $sc): bool => $this->dansPerimetre($sc->getDepartement(), $departement))));
                 foreach ($primaryEtudiants as $et) {
                     $primaryEtudiantIds[$et->getId()] = true;
                 }
@@ -732,18 +720,9 @@ class MessageController extends AbstractController
             }
         } elseif ($destinataireType === 'ENSEIGNANTS') {
             $enseignantsType = (string) ($payload['enseignantsType'] ?? 'ALL'); // ALL, PERMANENT, VACATAIRE, NOMINATIF
-            $departementPersonnels = $departement !== null ? $this->em->getRepository(StructureDepartementPersonnel::class)->findBy([
-                'departement' => $departement,
-            ]) : [];
-
             $deptTeachers = [];
-            foreach ($departementPersonnels as $dp) {
-                $p = $dp->getPersonnel();
-                if ($p === null) {
-                    continue;
-                }
-                $isTeacher = in_array('ROLE_TEACHER', $dp->getPermissions(), true) || $this->isTeacherStatut($p->getStatut()?->value);
-                if ($isTeacher) {
+            foreach ($this->personnelsDuPerimetre($departement, $departement?->getEtablissement() ?? $this->contexte->courant()) as ['personnel' => $p, 'permissions' => $permissions]) {
+                if (in_array('ROLE_TEACHER', $permissions, true) || $this->isTeacherStatut($p->getStatut()?->value)) {
                     $deptTeachers[$p->getId()] = $p;
                 }
             }
@@ -963,6 +942,75 @@ class MessageController extends AbstractController
         }
 
         return in_array(mb_strtoupper(trim($statut)), self::VACATAIRES_STATUTS, true);
+    }
+
+    /** Département actif ou, à défaut, établissement sélectionné : seul périmètre de destinataires autorisé. */
+    private function restreindreAuPerimetre(\Doctrine\ORM\QueryBuilder $qb, string $alias, ?StructureDepartement $departement, \App\Entity\Etablissement $etablissement): void
+    {
+        if ($departement !== null) {
+            $qb->andWhere($alias.' = :perimetreDepartement')->setParameter('perimetreDepartement', $departement);
+        } else {
+            $qb->andWhere($alias.'.etablissement = :perimetreEtablissement')->setParameter('perimetreEtablissement', $etablissement);
+        }
+    }
+
+    private function dansPerimetre(?StructureDepartement $cible, ?StructureDepartement $departement): bool
+    {
+        if ($cible === null) {
+            return false;
+        }
+        if ($departement !== null) {
+            return $cible->getId() === $departement->getId();
+        }
+        $etablissement = $this->contexte->courant();
+
+        return $etablissement !== null && $cible->getEtablissement()?->getId() === $etablissement->getId();
+    }
+
+    /**
+     * Personnels du département actif (habilitations départementales) ou, sans département, de l’établissement
+     * sélectionné (rattachement direct ou départemental dans cet établissement).
+     *
+     * @return list<array{personnel: Personnel, permissions: list<string>}>
+     */
+    private function personnelsDuPerimetre(?StructureDepartement $departement, ?\App\Entity\Etablissement $etablissement): array
+    {
+        $resultat = [];
+        if ($departement !== null) {
+            foreach ($this->em->getRepository(StructureDepartementPersonnel::class)->findBy(['departement' => $departement]) as $dp) {
+                $p = $dp->getPersonnel();
+                if ($p === null) {
+                    continue;
+                }
+                $resultat[$p->getId()] ??= ['personnel' => $p, 'permissions' => []];
+                $resultat[$p->getId()]['permissions'] = array_values(array_unique([...$resultat[$p->getId()]['permissions'], ...$dp->getPermissions()]));
+            }
+
+            return array_values($resultat);
+        }
+        if ($etablissement === null) {
+            return [];
+        }
+        $personnels = $this->personnelRepository->createQueryBuilder('p')
+            ->leftJoin('p.etablissementsPersonnel', 'pe')
+            ->leftJoin('p.departementsPersonnel', 'dp')
+            ->leftJoin('dp.departement', 'dep')
+            ->andWhere('pe.etablissement = :etablissement OR dep.etablissement = :etablissement')
+            ->setParameter('etablissement', $etablissement)
+            ->distinct()
+            ->orderBy('p.nom', 'ASC')
+            ->getQuery()->getResult();
+        foreach ($personnels as $p) {
+            $permissions = [];
+            foreach ($p->getDepartementsPersonnel() as $dp) {
+                if ($dp->getDepartement()?->getEtablissement()?->getId() === $etablissement->getId()) {
+                    $permissions = [...$permissions, ...$dp->getPermissions()];
+                }
+            }
+            $resultat[] = ['personnel' => $p, 'permissions' => array_values(array_unique($permissions))];
+        }
+
+        return $resultat;
     }
 
     private function getCurrentUser(): Personnel|Etudiant|null

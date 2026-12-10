@@ -1,7 +1,7 @@
 <script setup>
 import ContexteSelection from '@components/components/Structure/ContexteSelection.vue';
 import {computed, onMounted, onUnmounted, ref, watch, nextTick} from 'vue'
-import { EmptyState, SimpleSkeleton, HeaderComponent} from "@components";
+import { EmptyState, ErrorState, ListSkeleton, SimpleSkeleton, HeaderComponent} from "@components";
 import {typesGroupes} from '@config/uniServices.js';
 import {useSemestreStore, useUsersStore, useAnneeUnivStore} from "@stores";
 import {
@@ -512,7 +512,7 @@ const synchroSemestrePrevious = async () => {
 
   } catch (error) {
     console.error('Erreur lors de la répartition depuis le semestre précédent :', error);
-    toast.add({ severity: 'error', summary: 'Erreur', detail: 'Une erreur est survenue lors de la répartition depuis le semestre précédent.', life: 5000 });
+    // Toast d'erreur affiché par apiCall.
   } finally {
     isSynchroLoading.value = false;
   }
@@ -622,9 +622,8 @@ onUnmounted(() => {
       </div>
     </div>
     <div class="card-body">
-      <div v-if="isLoadingGroupes" class="flex items-center justify-center my-12">
-        <ProgressSpinner style="width: 50px; height: 50px" />
-      </div>
+      <ErrorState v-if="hasError" compact />
+      <ListSkeleton v-else-if="isLoadingGroupes" />
       <div v-else class="flex flex-col gap-4">
         <Tabs :value="selectedGroupe" scrollable>
           <TabList>
@@ -701,10 +700,12 @@ onUnmounted(() => {
           </template>
         </Column>
         <Column field="etudiant.bac" header="Bac" />
+        <!-- Exception ValidatedInput : grille d'affectation (radio par cellule, case « tout sélectionner » à état indéterminé via ref). -->
         <Column v-for="g in groupes[selectedGroupe]" :key="g.id">
           <!-- Entête : checkbox pour cocher/décocher ce groupe pour toutes les lignes -->
           <template #header>
             <div class="flex items-center gap-2">
+              <!-- Exception ValidatedInput : affectation en ligne dans le tableau (radio par groupe, case d'en-tête). -->
               <input
               type="checkbox"
               :ref="el => registerHeaderCheckbox(el, g)"
@@ -731,6 +732,7 @@ onUnmounted(() => {
         <Column>
           <template #header>
             <div class="flex items-center gap-2">
+              <!-- Exception ValidatedInput : affectation en ligne dans le tableau (radio par groupe, case d'en-tête). -->
               <input
               type="checkbox"
               :ref="el => registerHeaderCheckbox(el, { id: 'none' })"

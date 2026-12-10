@@ -5,6 +5,7 @@ namespace App\State\Processor;
 use ApiPlatform\Metadata\Operation;
 use ApiPlatform\State\ProcessorInterface;
 use App\Entity\Etablissement;
+use App\Organisation\SaisieConfiguration;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
@@ -15,6 +16,7 @@ class EtablissementProcessor implements ProcessorInterface
         private readonly EntityManagerInterface $em,
         #[Autowire('%etablissement_logo_upload_dir%')]  // ← paramètre Symfony, pas env()
         private readonly string $uploadsDirectory,
+        private readonly SaisieConfiguration $saisie,
     ) {
     }
 
@@ -79,6 +81,18 @@ class EtablissementProcessor implements ProcessorInterface
 
         if (!$data instanceof Etablissement) {
             return $data;
+        }
+
+        // Post/Patch : libellé normalisé, réglages et modules contrôlés avant enregistrement (super administrateur).
+        $data->setLibelle(trim((string) $data->getLibelle()));
+        if ($data->getSettingsSaisis() !== null) {
+            $data->setSettings($this->saisie->settings($data->getSettingsSaisis(), $data->getSettingsOverrides()));
+            $data->setSettingsSaisis(null);
+        }
+        // Seule une activation modifiée est contrôlée : un module retiré de l'installation ne bloque pas les autres saisies.
+        $precedent = $context['previous_data'] ?? null;
+        if (!$precedent instanceof Etablissement || $precedent->getBundles() !== $data->getBundles()) {
+            $data->setBundles($this->saisie->bundles($data->getBundles()));
         }
 
         $this->em->persist($data);

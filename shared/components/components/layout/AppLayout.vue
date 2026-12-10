@@ -146,7 +146,6 @@ const computedBottomMenuItems = computed(() => {
     </div>
     <div class="layout-mask animate-fadein"></div>
   </div>
-  <Toast />
 </template>
 
 <style scoped>

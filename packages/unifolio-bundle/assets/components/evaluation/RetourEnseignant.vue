@@ -3,7 +3,7 @@ import { formatDateFr } from '@helpers/date';
 import { computed } from 'vue';
 import Tag from 'primevue/tag';
 import { libelleReponse } from './comparaison';
-import { pourcentage } from '../../requests/autoEvaluationService';
+import { pourcentage } from '../../service/autoEvaluationService';
 
 /** Retour d'un enseignant tel que l'étudiant le voit : appréciation et critères communiqués. */
 const props = defineProps({ retour: { type: Object, required: true } });

@@ -79,6 +79,7 @@ const save = () => {
               </div>
               <div class="flex align-items-center gap-2">
                 <label class="text-sm font-medium" :for="`default-${department.id ?? department.departementId}`">Défaut</label>
+                <!-- Exception ValidatedInput : matrice d'accès (cases par département, module et rôle), modèle calculé par fonctions. -->
                 <Checkbox
                     :id="`default-${department.id ?? department.departementId}`"
                     v-model="department.defaut"
@@ -88,6 +89,7 @@ const save = () => {
             </div>
 
             <div class="mb-4">
+              <!-- Exception ValidatedInput : matrice de droits (cases calculées par département, package et rôle). -->
               <p class="font-semibold mb-2">Packages actifs</p>
               <div class="flex flex-wrap gap-3">
                 <div v-for="pkg in packageNames" :key="`${department.id ?? department.departementId}-${pkg}`" class="package-item">
@@ -112,6 +114,7 @@ const save = () => {
                   <p class="text-xs uppercase text-muted-color mb-2">{{ pkg }}</p>
                   <div class="flex flex-wrap gap-3">
                     <div v-for="role in (props.permissionCatalog[pkg] ?? [])" :key="`${department.id ?? department.departementId}-${role.role}`" class="permission-item">
+                      <!-- Exception ValidatedInput : matrice d'accès (cases par département, module et rôle), modèle calculé par fonctions. -->
                       <Checkbox
                           :input-id="`permission-${department.id ?? department.departementId}-${role.role}`"
                           :model-value="hasPermission(department, role.role)"

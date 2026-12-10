@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Service\Enseignement;
 
+use App\Entity\Edt\EdtProgression;
 use App\Entity\Scolarite\ScolEnseignement;
 use App\Entity\Scolarite\ScolEvaluation;
 use App\Entity\Structure\StructureAnneeUniversitaire;
@@ -35,6 +36,11 @@ class AffectationsEnseignement
     public function personnels(ScolEnseignement $enseignement, ?StructureAnneeUniversitaire $annee): array
     {
         return $this->source()?->personnels($enseignement, $annee) ?? [];
+    }
+
+    public function enseignementDeProgression(EdtProgression $progression): ?ScolEnseignement
+    {
+        return $this->source()?->enseignementDeProgression($progression);
     }
 
     /** @return list<int> personnels proposés tant que l'évaluation n'est pas initialisée */

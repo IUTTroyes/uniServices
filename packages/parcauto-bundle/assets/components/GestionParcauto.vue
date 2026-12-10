@@ -1,14 +1,14 @@
 <script setup>
 import { computed, ref, watch } from 'vue';
 import { useRoute } from 'vue-router';
-import { Card, EmptyState, ListSkeleton, PermissionGuard } from '@components';
+import { Card, EmptyState, ErrorState, ListSkeleton, PermissionGuard } from '@components';
 import { hasPermission } from '@utils/permissions';
 import { champEuros, champLitres, enCentimes, enMillilitres } from './parcautoUnites';
 import FormulaireParcauto from './FormulaireParcauto.vue';
 import { enregistrerParcautoService, getSuiviService } from '../service/parcautoService';
-import { dateHeure, jourLocal, messageErreur } from './parcautoDates';
+import { dateHeure, erreurLocale, jourLocal } from './parcautoDates';
 
-const props = defineProps({ vehicules: Array, equipements: Array, referentiels: Array, gestion: Boolean, entretien: Boolean });
+const props = defineProps({ vehicules: Array, equipements: Array, referentiels: Array, gestion: Boolean, entretien: Boolean, gestionInstance: Boolean, etablissements: Array, etablissementCourant: Number });
 const emit = defineEmits(['actualiser']);
 const route = useRoute();
 const selection = ref(null);
@@ -17,6 +17,7 @@ const suivi = ref(null);
 const chargement = ref(false);
 const sauvegarde = ref(false);
 const erreur = ref('');
+const hasErrorSuivi = ref(false);
 const dialogue = ref(null);
 const formulaire = ref({});
 
@@ -42,18 +43,20 @@ async function chargerSuivi() {
   const version = ++requete;
   if (!selection.value || !peutEntretenir.value) return;
   chargement.value = true;
+  hasErrorSuivi.value = false;
   try {
     const resultat = await getSuiviService(selection.value);
     if (version === requete) suivi.value = resultat;
   } catch (e) {
-    if (version === requete) erreur.value = messageErreur(e);
+    console.error('Erreur lors du chargement du suivi :', e);
+    if (version === requete) hasErrorSuivi.value = true;
   } finally {
     if (version === requete) chargement.value = false;
   }
 }
 
 watch(selection, () => {
-  erreur.value = '';
+  hasErrorSuivi.value = false;
   suivi.value = null;
   chargerSuivi();
 });
@@ -78,14 +81,18 @@ function ouvrirVehicule(item = null) {
     liste('energie', 'Énergie', options('energie'), true),
     { ...nombre('kilometrage', 'Kilométrage au compteur', true), lecture: Boolean(item) },
     date('misEnServiceLe', 'Date de mise en service'),
-    date('reformePrevueLe', 'Date cible de réforme'),
-    nombre('reformeKm', 'Kilométrage cible de réforme', false, 1),
+    date('reformePrevueLe', 'Date prévue de retrait du parc'),
+    nombre('reformeKm', 'Kilométrage prévu de retrait du parc', false, 1),
     { nom: 'achatEuros', label: 'Prix d’achat (€)', ...champEuros },
     nombre('consommationReference', 'Consommation de référence (dixièmes de L/100 km)', false, 1),
     { ...actif, lecture: Boolean(item) },
   ];
+  if (props.gestionInstance) {
+    champs.push(liste('etablissement', 'Établissement propriétaire (vide pour le parc mutualisé)', props.etablissements));
+    champs.push({ nom: 'etablissementsAutorises', label: 'Établissements autorisés à réserver', type: 'multiple', options: props.etablissements, placeholder: 'Propriétaire uniquement' });
+  }
   ouvrir(item ? 'Modifier le véhicule' : 'Ajouter un véhicule', item ? `/vehicules/${item.id}` : '/vehicules',
-    champs, item ? { ...item, achatEuros: item.achatCentimes == null ? null : item.achatCentimes / 100 } : { actif: true }, Boolean(item));
+    champs, item ? { ...item, achatEuros: item.achatCentimes == null ? null : item.achatCentimes / 100 } : { actif: true, etablissement: props.etablissementCourant, etablissementsAutorises: [] }, Boolean(item));
 }
 
 function ouvrirEquipement(item = null) {
@@ -158,7 +165,7 @@ async function enregistrer() {
   try {
     const { chemin, modifier, champs } = dialogue.value;
     const visibles = champs.filter((champ) => !champ.visible || champ.visible(formulaire.value));
-    const donnees = Object.fromEntries(visibles.map(({ nom, type }) => [nom, formulaire.value[nom] ?? (type === 'native-date' ? '' : undefined)]));
+    const donnees = Object.fromEntries(visibles.map(({ nom, type }) => [nom, formulaire.value[nom] ?? (type === 'native-date' ? '' : nom === 'etablissement' ? null : undefined)]));
     const { achatEuros, euros, litres, ...payload } = donnees;
     if (achatEuros != null) payload.achatCentimes = enCentimes(achatEuros);
     if (euros != null) payload.montantCentimes = enCentimes(euros);
@@ -168,7 +175,7 @@ async function enregistrer() {
     emit('actualiser');
     await chargerSuivi();
   } catch (e) {
-    erreur.value = messageErreur(e);
+    erreur.value = erreurLocale(e);
   } finally {
     sauvegarde.value = false;
   }
@@ -177,7 +184,6 @@ async function enregistrer() {
 
 <template>
   <div class="grid gap-5">
-    <Message v-if="erreur && !dialogue" severity="error">{{ erreur }}</Message>
     <Card title="Véhicules" icon="pi pi-car">
       <template #header-actions>
         <div class="flex flex-wrap gap-2">
@@ -192,6 +198,7 @@ async function enregistrer() {
         <Column field="libelle" header="Véhicule" sortable />
         <Column field="immatriculation" header="Immatriculation" />
         <Column field="site" header="Site" sortable />
+        <Column header="Établissement"><template #body="{ data }">{{ data.etablissementLibelle || 'Parc mutualisé' }}</template></Column>
         <Column header="Énergie"><template #body="{ data }">{{ libelle('energie', data.energie) }}</template></Column>
         <Column field="kilometrage" header="Kilométrage" />
         <Column header="État">
@@ -200,8 +207,8 @@ async function enregistrer() {
         <Column v-if="peutEntretenir" header="Actions">
           <template #body="{ data }">
             <div class="flex flex-wrap gap-1">
-              <Button label="Suivi" size="small" severity="secondary" text @click="selection = data.id" />
-              <Button v-if="peutGerer" label="Modifier" size="small" severity="secondary" text @click="ouvrirVehicule(data)" />
+              <Button v-if="data.modifiable" label="Suivi" size="small" severity="secondary" text @click="selection = data.id" />
+              <Button v-if="peutGerer && data.modifiable" label="Modifier" size="small" severity="secondary" text @click="ouvrirVehicule(data)" />
             </div>
           </template>
         </Column>
@@ -215,7 +222,8 @@ async function enregistrer() {
             <Button label="Ajouter au journal" :disabled="!suivi" size="small" severity="secondary" @click="ouvrirJournal" />
           </div>
         </template>
-        <ListSkeleton v-if="chargement" />
+        <ErrorState v-if="hasErrorSuivi" compact />
+        <ListSkeleton v-else-if="chargement" />
         <div v-else-if="suivi" class="grid gap-5">
           <DataTable :value="suivi.echeances" data-key="id">
             <template #empty><EmptyState title="Aucune échéance renseignée" icon="pi pi-wrench" compact /></template>
@@ -247,7 +255,7 @@ async function enregistrer() {
         </div>
       </Card>
     </PermissionGuard>
-    <Card :title="peutEntretenir ? 'Prestataires, cartes, pass et bornes' : 'Bornes de recharge URCA'" icon="pi pi-map-marker">
+    <Card :title="peutEntretenir ? 'Prestataires, cartes, pass et bornes' : 'Bornes de recharge'" icon="pi pi-map-marker">
       <template #header-actions>
         <PermissionGuard v-if="gestion" permission="canManageParcauto">
           <Button label="Ajouter une fiche" icon="pi pi-plus" @click="ouvrirEquipement()" />

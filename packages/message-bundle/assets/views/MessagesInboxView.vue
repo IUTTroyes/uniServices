@@ -1,7 +1,7 @@
 <script setup>
 import { ref, onMounted, computed, watch } from 'vue';
 import { useRouter } from 'vue-router';
-import { HeaderComponent, PermissionGuard, ListSkeleton, EmptyState } from '@components';
+import { HeaderComponent, PermissionGuard, ListSkeleton, EmptyState, ErrorState } from '@components';
 import { useMessageStore } from '../stores/messageStore';
 import Button from 'primevue/button';
 import InputText from 'primevue/inputtext';
@@ -188,6 +188,10 @@ const getInitiales = (nom, prenom) => {
   <!-- Liste des messages -->
   <div v-if="messageStore.isLoading" class="card p-4 space-y-4">
     <ListSkeleton />
+  </div>
+
+  <div v-else-if="messageStore.error" class="card p-6">
+    <ErrorState compact />
   </div>
 
   <div v-else-if="messageStore.messages.length === 0" class="card p-6">

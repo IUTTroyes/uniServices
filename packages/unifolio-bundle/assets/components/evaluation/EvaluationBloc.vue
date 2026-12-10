@@ -1,11 +1,11 @@
 <script setup>
+import { ValidatedInput } from '@components';
 import { computed, ref } from 'vue';
 import Button from 'primevue/button';
-import Textarea from 'primevue/textarea';
 import Tag from 'primevue/tag';
 import GrilleSaisie from '../autoeval/GrilleSaisie.vue';
 import ComparaisonAutoEval from './ComparaisonAutoEval.vue';
-import { pourcentage } from '../../requests/autoEvaluationService';
+import { pourcentage } from '../../service/autoEvaluationService';
 import { couleurCompetence, texteSurCompetence } from '../traces/options';
 
 /**
@@ -102,14 +102,16 @@ const majAppreciation = (appreciation) => emit('update:saisie', { ...props.saisi
           @click="commentaireOuvert = true"
         />
         <template v-else>
-          <label class="text-sm font-medium" :for="`comm-${item.cle}`">Commentaire <span class="text-muted-color font-normal">(facultatif)</span></label>
-          <Textarea
-            :id="`comm-${item.cle}`"
+          <ValidatedInput
             :model-value="saisie.appreciation"
-            rows="2"
-            auto-resize
+            :name="`comm-${item.cle}`"
+            label="Commentaire (facultatif)"
+            type="textarea"
+            :rows="2"
             :disabled="!modifiable"
             placeholder="Points forts, axes de progrès…"
+            :input-attrs="{ autoResize: true }"
+            compact
             @update:model-value="majAppreciation"
           />
         </template>

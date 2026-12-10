@@ -14,6 +14,8 @@ use UnifolioBundle\Security\UnifolioRoles;
 class EvaluateurAcces
 {
     public function __construct(
+        private readonly \UnifolioBundle\Security\ReferentContexte $contexte,
+        private readonly CampagneResolver $resolver,
         private readonly UserEffectivePermissionService $permissions,
         private readonly CampagneAffectationRepository $affectations,
     ) {
@@ -25,14 +27,16 @@ class EvaluateurAcces
             || $this->permissions->hasAnyPermission($personnel, [UnifolioRoles::ENSEIGNANT, UnifolioRoles::CORRECTEUR, UnifolioRoles::REFERENT]);
     }
 
-    public function estAffecte(Personnel $personnel, Etudiant $etudiant): bool
+    public function estAffecte(Personnel $personnel, Etudiant $etudiant, \UnifolioBundle\Entity\Campagne $campagne): bool
     {
-        return $this->aLeRoleEvaluateur($personnel) && $this->affectations->estAffecte($personnel, $etudiant);
+        return $this->aLeRoleEvaluateur($personnel) && $this->contexte->campagne($personnel, $campagne) && $this->affectations->existe($campagne, $personnel, $etudiant);
     }
 
     /** Un évaluateur affecté voit les traces déposées de ses étudiants (jamais les brouillons). */
     public function peutVoirTrace(Personnel $personnel, Trace $trace): bool
     {
-        return $trace->getStatut() !== StatutTraceEnum::BROUILLON && $this->estAffecte($personnel, $trace->getEtudiant());
+        $campagne = $this->resolver->pourTrace($trace);
+
+        return $campagne !== null && $trace->getStatut() !== StatutTraceEnum::BROUILLON && $this->estAffecte($personnel, $trace->getEtudiant(), $campagne);
     }
 }

@@ -1,15 +1,16 @@
 <script setup>
-import { showDanger, showSuccess, showWarn } from '@helpers/toast';
+import SupprimerElement from '../components/SupprimerElement.vue';
+import { showWarn } from '@helpers/toast';
 import { computed, onMounted, reactive, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { HeaderComponent, Card, Alert, LoadingBar } from '@components';
+import { HeaderComponent, Card, Alert, ListSkeleton, ErrorState } from '@components';
 import Button from 'primevue/button';
 import Tag from 'primevue/tag';
 import TraceDescription from '../components/traces/TraceDescription.vue';
 import TraceDeclarationIa from '../components/traces/TraceDeclarationIa.vue';
 import MediaManager from '../components/traces/MediaManager.vue';
 import RattachementPicker from '../components/traces/RattachementPicker.vue';
-import traceService, { messageErreur } from '../requests/traceService';
+import traceService, { messageErreur } from '../service/traceService';
 import { useTraceReferenceStore } from '../stores/traceReferenceStore';
 import {
   CONCEPTION_IA_NON_RENSEIGNE, REALISATION_IA_NON_RENSEIGNE, titreDepuisNomFichier,
@@ -23,6 +24,7 @@ const trace = ref(null);
 // Sur « nouvelle », la trace peut avoir été créée à la volée par le dépôt d'une preuve.
 const uuid = computed(() => route.params.uuid ?? trace.value?.uuid ?? null);
 const chargement = ref(false);
+const erreurChargement = ref(null);
 const enregistrement = ref(false);
 const competences = ref([]);
 const granularite = ref(null);
@@ -60,13 +62,13 @@ const remplir = (t) => {
 };
 
 const recharger = async () => {
-  const { data } = await traceService.lire(uuid.value);
+  const data = await traceService.lire(uuid.value);
   remplir(data);
 };
 
 /** Après un changement de preuves : met à jour la trace sans écraser la saisie en cours. */
 const rafraichirPreuves = async () => {
-  const { data } = await traceService.lire(uuid.value);
+  const data = await traceService.lire(uuid.value);
   trace.value = data;
 };
 
@@ -80,7 +82,7 @@ const assurerTrace = async (premierFichier = null) => {
   if (!form.titre.trim()) {
     form.titre = titreDepuisNomFichier(premierFichier?.name) || 'Nouvelle trace';
   }
-  creationEnCours ??= traceService.creer(charge()).then(({ data }) => {
+  creationEnCours ??= traceService.creer(charge()).then((data) => {
     trace.value = data;
     return data.uuid;
   }).finally(() => { creationEnCours = null; });
@@ -105,7 +107,7 @@ onMounted(async () => {
       form.scolarite = references.scolariteActive?.id ?? null;
     }
   } catch (e) {
-    showDanger(messageErreur(e), 'Chargement impossible', 6000);
+    erreurChargement.value = messageErreur(e);
   } finally {
     chargement.value = false;
   }
@@ -131,26 +133,24 @@ const enregistrer = async () => {
   try {
     let data;
     if (!trace.value) {
-      ({ data } = await traceService.creer(charge()));
+      (data = await traceService.creer(charge()));
       trace.value = data;
     } else {
-      ({ data } = await traceService.modifier(trace.value.uuid, charge()));
+      (data = await traceService.modifier(trace.value.uuid, charge()));
     }
     // L'année est enregistrée avant les rattachements (ils en dépendent).
     if (rattachementsModifies.value) {
-      ({ data } = await traceService.definirRattachements(
+      (data = await traceService.definirRattachements(
         data.uuid,
         rattachements.value.map(({ type, id, argumentaire }) => ({ type, id, argumentaire })),
       ));
     }
     remplir(data);
-    showSuccess(undefined, 'Trace enregistrée', 3000);
     if (!route.params.uuid) {
       await router.replace(`/unifolio/traces/${data.uuid}/modifier`);
     }
     return true;
   } catch (e) {
-    showDanger(messageErreur(e), 'Enregistrement impossible', 7000);
     return false;
   } finally {
     enregistrement.value = false;
@@ -160,12 +160,11 @@ const enregistrer = async () => {
 const deposer = async () => {
   if (!(await enregistrer())) return;
   try {
-    const { data } = await traceService.deposer(trace.value.uuid);
+    const data = await traceService.deposer(trace.value.uuid);
     remplir(data);
-    showSuccess('Elle pourra être évaluée par vos enseignants.', 'Trace déposée', 4000);
     router.push(`/unifolio/traces/${data.uuid}`);
-  } catch (e) {
-    showWarn(messageErreur(e), 'Dépôt impossible', 8000);
+  } catch {
+    // erreur déjà signalée par le service (apiCall)
   }
 };
 
@@ -189,11 +188,13 @@ const changementAnneeBloque = computed(() => !!trace.value && trace.value.nbRatt
     color="emerald"
   >
     <template #actions>
+      <SupprimerElement v-if="trace?.statut.value === 'brouillon'" titre="Supprimer la trace" :message="`Supprimer définitivement « ${trace.titre} » et toutes ses preuves ?`" :supprimer="() => traceService.supprimer(trace.uuid)" @supprime="router.push('/unifolio/traces')" />
       <Tag v-if="trace" :value="trace.statut.libelle" :severity="trace.statut.badge" />
     </template>
   </HeaderComponent>
 
-  <LoadingBar v-if="chargement" />
+  <ListSkeleton v-if="chargement" />
+  <ErrorState v-else-if="erreurChargement" compact :message="erreurChargement" />
 
   <Alert icon-native :closable="false" v-else-if="trace && !modifiable" severity="info" class="mb-4">
     Cette trace est en cours d'évaluation ou évaluée : elle n'est plus modifiable.

@@ -7,7 +7,7 @@ import {
   updateTypeHrsService,
   deleteTypeHrsService
 } from '@requests';
-import { EmptyState, ErrorState, ListSkeleton, ButtonDelete, ButtonEdit, HeaderComponent, Card } from '@components';
+import { EmptyState, ErrorState, ListSkeleton, ButtonDelete, ButtonEdit, HeaderComponent, Card, ValidatedInput, validationRules } from '@components';
 import { useToast } from 'primevue/usetoast';
 
 const router = useRouter();
@@ -95,16 +95,14 @@ const openEditDialog = (item) => {
   dialogVisible.value = true;
 };
 
+const formErrors = ref({});
+const formValid = computed(() => Object.values(formErrors.value).every(error => error === null));
+const handleValidation = (field, result) => {
+  formErrors.value = { ...formErrors.value, [field]: result.isValid ? null : result.errorMessage };
+};
+
 const saveTypeHrs = async () => {
-  if (!formTypeHrs.value.libelle || !formTypeHrs.value.libelle.trim()) {
-    toast.add({
-      severity: 'warn',
-      summary: 'Validation',
-      detail: 'Le libellé est obligatoire.',
-      life: 3000
-    });
-    return;
-  }
+  if (!formValid.value) return;
 
   isSubmitting.value = true;
   try {
@@ -117,32 +115,14 @@ const saveTypeHrs = async () => {
 
     if (isEditing.value) {
       await updateTypeHrsService(formTypeHrs.value.id, payload);
-      toast.add({
-        severity: 'success',
-        summary: 'Succès',
-        detail: 'Type d\'heures mis à jour avec succès.',
-        life: 3000
-      });
     } else {
       await createTypeHrsService(payload);
-      toast.add({
-        severity: 'success',
-        summary: 'Succès',
-        detail: 'Type d\'heures créé avec succès.',
-        life: 3000
-      });
     }
 
     dialogVisible.value = false;
     await getTypesHrs();
   } catch (error) {
     console.error('Erreur lors de l\'enregistrement du type d\'heures:', error);
-    toast.add({
-      severity: 'error',
-      summary: 'Erreur',
-      detail: 'Une erreur est survenue lors de l\'enregistrement.',
-      life: 3000
-    });
   } finally {
     isSubmitting.value = false;
   }
@@ -150,7 +130,7 @@ const saveTypeHrs = async () => {
 
 const toggleIncluService = async (item) => {
   try {
-    await updateTypeHrsService(item.id, { incluService: !item.incluService });
+    await updateTypeHrsService(item.id, { incluService: !item.incluService }, false); // message contextuel ci-dessous
     item.incluService = !item.incluService;
     toast.add({
       severity: 'success',
@@ -172,21 +152,9 @@ const toggleIncluService = async (item) => {
 const deleteItem = async (item) => {
   try {
     await deleteTypeHrsService(item.id);
-    toast.add({
-      severity: 'success',
-      summary: 'Succès',
-      detail: 'Type d\'heures supprimé avec succès.',
-      life: 3000
-    });
     await getTypesHrs();
   } catch (error) {
     console.error('Erreur lors de la suppression du type d\'heures:', error);
-    toast.add({
-      severity: 'error',
-      summary: 'Erreur',
-      detail: 'Impossible de supprimer ce type d\'heures. Des affectations y sont probablement rattachées.',
-      life: 4000
-    });
   }
 };
 </script>
@@ -290,54 +258,41 @@ const deleteItem = async (item) => {
     :style="{ width: '500px' }"
   >
     <div class="flex flex-col gap-4 py-2">
-      <div class="flex flex-col gap-2">
-        <label for="hrs-type" class="font-semibold text-sm">Catégorie <span class="text-red-500">*</span></label>
-        <Select
-          id="hrs-type"
-          v-model="formTypeHrs.type"
-          :options="typeOptions"
-          optionLabel="label"
-          optionValue="value"
-          placeholder="Sélectionner une catégorie"
-          class="w-full font-bold"
-        />
-      </div>
-
-      <div class="flex flex-col gap-2">
-        <label for="hrs-libelle" class="font-semibold text-sm">Libellé <span class="text-red-500">*</span></label>
-        <InputText
-          id="hrs-libelle"
-          v-model="formTypeHrs.libelle"
-          placeholder="Ex: Responsabilité de diplôme, Suivi stage..."
-          class="w-full"
-          autofocus
-        />
-      </div>
-
-      <div class="flex flex-col gap-2">
-        <label for="hrs-maximum" class="font-semibold text-sm">Plafond maximum (heures)</label>
-        <InputNumber
-          id="hrs-maximum"
-          v-model="formTypeHrs.maximum"
-          :min="0"
-          :max="1000"
-          :minFractionDigits="0"
-          :maxFractionDigits="2"
-          suffix=" h"
-          class="w-full"
-        />
-      </div>
-
-      <div class="flex items-center gap-3 pt-2">
-        <Checkbox
-          id="hrs-inclu-service"
-          v-model="formTypeHrs.incluService"
-          :binary="true"
-        />
-        <label for="hrs-inclu-service" class="font-medium text-sm cursor-pointer select-none">
-          Inclus dans le calcul du service obligatoire
-        </label>
-      </div>
+      <ValidatedInput
+        v-model="formTypeHrs.type"
+        name="type"
+        label="Catégorie"
+        type="select"
+        :options="typeOptions"
+        placeholder="Sélectionner une catégorie"
+        input-class="w-full font-bold"
+        :rules="[validationRules.required]"
+        compact
+        @validation="result => handleValidation('type', result)"
+      />
+      <ValidatedInput
+        v-model="formTypeHrs.libelle"
+        name="libelle"
+        label="Libellé"
+        placeholder="Ex: Responsabilité de diplôme, Suivi stage..."
+        :rules="[validationRules.required]"
+        :input-attrs="{ autofocus: true }"
+        compact
+        @validation="result => handleValidation('libelle', result)"
+      />
+      <ValidatedInput
+        v-model="formTypeHrs.maximum"
+        name="maximum"
+        label="Plafond maximum (heures)"
+        type="number"
+        :min="0"
+        :max="1000"
+        :minfractiondigits="0"
+        :maxfractiondigits="2"
+        :input-attrs="{ suffix: ' h' }"
+        compact
+      />
+      <ValidatedInput v-model="formTypeHrs.incluService" name="incluService" type="checkbox" label="Inclus dans le calcul du service obligatoire" compact />
     </div>
 
     <template #footer>
@@ -355,6 +310,7 @@ const deleteItem = async (item) => {
           icon="pi pi-check"
           severity="primary"
           @click="saveTypeHrs"
+          :disabled="!formValid"
           :loading="isSubmitting"
         />
       </div>

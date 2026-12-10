@@ -1,10 +1,10 @@
 <script setup>
 import Button from 'primevue/button';
-import { getStagePeriodeService, updateStagePeriodeService, getStageSoutenancesService, saveStageSoutenanceService, checkConflitStageSoutenanceService, generateStageSoutenancesService, deleteStageSoutenanceService } from '@/requests/stage_service';
-import { useConfirmation } from '@composables/useConfirmation';
+import { getStagePeriodeService, updateStagePeriodeService, getStageSoutenancesService, saveStageSoutenanceService, checkConflitStageSoutenanceService, generateStageSoutenancesService, deleteStageSoutenanceService } from '@/service/stage_service';
 import { idDepuisRelation } from '@/utils/stage';
 import { computed, ref, onMounted, watch } from 'vue';
 import { useToast } from 'primevue/usetoast';
+import { ButtonDelete, ErrorState, ListSkeleton, ValidatedInput } from '@components';
 
 const props = defineProps({
   periodStudents: {
@@ -26,9 +26,9 @@ const props = defineProps({
 });
 
 const toast = useToast();
-const { confirmer } = useConfirmation();
 const slots = ref([]);
 const isLoading = ref(false);
+const hasError = ref(false);
 
 // Configuration state
 const defaultDuration = ref(30);
@@ -79,12 +79,6 @@ async function updatePeriodDuration() {
   isUpdatingDuration.value = true;
   try {
     await updateStagePeriodeService(props.selectedPeriodId, { dureeSoutenance: defaultDuration.value });
-    toast.add({
-      severity: 'success',
-      summary: 'Configuration enregistrée',
-      detail: `La durée par défaut a été configurée à ${defaultDuration.value} minutes.`,
-      life: 3000
-    });
   } catch (error) {
     console.error('Erreur lors de la mise à jour de la durée:', error);
   } finally {
@@ -97,6 +91,7 @@ const idFromRelation = idDepuisRelation;
 
 async function fetchSlots() {
   isLoading.value = true;
+  hasError.value = false;
   try {
     const rawList = await getStageSoutenancesService(props.selectedPeriodId);
     const list = rawList.filter(s => String(idFromRelation(s.stagePeriode)) === String(props.selectedPeriodId));
@@ -129,6 +124,7 @@ async function fetchSlots() {
     }
   } catch (error) {
     console.error('Erreur lors de la récupération des créneaux:', error);
+    hasError.value = true;
   } finally {
     isLoading.value = false;
   }
@@ -156,7 +152,7 @@ async function generateBulkSlots() {
       duree: bulkDuree.value,
       pauseDuree: bulkPause.value,
       salle: bulkSalle.value
-    });
+    }, false);
 
     toast.add({
       severity: 'success',
@@ -211,6 +207,16 @@ const getAvailableStudentsForSlot = (activeSlot) => {
   });
 };
 
+// Options des listes (ValidatedInput type="select") : la valeur null représente un créneau libre / aucun assesseur.
+const optionsEtudiantsCreneau = (slot) => [
+  { label: '-- Créneau libre (Libre) --', value: null },
+  ...getAvailableStudentsForSlot(slot).map(std => ({ label: std.studentName, value: std.id }))
+];
+const optionsJury = computed(() => [
+  { label: 'Aucun assesseur (Candide)', value: null },
+  ...(props.teachers || []).map(t => ({ label: `${t.prenom} ${t.nom}`, value: t.id }))
+]);
+
 // Check conflict for a specific slot on change
 async function checkConflictForSlot(slot) {
   if (!slot.dateSoutenance) return;
@@ -248,7 +254,7 @@ async function saveSlot(slot) {
       dateSoutenance: slot.dateSoutenance,
       salle: slot.salle,
       duree: slot.duree
-    });
+    }, false);
 
     toast.add({
       severity: 'success',
@@ -284,17 +290,8 @@ async function clearSlot(slot) {
 
 // Delete slot completely
 async function deleteSlot(id) {
-  if (!await confirmer({ message: 'Supprimer définitivement ce créneau de la grille ?', titre: 'Supprimer le créneau', libelle: 'Supprimer', danger: true })) {
-    return;
-  }
   try {
     await deleteStageSoutenanceService(id);
-    toast.add({
-      severity: 'info',
-      summary: 'Créneau supprimé',
-      detail: 'Le créneau a été retiré de la grille.',
-      life: 3000
-    });
     await fetchSlots();
   } catch (error) {
     console.error('Erreur lors de la suppression du créneau:', error);
@@ -322,17 +319,16 @@ const getSoutenanceEnd = (startStr, durationMin) => {
       <!-- Duration Config -->
       <div class="bg-slate-50 dark:bg-slate-900/40 p-3 rounded-2xl border border-slate-150 dark:border-slate-800/80 flex items-center gap-3">
         <div class="flex flex-col">
-          <label class="text-[9px] font-black uppercase text-slate-400">Durée par soutenance</label>
-          <div class="flex items-center gap-1.5 mt-0.5">
-            <input 
-              v-model.number="defaultDuration"
-              type="number"
-              min="10"
-              max="180"
-              class="w-16 p-1 text-xs font-bold border border-slate-200 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-950 text-slate-800 dark:text-slate-200"
-            />
-            <span class="text-slate-500 font-semibold">min</span>
-          </div>
+          <ValidatedInput
+            v-model="defaultDuration"
+            name="duree-soutenance"
+            label="Durée par soutenance (min)"
+            type="number"
+            :min="10"
+            :max="180"
+            input-class="w-24"
+            compact
+          />
         </div>
         <Button label="Enregistrer" icon="pi pi-check" size="small" :loading="isUpdatingDuration" @click="updatePeriodDuration" />
       </div>
@@ -362,65 +358,32 @@ const getSoutenanceEnd = (startStr, durationMin) => {
       <div class="grid grid-cols-2 md:grid-cols-6 gap-3">
         <!-- Date -->
         <div class="flex flex-col gap-1">
-          <label class="text-[10px] font-bold text-slate-400">Date des examens</label>
-          <input 
-            v-model="bulkDate"
-            type="date"
-            class="p-2 border border-slate-200 dark:border-slate-700 rounded-xl bg-slate-50 dark:bg-slate-950 text-slate-800 dark:text-slate-200"
-          />
+          <ValidatedInput v-model="bulkDate" name="generateur-bulk-date" label="Date des examens" type="native-date" />
         </div>
 
         <!-- Start Time -->
         <div class="flex flex-col gap-1">
-          <label class="text-[10px] font-bold text-slate-400">Heure de début</label>
-          <input 
-            v-model="bulkStartTime"
-            type="time"
-            class="p-2 border border-slate-200 dark:border-slate-700 rounded-xl bg-slate-50 dark:bg-slate-950 text-slate-800 dark:text-slate-200"
-          />
+          <ValidatedInput v-model="bulkStartTime" name="generateur-bulk-start-time" label="Heure de début" :input-attrs="{ type: 'time' }" />
         </div>
 
         <!-- End Time -->
         <div class="flex flex-col gap-1">
-          <label class="text-[10px] font-bold text-slate-400">Heure de fin</label>
-          <input 
-            v-model="bulkEndTime"
-            type="time"
-            class="p-2 border border-slate-200 dark:border-slate-700 rounded-xl bg-slate-50 dark:bg-slate-950 text-slate-800 dark:text-slate-200"
-          />
+          <ValidatedInput v-model="bulkEndTime" name="generateur-bulk-end-time" label="Heure de fin" :input-attrs="{ type: 'time' }" />
         </div>
 
         <!-- Duration -->
         <div class="flex flex-col gap-1">
-          <label class="text-[10px] font-bold text-slate-400">Durée (minutes)</label>
-          <input 
-            v-model.number="bulkDuree"
-            type="number"
-            min="10"
-            class="p-2 border border-slate-200 dark:border-slate-700 rounded-xl bg-slate-50 dark:bg-slate-950 text-slate-800 dark:text-slate-200"
-          />
+          <ValidatedInput v-model="bulkDuree" name="generateur-bulk-duree" label="Durée (minutes)" type="number" :min="10" />
         </div>
 
         <!-- Pause -->
         <div class="flex flex-col gap-1">
-          <label class="text-[10px] font-bold text-slate-400">Pause entre créneaux</label>
-          <input 
-            v-model.number="bulkPause"
-            type="number"
-            min="0"
-            class="p-2 border border-slate-200 dark:border-slate-700 rounded-xl bg-slate-50 dark:bg-slate-950 text-slate-800 dark:text-slate-200"
-          />
+          <ValidatedInput v-model="bulkPause" name="generateur-bulk-pause" label="Pause entre créneaux" type="number" :min="0" />
         </div>
 
         <!-- Salle -->
         <div class="flex flex-col gap-1">
-          <label class="text-[10px] font-bold text-slate-400">Salle par défaut</label>
-          <input 
-            v-model="bulkSalle"
-            type="text"
-            placeholder="Ex: Salle B05"
-            class="p-2 border border-slate-200 dark:border-slate-700 rounded-xl bg-slate-50 dark:bg-slate-950 text-slate-800 dark:text-slate-200"
-          />
+          <ValidatedInput v-model="bulkSalle" name="generateur-bulk-salle" label="Salle par défaut" placeholder="Ex: Salle B05" />
         </div>
       </div>
 
@@ -464,7 +427,9 @@ const getSoutenanceEnd = (startStr, durationMin) => {
 
     <!-- Interactive Grid Table -->
     <div class="bg-white dark:bg-slate-900 rounded-3xl border border-slate-150 dark:border-slate-800/80 shadow-sm overflow-hidden">
-      <div v-if="slots.length > 0" class="overflow-x-auto">
+      <div v-if="isLoading && slots.length === 0" class="p-4"><ListSkeleton /></div>
+      <div v-else-if="hasError" class="p-4"><ErrorState compact message="Impossible de charger les créneaux de soutenance." /></div>
+      <div v-else-if="slots.length > 0" class="overflow-x-auto">
         <table class="w-full text-left border-collapse">
           <thead>
             <tr class="bg-slate-50 dark:bg-slate-800/40 text-slate-400 uppercase font-black tracking-wider text-[10px] border-b border-slate-150 dark:border-slate-800">
@@ -498,31 +463,28 @@ const getSoutenanceEnd = (startStr, durationMin) => {
 
               <!-- Salle -->
               <td class="p-4">
-                <input 
+                <ValidatedInput
                   v-model="s.salle"
-                  type="text"
-                  @change="onSlotFieldChange(s)"
+                  :name="`creneau-salle-${s.id}`"
                   placeholder="Ex: B05"
-                  class="w-full p-2 border border-slate-200 dark:border-slate-700 rounded-xl bg-slate-50 dark:bg-slate-950 text-xs text-slate-800 dark:text-slate-200 focus:outline-violet-500 font-bold"
+                  :input-attrs="{ 'aria-label': 'Salle' }"
+                  compact
+                  @change="onSlotFieldChange(s)"
                 />
               </td>
 
               <!-- Student Dropdown -->
               <td class="p-4">
-                <select 
+                <ValidatedInput
                   v-model="s.stageEtudiantId"
-                  @change="onSlotFieldChange(s)"
-                  class="w-full p-2 border border-slate-200 dark:border-slate-700 rounded-xl bg-slate-50 dark:bg-slate-950 text-xs text-slate-800 dark:text-slate-200 focus:outline-violet-500 font-semibold"
-                >
-                  <option :value="null">-- Créneau libre (Libre) --</option>
-                  <option 
-                    v-for="std in getAvailableStudentsForSlot(s)" 
-                    :key="std.id" 
-                    :value="std.id"
-                  >
-                    {{ std.studentName }}
-                  </option>
-                </select>
+                  :name="`creneau-etudiant-${s.id}`"
+                  type="select"
+                  :options="optionsEtudiantsCreneau(s)"
+                  filter
+                  :input-attrs="{ 'aria-label': 'Étudiant' }"
+                  compact
+                  @update:model-value="onSlotFieldChange(s)"
+                />
                 <div v-if="s.stageEtudiantId && getStudentDetails(s.stageEtudiantId)" class="text-[10px] text-slate-400 font-medium mt-1 pl-1">
                   {{ getStudentDetails(s.stageEtudiantId).company }}
                 </div>
@@ -541,20 +503,16 @@ const getSoutenanceEnd = (startStr, durationMin) => {
 
               <!-- Assesseur / Candide Dropdown -->
               <td class="p-4">
-                <select 
+                <ValidatedInput
                   v-model="s.enseignantJuryId"
-                  @change="onSlotFieldChange(s)"
-                  class="w-full p-2 border border-slate-200 dark:border-slate-700 rounded-xl bg-slate-50 dark:bg-slate-950 text-xs text-slate-800 dark:text-slate-200 focus:outline-violet-500"
-                >
-                  <option :value="null">Aucun assesseur (Candide)</option>
-                  <option 
-                    v-for="t in teachers" 
-                    :key="t.id" 
-                    :value="t.id"
-                  >
-                    {{ t.prenom }} {{ t.nom }}
-                  </option>
-                </select>
+                  :name="`creneau-jury-${s.id}`"
+                  type="select"
+                  :options="optionsJury"
+                  filter
+                  :input-attrs="{ 'aria-label': 'Assesseur' }"
+                  compact
+                  @update:model-value="onSlotFieldChange(s)"
+                />
               </td>
 
               <!-- Conflict Status Badge -->
@@ -589,13 +547,7 @@ const getSoutenanceEnd = (startStr, durationMin) => {
                   </button>
 
                   <!-- Delete Slot completely -->
-                  <button 
-                    @click="deleteSlot(s.id)"
-                    class="p-2 border border-slate-200 dark:border-slate-700 rounded-xl bg-white dark:bg-slate-900 text-slate-500 hover:text-rose-600 hover:border-rose-300 transition-all cursor-pointer"
-                    title="Supprimer le créneau de la grille"
-                  >
-                    <i class="pi pi-trash"></i>
-                  </button>
+                  <ButtonDelete tooltip="Supprimer le créneau de la grille" message="Supprimer définitivement ce créneau de la grille ?" @confirm-delete="deleteSlot(s.id)" />
                 </div>
               </td>
             </tr>

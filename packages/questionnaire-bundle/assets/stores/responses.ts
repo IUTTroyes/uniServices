@@ -7,7 +7,7 @@ import {
   exportExcelService,
   sendRemindersService,
   inviteParticipantsService,
-} from '@/requests/questionnaire_service';
+} from '@/service/questionnaire_service';
 
 /**
  * Suivi des participants d'un questionnaire : uniquement des données du serveur (invitations, relances, statistiques).
@@ -114,14 +114,16 @@ export const useResponseStore = defineStore('responses', () => {
 
   /** Invite de nouveaux participants (e-mails envoyés par le serveur), puis recharge la liste. */
   async function inviteParticipants(surveyUuid: string, emails: string[]) {
-    const result = await inviteParticipantsService(surveyUuid, emails);
+    // Toast contextuel (bilan des invitations) affiché par l'écran appelant.
+    const result = await inviteParticipantsService(surveyUuid, emails, false);
     await fetchSurveyResponses(surveyUuid);
     return result;
   }
 
   /** Relance (e-mails envoyés par le serveur) ; l'historique renvoyé par le serveur fait foi. */
   async function sendReminders(surveyUuid: string, invitationIds: string[], subject?: string, message?: string) {
-    const res = await sendRemindersService(surveyUuid, invitationIds.map(id => Number(id)), subject, message);
+    // Toast contextuel (nombre de relances) affiché par l'écran appelant.
+    const res = await sendRemindersService(surveyUuid, invitationIds.map(id => Number(id)), subject, message, false);
     (res?.invitations || []).forEach((inv: any) => {
       const resp = responses.value.find(r => r.id === String(inv.id));
       if (resp) {

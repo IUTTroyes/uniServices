@@ -28,31 +28,57 @@ abstract class AbstractVisibiliteDepartementExtension implements QueryCollection
 
     /**
      * Les filtres client et la pagination ne doivent pas élargir le périmètre.
+     * Visible : départements où la personne a l'un des rôles, établissements où elle l'a à ce niveau, ou tout
+     * si elle l'a au niveau de l'instance. Des conditions propres au package peuvent élargir ce périmètre.
      *
-     * @param list<string> $roles
-     * @param string       $proprietaire alias portant la relation « departement »
+     * @param list<string>                                         $roles
+     * @param string                                               $proprietaire alias portant la relation « departement »
+     * @param list<array{0: string, 1: array<string, mixed>}>      $complements  [condition DQL, paramètres]
      */
-    protected function limiterAuxDepartements(QueryBuilder $queryBuilder, QueryNameGeneratorInterface $names, string $proprietaire, array $roles): void
-    {
+    protected function limiterAuxDepartements(
+        QueryBuilder $queryBuilder,
+        QueryNameGeneratorInterface $names,
+        string $proprietaire,
+        array $roles,
+        array $complements = [],
+    ): void {
         $user = $this->security->getUser();
+        if (!$user instanceof Personnel) {
+            $queryBuilder->andWhere('1 = 0');
+
+            return;
+        }
+        if ($this->permissions->hasAnyInstancePermission($user, $roles)) {
+            return;
+        }
+
         $departements = [];
-        if ($user instanceof Personnel) {
-            foreach ($user->getDepartementsPersonnel() as $affectation) {
-                $departement = $affectation->getDepartement();
-                if ($departement?->getId() !== null && $this->permissions->hasAnyPermissionInDepartment($user, $roles, $departement)) {
-                    $departements[] = $departement->getId();
-                }
+        foreach ($user->getDepartementsPersonnel() as $affectation) {
+            $departement = $affectation->getDepartement();
+            if ($departement?->getId() !== null && $this->permissions->hasAnyPermissionInDepartment($user, $roles, $departement)) {
+                $departements[] = $departement->getId();
             }
         }
-        if ($departements === []) {
+        $etablissements = $this->permissions->etablissementIdsAvecRoles($user, $roles);
+        if ($departements === [] && $etablissements === [] && $complements === []) {
             $queryBuilder->andWhere('1 = 0');
 
             return;
         }
 
+        $departement = $this->join($queryBuilder, $names, $proprietaire, 'departement');
         $parametre = $names->generateParameterName('visible_departments');
-        $queryBuilder->andWhere(sprintf('IDENTITY(%s.departement) IN (:%s)', $proprietaire, $parametre))
-            ->setParameter($parametre, array_values(array_unique($departements)));
+        $parametreEtablissements = $names->generateParameterName('visible_etablissements');
+        $conditions = [sprintf('%s.id IN (:%s) OR IDENTITY(%s.etablissement) IN (:%s)', $departement, $parametre, $departement, $parametreEtablissements)];
+        foreach ($complements as [$condition, $parametres]) {
+            $conditions[] = $condition;
+            foreach ($parametres as $nom => $valeur) {
+                $queryBuilder->setParameter($nom, $valeur);
+            }
+        }
+        $queryBuilder->andWhere('('.implode(' OR ', $conditions).')')
+            ->setParameter($parametre, array_values(array_unique($departements)) ?: [0])
+            ->setParameter($parametreEtablissements, $etablissements ?: [0]);
     }
 
     protected function join(QueryBuilder $queryBuilder, QueryNameGeneratorInterface $names, string $owner, string $field): string

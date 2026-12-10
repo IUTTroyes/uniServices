@@ -21,14 +21,14 @@
             >
               📥
             </button>
-            <button
-              v-permission="'isPersonnel'"
-              @click.stop="$emit('deleteDocument', document)"
-              class="opacity-0 group-hover:opacity-100 transition-opacity p-1 text-surface-500 dark:text-surface-400 hover:text-red-600 hover:bg-surface-100 dark:hover:bg-surface-700 rounded"
-              title="Supprimer"
-            >
-              🗑️
-            </button>
+            <span v-permission="'isPersonnel'" class="opacity-0 group-hover:opacity-100 transition-opacity" @click.stop>
+              <ButtonDelete
+                size="small"
+                tooltip="Supprimer"
+                :message="`Voulez-vous vraiment supprimer définitivement « ${document.title} » ?`"
+                @confirm-delete="$emit('deleteDocument', document)"
+              />
+            </span>
             <button
               @click.stop="$emit('toggleFavorite', document.id)"
               class="p-1 hover:bg-surface-100 dark:hover:bg-surface-700 rounded transition-colors"
@@ -55,6 +55,7 @@
 
 <script setup lang="ts">
 import type { Document } from '@types';
+import { ButtonDelete } from '@components';
 import { getFileIcon, getFileIconColor, formatFileSize, formatDate, getFileExtension } from '@/service/utils/fileUtils';
 
 interface Props {

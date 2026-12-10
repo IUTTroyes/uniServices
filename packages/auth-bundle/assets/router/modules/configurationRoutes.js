@@ -5,12 +5,42 @@ import AnneeUnivDiplomes from "../../views/configuration/annee_univ/AnneeUnivDip
 import EditAnneeUniv from "../../views/configuration/annee_univ/EditAnneeUniv.vue";
 import AideAccesGlobaleView from '../../views/configuration/AideAccesGlobaleView.vue'
 import GestionAccesView from '../../views/configuration/GestionAccesView.vue'
-import EtablissementView from "../../views/configuration/EtablissementView.vue";
-import IntegrationsView from "../../views/configuration/IntegrationsView.vue";
 import EmailsView from "../../views/configuration/emails/EmailsView.vue";
 import EmailEditView from "../../views/configuration/emails/EmailEditView.vue";
 
 export default [
+  // Configuration des établissements (super administrateur). Les anciennes adresses redirigent vers la liste.
+  {
+    path: 'etablissements',
+    component: () => import('../../views/configuration/etablissements/EtablissementsListView.vue'),
+    name: 'etablissements',
+    meta: {
+      permission: 'isSuperAdmin',
+      breadcrumb: [{ label: 'Portail', route: '/portail' }, { label: 'Configuration', route: '/configuration' }, { label: 'Établissements', route: null }]
+    },
+  },
+  {
+    path: 'etablissements/:id(\\d+|commune)',
+    component: () => import('../../views/configuration/etablissements/EtablissementFicheView.vue'),
+    name: 'etablissement-fiche',
+    meta: {
+      permission: 'isSuperAdmin',
+      breadcrumb: [{ label: 'Portail', route: '/portail' }, { label: 'Configuration', route: '/configuration' }, { label: 'Établissements', route: '/auth/configuration/etablissements' }, { label: 'Fiche', route: null }]
+    },
+  },
+  {
+    path: 'ma-structure',
+    component: () => import('../../views/configuration/etablissements/MaStructureView.vue'),
+    name: 'ma-structure',
+    meta: {
+      permission: 'canManageStructureMembers',
+      breadcrumb: [{ label: 'Portail', route: '/portail' }, { label: 'Ma structure', route: null }]
+    },
+  },
+  ...['organisation', 'organisation-personnels', 'etablissement', 'services', 'integrations'].map(path => ({
+    path,
+    redirect: '/auth/configuration/etablissements',
+  })),
   {
     path: '',
     component: ConfigurationView,
@@ -19,51 +49,6 @@ export default [
       permission: 'isReferent',
       breadcrumb: [{ label: 'Portail', route: '/portail' }, {
         label: 'Configuration',
-        route: null
-      }]
-    },
-  },
-  {
-    path: 'etablissement',
-    component: EtablissementView,
-    name: 'etablissement',
-    meta: {
-      permission: 'isSuperAdmin',
-      breadcrumb: [{ label: 'Portail', route: '/portail' }, {
-        label: 'Configuration',
-        route: '/configuration'
-      }, {
-        label: 'Établissement',
-        route: null
-      }]
-    },
-  },
-  {
-    path: 'services',
-    component: () => import('../../views/configuration/ServicesView.vue'),
-    name: 'services-etablissement',
-    meta: {
-      permission: 'isSuperAdmin',
-      breadcrumb: [{ label: 'Portail', route: '/portail' }, {
-        label: 'Configuration',
-        route: '/configuration'
-      }, {
-        label: 'Services de l\'établissement',
-        route: null
-      }]
-    },
-  },
-  {
-    path: 'integrations',
-    component: IntegrationsView,
-    name: 'integrations',
-    meta: {
-      permission: 'isSuperAdmin',
-      breadcrumb: [{ label: 'Portail', route: '/portail' }, {
-        label: 'Configuration',
-        route: '/configuration'
-      }, {
-        label: 'Intégrations',
         route: null
       }]
     },

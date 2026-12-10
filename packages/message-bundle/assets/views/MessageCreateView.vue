@@ -2,9 +2,9 @@
 import { getSemestresAnneeUniversitaire } from '@requests';
 import { ref, computed, onMounted } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { HeaderComponent, EmptyState, Alert } from '@components';
+import { HeaderComponent, EmptyState, ErrorState, Alert, ValidatedInput, validationRules } from '@components';
 import { useMessageStore } from '../stores/messageStore';
-import messageService from '../requests/messageService';
+import { getMessageTargetsService, getMessageService } from '../service/messageService';
 import Button from 'primevue/button';
 import InputText from 'primevue/inputtext';
 import Textarea from 'primevue/textarea';
@@ -68,16 +68,17 @@ const personnelsList = ref([]);
 const isLoadingTargets = ref(true);
 const isSending = ref(false);
 const errorMessage = ref('');
+const hasError = ref(false);
 
 onMounted(async () => {
   try {
-    const res = await messageService.getTargets(getSemestresAnneeUniversitaire());
-    departement.value = res.data?.departement ?? null;
-    semestresList.value = res.data?.semestres ?? [];
-    groupesList.value = res.data?.groupes ?? [];
-    etudiantsList.value = res.data?.etudiants ?? [];
-    enseignantsList.value = res.data?.enseignants ?? [];
-    personnelsList.value = res.data?.personnels ?? [];
+    const res = await getMessageTargetsService(getSemestresAnneeUniversitaire());
+    departement.value = res?.departement ?? null;
+    semestresList.value = res?.semestres ?? [];
+    groupesList.value = res?.groupes ?? [];
+    etudiantsList.value = res?.etudiants ?? [];
+    enseignantsList.value = res?.enseignants ?? [];
+    personnelsList.value = res?.personnels ?? [];
 
     // Présélection par défaut : premier semestre si disponible
     if (semestresList.value.length > 0 && selectedSemestres.value.length === 0) {
@@ -88,9 +89,9 @@ onMounted(async () => {
     const duplicateId = route.query.duplicate;
     if (duplicateId) {
       try {
-        const dupRes = await messageService.getMessage(duplicateId);
-        if (dupRes.data) {
-          const d = dupRes.data;
+        const dupRes = await getMessageService(duplicateId);
+        if (dupRes) {
+          const d = dupRes;
           sujet.value = d.sujet?.startsWith('Copie : ') ? d.sujet : `Copie : ${d.sujet || ''}`;
           contenu.value = d.contenu || '';
           prioritaire.value = !!d.prioritaire;
@@ -105,7 +106,7 @@ onMounted(async () => {
     }
   } catch (err) {
     console.error('Erreur chargement cibles:', err);
-    errorMessage.value = 'Impossible de charger la liste des destinataires. Vérifiez votre connexion.';
+    hasError.value = true;
   } finally {
     isLoadingTargets.value = false;
   }
@@ -299,8 +300,8 @@ const submitMessage = async () => {
     await messageStore.sendMessage(formData);
     showConfirmDialog.value = false;
     router.push('/message/envoyes');
-  } catch (err) {
-    errorMessage.value = err.response?.data?.message || "Erreur lors de l'envoi du message.";
+  } catch {
+    // Erreur affichée par apiCall.
     showConfirmDialog.value = false;
   } finally {
     isSending.value = false;
@@ -318,7 +319,11 @@ const submitMessage = async () => {
     color="teal"
   />
 
-  <div class="card p-6 mx-auto space-y-6">
+  <div v-if="hasError" class="card p-6">
+    <ErrorState compact message="Impossible de charger la liste des destinataires." />
+  </div>
+
+  <div v-else class="card p-6 mx-auto space-y-6">
     <Alert
       v-if="errorMessage"
       severity="error"
@@ -392,6 +397,7 @@ const submitMessage = async () => {
               </div>
             </div>
 
+            <!-- Exception ValidatedInput (destinataires) : MultiSelect à valeurs objets et slots d'option personnalisés. -->
             <MultiSelect
               v-model="selectedSemestres"
               :options="semestresList"
@@ -462,6 +468,7 @@ const submitMessage = async () => {
               </div>
             </div>
 
+            <!-- Exception ValidatedInput : MultiSelect à objets avec gabarit d'option personnalisé (#option). -->
             <MultiSelect
               v-model="selectedGroupes"
               :options="groupesList"
@@ -560,6 +567,7 @@ const submitMessage = async () => {
             </label>
 
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <!-- Exception ValidatedInput : radios en cartes de choix avec description. -->
               <div
                 v-for="opt in enseignantsTypeOptions"
                 :key="opt.value"
@@ -589,6 +597,7 @@ const submitMessage = async () => {
               <label class="block text-xs text-surface-600 dark:text-surface-400">
                 Sélectionnez les enseignants destinataires :
               </label>
+              <!-- Exception ValidatedInput : MultiSelect à objets avec gabarit d'option personnalisé (#option). -->
               <MultiSelect
                 v-model="selectedEnseignants"
                 :options="enseignantsList"
@@ -633,6 +642,7 @@ const submitMessage = async () => {
           Optionnel : mettez en copie un ou plusieurs collègues (enseignants, secrétariat, direction, etc.).
         </p>
 
+        <!-- Exception ValidatedInput : MultiSelect à objets avec gabarit d'option personnalisé (#option). -->
         <MultiSelect
           v-model="selectedCopiePersonnels"
           :options="personnelsList"
@@ -673,30 +683,11 @@ const submitMessage = async () => {
       <!-- 3. OBJET & CONTENU DU MESSAGE -->
       <div class="space-y-4">
         <div>
-          <label for="sujet" class="block text-sm font-semibold mb-1 text-surface-900 dark:text-surface-50">
-            Objet / Sujet du message <span class="text-red-500">*</span>
-          </label>
-          <InputText
-            id="sujet"
-            v-model="sujet"
-            placeholder="Ex : Consignes pour le projet S2, Report de la séance de TD, Examen..."
-            class="w-full"
-            required
-          />
+          <ValidatedInput v-model="sujet" name="sujet" label="Objet / Sujet du message" placeholder="Ex : Consignes pour le projet S2, Report de la séance de TD, Examen..." :rules="[validationRules.required]" />
         </div>
 
         <div>
-          <label for="contenu" class="block text-sm font-semibold mb-1 text-surface-900 dark:text-surface-50">
-            Contenu du message <span class="text-red-500">*</span>
-          </label>
-          <Textarea
-            id="contenu"
-            v-model="contenu"
-            rows="8"
-            placeholder="Rédigez votre message ici. Les destinataires pourront le consulter depuis leur espace uniServices..."
-            class="w-full font-sans"
-            required
-          />
+          <ValidatedInput v-model="contenu" name="contenu" label="Contenu du message" type="textarea" :rows="8" placeholder="Rédigez votre message ici. Les destinataires pourront le consulter depuis leur espace uniServices..." input-class="w-full font-sans" :rules="[validationRules.required]" />
         </div>
 
         <!-- Pièces jointes -->
@@ -704,6 +695,7 @@ const submitMessage = async () => {
           <label class="block text-sm font-semibold mb-1 text-surface-900 dark:text-surface-50">
             Pièces jointes (documents attachés)
           </label>
+          <!-- Exception ValidatedInput : champ fichier caché, déclenché par la zone de dépôt. -->
           <input
             ref="fileInputRef"
             type="file"
@@ -751,6 +743,7 @@ const submitMessage = async () => {
         </div>
       </div>
 
+      <!-- Exception ValidatedInput : interrupteurs en lignes descriptives (titre + explication), comme ToggleCard. -->
       <!-- 4. OPTIONS D'ENVOI -->
       <div class="pt-3 border-t border-surface-200 dark:border-surface-800 space-y-3">
         <div class="flex items-center justify-between p-3 rounded-lg bg-surface-50 dark:bg-surface-900/50 border border-surface-200/60 dark:border-surface-800">

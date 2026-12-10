@@ -17,13 +17,15 @@ use QuestionnaireBundle\Services\QuestionnaireReglages;
  */
 class QuestionnaireAccess
 {
-    public const ROLES_GESTIONNAIRE = ['ROLE_ADMIN', 'ROLE_CHEF_DEPT', 'ROLE_QUALITE'];
+    public const ROLES_GESTIONNAIRE = QuestionnaireVoter::ROLES_GESTION;
 
     public function __construct(
         private readonly UserEffectivePermissionService $permissions,
         private readonly DepartmentPermissionChecker $departements,
         private readonly QuestionnaireVoter $voter,
         private readonly QuestionnaireReglages $reglages,
+        private readonly ?\App\Repository\Structure\StructureDepartementRepository $structures = null,
+        private readonly ?\App\Organisation\ContexteEtablissement $contexte = null,
     ) {
     }
 
@@ -56,8 +58,9 @@ class QuestionnaireAccess
     public function departementsGeres(Personnel $user): array
     {
         $ids = [];
-        foreach ($user->getDepartementsPersonnel() as $affectation) {
-            $departement = $affectation->getDepartement();
+        $courant = $this->contexte?->courant();
+        $candidats = $courant !== null && $this->structures !== null ? $this->structures->findBy(['etablissement' => $courant]) : array_map(static fn ($a) => $a->getDepartement(), $user->getDepartementsPersonnel()->toArray());
+        foreach ($candidats as $departement) {
             if ($departement?->getId() !== null && $this->estGestionnaire($user, $departement)) {
                 $ids[] = $departement->getId();
             }
@@ -79,7 +82,7 @@ class QuestionnaireAccess
     /** Résultats agrégés (statistiques, exports) : qui peut voir le questionnaire, ou destinataire de résultats publiés. */
     public function peutVoirSynthese(mixed $user, Questionnaire $questionnaire): bool
     {
-        return $this->voter->allows(QuestionnaireVoter::CAN_EDIT_QUESTIONNAIRE, $questionnaire, $user);
+        return $this->voter->allows(QuestionnaireVoter::SYNTHESE, $questionnaire, $user);
     }
 
     /**
@@ -90,7 +93,12 @@ class QuestionnaireAccess
      */
     public function sectionsVisibles(mixed $user, Questionnaire $questionnaire): ?array
     {
-        return $this->peutVoir($user, $questionnaire) ? null : $this->sectionsDestinataire($user, $questionnaire);
+        if ($this->peutVoir($user, $questionnaire)) {
+            return null;
+        }
+        $parcours = $user instanceof Personnel ? $this->voter->sectionsResponsableParcours($user, $questionnaire) : [];
+
+        return array_values(array_unique([...$this->sectionsDestinataire($user, $questionnaire), ...$parcours]));
     }
 
     /** @return list<int> */

@@ -5,11 +5,11 @@ import { addDays, addMonths, startOfMonth, startOfWeek } from 'date-fns';
 import { VueCal } from 'vue-cal';
 import 'vue-cal/style';
 import DetailReservation from './DetailReservation.vue';
-import { Card, EmptyState, ListSkeleton } from '@components';
+import { Card, EmptyState, ErrorState, ListSkeleton } from '@components';
 import { champEuros, champLitres, enCentimes, enMillilitres } from './parcautoUnites';
 import FormulaireParcauto from './FormulaireParcauto.vue';
 import { enregistrerParcautoService, getPlanningService } from '../service/parcautoService';
-import { dateHeure, instant, jourLocal, messageErreur } from './parcautoDates';
+import { dateHeure, erreurLocale, instant, jourLocal } from './parcautoDates';
 
 const props = defineProps({ vehicules: Array, passTelepeage: Array, portatifs: Array, gestion: Boolean });
 const emit = defineEmits(['actualiser']);
@@ -28,6 +28,7 @@ const missions = ref([]);
 const chargement = ref(false);
 const sauvegarde = ref(false);
 const erreur = ref('');
+const hasError = ref(false);
 const dialogue = ref(null);
 const formulaire = ref({});
 const ouiNon = [{ value: 'oui', label: 'Oui' }, { value: 'non', label: 'Non' }];
@@ -145,14 +146,15 @@ let requete = 0;
 async function charger() {
   const version = ++requete;
   chargement.value = true;
-  erreur.value = '';
+  hasError.value = false;
   try {
     const resultat = await getPlanningService(periode.value);
     if (version === requete) missions.value = resultat;
   } catch (e) {
     if (version === requete) {
       missions.value = [];
-      erreur.value = messageErreur(e);
+      console.error('Erreur lors du chargement du planning :', e);
+      hasError.value = true;
     }
   } finally {
     if (version === requete) chargement.value = false;
@@ -211,7 +213,7 @@ async function enregistrer() {
       mois.value = startOfMonth(new Date(donnees.debut));
     }
   } catch (e) {
-    erreur.value = messageErreur(e);
+    erreur.value = erreurLocale(e);
   } finally {
     sauvegarde.value = false;
   }
@@ -253,9 +255,9 @@ watch(periode, () => {
       </div>
       <Select class="w-full sm:ml-auto sm:w-auto" v-model="selection" :options="vehicules" option-label="libelle" option-value="id" show-clear placeholder="Tous les véhicules" aria-label="Filtrer par véhicule" />
     </div>
-    <Message v-if="erreur && !dialogue" severity="error">{{ erreur }}</Message>
-    <ListSkeleton v-if="chargement" />
-    <template v-else-if="!erreur || dialogue">
+    <ErrorState v-if="hasError" compact />
+    <ListSkeleton v-else-if="chargement" />
+    <template v-else>
       <div v-if="!reservationCible" class="hidden md:block">
         <VueCal locale="fr" :views="['month']" view="month" :view-date="mois" :events="evenements"
                 events-on-month-view multiday-events :title-bar="false" :views-bar="false" :editable-events="false"
@@ -263,8 +265,11 @@ watch(periode, () => {
                 @cell-click="jourSelectionne = jourLocal($event.date)">
           <template #event="{ event }">
             <button type="button" class="reservation" :data-statut="event.mission.statut"
-                    :aria-label="event.title + ' · ' + statuts[event.mission.statut][0] + ' · ' + plage(event.mission)"
+                    :aria-label="(event.mission.proprietaire ? 'Ma réservation · ' : '') + event.title + ' · ' + statuts[event.mission.statut][0] + ' · ' + plage(event.mission)"
                     :title="event.title + ' · ' + plage(event.mission)" @click.stop="detail = event.mission">
+              <span v-if="event.mission.proprietaire" class="inline-flex items-center gap-1 rounded-full bg-surface-0 px-2 font-semibold text-surface-800 dark:bg-surface-800 dark:text-surface-0">
+                <i class="pi pi-user text-xs" aria-hidden="true" /> Ma réservation
+              </span>
               <span class="block truncate font-semibold">{{ event.title }}</span>
               <span class="flex items-center gap-1.5"><span class="pastille" aria-hidden="true" />{{ statuts[event.mission.statut][0] }}</span>
             </button>

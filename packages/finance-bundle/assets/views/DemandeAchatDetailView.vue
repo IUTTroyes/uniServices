@@ -9,9 +9,10 @@ import Tab from 'primevue/tab';
 import TabPanels from 'primevue/tabpanels';
 import TabPanel from 'primevue/tabpanel';
 import { useToast } from 'primevue/usetoast';
-import { HeaderComponent, Card, ListSkeleton, ErrorState } from '@components';
+import { HeaderComponent, Card, ListSkeleton, ErrorState, ButtonDelete } from '@components';
 import { useConfirmation } from '@composables/useConfirmation';
 import { useUsersStore } from '@stores';
+import { hasPermission } from '@utils/permissions';
 import { getAllDepartementsService } from '@requests';
 import {
     getFinanceBonCommandeDetailService,
@@ -26,7 +27,7 @@ import {
     getFinanceTauxTvaService,
     getStructureServicesService,
     telechargerBlob,
-} from '@/requests/financeService';
+} from '@/service/financeService';
 import { ETAPES, etapeCourante, etapeTerminee, montantApi, iri, dateSaisie, messageErreurApi } from '@/utils/finance';
 import BonCommandeWorkflowTimeline from '@/components/BonCommandeWorkflowTimeline.vue';
 import PdfApercuDialog from '@/components/PdfApercuDialog.vue';
@@ -51,7 +52,7 @@ const userStore = useUsersStore();
 /** Champs saisissables à la création (identique à FinanceWorkflow::champsCreation côté serveur). */
 const CHAMPS_CREATION = ['prestation', 'objetDemande', 'montantHt', 'montantTtc', 'tauxTva', 'noteExplicative', 'centreFinancier', 'fournisseur', 'fournisseurPropose', 'departement', 'service'];
 const CHAMPS_DATE = ['dateBonCommande', 'dateArriveeFacture', 'datePaiement'];
-const ROLES_CREATION = ['ROLE_FINANCE_DEMANDEUR', 'ROLE_FINANCE_MANAGER', 'SUPER_ADMIN'];
+const ROLES_CREATION = ['ROLE_FINANCE_DEMANDEUR', 'ROLE_FINANCE_MANAGER'];
 
 const nouvelle = computed(() => !route.params.id);
 const chargement = ref(false);
@@ -158,16 +159,15 @@ async function enregistrer({ silencieux = false } = {}) {
     try {
         if (nouvelle.value) {
             const creee = await createFinanceBonCommandeService(donnees);
-            toast.add({ severity: 'success', summary: 'Demande créée', detail: 'Vous pouvez la compléter puis la soumettre.', life: 3000 });
             await router.replace({ name: 'finance_detail', params: { id: creee.id } });
             return true;
         }
-        await updateFinanceBonCommandeService(route.params.id, donnees);
-        if (!silencieux) toast.add({ severity: 'success', summary: 'Enregistré', detail: 'Modifications enregistrées.', life: 2500 });
+        // Enregistrement silencieux avant une action : pas de toast de succès, l'erreur reste signalée ci-dessous.
+        await updateFinanceBonCommandeService(route.params.id, donnees, !silencieux);
         await charger();
         return true;
     } catch (e) {
-        toast.add({ severity: 'error', summary: 'Enregistrement impossible', detail: messageErreurApi(e), life: 6000 });
+        if (silencieux) toast.add({ severity: 'error', summary: 'Enregistrement impossible', detail: messageErreurApi(e), life: 6000 });
         return false;
     } finally {
         enregistrement.value = false;
@@ -194,7 +194,7 @@ async function envoyerAction(action, donnees) {
     if (champsModifiables.value.length && !(await enregistrer({ silencieux: true }))) return;
     envoi.value = action.action;
     try {
-        const resultat = await transitionFinanceBonCommandeService(route.params.id, action.action, donnees);
+        const resultat = await transitionFinanceBonCommandeService(route.params.id, action.action, donnees, false);
         toast.add({ severity: 'success', summary: action.libelle, detail: `Statut : ${resultat.statutLibelle}`, life: 3000 });
         dialogueAction.value = false;
         await charger();
@@ -206,13 +206,11 @@ async function envoyerAction(action, donnees) {
 }
 
 async function supprimer() {
-    if (!(await confirmer({ titre: 'Supprimer la demande', message: 'Supprimer définitivement cette demande d\'achat ?', libelle: 'Supprimer', danger: true }))) return;
     try {
         await deleteFinanceBonCommandeService(route.params.id);
-        toast.add({ severity: 'success', summary: 'Demande supprimée', life: 2500 });
         router.push({ name: 'finance_dashboard' });
-    } catch (e) {
-        toast.add({ severity: 'error', summary: 'Suppression impossible', detail: messageErreurApi(e), life: 6000 });
+    } catch {
+        // Erreur affichée par apiCall.
     }
 }
 
@@ -229,7 +227,7 @@ async function deposer({ fichier, decision = null, commentaire = '' }) {
     if (commentaire) donnees.append('commentaire', commentaire);
     depot.value = true;
     try {
-        const resultat = await uploadFinanceSignedPdfService(route.params.id, donnees);
+        const resultat = await uploadFinanceSignedPdfService(route.params.id, donnees, false);
         const detail = decision === 'favorable' ? 'Avis favorable enregistré : la demande passe au service financier.'
             : (decision === 'defavorable' ? 'Refus enregistré : la demande est rejetée.' : 'Le PDF signé est enregistré.');
         toast.add({ severity: 'success', summary: decision ? 'Décision enregistrée' : 'Document déposé', detail, life: 3500 });
@@ -263,27 +261,31 @@ async function enregistrerReception(id, donnees) {
     receptionEnregistree.value = id;
     try {
         await updateFinanceReceptionService(id, donnees);
-        toast.add({ severity: 'success', summary: 'Réception enregistrée', life: 2500 });
         await charger();
-    } catch (e) {
-        toast.add({ severity: 'error', summary: 'Enregistrement impossible', detail: messageErreurApi(e), life: 6000 });
+    } catch {
+        // Erreur affichée par apiCall.
     } finally {
         receptionEnregistree.value = null;
     }
 }
 
-/** Départements où l'on peut créer une demande (le serveur le vérifie de toute façon). */
+/**
+ * Départements où l'on peut créer une demande (le serveur le vérifie de toute façon).
+ * SUPER_ADMIN est un rôle global, absent des permissions de département : il voit tous les départements.
+ */
 async function chargerDepartements() {
     const miens = (userStore.departements || []).filter(d => (d.departementPersonnel?.permissions || []).some(p => ROLES_CREATION.includes(p)));
-    if (miens.some(d => (d.departementPersonnel?.permissions || []).includes('SUPER_ADMIN'))) {
+    if (hasPermission('isSuperAdmin')) {
         try {
-            const res = await getAllDepartementsService();
-            departements.value = res.data || res || [];
+            const tous = await getAllDepartementsService();
+            departements.value = Array.isArray(tous) ? tous : [];
             return;
         } catch { /* repli sur ses départements */ }
     }
     departements.value = miens;
 }
+// Accès direct à l'URL : les départements de la personne connectée arrivent parfois après le montage.
+watch(() => [userStore.isLoaded, userStore.departements], () => { if (nouvelle.value) chargerDepartements(); });
 
 watch(() => route.params.id, charger);
 
@@ -315,7 +317,7 @@ onMounted(async () => {
             <template #actions>
                 <div class="flex flex-wrap items-center gap-2">
                     <Button v-if="!nouvelle && commande" label="Aperçu PDF" icon="pi pi-file-pdf" severity="secondary" outlined size="small" @click="etapePdf = 5; apercu = true" />
-                    <Button v-if="droits.supprimer" label="Supprimer" icon="pi pi-trash" severity="danger" outlined size="small" @click="supprimer" />
+                    <ButtonDelete v-if="droits.supprimer" label="Supprimer" tooltip="Supprimer la demande" message="Supprimer définitivement cette demande d'achat ?" @confirm-delete="supprimer" />
                     <Button v-if="champsModifiables.length" :label="nouvelle ? 'Créer la demande' : 'Enregistrer'" icon="pi pi-save" size="small" :loading="enregistrement" @click="enregistrer()" />
                 </div>
             </template>

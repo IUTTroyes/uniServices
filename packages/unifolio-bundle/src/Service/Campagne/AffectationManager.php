@@ -17,6 +17,7 @@ class AffectationManager
         private readonly EntityManagerInterface $em,
         private readonly CampagneAffectationRepository $affectations,
         private readonly CampagneEtudiants $etudiants,
+        private readonly ?\App\Security\UserEffectivePermissionService $permissions = null,
     ) {
     }
 
@@ -24,6 +25,7 @@ class AffectationManager
     public function verifierEvaluateur(Campagne $campagne, Personnel $evaluateur): void
     {
         $departement = $campagne->getDiplome()->getDepartement();
+        if ($this->permissions?->hasAnyPermissionInDepartment($evaluateur, ['ROLE_PORTFOLIO_CORRECTOR', 'ROLE_REFERENT_PORTFOLIO'], $departement)) return;
         foreach ($evaluateur->getDepartementsPersonnel() as $affectation) {
             if ($affectation->getDepartement()?->getId() === $departement?->getId()) {
                 return;

@@ -1,7 +1,7 @@
 <script setup>
 import {onMounted, ref, watch} from 'vue';
 import { getAnneesService, getAnneeSemestresService, getAnneesUniversitairesService, createEtudiantService } from "@requests";
-import {ErrorState, ListSkeleton} from "@components";
+import { ErrorState, ListSkeleton, ValidatedInput } from "@components";
 import { useUsersStore } from "@stores";
 import { useToast } from "primevue/usetoast";
 
@@ -14,6 +14,7 @@ const semestres = ref([]);
 const selectedSemestre = ref(null);
 const anneesUniv = ref([]);
 const selectedAnneeUniv = ref(null);
+const numEtudiants = ref('');
 
 const selectedFeature = ref('import_promo');
 const features = [
@@ -146,12 +147,7 @@ const importEtudiants = async () => {
   } catch (error) {
     console.error('Erreur lors de l\'importation des étudiants :', error);
     hasError.value = true;
-    toast.add({
-      severity: 'error',
-      summary: 'Erreur',
-      detail: 'Une erreur est survenue lors de l\'importation des étudiants. Veuillez réessayer plus tard.',
-      life: 5000,
-    });
+    // Toast d'erreur affiché par apiCall.
   }
 };
 
@@ -197,8 +193,7 @@ onMounted(async() => {
       </em>
       <Message severity="info" icon="pi pi-info-circle" class="mx-auto">Cette fonctionnalité permet d'importer des étudiants de manière ciblée (avec un numéro étudiant). Vous pouvez saisir plusieurs numéros en séparant par un ; (point virgule).</Message>
       <div class="text-lg font-medium p-4 w-full text-center mx-auto rounded-md flex flex-col gap-2">
-        <label for="num_etudiants">Numéro(s) étudiant</label>
-        <Textarea id="num_etudiants" rows="1" placeholder="Saisir ici les numéros des étudiants à importer" class="w-full"/>
+        <ValidatedInput v-model="numEtudiants" name="num_etudiants" label="Numéro(s) étudiant" type="textarea" :rows="1" placeholder="Saisir ici les numéros des étudiants à importer" />
       </div>
       <div class="w-full flex gap-2">
         <div class="text-lg font-medium p-4 w-full text-center mx-auto rounded-md flex flex-col gap-2">
@@ -237,7 +232,7 @@ onMounted(async() => {
             Récupérez les photos (format .zip) sur le bureau virtuel de l'URCA (enseignement > trombinoscope) et importez les ici.
           </Message>
         </div>
-        <Toast />
+        <!-- Exception ValidatedInput : zone de dépôt FileUpload avec gabarits personnalisés (#header, #content). -->
         <FileUpload
             name="zipUpload"
             :multiple="false"

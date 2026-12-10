@@ -40,4 +40,24 @@ const getReferentiels = async (departementId, showToast = false) => {
   }
 };
 
-export { getReferentielCompetencesComplet, getReferentiels };
+// ----------------------------------------------
+// ------------------- CREATE -------------------
+// ----------------------------------------------
+
+/** `data` : libelle, anneePublication, description, departement (IRI). */
+const createReferentielCompetenceService = async (data, showToast = true) => {
+  try {
+    return await apiCall(
+      api.post,
+      ['/api/apc_referentiels', data, { headers: { 'Content-Type': 'application/ld+json' } }],
+      'Le référentiel a été créé avec succès.',
+      'Impossible de créer le référentiel.',
+      showToast
+    );
+  } catch (error) {
+    console.error('Erreur dans createReferentielCompetenceService:', error);
+    throw error;
+  }
+};
+
+export { getReferentielCompetencesComplet, getReferentiels, createReferentielCompetenceService };

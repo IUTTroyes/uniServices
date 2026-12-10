@@ -1,7 +1,8 @@
 <script setup>
 import { ref, onMounted, watch } from 'vue';
 import { getAnneesUniversitairesService, getCalendrierUniversitaireService, updateAnneeUniversitaireService } from '@requests';
-import { HeaderComponent, ErrorState, ListSkeleton } from '@components';
+import { EmptyState, HeaderComponent, ErrorState, ListSkeleton, ValidatedInput } from '@components';
+import Select from 'primevue/select';
 
 const annees = ref([]);
 const selectedAnnee = ref(null);
@@ -58,20 +59,16 @@ onMounted(async () => {
     <HeaderComponent titre="Calendrier universitaire" icon="pi pi-calendar" description="Semaines continues jusqu’au 31 août de l’année suivante, vacances comprises." />
     <div class="flex flex-wrap items-end gap-4">
       <div>
-        <label for="annee-calendrier" class="block mb-2">Année universitaire</label>
-        <select id="annee-calendrier" v-model="selectedAnnee" class="border rounded p-2" :disabled="saving">
-          <option v-for="annee in annees" :key="annee.id" :value="annee.id">{{ annee.libelle }}</option>
-        </select>
+        <!-- Sélecteur de contexte (année à configurer) : Select PrimeVue, comme les filtres. -->
+        <label for="annee-calendrier" class="q-label">Année universitaire</label>
+        <Select input-id="annee-calendrier" v-model="selectedAnnee" :options="annees" option-label="libelle" option-value="id" :disabled="saving" class="min-w-48" />
       </div>
-      <div>
-        <label for="debut-calendrier" class="block mb-2">Lundi de la semaine n°1</label>
-        <input id="debut-calendrier" v-model="dateDebut" type="date" class="border rounded p-2" :disabled="saving" />
-      </div>
+      <ValidatedInput v-model="dateDebut" name="debut-calendrier" label="Lundi de la semaine n°1" type="native-date" :disabled="saving" compact />
       <Button label="Enregistrer" :loading="saving" :disabled="!selectedAnnee || loading" @click="save" />
     </div>
     <ListSkeleton v-if="loading" />
     <ErrorState v-else-if="error" :message="error" />
-    <Message v-else-if="!semaines.length" severity="info">Renseignez le lundi de la semaine n°1 pour configurer le calendrier.</Message>
+    <EmptyState v-else-if="!semaines.length" compact icon="pi pi-calendar" title="Calendrier non configuré" description="Renseignez le lundi de la semaine n°1 pour configurer le calendrier." />
     <DataTable v-else :value="semaines" paginator :rows="15" data-key="dateLundi">
       <Column field="semaineFormation" header="Semaine de formation" />
       <Column field="dateLundi" header="Lundi" />

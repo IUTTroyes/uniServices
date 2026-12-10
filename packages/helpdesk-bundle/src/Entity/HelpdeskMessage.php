@@ -22,7 +22,8 @@ use Symfony\Component\Serializer\Attribute\Groups;
         normalizationContext: ['groups' => ['message:read']],
     ),
         new Post(
-            securityPostDenormalize: "object.getAuteur() === user and is_granted('CAN_EDIT_TICKET', object.getTicket())",
+            securityPostDenormalize: "is_granted('CAN_EDIT_TICKET', object.getTicket())",
+            processor: \HelpdeskBundle\State\Processor\MessageProcessor::class,
             denormalizationContext: ['groups' => ['message:write']],
         )
         ]

@@ -1,15 +1,12 @@
 <script setup>
-import { showDanger, showSuccess } from '@helpers/toast';
 import { computed, onMounted, reactive, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { useConfirmation } from '@composables/useConfirmation';
-import { HeaderComponent, EmptyState, Card, Alert, LoadingBar } from '@components';
+import { HeaderComponent, EmptyState, Card, Alert, ValidatedInput, ButtonDelete, ListSkeleton, ErrorState } from '@components';
 import Button from 'primevue/button';
-import InputText from 'primevue/inputtext';
-import Textarea from 'primevue/textarea';
 import Tag from 'primevue/tag';
-import adminService from '../../requests/adminService';
-import { messageErreur } from '../../requests/traceService';
+import adminService from '../../service/adminService';
+import { messageErreur } from '../../service/traceService';
 import { PORTEES, formatDate } from '../../components/grilles/options';
 import GrilleEchelles from '../../components/grilles/GrilleEchelles.vue';
 import GrilleCriteres from '../../components/grilles/GrilleCriteres.vue';
@@ -20,6 +17,7 @@ const { confirmer } = useConfirmation();
 
 const grille = ref(null);
 const chargement = ref(true);
+const erreurChargement = ref(null);
 const occupe = ref(false);
 const modifie = ref(false);
 const meta = reactive({ libelle: '', description: '' });
@@ -40,15 +38,14 @@ const appliquer = (data) => {
   modifie.value = false;
 };
 
-const action = async (fn, succes) => {
+// Toasts de succès et d'erreur : affichés par le service (apiCall).
+const action = async (fn) => {
   occupe.value = true;
   try {
-    const { data } = await fn();
+    const data = await fn();
     if (data) appliquer(data);
-    if (succes) showSuccess(undefined, succes, 3000);
     return true;
-  } catch (e) {
-    showDanger(messageErreur(e), 'Action impossible', 8000);
+  } catch {
     return false;
   } finally {
     occupe.value = false;
@@ -57,10 +54,10 @@ const action = async (fn, succes) => {
 
 onMounted(async () => {
   try {
-    const { data } = await adminService.grille(route.params.uuid);
+    const data = await adminService.grille(route.params.uuid);
     appliquer(data);
   } catch (e) {
-    showDanger(messageErreur(e), 'Grille introuvable', 6000);
+    erreurChargement.value = messageErreur(e);
   } finally {
     chargement.value = false;
   }
@@ -79,15 +76,15 @@ const enregistrer = async () => {
   const okMeta = meta.libelle !== grille.value.libelle || meta.description !== (grille.value.description ?? '')
     ? await action(() => adminService.modifierGrille(uuid, { libelle: meta.libelle, description: meta.description }))
     : true;
-  return okMeta && action(() => adminService.enregistrerBrouillon(uuid, charge()), 'Brouillon enregistré');
+  return okMeta && action(() => adminService.enregistrerBrouillon(uuid, charge()));
 };
 
 const publier = async () => {
   if (!(await enregistrer())) return;
-  await action(() => adminService.publier(grille.value.uuid), `Version ${grille.value.brouillon} publiée`);
+  await action(() => adminService.publier(grille.value.uuid));
 };
 
-const nouvelleVersion = () => action(() => adminService.nouvelleVersion(grille.value.uuid), 'Nouvelle version en brouillon');
+const nouvelleVersion = () => action(() => adminService.nouvelleVersion(grille.value.uuid));
 
 const abandonner = () => confirmer({
   header: 'Abandonner le brouillon',
@@ -95,41 +92,35 @@ const abandonner = () => confirmer({
   icon: 'pi pi-undo',
   libelle: 'Abandonner',
   danger: true,
-  accept: () => action(() => adminService.abandonnerBrouillon(grille.value.uuid), 'Brouillon abandonné'),
+  accept: () => action(() => adminService.abandonnerBrouillon(grille.value.uuid)),
 });
 
-const basculerActif = () => action(() => adminService.modifierGrille(grille.value.uuid, { actif: !grille.value.actif }), grille.value.actif ? 'Grille désactivée' : 'Grille réactivée');
+const basculerActif = () => action(() => adminService.modifierGrille(grille.value.uuid, { actif: !grille.value.actif }));
 
-const supprimer = () => confirmer({
-  header: 'Supprimer la grille',
-  message: 'Supprimer définitivement cette grille ?',
-  icon: 'pi pi-trash',
-  libelle: 'Supprimer',
-  danger: true,
-  accept: async () => {
-    try {
-      await adminService.supprimerGrille(grille.value.uuid);
-      router.push('/unifolio/admin/grilles');
-    } catch (e) {
-      showDanger(messageErreur(e), 'Suppression impossible', 6000);
-    }
-  },
-});
+const supprimer = async () => {
+  try {
+    await adminService.supprimerGrille(grille.value.uuid);
+    router.push('/unifolio/admin/grilles');
+  } catch {
+    // erreur déjà signalée par le service (apiCall)
+  }
+};
 
 const adapter = async () => {
   try {
-    const { data } = await adminService.dupliquer(grille.value.uuid, { portee: 'departement', libelle: `${grille.value.libelle} (département)` });
+    const data = await adminService.dupliquer(grille.value.uuid, { portee: 'departement', libelle: `${grille.value.libelle} (département)` });
     router.push(`/unifolio/admin/grilles/${data.uuid}`);
     appliquer(data);
-  } catch (e) {
-    showDanger(messageErreur(e), 'Copie impossible', 6000);
+  } catch {
+    // erreur déjà signalée par le service (apiCall)
   }
 };
 
 </script>
 
 <template>
-  <LoadingBar v-if="chargement" />
+  <ListSkeleton v-if="chargement" />
+  <ErrorState v-else-if="erreurChargement" compact :message="erreurChargement" />
   <EmptyState v-else-if="!grille" icon="pi pi-exclamation-triangle" color="rose" title="Grille introuvable" />
 
   <template v-else>
@@ -157,12 +148,10 @@ const adapter = async () => {
       <div class="xl:col-span-2 flex flex-col gap-4">
         <Card bare tag="section" v-if="enEdition" class="p-4 flex flex-col gap-3">
           <div class="flex flex-col gap-1">
-            <label for="ge-libelle" class="font-medium">Libellé</label>
-            <InputText id="ge-libelle" v-model="meta.libelle" @input="marquer" />
+            <ValidatedInput v-model="meta.libelle" name="ge-libelle" label="Libellé" @input="marquer" compact />
           </div>
           <div class="flex flex-col gap-1">
-            <label for="ge-desc" class="font-medium">Description</label>
-            <Textarea id="ge-desc" v-model="meta.description" rows="2" auto-resize @input="marquer" />
+            <ValidatedInput v-model="meta.description" name="ge-desc" label="Description" type="textarea" :rows="2" :input-attrs="{ autoResize: true }" @input="marquer" compact />
           </div>
         </Card>
 
@@ -208,7 +197,7 @@ const adapter = async () => {
             size="small"
             @click="basculerActif"
           />
-          <Button v-if="!grille.versionPubliee" label="Supprimer la grille" icon="pi pi-trash" severity="danger" text size="small" @click="supprimer" />
+          <ButtonDelete v-if="!grille.versionPubliee" label="Supprimer la grille" tooltip="Supprimer la grille" message="Supprimer définitivement cette grille ?" @confirm-delete="supprimer" />
         </Card>
       </div>
     </div>

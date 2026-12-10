@@ -1,9 +1,8 @@
 <script setup>
 import { ref, onMounted } from 'vue';
 import { useRoute } from 'vue-router';
-import { Kpi, HeaderComponent } from '@components';
+import { Kpi, HeaderComponent, ListSkeleton } from '@components';
 import Dialog from 'primevue/dialog';
-import ProgressSpinner from 'primevue/progressspinner';
 import ProfilEtudiant from '@components/components/Etudiant/ProfilEtudiant/ProfilEtudiant.vue';
 import { getEtudiantService } from '@requests';
 import { getEtudiantScolaritesService } from '@requests';
@@ -51,9 +50,9 @@ const viewEtudiantProfile = async (etudiantId) => {
     isLoading.value = true;
     selectedEtudiant.value = etudiantId;
 
-    const etudiant = await getEtudiantService(etudiantId, true);
+    const etudiant = await getEtudiantService(etudiantId);
 
-    const scolarites = await getEtudiantScolaritesService(etudiantId, true);
+    const scolarites = await getEtudiantScolaritesService(etudiantId);
 
     if (scolarites && scolarites.length > 0) {
       etudiantSco.value = {
@@ -152,9 +151,7 @@ const viewEtudiantProfile = async (etudiantId) => {
 
       <!-- Modal for student profile -->
       <Dialog v-model:visible="displayEtudiantModal" modal header="Profil de l'étudiant" :style="{ width: '90vw' }" :breakpoints="{ '1199px': '95vw', '575px': '98vw' }">
-        <div v-if="isLoading" class="flex justify-center items-center p-4">
-          <ProgressSpinner />
-        </div>
+        <ListSkeleton v-if="isLoading" class="p-4" />
         <div v-else-if="etudiantSco" class="p-4">
           <ProfilEtudiant
               :etudiantSco="etudiantSco"

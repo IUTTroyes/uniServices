@@ -1,23 +1,21 @@
 <script setup>
-import { showDanger, showSuccess, showWarn } from '@helpers/toast';
+import SupprimerElement from '../components/SupprimerElement.vue';
 import { formatDateFr } from '@helpers/date';
 import { computed, onMounted, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { useConfirmation } from '@composables/useConfirmation';
-import { HeaderComponent, EmptyState, Card, Alert, LoadingBar } from '@components';
+import { HeaderComponent, Card, Alert, ListSkeleton, ErrorState } from '@components';
 import Button from 'primevue/button';
 import Tag from 'primevue/tag';
-import MediaPreview from '../components/traces/MediaPreview.vue';
+import TracePreuves from '../components/traces/TracePreuves.vue';
 import AutoEvaluationPanel from '../components/autoeval/AutoEvaluationPanel.vue';
 import RetourEnseignant from '../components/evaluation/RetourEnseignant.vue';
 import CommentairesThread from '../components/commentaires/CommentairesThread.vue';
-import { pourcentage } from '../requests/autoEvaluationService';
-import traceService, { messageErreur } from '../requests/traceService';
+import { pourcentage } from '../service/autoEvaluationService';
+import traceService, { messageErreur } from '../service/traceService';
 import { couleurCompetence, texteSurCompetence } from '../components/traces/options';
 
 const route = useRoute();
 const router = useRouter();
-const { confirmer } = useConfirmation();
 
 const trace = ref(null);
 const chargement = ref(true);
@@ -27,7 +25,7 @@ const erreur = ref(null);
 const charger = async (silencieux = false) => {
   if (silencieux !== true) chargement.value = true;
   try {
-    const { data } = await traceService.lire(route.params.uuid);
+    const data = await traceService.lire(route.params.uuid);
     trace.value = data;
   } catch (e) {
     erreur.value = e?.response?.status === 404 ? 'Cette trace n\'existe pas ou plus.' : messageErreur(e);
@@ -68,41 +66,21 @@ const declarationIa = computed(() => (trace.value ? {
   detail: trace.value.usageIaDetail,
 } : null));
 
-const action = async (fn, succes) => {
+// Toasts de succès et d'erreur : affichés par le service (apiCall).
+const action = async (fn) => {
   try {
-    const { data } = await fn();
-    trace.value = data;
-    showSuccess(undefined, succes, 3000);
-  } catch (e) {
-    showWarn(messageErreur(e), 'Action impossible', 7000);
+    trace.value = await fn();
+  } catch {
+    // erreur déjà signalée par le service
   }
-};
-
-const supprimer = () => {
-  confirmer({
-    header: 'Supprimer la trace',
-    message: 'Supprimer définitivement cette trace et toutes ses preuves ?',
-    icon: 'pi pi-trash',
-    libelle: 'Supprimer',
-    danger: true,
-    accept: async () => {
-      try {
-        await traceService.supprimer(trace.value.uuid);
-        showSuccess(undefined, 'Trace supprimée', 3000);
-        router.push('/unifolio/traces');
-      } catch (e) {
-        showDanger(messageErreur(e), 'Suppression impossible', 6000);
-      }
-    },
-  });
 };
 
 const formatDate = (iso) => formatDateFr(iso, 'longue');
 </script>
 
 <template>
-  <LoadingBar v-if="chargement" />
-  <EmptyState v-else-if="erreur" icon="pi pi-exclamation-triangle" color="rose" title="Trace indisponible" :description="erreur" />
+  <ListSkeleton v-if="chargement" />
+  <ErrorState v-else-if="erreur" compact :message="erreur" />
 
   <template v-else-if="trace">
     <HeaderComponent
@@ -122,7 +100,7 @@ const formatDate = (iso) => formatDateFr(iso, 'longue');
           icon="pi pi-send"
           severity="success"
           outlined
-          @click="action(() => traceService.deposer(trace.uuid), 'Trace déposée')"
+          @click="action(() => traceService.deposer(trace.uuid))"
         />
         <Button
           v-if="trace.statut.value === 'deposee'"
@@ -130,9 +108,9 @@ const formatDate = (iso) => formatDateFr(iso, 'longue');
           icon="pi pi-undo"
           severity="secondary"
           outlined
-          @click="action(() => traceService.remettreEnBrouillon(trace.uuid), 'Trace repassée en brouillon')"
+          @click="action(() => traceService.remettreEnBrouillon(trace.uuid))"
         />
-        <Button v-if="trace.statut.value === 'brouillon'" icon="pi pi-trash" severity="danger" text aria-label="Supprimer la trace" @click="supprimer" />
+        <SupprimerElement v-if="trace?.statut.value === 'brouillon'" titre="Supprimer la trace" :message="`Supprimer définitivement « ${trace.titre} » et toutes ses preuves ?`" :supprimer="() => traceService.supprimer(trace.uuid)" @supprime="router.push('/unifolio/traces')" />
       </template>
     </HeaderComponent>
 
@@ -152,9 +130,7 @@ const formatDate = (iso) => formatDateFr(iso, 'longue');
         </Card>
 
         <Card bare tag="section" class="p-4 flex flex-col gap-6">
-          <h3 class="text-base font-semibold m-0">Preuves</h3>
-          <p v-if="trace.medias.length === 0" class="text-muted-color m-0">Aucune preuve.</p>
-          <MediaPreview v-for="media in trace.medias" :key="media.id" :media="media" />
+          <TracePreuves :medias="trace.medias" />
         </Card>
 
         <Card bare tag="section" v-if="trace.statut.value !== 'brouillon'" class="p-4">

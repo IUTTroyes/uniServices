@@ -7,6 +7,8 @@ import { createPinia } from 'pinia';
 import PrimeVue from 'primevue/config';
 import ToastService from 'primevue/toastservice';
 import ConfirmationService from 'primevue/confirmationservice';
+import Select from 'primevue/select';
+import Textarea from 'primevue/textarea';
 
 const route = { params: {}, query: {}, meta: {} };
 const router = { push: vi.fn(), replace: vi.fn() };
@@ -22,11 +24,20 @@ vi.mock('@components', async () => ({
     setup: (p) => () => h('div', { class: 'empty' }, [h('strong', p.title), h('span', p.description)]),
   }),
   registerWidgetComponent: vi.fn(),
+  ButtonDelete: defineComponent({
+    props: ['tooltip', 'label', 'message'], emits: ['confirm-delete'],
+    setup: (p, { emit }) => () => h('button', { 'aria-label': p.tooltip, onClick: () => emit('confirm-delete') }, p.label),
+  }),
+  ErrorState: defineComponent({ props: ['message', 'compact', 'showNavigation'], setup: (p) => () => h('div', { class: 'erreur' }, p.message) }),
+  ListSkeleton: defineComponent({ setup: () => () => h('div', { class: 'squelette' }) }),
   // Composants partagés réels (rendu identique à la production) ; seuls les composants de page sont simplifiés.
   Card: (await import('@components/components/Card.vue')).default,
   Alert: (await import('@components/components/Alert.vue')).default,
   LoadingBar: (await import('@components/components/LoadingBar.vue')).default,
   Kpi: (await import('@components/Kpi.vue')).default,
+  ValidatedInput: (await import('@components/components/Forms/ValidatedInput.vue')).default,
+  validationRules: (await import('@components/utils/formValidation.js')).validationRules,
+  validateField: (await import('@components/utils/formValidation.js')).validateField,
 }));
 
 const api = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn(), put: vi.fn(), patch: vi.fn(), delete: vi.fn() }));
@@ -137,6 +148,8 @@ const monter = async (composant, props = {}) => {
   app.config.warnHandler = (msg, _inst, trace) => avertissements.push(`${msg}\n${trace}`);
   app.config.errorHandler = (err) => avertissements.push(`ERREUR: ${err?.stack ?? err}`);
   app.use(createPinia()).use(PrimeVue).use(ToastService).use(ConfirmationService);
+  // Comme dans le shell : Select et Textarea sont enregistrés globalement (vues utilisant <Select> sans import).
+  app.component('Select', Select).component('Textarea', Textarea);
   app.mount(conteneur);
   await attendre();
   return { app, conteneur, avertissements, texte: () => document.body.textContent.replace(/\s+/g, ' ') };
@@ -349,7 +362,7 @@ describe('rendu des écrans (aucun avertissement Vue)', () => {
   it('liste des campagnes', async () => {
     api.get.mockImplementation(routeur([
       ['/api/unifolio/admin/campagnes', [campagne]],
-      ['/api/unifolio/admin/campagnes/options', { formations: [{ id: 35, libelle: 'MMI', parcours: 'DWeb-DI', departement: 'MMI', annees: [{ id: 67, libelle: 'MMI - DWeb-DI - 2', ordre: 2, anneeUniversitaire: 9 }] }], anneesUniversitaires: [{ id: 9, libelle: '2026-2027' }], anneeCourante: 9 }],
+      ['/api/unifolio/admin/campagnes/options', { annees: [{ id: 67, libelle: 'MMI - DWeb-DI - 2' }], anneeUniversitaire: '2026-2027' }],
     ]));
     const m = await monter(CampagnesView);
     expect(m.avertissements).toEqual([]);
@@ -499,7 +512,7 @@ describe('rendu des écrans (aucun avertissement Vue)', () => {
   it('liste des modèles', async () => {
     api.get.mockImplementation(routeur([
       ['/api/unifolio/admin/modeles', [modele(), modele({ uuid: U(6), libelle: 'National', portee: 'national', modifiable: false })]],
-      ['/api/unifolio/admin/campagnes/options', { formations: [{ id: 35, libelle: 'MMI' }] }],
+      ['/api/unifolio/admin/formations', { formations: [{ id: 35, libelle: 'MMI' }] }],
     ]));
     const m = await monter(ModelesView);
     expect(m.avertissements).toEqual([]);

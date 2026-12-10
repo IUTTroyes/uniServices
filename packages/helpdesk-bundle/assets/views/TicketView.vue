@@ -1,7 +1,7 @@
 <script setup>
 import { ref, onMounted, computed } from 'vue';
 import { useRouter } from 'vue-router';
-import { ValidatedInput,PermissionGuard} from "@components";
+import { ErrorState, ListSkeleton, ValidatedInput,PermissionGuard} from "@components";
 import {getMessagesService,createMessageService,getTicketService,updateTicketStatutService} from '@requests';
 import {useConfirm} from 'primevue/useconfirm';
 import {getStatutsClasses,getPriorityClasses,priorities,updatePriority} from "@/utils";
@@ -16,6 +16,7 @@ const personnelList= ref([]);
 const isReplying = ref(false);
 const replyText = ref("");
 const loading = ref(true);
+const hasError = ref(false);
 const confirm=useConfirm();
 
 const assignesOptions = computed(() => {
@@ -90,6 +91,7 @@ const getTicketsService = async () => {
   if (!props.id) return;
   try {
     loading.value = true;
+    hasError.value = false;
     const ticketData = ticket.value=await getTicketService(props.id)
     ticket.value = ticketData
 
@@ -101,6 +103,7 @@ const getTicketsService = async () => {
   }
   catch (error) {
     console.error('Erreur lors de la récupération du ticket:', error);
+    hasError.value = true;
   } finally {
     loading.value = false;
   }
@@ -140,9 +143,8 @@ onMounted(async () => {
 
 <template>
   <div>
-    <div v-if="loading" class="p-20 text-center text-xl text-gray-500">
-      Chargement du ticket...
-    </div>
+    <ErrorState v-if="hasError" />
+    <ListSkeleton v-else-if="loading" />
 
     <div v-else-if="ticket" class="card p-6">
       <div class="pt-10 mb-6">

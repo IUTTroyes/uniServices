@@ -32,7 +32,7 @@
       <sourceFolder url="file://$MODULE_DIR$/packages/message-bundle/tests" isTestSource="true" />
       <sourceFolder url="file://$MODULE_DIR$/packages/message-bundle/tests" isTestSource="true" packagePrefix="MessageBundle\Tests\" />
       <sourceFolder url="file://$MODULE_DIR$/packages/questionnaire-bundle/tests" isTestSource="true" />
-      <sourceFolder url="file://$MODULE_DIR$/packages/unifolio-bundle/tests" isTestSource="true" />
+      <sourceFolder url="file://$MODULE_DIR$/packages/unifolio-bundle/tests" isTestSource="true" packagePrefix="UnifolioBundle\Tests\" />
       <sourceFolder url="file://$MODULE_DIR$/back/../packages/parcauto-bundle/src" isTestSource="false" packagePrefix="ParcautoBundle\" />
       <sourceFolder url="file://$MODULE_DIR$/packages/parcauto-bundle/src" isTestSource="false" packagePrefix="ParcautoBundle\" />
       <sourceFolder url="file://$MODULE_DIR$/tests" isTestSource="true" />
@@ -338,6 +338,20 @@
       <excludeFolder url="file://$MODULE_DIR$/back/vendor/symfony/polyfill-php85" />
       <excludeFolder url="file://$MODULE_DIR$/back/vendor/symfony/polyfill-php86" />
       <excludeFolder url="file://$MODULE_DIR$/back/vendor/symfony/polyfill-time" />
+      <excludeFolder url="file://$MODULE_DIR$/vendor/doctrine/collections" />
+      <excludeFolder url="file://$MODULE_DIR$/vendor/doctrine/dbal" />
+      <excludeFolder url="file://$MODULE_DIR$/vendor/doctrine/deprecations" />
+      <excludeFolder url="file://$MODULE_DIR$/vendor/doctrine/doctrine-bundle" />
+      <excludeFolder url="file://$MODULE_DIR$/vendor/doctrine/event-manager" />
+      <excludeFolder url="file://$MODULE_DIR$/vendor/doctrine/inflector" />
+      <excludeFolder url="file://$MODULE_DIR$/vendor/doctrine/instantiator" />
+      <excludeFolder url="file://$MODULE_DIR$/vendor/doctrine/lexer" />
+      <excludeFolder url="file://$MODULE_DIR$/vendor/doctrine/orm" />
+      <excludeFolder url="file://$MODULE_DIR$/vendor/doctrine/persistence" />
+      <excludeFolder url="file://$MODULE_DIR$/vendor/doctrine/sql-formatter" />
+      <excludeFolder url="file://$MODULE_DIR$/vendor/symfony/doctrine-bridge" />
+      <excludeFolder url="file://$MODULE_DIR$/vendor/symfony/polyfill-deepclone" />
+      <excludeFolder url="file://$MODULE_DIR$/vendor/symfony/polyfill-php86" />
     </content>
     <orderEntry type="inheritedJdk" />
     <orderEntry type="sourceFolder" forTests="false" />

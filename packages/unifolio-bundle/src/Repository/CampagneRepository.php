@@ -24,20 +24,18 @@ class CampagneRepository extends ServiceEntityRepository
     }
 
     /**
-     * Campagnes des formations d'un département (null = toutes), les plus récentes d'abord.
+     * Campagnes des formations du département et de l’année de travail, les plus récentes d'abord.
      *
      * @return Campagne[]
      */
-    public function findPourDepartement(?StructureDepartement $departement): array
+    public function findPourDepartement(?StructureDepartement $departement, int $anneeId): array
     {
         $qb = $this->createQueryBuilder('c')
             ->join('c.diplome', 'd')->addSelect('d')
             ->join('c.anneeUniversitaire', 'a')->addSelect('a')
-            ->orderBy('a.annee', 'DESC')
+            ->andWhere('a.id = :annee')->setParameter('annee', $anneeId)
+            ->andWhere('d.departement = :departement')->setParameter('departement', $departement)
             ->addOrderBy('c.ouvertureLe', 'DESC');
-        if ($departement !== null) {
-            $qb->andWhere('d.departement = :departement')->setParameter('departement', $departement);
-        }
 
         return $qb->getQuery()->getResult();
     }

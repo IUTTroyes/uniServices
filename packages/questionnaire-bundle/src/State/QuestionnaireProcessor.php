@@ -48,6 +48,7 @@ final class QuestionnaireProcessor implements ProcessorInterface
         if (!$data instanceof Questionnaire) {
             return $this->persist->process($data, $operation, $uriVariables, $context);
         }
+        if (!$data->isEstModele() && $data->getDepartement() === null) throw ChampsEnvoyes::violation($data, 'departement', 'Un questionnaire doit être rattaché à un département.');
         $request = $context['request'] ?? null;
         ChampsEnvoyes::refuser($request, self::CHAMPS_SERVEUR, $data);
 

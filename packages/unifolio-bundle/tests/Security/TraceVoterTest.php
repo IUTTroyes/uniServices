@@ -109,8 +109,12 @@ class TraceVoterTest extends TestCase
         $permissions = $this->createMock(UserEffectivePermissionService::class);
         $permissions->method('isSuperAdmin')->willReturn(false);
         $permissions->method('hasAnyPermission')->willReturnCallback(static fn ($u, array $d) => array_intersect($d, $roles) !== []);
+        $permissions->method('hasAnyPermissionInDepartment')->willReturnCallback(static fn ($u, array $d) => array_intersect($d, $roles) !== []);
 
-        return new TraceVoter($permissions, $evaluateurs);
+        $contexte = $this->createMock(\UnifolioBundle\Security\ReferentContexte::class);
+        $contexte->method('scolarite')->willReturn(true);
+
+        return new TraceVoter($contexte, $permissions, $evaluateurs);
     }
 
     private function etudiant(int $id): Etudiant

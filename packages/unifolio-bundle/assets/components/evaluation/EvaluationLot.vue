@@ -1,14 +1,11 @@
 <script setup>
-import { Card, Alert, LoadingBar } from '@components';
-import { showSuccess, showWarn } from '@helpers/toast';
+import { Card, Alert, ValidatedInput, ListSkeleton } from '@components';
 import { computed, reactive, ref, watch } from 'vue';
 import Button from 'primevue/button';
-import Textarea from 'primevue/textarea';
-import ToggleSwitch from 'primevue/toggleswitch';
 import Tag from 'primevue/tag';
 import EvaluationBloc from './EvaluationBloc.vue';
-import { lotService } from '../../requests/evaluationService';
-import { messageErreur } from '../../requests/traceService';
+import { lotService } from '../../service/evaluationService';
+import { messageErreur } from '../../service/traceService';
 import { couleurCompetence, texteSurCompetence } from '../traces/options';
 
 /**
@@ -55,11 +52,11 @@ const charger = async () => {
   chargement.value = true;
   erreurChargement.value = null;
   try {
-    const { data } = await lotService.charger(props.portee);
+    const data = await lotService.charger(props.portee);
     initialiser(data);
     emit('charge', data);
   } catch (e) {
-    erreurChargement.value = messageErreur(e, 'Impossible de charger l\'évaluation.');
+    erreurChargement.value = messageErreur(e);
   } finally {
     chargement.value = false;
   }
@@ -112,22 +109,17 @@ const remplirPourTous = (critere, echelon) => {
 const remplissageOuvert = ref(false);
 
 // ---------- Actions ----------
-const executer = async (fn, succes) => {
+// Toasts de succès et d'erreur : affichés par le service (apiCall) ; la liste des points à corriger reste affichée ici.
+const executer = async (fn) => {
   occupe.value = true;
   erreurs.value = [];
   try {
-    const { data } = await fn();
-    initialiser(data);
+    initialiser(await fn());
     emit('change');
-    if (succes) {
-      const message = typeof succes === 'function' ? succes(data) : succes;
-      showSuccess(undefined, message, 3500);
-    }
     return true;
   } catch (e) {
     const liste = e?.response?.data?.erreurs;
     erreurs.value = Array.isArray(liste) && liste.length ? liste : [messageErreur(e, 'Action impossible.')];
-    showWarn(erreurs.value.length > 1 ? `${erreurs.value.length} points à corriger` : erreurs.value[0], 'Action impossible', 7000);
     return false;
   } finally {
     occupe.value = false;
@@ -141,22 +133,21 @@ const payload = () => sales.value.map((item) => ({
 }));
 
 const enregistrer = () => (sales.value.length
-  ? executer(() => lotService.enregistrer(props.portee, payload()), 'Évaluation enregistrée')
+  ? executer(() => lotService.enregistrer(props.portee, payload()))
   : Promise.resolve(true));
 
 const rendre = async () => {
   if (sales.value.length && !(await enregistrer())) return;
   await executer(
     () => lotService.rendre(props.portee, visibleEtudiant.value),
-    (d) => `${d.nbRendues} point(s) rendu(s)${visibleEtudiant.value ? ' à l\'étudiant' : ' (non communiqués)'}`,
   );
 };
 
-const rouvrirTout = () => executer(() => lotService.rouvrir(props.portee), (d) => `${d.nbRouvertes} point(s) rouvert(s)`);
-const rouvrirUn = (item) => executer(() => lotService.rouvrir(props.portee, [item.cle]), 'Point rouvert');
+const rouvrirTout = () => executer(() => lotService.rouvrir(props.portee));
+const rouvrirUn = (item) => executer(() => lotService.rouvrir(props.portee, [item.cle]));
 
 const envoyerRevision = async () => {
-  if (await executer(() => lotService.demanderRevision(props.portee, motif.value), 'Révision demandée à l\'étudiant')) {
+  if (await executer(() => lotService.demanderRevision(props.portee, motif.value))) {
     revisionOuverte.value = false;
     motif.value = '';
   }
@@ -167,7 +158,7 @@ const traceARevoir = computed(() => lot.value?.traceStatut?.value === 'a_reviser
 
 <template>
   <section class="flex flex-col gap-4" aria-label="Évaluation">
-    <LoadingBar v-if="chargement" />
+    <ListSkeleton v-if="chargement" />
     <Alert icon-native v-else-if="erreurChargement" severity="warn" :closable="false">{{ erreurChargement }}</Alert>
 
     <template v-else-if="lot">
@@ -195,9 +186,7 @@ const traceARevoir = computed(() => lot.value?.traceStatut?.value === 'a_reviser
         </Alert>
 
         <div v-if="lot.peutEvaluer" class="flex flex-wrap items-center gap-2">
-          <label class="flex items-center gap-2 text-sm cursor-pointer mr-auto">
-            <ToggleSwitch v-model="visibleEtudiant" /> Communiquer à l'étudiant
-          </label>
+          <ValidatedInput v-model="visibleEtudiant" name="lot-visible-etudiant" type="toggle" label="Communiquer à l'étudiant" compact />
           <Button v-if="criteresEchelle.length && modifiables.length > 1" :label="remplissageOuvert ? 'Fermer' : 'Remplir d\'un coup'" icon="pi pi-bolt" severity="secondary" text size="small" @click="remplissageOuvert = !remplissageOuvert" />
           <Button v-if="lot.mode === 'trace' && !traceARevoir" label="Demander une révision" icon="pi pi-replay" severity="warn" outlined size="small" @click="revisionOuverte = !revisionOuverte" />
           <Button v-if="nbRendus" label="Tout rouvrir" icon="pi pi-undo" severity="secondary" outlined size="small" :loading="occupe" @click="rouvrirTout" />
@@ -221,8 +210,7 @@ const traceARevoir = computed(() => lot.value?.traceStatut?.value === 'a_reviser
         </div>
 
         <div v-if="revisionOuverte" class="rounded-lg border border-amber-300 bg-amber-50/60 dark:bg-amber-950/20 p-3 flex flex-col gap-2">
-          <label for="lot-motif" class="font-medium">Que doit réviser l'étudiant ?</label>
-          <Textarea id="lot-motif" v-model="motif" rows="3" auto-resize placeholder="Ce message est envoyé à l'étudiant (un seul e-mail) avec la demande." />
+          <ValidatedInput v-model="motif" name="lot-motif" label="Que doit réviser l'étudiant ?" type="textarea" :rows="3" placeholder="Ce message est envoyé à l'étudiant (un seul e-mail) avec la demande." :input-attrs="{ autoResize: true }" compact />
           <div class="flex justify-end gap-2">
             <Button label="Annuler" severity="secondary" text size="small" @click="revisionOuverte = false" />
             <Button label="Envoyer la demande" icon="pi pi-send" severity="warn" size="small" :disabled="!motif.trim()" :loading="occupe" @click="envoyerRevision" />

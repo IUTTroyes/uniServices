@@ -1,15 +1,13 @@
 <script setup>
-import { Alert, LoadingBar } from '@components';
-import { showSuccess, showWarn } from '@helpers/toast';
+import { Alert, ValidatedInput, ListSkeleton } from '@components';
 import { computed, ref, watch } from 'vue';
 import Drawer from 'primevue/drawer';
 import Button from 'primevue/button';
-import Textarea from 'primevue/textarea';
 import Tag from 'primevue/tag';
 import GrilleSaisie from './GrilleSaisie.vue';
 import RetourEnseignant from '../evaluation/RetourEnseignant.vue';
-import autoEvaluationService, { pourcentage } from '../../requests/autoEvaluationService';
-import { messageErreur } from '../../requests/traceService';
+import autoEvaluationService, { pourcentage } from '../../service/autoEvaluationService';
+import { messageErreur } from '../../service/traceService';
 import { couleurCompetence, texteSurCompetence } from '../traces/options';
 
 /**
@@ -44,10 +42,10 @@ watch(() => [props.visible, props.cible], async ([visible]) => {
   erreur.value = null;
   auto.value = null;
   try {
-    const { data } = await autoEvaluationService.ouvrir(props.cible);
+    const data = await autoEvaluationService.ouvrir(props.cible);
     appliquer(data);
   } catch (e) {
-    erreur.value = messageErreur(e, 'Auto-évaluation indisponible.');
+    erreur.value = messageErreur(e);
   } finally {
     chargement.value = false;
   }
@@ -55,16 +53,14 @@ watch(() => [props.visible, props.cible], async ([visible]) => {
 
 const surReponses = (v) => { reponses.value = v; modifie.value = true; };
 
-const executer = async (fn, succes) => {
+// Toasts de succès et d'erreur : affichés par le service (apiCall).
+const executer = async (fn) => {
   occupe.value = true;
   try {
-    const { data } = await fn();
-    appliquer(data);
+    appliquer(await fn());
     emit('change');
-    if (succes) showSuccess(undefined, succes, 3000);
     return true;
-  } catch (e) {
-    showWarn(messageErreur(e), 'Action impossible', 7000);
+  } catch {
     return false;
   } finally {
     occupe.value = false;
@@ -73,15 +69,14 @@ const executer = async (fn, succes) => {
 
 const enregistrer = () => executer(
   () => autoEvaluationService.enregistrer(auto.value.uuid, { reflexion: reflexion.value, reponses: Object.values(reponses.value) }),
-  'Auto-évaluation enregistrée',
 );
 
 const soumettre = async () => {
   if (!(await executer(() => autoEvaluationService.enregistrer(auto.value.uuid, { reflexion: reflexion.value, reponses: Object.values(reponses.value) })))) return;
-  await executer(() => autoEvaluationService.soumettre(auto.value.uuid), 'Auto-évaluation soumise');
+  await executer(() => autoEvaluationService.soumettre(auto.value.uuid));
 };
 
-const reprendre = () => executer(() => autoEvaluationService.reprendre(auto.value.uuid), 'Vous pouvez à nouveau modifier votre auto-évaluation');
+const reprendre = () => executer(() => autoEvaluationService.reprendre(auto.value.uuid));
 
 const fermer = () => emit('update:visible', false);
 const score = computed(() => pourcentage(auto.value?.score));
@@ -95,7 +90,7 @@ const score = computed(() => pourcentage(auto.value?.score));
     :header="auto?.bilan ? 'Mon bilan' : 'M\'auto-évaluer sur cette trace'"
     @update:visible="(v) => emit('update:visible', v)"
   >
-    <LoadingBar v-if="chargement" />
+    <ListSkeleton v-if="chargement" />
     <Alert icon-native :closable="false" v-else-if="erreur" severity="warn">{{ erreur }}</Alert>
 
     <div v-else-if="auto" class="flex flex-col gap-5">
@@ -126,16 +121,7 @@ const score = computed(() => pourcentage(auto.value?.score));
       />
 
       <div class="flex flex-col gap-2">
-        <label for="autoeval-reflexion" class="font-medium">{{ auto.bilan ? 'Ma réflexion' : 'Ce que cette trace montre de ma progression' }}</label>
-        <Textarea
-          id="autoeval-reflexion"
-          v-model="reflexion"
-          rows="5"
-          auto-resize
-          :disabled="!auto.modifiable"
-          placeholder="Points forts, difficultés rencontrées, ce que je ferais autrement, mes prochains objectifs…"
-          @input="modifie = true"
-        />
+        <ValidatedInput v-model="reflexion" name="autoeval-reflexion" :label="auto.bilan ? 'Ma réflexion' : 'Ce que cette trace montre de ma progression'" type="textarea" :rows="5" placeholder="Points forts, difficultés rencontrées, ce que je ferais autrement, mes prochains objectifs…" :disabled="!auto.modifiable" :input-attrs="{ autoResize: true }" @input="modifie = true" compact />
       </div>
 
       <section v-if="auto.retours?.length" class="flex flex-col gap-2">

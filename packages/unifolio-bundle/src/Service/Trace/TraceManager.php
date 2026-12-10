@@ -135,8 +135,7 @@ class TraceManager
 
         // Les enseignants chargés de cet étudiant sont prévenus (tout de suite ou dans leur résumé, selon leur choix).
         $deposant = $trace->getEtudiant();
-        foreach (array_unique(array_map(static fn ($p) => $p->getId(), $this->affectations->evaluateursDe($deposant))) as $id) {
-            $evaluateur = $this->em->getReference(\App\Entity\Users\Personnel::class, $id);
+        foreach ($this->affectations->evaluateursDe($deposant, $this->campagnes->pourTrace($trace)) as $evaluateur) {
             $this->notifications->notifier(
                 $evaluateur,
                 TypeNotificationEnum::TRACE_DEPOSEE->cle(),

@@ -13,7 +13,9 @@ class UserEffectivePermissionService
     public const IUT_DIRECTION_ROLES = ['ROLE_DIRECTEUR_IUT', 'ROLE_DIRECTEUR_ADJOINT_IUT', 'ROLE_CHEF_SERVICES_ADMINISTRATIFS'];
 
     public function __construct(
-        private readonly PermissionResolver $resolver
+        private readonly PermissionResolver $resolver,
+        private readonly ?\Symfony\Component\HttpFoundation\RequestStack $requests = null,
+        private readonly ?\App\Repository\Structure\StructureDepartementRepository $departements = null,
     ) {}
 
     /**
@@ -26,11 +28,17 @@ class UserEffectivePermissionService
         }
 
         $assignment = $this->getActiveDepartementPersonnel($user);
-        if ($assignment === null) {
-            return [];
+        $permissions = $this->resolver->resolve($user->getInstancePermissions(), $user->getInstancePackages());
+        if ($assignment !== null) {
+            $permissions = array_merge($permissions, $this->resolver->resolveForDepartment($assignment, DiplomeScope::fromSubject($subject)));
         }
-
-        $permissions = $this->resolver->resolveForDepartment($assignment, DiplomeScope::fromSubject($subject));
+        $etablissementId = $this->requests?->getCurrentRequest()?->headers->get('X-Etablissement');
+        $etablissementId ??= $this->getDefaultEtablissement($user)?->getId();
+        foreach ($user->getEtablissementsPersonnel() as $affectation) {
+            if ($etablissementId !== null && $affectation->getEtablissement()?->getId() === (int) $etablissementId) {
+                $permissions = array_merge($permissions, array_diff($this->resolver->resolveForEtablissement($affectation->getPermissions(), $affectation->getPackages(), $affectation->getEtablissement()), ['SUPER_ADMIN', 'ROLE_SUPER_ADMIN']));
+            }
+        }
         if ($subject === null && !in_array('SUPER_ADMIN', $permissions, true) && $this->isSuperAdmin($user)) {
             $permissions[] = 'SUPER_ADMIN';
         }
@@ -65,16 +73,41 @@ class UserEffectivePermissionService
     public function getScopedPermissions(Personnel|Etudiant $user): array
     {
         if (!$user instanceof Personnel) return [];
+        $scoped = [];
         $assignment = $this->getActiveDepartementPersonnel($user);
-        if ($assignment === null || !$assignment->hasValidResponsableParcoursDiplomes()
-            || !in_array('ROLE_RESP_PARCOURS', $assignment->getPermissions(), true)
-            || !in_array('intranet', $assignment->getPackages(), true)) {
-            return [];
+        if ($assignment !== null && $assignment->hasValidResponsableParcoursDiplomes()
+            && in_array('ROLE_RESP_PARCOURS', $assignment->getPermissions(), true)
+            && in_array('intranet', $assignment->getPackages(), true)) {
+            $scoped['ROLE_RESP_PARCOURS'] = ['diplomeIds' => array_values(array_map(
+                static fn ($diplome) => $diplome->getId(),
+                $assignment->getResponsableParcoursDiplomes()->toArray()
+            ))];
         }
-        return ['ROLE_RESP_PARCOURS' => ['diplomeIds' => array_values(array_map(
-            static fn ($diplome) => $diplome->getId(),
-            $assignment->getResponsableParcoursDiplomes()->toArray()
-        ))]];
+        $services = $this->servicesDiriges($user);
+        if ($services !== []) $scoped['ROLE_RESP_SERVICE'] = ['serviceIds' => $services];
+        return $scoped;
+    }
+
+    /**
+     * Services actifs dont le personnel est responsable (affectation directe portant ROLE_RESP_SERVICE).
+     * Métadonnée de navigation : l'autorisation reste vérifiée par StructureMembresVoter.
+     *
+     * @return list<int>
+     */
+    public function servicesDiriges(Personnel $user): array
+    {
+        $ids = [];
+        foreach ($user->getEtablissementsPersonnel() as $rattachement) {
+            if (!$rattachement->getEtablissement()?->isActif()) continue;
+            foreach ($rattachement->getServices() as $affectation) {
+                $service = $affectation->getService();
+                if ($service?->getId() !== null && $service->isActif() && $affectation->coherent()
+                    && in_array('ROLE_RESP_SERVICE', $affectation->getPermissions(), true)) {
+                    $ids[] = $service->getId();
+                }
+            }
+        }
+        return array_values(array_unique($ids));
     }
 
     public function isTeacher(Personnel|Etudiant $user): bool
@@ -96,6 +129,10 @@ class UserEffectivePermissionService
     {
         if (!$user instanceof Personnel) {
             return false;
+        }
+
+        if (array_intersect(['SUPER_ADMIN', 'ROLE_SUPER_ADMIN'], $user->getInstancePermissions()) !== []) {
+            return true;
         }
 
         // Une affectation qui donne ce droit l’ouvre dans toute l’application.
@@ -121,6 +158,15 @@ class UserEffectivePermissionService
     ): bool {
         if ($department === null) {
             return false;
+        }
+        if ($department->getEtablissement() === null && $this->hasAnyInstancePermission($user, $roles)) {
+            return true;
+        }
+
+        if ($department->getEtablissement() !== null && $this->hasAnyPermissionInEtablissement(
+            $user, $roles, $department->getEtablissement(),
+        )) {
+            return true;
         }
 
         $diploma = DiplomeScope::fromSubject($subject);
@@ -150,7 +196,7 @@ class UserEffectivePermissionService
         // Une nouvelle entité locale sans rattachement utilise l’affectation active.
         // Une entité persistée sans périmètre reste réservée au super administrateur.
         if ($department === null && is_object($subject) && is_callable([$subject, 'getId']) && $subject->getId() === null) {
-            $department = $this->getActiveDepartementPersonnel($user)?->getDepartement();
+            $department = $this->getActiveDepartment($user);
         }
 
         return $this->hasAnyPermissionInDepartment($user, $roles, $department, $subject);
@@ -163,7 +209,7 @@ class UserEffectivePermissionService
         $links = $teaching->getEnseignementUes();
         if ($links->isEmpty()) {
             return $teaching->getId() === null && $this->hasAnyPermissionInDepartment(
-                $user, $roles, $this->getActiveDepartementPersonnel($user)?->getDepartement(),
+                $user, $roles, $this->getActiveDepartment($user),
             );
         }
 
@@ -178,16 +224,116 @@ class UserEffectivePermissionService
         return true;
     }
 
-    public function getActiveDepartementPersonnel(Personnel $user): ?StructureDepartementPersonnel
+    public function hasAnyInstancePermission(Personnel $user, array $roles): bool
     {
-        foreach ($user->getDepartementsPersonnel() as $departementPersonnel) {
-            if ($departementPersonnel->isDefaut()) {
-                return $departementPersonnel;
+        return array_intersect($roles, $this->resolver->resolve(
+            $user->getInstancePermissions(), $user->getInstancePackages(),
+        )) !== [];
+    }
+
+    public function hasAnyPermissionInEtablissement(
+        Personnel $user,
+        array $roles,
+        \App\Entity\Etablissement $etablissement,
+    ): bool {
+        if (array_intersect($roles, $this->resolver->resolveForEtablissement($user->getInstancePermissions(), $user->getInstancePackages(), $etablissement)) !== []) {
+            return true;
+        }
+        foreach ($user->getEtablissementsPersonnel() as $assignment) {
+            $assigned = $assignment->getEtablissement();
+            if ($assigned !== $etablissement
+                && ($etablissement->getId() === null || $assigned?->getId() !== $etablissement->getId())) {
+                continue;
+            }
+            // Le super administrateur n'est jamais attribué par un rattachement d'établissement.
+            $permissions = array_diff($this->resolver->resolveForEtablissement(
+                $assignment->getPermissions(), $assignment->getPackages(), $etablissement,
+            ), ['SUPER_ADMIN', 'ROLE_SUPER_ADMIN']);
+            if (array_intersect($roles, $permissions) !== []) {
+                return true;
             }
         }
+        return false;
+    }
 
-        $first = $user->getDepartementsPersonnel()->first();
+    public function hasAnyPermissionInService(Personnel $user, array $roles, \App\Entity\Structure\StructureService $service): bool
+    {
+        if ($service->getEtablissement() === null) return false;
+        if ($this->hasAnyPermissionInEtablissement($user, $roles, $service->getEtablissement())) return true;
+        foreach ($user->getEtablissementsPersonnel() as $rattachement) {
+            foreach ($rattachement->getServices() as $affectation) {
+                $assigned = $affectation->getService();
+                if ($affectation->coherent() && ($assigned === $service || ($service->getId() !== null && $assigned?->getId() === $service->getId()))
+                    && array_intersect($roles, array_diff($this->resolver->resolveForEtablissement($affectation->getPermissions(), $affectation->getPackages(), $service->getEtablissement()), ['SUPER_ADMIN', 'ROLE_SUPER_ADMIN'])) !== []) return true;
+            }
+        }
+        return false;
+    }
 
-        return false !== $first ? $first : null;
+    /** Identifiants autorisés pour les requêtes de collection ; aucun contexte client ne peut les élargir. */
+    public function etablissementIdsAvecRoles(Personnel $user, array $roles, bool $inclureDepartements = false): array
+    {
+        $ids = [];
+        foreach ($user->getEtablissementsPersonnel() as $affectation) {
+            $etablissement = $affectation->getEtablissement();
+            if ($etablissement?->getId() !== null && $this->hasAnyPermissionInEtablissement($user, $roles, $etablissement)) {
+                $ids[] = $etablissement->getId();
+            }
+        }
+        if ($inclureDepartements) {
+            foreach ($user->getDepartementsPersonnel() as $affectation) {
+                $department = $affectation->getDepartement();
+                if ($department?->getEtablissement()?->getId() !== null
+                    && $this->hasAnyPermissionInDepartment($user, $roles, $department)) {
+                    $ids[] = $department->getEtablissement()->getId();
+                }
+            }
+        }
+        return array_values(array_unique($ids));
+    }
+
+    public function getActiveDepartment(Personnel $user): ?StructureDepartement
+    {
+        $id = $this->requests?->getCurrentRequest()?->headers->get('X-Departement');
+        if ($id === null) return $this->getActiveDepartementPersonnel($user)?->getDepartement();
+        if (!ctype_digit($id) || (int) $id < 1) throw new \Symfony\Component\HttpKernel\Exception\BadRequestHttpException('Département invalide.');
+        $department = $this->departements?->find((int) $id);
+        $institutionId = $this->requests?->getCurrentRequest()?->headers->get('X-Etablissement');
+        if ($department === null || $institutionId === null || $department->getEtablissement()?->getId() !== (int) $institutionId) {
+            throw new \Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException('Département hors établissement.');
+        }
+        if ($this->isSuperAdmin($user) || $user->getInstancePermissions() !== [] || $user->appartientAEtablissement($department->getEtablissement())) return $department;
+        throw new \Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException('Département inaccessible.');
+    }
+
+    public function getDefaultEtablissement(Personnel $user): ?\App\Entity\Etablissement
+    {
+        foreach ($user->getEtablissementsPersonnel() as $assignment) {
+            $etablissement = $assignment->getEtablissement();
+            if ($etablissement?->isActif()) return $etablissement;
+        }
+        foreach ($user->getDepartementsPersonnel() as $assignment) {
+            $etablissement = $assignment->getDepartement()?->getEtablissement();
+            if ($etablissement?->isActif()) return $etablissement;
+        }
+        return null;
+    }
+
+    public function getActiveDepartementPersonnel(Personnel $user): ?StructureDepartementPersonnel
+    {
+        $selected = $this->requests?->getCurrentRequest()?->headers->get('X-Etablissement');
+        $defaultEtablissement = $selected === null ? $this->getDefaultEtablissement($user) : null;
+        $selectedDepartment = $this->requests?->getCurrentRequest()?->headers->get('X-Departement');
+        $first = null;
+        foreach ($user->getDepartementsPersonnel() as $assignment) {
+            if ($selected !== null && $assignment->getDepartement()?->getEtablissement()?->getId() !== (int) $selected) continue;
+            $etablissement = $assignment->getDepartement()?->getEtablissement();
+            if ($selected === null && $etablissement !== null && !$etablissement->isActif()) continue;
+            if ($defaultEtablissement !== null && $etablissement !== $defaultEtablissement && ($defaultEtablissement->getId() === null || $etablissement?->getId() !== $defaultEtablissement->getId())) continue;
+            if ($selectedDepartment !== null && $assignment->getDepartement()?->getId() !== (int) $selectedDepartment) continue;
+            $first ??= $assignment;
+            if ($assignment->isDefaut()) return $assignment;
+        }
+        return $first;
     }
 }

@@ -40,7 +40,7 @@ const getAnneeUniversitaireService = async (id, scope = '', showToast = false) =
 // ------------------- CREATE -------------------
 // ----------------------------------------------
 
-const createAnneeUniversitaireService = async (data, scope = '', showToast = false) => {
+const createAnneeUniversitaireService = async (data, scope = '', showToast = true) => {
     try {
         return await apiCall(
             api.post,
@@ -59,7 +59,7 @@ const createAnneeUniversitaireService = async (data, scope = '', showToast = fal
 // ------------------- UPDATE -------------------
 // ----------------------------------------------
 
-const updateAnneeUniversitaireService = async (id, data, scope = '', showToast = false) => {
+const updateAnneeUniversitaireService = async (id, data, scope = '', showToast = true) => {
     try {
         return await apiCall(
             api.patch,
@@ -78,7 +78,7 @@ const updateAnneeUniversitaireService = async (id, data, scope = '', showToast =
 // ------------------- DELETE -------------------
 // ----------------------------------------------
 
-const deleteAnneeUniversitaireService = async (id, scope = '', showToast = false) => {
+const deleteAnneeUniversitaireService = async (id, scope = '', showToast = true) => {
     try {
         return await apiCall(
             api.delete,

@@ -103,6 +103,8 @@ Les permissions existantes `canViewAdministration`, `canViewEtudiantDetails`, `c
 
 Les points d'accès dédiés sont `canManageStages`, `canManageEdt`, `canManageNotes`, `canUseEdusign`, `canCoordinateUniservices`, `canCoordinateIntranet`, `canCoordinatePortfolio`, `canCoordinateProjet`, `canManageCommunication`, `canAccessInformatique`, `canAccessComptabilite` et `canAccessQualite`. Ils ne remplacent pas les voters des actions serveur.
 
+Les modules ajoutent leurs propres composites : `canCreateFinanceDemande`, `canManageQuestionnaires` (mêmes rôles que `QuestionnaireAccess`), `canViewAllQuestionnaires`, `canCoordinateStages` et `canViewAllDepartements`. Un composite peut citer un rôle de module absent du catalogue de simulation sous sa forme brute (`ROLE_FINANCE_DEMANDEUR`). Un composant ne teste jamais un rôle ou une propriété `userStore.isXxx` directement : il passe par une clé du catalogue ou un composite. Le préfixe `instance:` vérifie une permission d'instance (tous établissements) : `instance:ROLE_DOCUMENT_MANAGER`.
+
 ```js
 hasPermission('isAssistant');
 hasPermission(['isAssistant', 'isScolarite']); // OU

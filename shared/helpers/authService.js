@@ -1,4 +1,5 @@
 import api from '@helpers/axios';
+import apiCall from '@helpers/apiCall';
 
 /**
  * Service d'authentification
@@ -49,8 +50,7 @@ export const getAuthenticatedUser = async () => {
     }
 
     try {
-        const response = await api.get('/api/auth/me');
-        cachedUserInfo = response.data;
+        cachedUserInfo = await apiCall(api.get, ['/api/auth/me'], 'Utilisateur récupéré', 'Erreur lors de la récupération de l’utilisateur', false);
         return cachedUserInfo;
     } catch (error) {
         // L'intercepteur Axios gérera le refresh ou la redirection vers le login en cas de 401

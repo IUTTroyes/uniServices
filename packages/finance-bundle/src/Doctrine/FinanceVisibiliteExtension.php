@@ -25,6 +25,7 @@ final class FinanceVisibiliteExtension implements QueryCollectionExtensionInterf
     public function __construct(
         private readonly Security $security,
         private readonly FinanceAccess $access,
+        private readonly ?\App\Organisation\ContexteEtablissement $contexte = null,
     ) {
     }
 
@@ -33,8 +34,22 @@ final class FinanceVisibiliteExtension implements QueryCollectionExtensionInterf
         if ($resourceClass !== FinanceBonCommande::class && $resourceClass !== FinanceReception::class) {
             return;
         }
+        if ($this->contexte !== null) {
+            $root = $queryBuilder->getRootAliases()[0];
+            if ($resourceClass === FinanceReception::class) {
+                $commande = $queryNameGenerator->generateJoinAlias('organisationCommande');
+                $queryBuilder->join($root.'.bonCommande', $commande);
+                $root = $commande;
+            }
+            $dept = $queryNameGenerator->generateJoinAlias('organisationDept');
+            $service = $queryNameGenerator->generateJoinAlias('organisationService');
+            $param = $queryNameGenerator->generateParameterName('organisationFinance');
+            $queryBuilder->leftJoin($root.'.departement', $dept)->leftJoin($root.'.service', $service)
+                ->andWhere('(IDENTITY('.$dept.'.etablissement) = :'.$param.' OR IDENTITY('.$service.'.etablissement) = :'.$param.')')
+                ->setParameter($param, $this->contexte->courant()?->getId() ?? 0);
+        }
         $user = $this->security->getUser();
-        if ($this->access->estSuperAdmin($user) || $this->access->estGestionnaireQuelquePart($user)) {
+        if ($this->access->estGestionnaireInstance($user)) {
             return; // super administrateur ou service financier : toutes les demandes de l'établissement
         }
         if (!$user instanceof Personnel) {
@@ -56,6 +71,27 @@ final class FinanceVisibiliteExtension implements QueryCollectionExtensionInterf
             sprintf('%s.responsable = :%s', $alias, $utilisateur),
         ];
         $queryBuilder->setParameter($utilisateur, $user);
+
+        $etablissements = $this->access->etablissementsGeres($user);
+        if ($etablissements !== []) {
+            $department = $queryNameGenerator->generateJoinAlias('financeDepartment');
+            $service = $queryNameGenerator->generateJoinAlias('financeService');
+            $param = $queryNameGenerator->generateParameterName('financeEtablissements');
+            $queryBuilder->leftJoin($alias.'.departement', $department)->leftJoin($alias.'.service', $service);
+            $conditions[] = sprintf('(IDENTITY(%s.etablissement) IN (:%s) OR IDENTITY(%s.etablissement) IN (:%s))', $department, $param, $service, $param);
+            $queryBuilder->setParameter($param, $etablissements);
+        }
+
+        $etablissementsValides = $this->access->etablissementsValides($user);
+        if ($this->access->estValideurInstance($user)) {
+            $conditions[] = $alias.'.departement IS NOT NULL';
+        } elseif ($etablissementsValides !== []) {
+            $department = $queryNameGenerator->generateJoinAlias('financeValidationDepartment');
+            $param = $queryNameGenerator->generateParameterName('financeValidationEtablissements');
+            $queryBuilder->leftJoin($alias.'.departement', $department);
+            $conditions[] = 'IDENTITY('.$department.'.etablissement) IN (:'.$param.')';
+            $queryBuilder->setParameter($param, $etablissementsValides);
+        }
 
         $departements = $this->access->departementsVisibles($user);
         if ($departements !== []) {

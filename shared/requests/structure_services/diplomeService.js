@@ -45,7 +45,7 @@ const getDiplomesService = async (params = {}, scope = '', showToast = false, co
 // ----------------------------------------------
 // ------------------- UPDATE -------------------
 // ----------------------------------------------
-const updateDiplomeService = async (diplomeId, data, showToast = false) => {
+const updateDiplomeService = async (diplomeId, data, showToast = true) => {
     try {
         return await apiCall(
             api.patch,
@@ -63,7 +63,7 @@ const updateDiplomeService = async (diplomeId, data, showToast = false) => {
 // ----------------------------------------------
 // ------------------- DELETE -------------------
 // ----------------------------------------------
-const deleteDiplomeService = async (diplomeId, showToast = false) => {
+const deleteDiplomeService = async (diplomeId, showToast = true) => {
     try {
         return await apiCall(
             api.delete,

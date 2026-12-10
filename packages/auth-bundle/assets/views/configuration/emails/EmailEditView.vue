@@ -9,10 +9,9 @@ import { useRoute, useRouter } from 'vue-router';
 import { useToast } from 'primevue/usetoast';
 import { useConfirm } from 'primevue/useconfirm';
 import Button from 'primevue/button';
-import InputText from 'primevue/inputtext';
 import Tag from 'primevue/tag';
 import { CheckIcon, EyeIcon, PaperAirplaneIcon, ArrowUturnLeftIcon } from '@heroicons/vue/24/outline';
-import { ActionButtonVertical, Card, EmptyState, HeaderComponent, ListSkeleton } from '@components';
+import { ActionButtonVertical, Card, EmptyState, ErrorState, HeaderComponent, ListSkeleton, ValidatedInput, validationRules } from '@components';
 import {
   getEmailTemplateService,
   saveEmailTemplateService,
@@ -30,6 +29,7 @@ const emailKey = computed(() => decodeURIComponent(String(route.params.key)));
 const departementId = computed(() => (route.query.departement ? Number(route.query.departement) : null));
 
 const chargement = ref(true);
+const hasError = ref(false);
 const enCours = ref('');            // action en cours : enregistrer | apercu | test | reinitialiser
 const modele = ref(null);           // réponse de l'API
 const subject = ref('');
@@ -38,6 +38,7 @@ const enregistre = ref({ subject: '', bodyHtml: '' });
 const erreur = ref('');
 const apercu = ref(null);           // { subject, html }
 const zoneCorps = ref(null);
+const objetValide = ref(true);
 
 const PERSONNALISATIONS = {
   departement: { libelle: 'Personnalisé pour ce département', severite: 'success' },
@@ -53,6 +54,7 @@ const FILTRES = ['default', 'upper', 'lower', 'trim', 'date', 'nl2br', 'length',
 
 const charger = async () => {
   chargement.value = true;
+  hasError.value = false;
   try {
     modele.value = await getEmailTemplateService(emailKey.value, departementId.value);
     subject.value = modele.value.subject;
@@ -60,7 +62,7 @@ const charger = async () => {
     bodyHtml.value = modele.value.bodyHtml ?? modele.value.defaultBodyHtml ?? '<p>Bonjour {{ destinataire_nom }},</p>';
     enregistre.value = { subject: modele.value.isCustomized ? subject.value : '', bodyHtml: modele.value.isCustomized ? bodyHtml.value : '' };
   } catch {
-    toast.add({ severity: 'error', summary: 'Erreur', detail: 'Impossible de charger ce modèle.', life: 4000 });
+    hasError.value = true;
   } finally {
     chargement.value = false;
   }
@@ -73,7 +75,7 @@ const enregistrer = async () => {
   erreur.value = '';
   enCours.value = 'enregistrer';
   try {
-    const resultat = await saveEmailTemplateService({ ...saisie(), departementId: departementId.value });
+    const resultat = await saveEmailTemplateService({ ...saisie(), departementId: departementId.value }, false);
     modele.value = { ...modele.value, id: resultat.id, isCustomized: true, personnalisation: departementId.value ? 'departement' : 'etablissement' };
     enregistre.value = { subject: subject.value, bodyHtml: bodyHtml.value };
     toast.add({ severity: 'success', summary: 'Modèle enregistré', detail: `Il s'applique désormais pour ${niveau.value}.`, life: 3000 });
@@ -100,7 +102,7 @@ const envoyerTest = async () => {
   erreur.value = '';
   enCours.value = 'test';
   try {
-    const { envoyeA } = await sendTestEmailTemplateService(saisie());
+    const { envoyeA } = await sendTestEmailTemplateService(saisie(), false);
     toast.add({ severity: 'success', summary: 'E-mail de test envoyé', detail: `Envoyé à ${envoyeA}.`, life: 4000 });
   } catch (e) {
     erreur.value = messageErreur(e, 'L\'e-mail de test n\'a pas pu être envoyé.');
@@ -123,7 +125,7 @@ const reinitialiser = () => confirm.require({
   accept: async () => {
     enCours.value = 'reinitialiser';
     try {
-      await deleteEmailTemplateService(modele.value.id);
+      await deleteEmailTemplateService(modele.value.id, false);
       toast.add({ severity: 'info', summary: 'Modèle réinitialisé', detail: 'La personnalisation a été supprimée.', life: 3000 });
       await charger();
     } catch (e) {
@@ -168,12 +170,13 @@ onMounted(charger);
           <ActionButtonVertical :icon="EyeIcon" label="Aperçu" :disabled="!!enCours" @click="afficherApercu" />
           <ActionButtonVertical :icon="PaperAirplaneIcon" label="M'envoyer un test" :disabled="!!enCours" @click="envoyerTest" />
           <ActionButtonVertical v-if="modele?.isCustomized" :icon="ArrowUturnLeftIcon" label="Réinitialiser" severity="danger" :disabled="!!enCours" @click="reinitialiser" />
-          <ActionButtonVertical :icon="CheckIcon" label="Enregistrer" severity="primary" :disabled="!!enCours || (!modifie && modele?.isCustomized)" @click="enregistrer" />
+          <ActionButtonVertical :icon="CheckIcon" label="Enregistrer" severity="primary" :disabled="!!enCours || !objetValide || (!modifie && modele?.isCustomized)" @click="enregistrer" />
         </div>
       </template>
     </HeaderComponent>
 
-    <ListSkeleton v-if="chargement" />
+    <ErrorState v-if="hasError" />
+    <ListSkeleton v-else-if="chargement" />
 
     <template v-else-if="modele">
       <div class="flex flex-wrap items-center gap-2">
@@ -195,15 +198,15 @@ onMounted(charger);
           <template #header-actions>
             <Button label="Repartir du modèle par défaut" icon="pi pi-replay" size="small" severity="secondary" text @click="partirDuDefaut" />
           </template>
-          <div>
-            <label for="email-objet" class="q-label q-label-required">Objet</label>
-            <InputText id="email-objet" v-model="subject" class="w-full" />
-          </div>
+          <ValidatedInput v-model="subject" name="subject" label="Objet" :rules="[validationRules.required]" compact
+            @validation="result => (objetValide = result.isValid)" />
+          <!-- Textarea natif conservé : les fragments et variables s'insèrent à la position du curseur (ref zoneCorps). -->
           <div>
             <label for="email-corps" class="q-label q-label-required">Corps (HTML, inséré dans la mise en page commune)</label>
             <div class="flex flex-wrap gap-1.5 mb-2">
               <Button v-for="f in FRAGMENTS" :key="f.libelle" :label="f.libelle" size="small" severity="secondary" outlined @click="inserer(f.code)" />
             </div>
+            <!-- Exception ValidatedInput : éditeur de code avec insertion au curseur (ref sur le textarea natif). -->
             <textarea id="email-corps" ref="zoneCorps" v-model="bodyHtml" rows="18" spellcheck="false" class="q-input font-mono !text-xs leading-relaxed"></textarea>
           </div>
         </Card>
