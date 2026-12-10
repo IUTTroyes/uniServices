@@ -42,8 +42,8 @@ export const ROLES = [
     { groupe: 'scolarite', role: 'ROLE_EDT', libelle: 'Responsable des emplois du temps', portee: 'Département', permet: 'Crée et modifie les cours, contraintes, créneaux et progression de l\'emploi du temps.' },
     { groupe: 'scolarite', role: 'ROLE_EDUSIGN', libelle: 'Référent Edusign', portee: 'Département', permet: 'Intégration Edusign.' },
     { groupe: 'scolarite', role: 'ROLE_PERMANENT', libelle: 'Personnel permanent', portee: 'Département', permet: 'Consultation élargie : scolarité, notes, absences, prévisionnel du département.' },
-    { groupe: 'scolarite', role: 'ROLE_TEACHER', libelle: 'Enseignant', portee: 'Département', permet: 'Saisit les notes de ses évaluations, consulte son service et ses plans de cours.' },
-    { groupe: 'scolarite', role: 'ROLE_BIATSS', libelle: 'BIATSS', portee: 'Département', permet: 'Personnel administratif et technique (repère de profil).' },
+    { groupe: 'scolarite', role: 'ROLE_TEACHER', libelle: 'Enseignant (calculé)', portee: 'Personnel', permet: 'Saisit les notes de ses évaluations, consulte son service et ses plans de cours. Non attribuable : catégorie Enseignant ou prévisionnel sur l\'année active.' },
+    { groupe: 'scolarite', role: 'ROLE_BIATSS', libelle: 'BIATSS (calculé)', portee: 'Personnel', permet: 'Personnel administratif et technique (repère de profil). Non attribuable : catégorie BIATSS du personnel.' },
 
     { groupe: 'services', role: 'ROLE_RELAI_COMM', libelle: 'Référent communication', portee: 'Département', permet: 'Gère les actualités du département.' },
     { groupe: 'services', role: 'ROLE_REFERENT', libelle: 'Référent UniServices', portee: 'Département', permet: 'Référent applicatif du département.' },

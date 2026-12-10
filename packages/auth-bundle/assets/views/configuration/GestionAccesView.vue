@@ -1,7 +1,7 @@
 <script setup>
 import { ref, onMounted, computed } from 'vue'
 import { EmptyState, ErrorState, HeaderComponent, ButtonEdit, PhotoUser, PermissionGuard } from '@components'
-import { getPersonnelsService, getPermissionsParModuleService, updateDepartementPersonnelAccesService } from '@requests'
+import { getPersonnelsService, getPermissionsParModuleService, updateDepartementPersonnelAccesService, updatePersonnelService } from '@requests'
 import { useEtablissementStore, useAnneeUnivStore, useUsersStore } from '@stores'
 import { normalizeIutDirectionRoles } from '@utils/roleCatalog'
 import AccessPersonnelDialog from "./components/AccessPersonnelDialog.vue";
@@ -47,6 +47,7 @@ const getPersonnels = async () => {
     personnels.value = response.map((personnel, index) => ({
       ...personnel,
       _rowKey: personnel.id ?? personnel.numeroHarpege ?? `${personnel.nom ?? 'personnel'}-${personnel.prenom ?? 'inconnu'}-${index}`,
+      _categorieInitiale: personnel.categorie ?? null,
       departements: Array.isArray(personnel.departements) ? personnel.departements.sort((a, b) => b.defaut - a.defaut).map((dept) => ({
             ...dept,
             packages: flattenUnique(dept.packages),
@@ -78,6 +79,10 @@ const saveAccess = async () => {
 
   try {
     normalizeIutDirectionRoles(selectedPersonnel.value.departements ?? [])
+    const categorie = selectedPersonnel.value.categorie ?? null
+    if (selectedPersonnel.value.id && categorie !== selectedPersonnel.value._categorieInitiale) {
+      await updatePersonnelService(selectedPersonnel.value.id, { categorie }, false)
+    }
     await Promise.all(
       selectedPersonnel.value.departements.map(async (department) => {
         if (!department.id) return

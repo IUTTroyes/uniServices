@@ -1,7 +1,8 @@
 <script setup>
 import { computed } from 'vue'
 import { tools } from '@config/uniServices.js'
-import { ApplicationBadge } from '@components'
+import { ApplicationBadge, ValidatedInput } from '@components'
+import { CATEGORIES_PERSONNEL } from '@utils'
 import { IUT_DIRECTION_ROLES, setIutDirectionRole } from '@utils/roleCatalog'
 
 const props = defineProps({
@@ -28,7 +29,7 @@ const packageNames = computed(() => {
 })
 
 const departmentCatalog = computed(() => Object.fromEntries(Object.entries(props.permissionCatalog ?? {})
-  .map(([pkg, roles]) => [pkg, roles.filter(role => !IUT_DIRECTION_ROLES.includes(role.role))])
+  .map(([pkg, roles]) => [pkg, roles.filter(role => !role.calcule && !IUT_DIRECTION_ROLES.includes(role.role))])
   .filter(([, roles]) => roles.length)))
 const permissionPackageNames = computed(() => Object.keys(departmentCatalog.value))
 const institutionRoles = computed(() => Object.values(props.permissionCatalog ?? {}).flat().filter(role => IUT_DIRECTION_ROLES.includes(role.role)))
@@ -75,6 +76,9 @@ const hasValidParcoursDiplomes = (department) => Array.isArray(department.respon
   && department.responsableParcoursDiplomes.length > 0
   && department.responsableParcoursDiplomes.every(iri => (department.diplomes ?? []).some(diplome => diplome.iri === iri))
 
+// Comme les affectations, la catégorie est modifiée sur l'objet édité puis enregistrée par la vue parente.
+const changerCategorie = (categorie) => { props.personnel.categorie = categorie ?? null }
+
 const closeDialog = () => emit('update:isVisible', false)
 const hasInvalidParcours = computed(() => departments.value.some((department) =>
   hasPermission(department, 'ROLE_RESP_PARCOURS')
@@ -106,6 +110,20 @@ const save = () => {
           <p class="m-0 text-xs font-bold uppercase tracking-wider text-muted-color">Gestion des accès</p>
           <h2 class="my-1 text-2xl font-semibold"><i v-if="isPersonnelSuperAdmin" class="pi pi-crown text-yellow-500 bg-yellow-500/10 border-2 p-2 rounded-full font-bold! mr-2" />{{ props.personnel.prenom }} {{ props.personnel.nom }}</h2>
           <p class="m-0 text-xs font-semibold uppercase text-muted-color">{{ props.personnel.numeroHarpege }}</p>
+          <!-- Attribut de la personne : Enseignant / BIATSS sont des rôles calculés, pas des habilitations. -->
+          <ValidatedInput
+              :model-value="props.personnel.categorie ?? null"
+              name="categorie-personnel"
+              label="Catégorie"
+              type="select"
+              :options="CATEGORIES_PERSONNEL"
+              placeholder="À renseigner"
+              help-text="Un BIATSS ayant un prévisionnel sur l’année active est aussi enseignant."
+              show-clear
+              compact
+              class="mt-3 max-w-xs"
+              @update:model-value="changerCategorie"
+          />
         </div>
         <Button
             label="Déclarer SUPER_ADMIN"

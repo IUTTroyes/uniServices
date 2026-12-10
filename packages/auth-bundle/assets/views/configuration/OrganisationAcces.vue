@@ -29,7 +29,7 @@ const institutions = computed(() => enOptions([{ id: null, libelle: 'Instance en
 const services = computed(() => enOptions((props.organisation.services || []).filter(s => s.etablissement === form.value.etablissement)));
 const departments = computed(() => enOptions((props.organisation.departements || []).filter(d => d.etablissement === form.value.etablissement)));
 const existing = computed(() => rows.value.some(r => r.etablissement === form.value.etablissement && r.service === form.value.service && r.departement === form.value.departement));
-const availableRoles = computed(() => enOptions(roles.value.filter(r => r.role !== 'ROLE_RESP_PARCOURS' && (form.value.etablissement === null || !['SUPER_ADMIN', 'ROLE_SUPER_ADMIN'].includes(r.role))), 'label', 'role'));
+const availableRoles = computed(() => enOptions(roles.value.filter(r => r.role !== 'ROLE_RESP_PARCOURS' && !r.calcule && (form.value.etablissement === null || !['SUPER_ADMIN', 'ROLE_SUPER_ADMIN'].includes(r.role))), 'label', 'role'));
 const rechercher = async () => {
   try { users.value = await searchOrganisationPersonnelsService(search.value); }
   catch (error) { console.error('Erreur lors de la recherche de personnels :', error); showDanger('Recherche de personnels impossible.'); }

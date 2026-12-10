@@ -44,6 +44,12 @@ describe('configuration de l’organisation', () => {
     expect(rolesAttribuables(roles, [], true).map(r => r.role)).toEqual(['ROLE_TEACHER', 'ROLE_ADMIN']);
   });
 
+  it('ne propose jamais un rôle calculé', () => {
+    const roles = [{ role: 'ROLE_TEACHER', calcule: true }, { role: 'ROLE_BIATSS', calcule: true }, { role: 'ROLE_EDT', calcule: false }];
+    expect(rolesAttribuables(roles).map(r => r.role)).toEqual(['ROLE_EDT']);
+    expect(rolesAttribuables(roles, [], true).map(r => r.role)).toEqual(['ROLE_EDT']);
+  });
+
   it('accepte une configuration réactive', () => {
     const settings = reactive({ integrations: { edt: { apiUrl: 'https://a.test' } } });
     expect(setIntegrationValue(settings, 'edt', 'apiUrl', undefined)).toEqual({});

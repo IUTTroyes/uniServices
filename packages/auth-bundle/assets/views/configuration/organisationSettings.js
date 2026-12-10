@@ -67,7 +67,9 @@ export const moduleRows = (modules, commun = {}, local = {}, effectifs = {}) => 
 }));
 
 /** Rôles qu'une direction de structure peut attribuer (les rôles réservés restent au super administrateur). */
+// Les rôles calculés (Enseignant, BIATSS) découlent de la catégorie du personnel : ils ne s'attribuent pas.
 export const rolesAttribuables = (roles, reserves = [], superAdmin = false) => (roles ?? []).filter(r => r.role !== 'ROLE_RESP_PARCOURS'
+  && !r.calcule
   && !['SUPER_ADMIN', 'ROLE_SUPER_ADMIN'].includes(r.role)
   && (superAdmin ? !['ROLE_CHEF_DEPARTEMENT', 'ROLE_CHEF_DEPT', 'ROLE_RESP_SERVICE'].includes(r.role) : !reserves.includes(r.role)));
 

@@ -103,6 +103,25 @@ const createPersonnelService = async (data, showToast = true) => {
     }
 };
 
-export { getPersonnelsService, getPersonnelService, getPersonnelLdapService, createPersonnelService };
+// ----------------------------------------------
+// ------------------- UPDATE -------------------
+// ----------------------------------------------
+
+const updatePersonnelService = async (id, data, showToast = true) => {
+    try {
+        return await apiCall(
+            api.patch,
+            [`/api/personnels/${id}`, data, { headers: { 'Content-Type': 'application/merge-patch+json' } }],
+            'Personnel mis à jour avec succès',
+            'Impossible de mettre à jour le personnel.',
+            showToast
+        );
+    } catch (error) {
+        console.error('Erreur dans updatePersonnelService:', error);
+        throw error;
+    }
+};
+
+export { getPersonnelsService, getPersonnelService, getPersonnelLdapService, createPersonnelService, updatePersonnelService };
 
 

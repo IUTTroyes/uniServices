@@ -1,7 +1,8 @@
 // Catalogue partagé par les contrôles et la simulation de rôles.
+// `calcule` : rôle déduit de la catégorie du personnel (et du prévisionnel pour Enseignant), jamais attribué.
 export const  AVAILABLE_ROLES = [
-  { property: 'isEnseignant', label: 'Enseignant', role: 'ROLE_TEACHER', scope: 'departement' },
-  { property: 'isBiatss', label: 'BIATSS', role: 'ROLE_BIATSS', scope: 'departement' },
+  { property: 'isEnseignant', label: 'Enseignant', role: 'ROLE_TEACHER', scope: 'personnel', calcule: true },
+  { property: 'isBiatss', label: 'BIATSS', role: 'ROLE_BIATSS', scope: 'personnel', calcule: true },
   { property: 'isDirecteurIut', label: 'Directeur de l’IUT', role: 'ROLE_DIRECTEUR_IUT', scope: 'departement' },
   { property: 'isDirecteurAdjointIut', label: 'Directeur adjoint de l’IUT', role: 'ROLE_DIRECTEUR_ADJOINT_IUT', scope: 'departement' },
   { property: 'isChefServicesAdministratifs', label: 'Chef des services administratifs', role: 'ROLE_CHEF_SERVICES_ADMINISTRATIFS', scope: 'departement' },

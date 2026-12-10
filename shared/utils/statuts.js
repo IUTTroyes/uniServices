@@ -27,3 +27,17 @@ export function getStatutColor(value) {
   const statut = statuts.find(statut => statut.value === value)
   return statut ? statut.severity : ''
 }
+
+/** Catégorie statutaire du personnel (App\\Enum\\CategoriePersonnelEnum) ; null = à renseigner. */
+export const CATEGORIES_PERSONNEL = [
+  { label: 'Enseignant', value: 'ENSEIGNANT', severity: 'success' },
+  { label: 'BIATSS', value: 'BIATSS', severity: 'warn' },
+]
+
+export function getCategorieText(value) {
+  return CATEGORIES_PERSONNEL.find(categorie => categorie.value === value)?.label ?? 'Catégorie à renseigner'
+}
+
+export function getCategorieColor(value) {
+  return CATEGORIES_PERSONNEL.find(categorie => categorie.value === value)?.severity ?? 'secondary'
+}
