@@ -12,7 +12,7 @@ describe('unifolio manifest', () => {
 
   it('garde le nom et la couleur du bundle', () => {
     expect(manifest.name).toBe('unifolio');
-    expect(getApplicationMeta(manifest.name).primaryColor).toBe('emerald');
+    expect(getApplicationMeta(manifest.name).primaryColor).toBe('uni-folio');
     expect(typeof manifest.registerWidgets).toBe('function');
   });
 

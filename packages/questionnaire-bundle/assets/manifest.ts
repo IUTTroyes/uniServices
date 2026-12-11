@@ -4,13 +4,16 @@ import qualiteRoutes from './router/modules/questionnaireAdministrationRoutes.js
 import Logo from "@images/logo/logo_intranet_iut_troyes.svg";
 import LayoutComponent from '@components/components/layout/AppLayout.vue';
 import { registerWidgets } from './widgets/registerWidgets';
+import { getApplicationMeta } from '@utils/applicationColors';
+
+const app = getApplicationMeta('questionnaire');
 
 // Permission composite partagée avec les routes (shared/utils/permissions.js).
 const GESTIONNAIRES = 'canManageQuestionnaires';
 
 const questionnaireMenu = {
-  label: 'Questionnaires',
-  icon: 'pi pi-fw pi-check-square',
+  label: app.name,
+  icon: `${app.icon} pi-fw`,
   items: [
     { label: 'Tableau de bord', icon: 'pi pi-fw pi-home', to: '/questionnaire/' },
     // Gestion : mêmes rôles que côté serveur (QuestionnaireAccess), dans le département actif.
@@ -44,7 +47,7 @@ export default {
       component: LayoutComponent,
       props: route => ({
         logoUrl: Logo,
-        appName: 'Questionnaires',
+        appName: app.name,
         breadcrumbItems: typeof route.meta.breadcrumb === 'function'
           ? route.meta.breadcrumb(route)
           : (route.meta.breadcrumb || [])
