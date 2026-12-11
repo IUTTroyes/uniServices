@@ -37,4 +37,52 @@ class DestinataireResolver
         // Pas de cache : le service est partagé et des entités gardées d'une requête à l'autre seraient détachées.
         return null;
     }
+
+    /**
+     * Résout en lot le nom complet (« Prénom Nom ») des comptes correspondant aux adresses fournies.
+     *
+     * @param iterable<string|null> $emails
+     * @return array<string, string> indexé par adresse en minuscules
+     */
+    public function nomsParAdresses(iterable $emails): array
+    {
+        $normalisees = [];
+        foreach ($emails as $email) {
+            $email = mb_strtolower(trim((string) $email));
+            if ($email !== '') {
+                $normalisees[$email] = true;
+            }
+        }
+        $liste = array_keys($normalisees);
+        if ($liste === []) {
+            return [];
+        }
+
+        $noms = [];
+        foreach (array_chunk($liste, 500) as $lot) {
+            foreach ([Etudiant::class, Personnel::class] as $classe) {
+                $lignes = $this->em->getRepository($classe)->createQueryBuilder('u')
+                    ->select('u.mailUniv, u.mailPerso, u.prenom, u.nom')
+                    ->where('LOWER(u.mailUniv) IN (:emails) OR LOWER(u.mailPerso) IN (:emails)')
+                    ->setParameter('emails', $lot)
+                    ->getQuery()
+                    ->getArrayResult();
+
+                foreach ($lignes as $ligne) {
+                    $nomComplet = trim(trim((string) ($ligne['prenom'] ?? '')).' '.trim((string) ($ligne['nom'] ?? '')));
+                    if ($nomComplet === '') {
+                        continue;
+                    }
+                    foreach (['mailUniv', 'mailPerso'] as $champ) {
+                        $adresse = mb_strtolower(trim((string) ($ligne[$champ] ?? '')));
+                        if ($adresse !== '' && isset($normalisees[$adresse]) && !isset($noms[$adresse])) {
+                            $noms[$adresse] = $nomComplet;
+                        }
+                    }
+                }
+            }
+        }
+
+        return $noms;
+    }
 }

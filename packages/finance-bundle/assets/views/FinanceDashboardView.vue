@@ -1,5 +1,5 @@
 <script setup>
-import { ref, computed, onMounted } from 'vue';
+import { ref, computed } from 'vue';
 import { useRouter } from 'vue-router';
 import Button from 'primevue/button';
 import IconField from 'primevue/iconfield';
@@ -8,27 +8,22 @@ import InputText from 'primevue/inputtext';
 import Select from 'primevue/select';
 import { useToast } from 'primevue/usetoast';
 import { DocumentTextIcon, BanknotesIcon, ClockIcon, ShoppingBagIcon, PlusIcon } from '@heroicons/vue/24/outline';
-import { HeaderComponent, Kpi, Card, EmptyState, ErrorState, ListSkeleton, ActionButtonVertical, DepartementSelect } from '@components';
+import { HeaderComponent, Kpi, Card, EmptyState, ErrorState, ActionButtonVertical, DepartementSelect } from '@components';
 import CustomDataTable from '@components/components/CustomDataTable.vue';
-import { useUsersStore } from '@stores';
 import { hasPermission } from '@utils/permissions';
-import { getFinanceBonsCommandeService, exportFinanceBonsCommandeExcelService, telechargerBlob } from '@/service/financeService';
-import { formatDate, formatMontant, nomPersonne, nombre, estFinalisee, messageErreurApi } from '@/utils/finance';
-import {
-    STATUS_WORKFLOW_MAP,
-    STATUTS_INSTRUCTION, STATUTS_ATTENTE_SERVICE_FAIT, STATUTS_ENGAGES, STATUTS_TERMINES,
-} from '@/utils/workflowConstants';
+import { getFinanceIndicateursService, exportFinanceBonsCommandeExcelService, telechargerBlob } from '@/service/financeService';
+import { formatDate, formatMontant, nomPersonne, estFinalisee, messageErreurApi } from '@/utils/finance';
+import { STATUS_WORKFLOW_MAP } from '@/utils/workflowConstants';
 import PdfApercuDialog from '@/components/PdfApercuDialog.vue';
 import StatutTag from '@/components/StatutTag.vue';
 import DetailLigneDemande from '@/components/DetailLigneDemande.vue';
 
 const router = useRouter();
 const toast = useToast();
-const userStore = useUsersStore();
 
-const chargement = ref(true);
+// Tableau paginé côté serveur : filtres, tri, indicateurs et export portent sur toutes les demandes visibles
+// (FinanceTableauCriteres côté API), pas seulement sur la page affichée.
 const erreurChargement = ref(false);
-const demandes = ref([]);
 const perimetre = ref('toutes'); // 'toutes' | 'miennes' | 'en_cours'
 const departement = ref(null);
 const lignesOuvertes = ref({});
@@ -37,6 +32,9 @@ const apercuId = ref(null);
 const tableau = ref(null);
 const exportEnCours = ref(false);
 const recherche = ref(null);
+const total = ref(0);
+const indicateurs = ref(null);
+const chargementIndicateurs = ref(true);
 
 const PERIMETRES = [
     { valeur: 'toutes', libelle: 'Toutes les demandes visibles' },
@@ -45,73 +43,75 @@ const PERIMETRES = [
 ];
 
 const peutCreer = computed(() => hasPermission('canCreateFinanceDemande'));
-const monId = computed(() => userStore.user?.id ?? null);
 const statutOptions = Object.entries(STATUS_WORKFLOW_MAP).map(([valeur, info]) => ({ valeur, libelle: info.label }));
-const libelleFournisseur = (d) => d.fournisseur?.nomFournisseur || d.fournisseurPropose || '';
-const libelleReference = (d) => [d.numeroBonCommande ? `BC ${d.numeroBonCommande}` : `Demande n° ${d.id}`, d.centreFinancier ? `CF ${d.centreFinancier}` : ''].join(' ').trim();
 
-/** Départements présents dans les demandes visibles (le serveur ne renvoie que celles que l'on peut voir). */
-const departements = computed(() => {
-    const parId = new Map();
-    demandes.value.forEach((d) => {
-        if (d.departement?.id && !parId.has(d.departement.id)) {
-            parId.set(d.departement.id, {
-                id: d.departement.id,
-                libelle: d.departement.libelle,
-                couleur: d.departement.couleur ?? null,
-            });
-        }
-    });
-    return [...parId.values()].sort((a, b) => a.libelle.localeCompare(b.libelle, 'fr'));
-});
-
-const visibles = computed(() => demandes.value.filter((d) => {
-    if (departement.value && d.departement?.id !== departement.value) return false;
-    if (perimetre.value === 'miennes') return d.demandeur?.id === monId.value;
-    if (perimetre.value === 'en_cours') return !STATUTS_TERMINES.includes(d.statut) && d.statut !== 'REJETE';
-    return true;
+/** Critères du parent transmis au tableau (un changement recharge la première page). */
+const criteres = computed(() => ({
+    ...(perimetre.value !== 'toutes' ? { perimetre: perimetre.value } : {}),
+    ...(departement.value ? { departement: departement.value } : {}),
 }));
 
-/** Lignes du tableau : champs « à plat » pour les filtres d'en-tête (les données d'origine restent disponibles). */
-const lignes = computed(() => visibles.value.map(d => ({
-    ...d,
-    reference: libelleReference(d),
-    fournisseurLibelle: libelleFournisseur(d),
-    demandeurNom: nomPersonne(d.demandeur),
-    departementLibelle: d.departement?.libelle || '',
-    serviceLibelle: d.service?.libelle || '',
-    structureLibelle: d.service?.libelle || d.departement?.libelle || '',
-})));
+/** Départements des demandes visibles, fournis par le serveur avec les indicateurs. */
+const departements = computed(() => indicateurs.value?.departements ?? []);
 
+// `param` : nom du critère côté API ; `sortField` : clé de tri acceptée par l'API.
 const colonnes = computed(() => [
-    { field: 'numeroBonCommande', key: 'reference', filterField: 'reference', header: 'Référence', sortable: true, filter: { type: 'text', placeholder: 'BC, n°, CF…' } },
-    { field: 'objetDemande', header: 'Objet', sortable: true, filter: { type: 'text', placeholder: 'Objet…' } },
-    { field: 'fournisseurLibelle', header: 'Fournisseur', sortable: true, filter: { type: 'text', placeholder: 'Fournisseur…' } },
-    { field: 'structureLibelle', key: 'structure', header: 'Département / Service', sortable: true, filter: { type: 'text', placeholder: 'Dpt, service…' } },
-    { field: 'demandeurNom', header: 'Demandeur', sortable: true, filter: { type: 'text', placeholder: 'Nom…' } },
+    { field: 'numeroBonCommande', key: 'reference', filterField: 'reference', sortField: 'reference', header: 'Référence', sortable: true, filter: { type: 'text', placeholder: 'BC, n°, CF…', param: 'reference' } },
+    { field: 'objetDemande', header: 'Objet', sortable: true, filter: { type: 'text', placeholder: 'Objet…', param: 'objet' } },
+    { field: 'fournisseurLibelle', sortField: 'fournisseur', header: 'Fournisseur', sortable: true, filter: { type: 'text', placeholder: 'Fournisseur…', param: 'fournisseur' } },
+    { field: 'structureLibelle', key: 'structure', sortField: 'structure', header: 'Département / Service', sortable: true, filter: { type: 'text', placeholder: 'Dpt, service…', param: 'structure' } },
+    { field: 'demandeurNom', sortField: 'demandeur', header: 'Demandeur', sortable: true, filter: { type: 'text', placeholder: 'Nom…', param: 'demandeur' } },
     { field: 'montantTtc', header: 'Montant TTC', sortable: true, bodyClass: 'text-right', headerClass: 'text-right' },
     { field: 'statut', header: 'Statut', filter: { type: 'select', options: statutOptions, optionLabel: 'libelle', optionValue: 'valeur', placeholder: 'Tous' } },
     { field: 'dateDemande', header: 'Demandée le', sortable: true },
     { field: null, key: 'actions', header: 'Actions', bodyClass: 'text-center' },
 ]);
-const champsRecherche = ['reference', 'objetDemande', 'prestation', 'fournisseurLibelle', 'demandeurNom', 'structureLibelle'];
 
-const nombreAvec = (statuts) => visibles.value.filter(d => statuts.includes(d.statut)).length;
-const montantEngage = computed(() => visibles.value
-    .filter(d => STATUTS_ENGAGES.includes(d.statut))
-    .reduce((somme, d) => somme + (nombre(d.montantTtc ?? d.montantHt) ?? 0), 0));
+/** Critères courants du tableau sans le tri, et le tri à part (forme attendue par l'export). */
+function criteresCourants() {
+    const parametres = tableau.value?.parametresRequete() ?? { ...criteres.value };
+    const sansTri = {};
+    const order = {};
+    Object.entries(parametres).forEach(([cle, valeur]) => {
+        const tri = /^order\[(.+)]$/.exec(cle);
+        if (tri) order[tri[1]] = valeur;
+        else sansTri[cle] = valeur;
+    });
+    return { sansTri, order };
+}
 
-async function charger() {
-    chargement.value = true;
-    erreurChargement.value = false;
+// Indicateurs recalculés quand les critères changent (pas à chaque changement de page ou de tri).
+let derniersCriteres = null;
+async function chargerIndicateurs(forcer = false) {
+    const { sansTri } = criteresCourants();
+    const cle = JSON.stringify(sansTri);
+    if (!forcer && cle === derniersCriteres) return;
+    derniersCriteres = cle;
+    chargementIndicateurs.value = true;
     try {
-        demandes.value = await getFinanceBonsCommandeService();
+        indicateurs.value = await getFinanceIndicateursService(sansTri);
     } catch {
-        demandes.value = [];
-        erreurChargement.value = true;
+        indicateurs.value = null;
     } finally {
-        chargement.value = false;
+        chargementIndicateurs.value = false;
     }
+}
+
+function surChargement({ totalRecords }) {
+    erreurChargement.value = false;
+    total.value = totalRecords;
+    chargerIndicateurs();
+}
+
+function surErreur() {
+    erreurChargement.value = true;
+    chargementIndicateurs.value = false;
+}
+
+function actualiser() {
+    erreurChargement.value = false;
+    tableau.value?.recharger();
+    chargerIndicateurs(true);
 }
 
 const ouvrir = (id) => router.push({ name: 'finance_detail', params: { id } });
@@ -121,16 +121,16 @@ function voirPdf(id) {
     apercu.value = true;
 }
 
-/** Export xlsx du tableau tel qu'affiché : périmètre, recherche, filtres d'en-tête et tri appliqués. */
+/** Export xlsx de toutes les demandes qui répondent aux critères du tableau (toutes pages), dans l'ordre affiché. */
 async function exporter() {
-    const ids = (tableau.value?.lignesAffichees() ?? []).map(d => d.id);
-    if (!ids.length) {
+    if (!total.value) {
         toast.add({ severity: 'info', summary: 'Export', detail: 'Aucune demande à exporter.', life: 3000 });
         return;
     }
+    const { sansTri, order } = criteresCourants();
     exportEnCours.value = true;
     try {
-        const { blob, nom } = await exportFinanceBonsCommandeExcelService(ids);
+        const { blob, nom } = await exportFinanceBonsCommandeExcelService({ ...sansTri, order });
         telechargerBlob(blob, nom);
     } catch (e) {
         toast.add({ severity: 'error', summary: 'Export impossible', detail: messageErreurApi(e, 'Impossible de générer le fichier Excel.'), life: 5000 });
@@ -138,8 +138,6 @@ async function exporter() {
         exportEnCours.value = false;
     }
 }
-
-onMounted(charger);
 </script>
 
 <template>
@@ -157,13 +155,13 @@ onMounted(charger);
         </HeaderComponent>
 
         <section aria-label="Indicateurs" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            <Kpi label="Demandes" :value="visibles.length" :icon="DocumentTextIcon" color="blue" :loading="chargement" />
-            <Kpi label="Montant engagé (TTC)" :value="formatMontant(montantEngage)" :icon="BanknotesIcon" color="teal" description="Commandes validées ou payées" :loading="chargement" />
-            <Kpi label="En instruction" :value="nombreAvec(STATUTS_INSTRUCTION)" :icon="ClockIcon" color="amber" description="Avis, vérification, visa" :loading="chargement" />
-            <Kpi label="Service fait à constater" :value="nombreAvec(STATUTS_ATTENTE_SERVICE_FAIT)" :icon="ShoppingBagIcon" color="purple" description="Commande validée, pas encore certifiée" :loading="chargement" />
+            <Kpi label="Demandes" :value="indicateurs?.total ?? '—'" :icon="DocumentTextIcon" color="blue" :loading="chargementIndicateurs" />
+            <Kpi label="Montant engagé (TTC)" :value="indicateurs ? formatMontant(indicateurs.montantEngage) : '—'" :icon="BanknotesIcon" color="teal" description="Commandes validées ou payées" :loading="chargementIndicateurs" />
+            <Kpi label="En instruction" :value="indicateurs?.enInstruction ?? '—'" :icon="ClockIcon" color="amber" description="Avis, vérification, visa" :loading="chargementIndicateurs" />
+            <Kpi label="Service fait à constater" :value="indicateurs?.attenteServiceFait ?? '—'" :icon="ShoppingBagIcon" color="purple" description="Commande validée, pas encore certifiée" :loading="chargementIndicateurs" />
         </section>
 
-        <Card title="Demandes d'achat" :subtitle="`${visibles.length} demande(s)`" icon="pi pi-list" color="emerald">
+        <Card title="Demandes d'achat" :subtitle="`${total} demande(s)`" icon="pi pi-list" color="emerald">
             <template #header-actions>
                 <div class="flex flex-wrap items-center gap-2">
                     <!-- Filtres de liste : Select PrimeVue / DepartementSelect (hors ValidatedInput, voir ruleset.md). -->
@@ -173,22 +171,26 @@ onMounted(charger);
                         <InputIcon class="pi pi-search" />
                         <InputText v-model="recherche" aria-label="Rechercher" placeholder="Rechercher…" />
                     </IconField>
-                    <Button icon="pi pi-file-excel" label="Exporter" severity="secondary" outlined size="small" aria-label="Exporter le tableau au format Excel" :loading="exportEnCours" :disabled="chargement" @click="exporter" />
-                    <Button icon="pi pi-refresh" severity="secondary" text rounded aria-label="Actualiser" :loading="chargement" @click="charger" />
+                    <Button icon="pi pi-file-excel" label="Exporter" severity="secondary" outlined size="small" aria-label="Exporter le tableau au format Excel" :loading="exportEnCours" @click="exporter" />
+                    <Button icon="pi pi-refresh" severity="secondary" text rounded aria-label="Actualiser" @click="actualiser" />
                 </div>
             </template>
 
-            <ListSkeleton v-if="chargement" />
-            <ErrorState v-else-if="erreurChargement" compact />
+            <ErrorState v-if="erreurChargement" compact />
+            <!-- Le tableau reste monté en cas d'erreur pour que « Actualiser » puisse relancer la requête. -->
             <CustomDataTable
-                v-else
+                v-show="!erreurChargement"
                 ref="tableau"
                 v-model:expanded-rows="lignesOuvertes"
                 v-model:global-filter="recherche"
-                :value="lignes"
+                api-endpoint="/api/finance_bon_commandes"
+                search-parameter="recherche"
+                :params="criteres"
+                :default-order="{ id: 'desc' }"
                 :columns="colonnes"
-                :global-filter-fields="champsRecherche"
                 :rows-per-page-options="[15, 30, 50]"
+                @charge="surChargement"
+                @erreur="surErreur"
                 filter-display="row"
                 expandable
                 :show-header="false"
@@ -226,10 +228,11 @@ onMounted(charger);
                 </template>
                 <template #body-structure="{ data }">
                     <div class="flex flex-col">
-                        <span>{{ data.structureLibelle || '—' }}</span>
-                        <span v-if="data.structureLibelle" class="text-sm text-gray-500 dark:text-gray-400">{{ data.service ? 'Service' : 'Département' }}</span>
+                        <span>{{ data.service?.libelle || data.departement?.libelle || '—' }}</span>
+                        <span v-if="data.service || data.departement" class="text-sm text-gray-500 dark:text-gray-400">{{ data.service ? 'Service' : 'Département' }}</span>
                     </div>
                 </template>
+                <template #body-demandeurNom="{ data }">{{ nomPersonne(data.demandeur) }}</template>
                 <template #body-montantTtc="{ data }">
                     <div class="flex flex-col items-end">
                         <span class="font-semibold">{{ formatMontant(data.montantTtc ?? data.montantHt) }}</span>

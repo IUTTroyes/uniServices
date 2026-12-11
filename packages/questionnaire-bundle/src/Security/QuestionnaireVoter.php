@@ -10,6 +10,7 @@ use QuestionnaireBundle\Entity\Questionnaires\Questionnaire;
 use QuestionnaireBundle\Entity\Questionnaires\QuestionnaireInvitation;
 use QuestionnaireBundle\Entity\Questionnaires\QuestionnaireQuestion;
 use QuestionnaireBundle\Entity\Questionnaires\QuestionnaireSection;
+use QuestionnaireBundle\Services\QuestionnaireReglages;
 use Symfony\Component\Security\Core\Authentication\Token\TokenInterface;
 use Symfony\Component\Security\Core\Authorization\Voter\Vote;
 use Symfony\Component\Security\Core\Authorization\Voter\Voter;
@@ -193,7 +194,11 @@ class QuestionnaireVoter extends Voter
         if (!$subject instanceof Questionnaire) return false;
         if ($user instanceof Personnel) {
             return QuestionnaireAccess::memePersonne($subject->getAuthor(), $user)
-                || $this->hasQuestionnairePermission($user, $subject, self::ROLES_RESULTATS);
+                || $this->hasQuestionnairePermission($user, $subject, self::ROLES_RESULTATS)
+                // Référent qualité du département (réglages) : consultation et résultats, sans gestion.
+                || ($user->getId() !== null && QuestionnaireReglages::responsableQualiteId($subject->getDepartement()) === $user->getId())
+                // Modèle d'établissement : bibliothèque commune, consultable et réutilisable par tout gestionnaire.
+                || ($subject->isEstModele() && $subject->getDepartement() === null && $this->gestionnaireQuelquePart($user));
         }
         if ($subject->getId() === null && $subject->getDepartement() === null) return true;
         $department = $this->departements?->getStudentDepartment($user);
@@ -227,6 +232,23 @@ class QuestionnaireVoter extends Voter
         return $this->effectivePermissionService->hasAnyPermissionInDepartment(
             $user, $roles, $department, $questionnaire,
         );
+    }
+
+    /** Gestionnaire des questionnaires dans au moins un département (ou au niveau de l'établissement / de l'instance). */
+    private function gestionnaireQuelquePart(Personnel $user): bool
+    {
+        if ($this->effectivePermissionService->hasAnyInstancePermission($user, self::ROLES_GESTION)
+            || $this->effectivePermissionService->etablissementIdsAvecRoles($user, self::ROLES_GESTION) !== []) {
+            return true;
+        }
+        foreach ($user->getDepartementsPersonnel() as $affectation) {
+            $departement = $affectation->getDepartement();
+            if ($departement !== null && $this->effectivePermissionService->hasAnyPermissionInDepartment($user, self::ROLES_GESTION, $departement)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     // ========== Section ==========

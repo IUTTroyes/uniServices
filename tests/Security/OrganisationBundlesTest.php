@@ -28,9 +28,11 @@ final class OrganisationBundlesTest extends TestCase
         $user->addDepartementPersonnel((new StructureDepartementPersonnel())->setDepartement($department)->setPackages(['finance'])->setPermissions(['ROLE_FINANCE_MANAGER']));
         $permissions = new UserEffectivePermissionService(new PermissionResolver(new PermissionRegistry([new CorePermissionProvider(), new FinancePermissionProvider()])));
         $voter = new FinanceVoter($permissions);
-        $local = (new FinanceBonCommande())->setDepartement((new StructureDepartement())->setEtablissement($a));
+        $local = (new FinanceBonCommande())->setDepartement($department);
+        $voisin = (new FinanceBonCommande())->setDepartement((new StructureDepartement())->setEtablissement($a));
         $other = (new FinanceBonCommande())->setDepartement((new StructureDepartement())->setEtablissement($b));
         self::assertTrue($voter->allows(FinanceVoter::MANAGE, $local, $user));
+        self::assertFalse($voter->allows(FinanceVoter::MANAGE, $voisin, $user), 'rôle de département : pas les autres départements');
         foreach ([FinanceVoter::VIEW, FinanceVoter::EDIT, FinanceVoter::MANAGE, FinanceVoter::BC_SUPPRIMER] as $operation) self::assertFalse($voter->allows($operation, $other, $user));
         $user->setInstancePermissions(['ROLE_FINANCE_MANAGER'])->setInstancePackages(['finance']);
         self::assertTrue($voter->allows(FinanceVoter::MANAGE, $other, $user));

@@ -217,10 +217,7 @@ function updateQuestion(questionId: string, updates: Partial<Question>) {
 }
 
 function deleteQuestion(question: Question) {
-  console.log('suppression question')
   if (!currentSection.value) return;
-  console.log(currentSection.value.uuid)
-  console.log(question)
   //question est directement l'uuid
   surveyStore.removeQuestion(currentSection.value.uuid, question);
 }
@@ -308,7 +305,6 @@ onMounted(async () => {
     }
   } else {
     // Create new survey
-    console.log('Creating new survey');
     const newSurvey = await surveyStore.createSurvey('Nouveau questionnaire');
     if (newSurvey && newSurvey.uuid) {
       router.replace({ name: 'questionnaire_builder', params: { id: newSurvey.uuid } });
@@ -402,7 +398,10 @@ onMounted(async () => {
               currentSection?.uuid === section.uuid
                 ? 'border-primary-300 bg-primary-50 dark:border-primary-600 dark:bg-primary-900'
                 : 'border-gray-200 dark:border-gray-700 hover:border-gray-300 dark:hover:border-gray-600'
-            ]" @click="selectSection(section)">
+            ]" role="button" tabindex="0" :aria-current="currentSection?.uuid === section.uuid ? 'true' : undefined"
+              :aria-label="`Section ${section.title}, ${section.questions.length} question${section.questions.length > 1 ? 's' : ''}`"
+              @keydown.enter.self.prevent="selectSection(section)" @keydown.space.self.prevent="selectSection(section)"
+              @click="selectSection(section)">
               <div class="flex items-center justify-between">
                 <div class="flex items-center space-x-2 flex-1">
                   <div class="section-handle drag-handle">

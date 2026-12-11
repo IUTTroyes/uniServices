@@ -57,14 +57,29 @@ final class MergePermissionsTest extends TestCase
         return $user;
     }
 
+    /** ROLE_FINANCE_MANAGER porté par un service de l'établissement (le service financier), sans rôle de département. */
+    private function serviceFinancier(): Personnel
+    {
+        $etablissement = $this->a->getEtablissement();
+        $service = (new \App\Entity\Structure\StructureService())->setEtablissement($etablissement)->setLibelle('Service financier');
+        $rattachement = (new \App\Entity\Personnel\PersonnelEtablissement())->setEtablissement($etablissement);
+        $rattachement->addService((new \App\Entity\Personnel\PersonnelService())->setRattachement($rattachement)->setService($service)
+            ->setPermissions(['ROLE_FINANCE_MANAGER'])->setPackages(['finance']));
+        $user = new Personnel();
+        $rattachement->setPersonnel($user);
+        $user->addEtablissementPersonnel($rattachement);
+
+        return $user;
+    }
+
     public function testFinanceLeServiceFinancierCouvreToutEtablissementLesAutresRolesRestentParDepartement(): void
     {
         $voter = new FinanceVoter($this->permissions);
         $access = new FinanceAccess($this->permissions, $this->createMock(DepartmentPermissionChecker::class), $voter);
-        $user = $this->user(['ROLE_FINANCE_MANAGER']);
+        $user = $this->serviceFinancier();
         $a = (new FinanceBonCommande())->setDepartement($this->a);
-        $b = (new FinanceBonCommande())->setDepartement($this->b)->setResponsable($user);
-        // Gestionnaire (service financier) : toutes les demandes de l'établissement, quel que soit leur département.
+        $b = (new FinanceBonCommande())->setDepartement($this->b);
+        // Rôle sur un service (service financier) : toutes les demandes de l'établissement, quel que soit leur département.
         foreach ([FinanceVoter::MANAGE, FinanceVoter::BC_GERER, FinanceVoter::BC_MODIFIER, FinanceVoter::BC_SUPPRIMER] as $attribute) {
             self::assertTrue($voter->supportsAttribute($attribute));
             self::assertSame(VoterInterface::ACCESS_GRANTED, $voter->vote(new UsernamePasswordToken($user, 'main'), $a, [$attribute]));
@@ -72,6 +87,14 @@ final class MergePermissionsTest extends TestCase
         }
         self::assertTrue($access->peutVoir($user, $b));
         self::assertTrue($access->peutModifier($user, $b));
+
+        // Rôle sur un département : ce département seulement.
+        $gestionnaireA = $this->user(['ROLE_FINANCE_MANAGER']);
+        self::assertTrue($voter->allows(FinanceVoter::MANAGE, $a, $gestionnaireA));
+        self::assertTrue($access->peutVoir($gestionnaireA, $a));
+        foreach ([FinanceVoter::VIEW, FinanceVoter::MANAGE, FinanceVoter::BC_SUPPRIMER] as $attribute) {
+            self::assertFalse($voter->allows($attribute, $b, $gestionnaireA), $attribute);
+        }
 
         // Valideur et demandeur : limités à leur département.
         $valideur = $this->user(['ROLE_FINANCE_VALIDEUR']);
@@ -94,7 +117,8 @@ final class MergePermissionsTest extends TestCase
         $demandeur = $this->user(['ROLE_FINANCE_DEMANDEUR']);
         $sansRole = $this->user([], ['intranet']);
         $valideur = $this->user(['ROLE_FINANCE_VALIDEUR']);
-        $gestionnaire = $this->user(['ROLE_FINANCE_MANAGER']);
+        $gestionnaire = $this->serviceFinancier();
+        $gestionnaireDepartement = $this->user(['ROLE_FINANCE_MANAGER']);
         $commande = (new FinanceBonCommande())->setService($service)->setDemandeur($demandeur);
 
         self::assertTrue($voter->allows(FinanceVoter::BC_CREER, $commande, $demandeur));
@@ -103,6 +127,7 @@ final class MergePermissionsTest extends TestCase
         self::assertFalse($access->estValideur($valideur, $commande), 'un valideur de département n\'a pas d\'avis sur un service');
         self::assertFalse($access->peutVoir($valideur, $commande));
         self::assertTrue($access->peutVoir($gestionnaire, $commande));
+        self::assertFalse($access->peutVoir($gestionnaireDepartement, $commande), 'le gestionnaire d\'un département n\'instruit pas les demandes de service');
     }
 
     public function testProprieteFinanceSansRoleNeDonnePasDEcriture(): void

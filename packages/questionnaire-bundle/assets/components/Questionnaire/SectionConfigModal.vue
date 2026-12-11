@@ -394,7 +394,9 @@ onMounted(async () => {
         <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
           <div
             :class="['q-choice', localSection.typeSection === 'normal' && 'q-choice-active']"
-            @click="localSection.typeSection = 'normal'"
+            role="button" tabindex="0" :aria-pressed="(localSection.typeSection === 'normal') ? 'true' : 'false'"
+              @keydown.enter.prevent="localSection.typeSection = 'normal'" @keydown.space.prevent="localSection.typeSection = 'normal'"
+              @click="localSection.typeSection = 'normal'"
           >
             <DocumentTextIcon class="w-5 h-5 text-primary-600 dark:text-primary-400 shrink-0 mt-0.5" />
             <div>
@@ -405,7 +407,9 @@ onMounted(async () => {
 
           <div
             :class="['q-choice', localSection.typeSection === 'configurable' && 'q-choice-active']"
-            @click="localSection.typeSection = 'configurable'"
+            role="button" tabindex="0" :aria-pressed="(localSection.typeSection === 'configurable') ? 'true' : 'false'"
+              @keydown.enter.prevent="localSection.typeSection = 'configurable'" @keydown.space.prevent="localSection.typeSection = 'configurable'"
+              @click="localSection.typeSection = 'configurable'"
           >
             <Cog6ToothIcon class="w-5 h-5 text-primary-600 dark:text-primary-400 shrink-0 mt-0.5" />
             <div>
@@ -472,6 +476,8 @@ onMounted(async () => {
                   ? 'bg-primary-50/70 dark:bg-primary-950/40 border-primary-400 dark:border-primary-700 text-primary-700 dark:text-primary-300 font-semibold'
                   : 'bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700/80 text-slate-700 dark:text-slate-300 hover:border-slate-300 dark:hover:border-slate-600'
               ]"
+              role="button" tabindex="0" :aria-pressed="(localSection.opt?.sourceType === sourceType.value) ? 'true' : 'false'"
+              @keydown.enter.prevent="selectSourceType(sourceType.value)" @keydown.space.prevent="selectSourceType(sourceType.value)"
               @click="selectSourceType(sourceType.value)"
             >
               <component :is="sourceType.icon" class="w-5 h-5" />

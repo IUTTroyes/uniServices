@@ -11,6 +11,9 @@ export interface Question {
     conditional?: ConditionalRule;
     conditionalRules?: ConditionalRule[];
     opt?: Record<string, any>;
+    /** Grille (page de réponse) : lignes et colonnes saisies dans l'éditeur (opt.rows, opt.columns). */
+    rows?: string[];
+    columns?: string[];
 }
 
 export interface QuestionOption {

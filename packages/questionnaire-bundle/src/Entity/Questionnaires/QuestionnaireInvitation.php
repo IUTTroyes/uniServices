@@ -13,6 +13,7 @@ use ApiPlatform\Metadata\Get;
 use ApiPlatform\Metadata\GetCollection;
 use ApiPlatform\Doctrine\Orm\Filter\SearchFilter;
 use ApiPlatform\Metadata\ApiFilter;
+use QuestionnaireBundle\State\Provider\Questionnaire\QuestionnaireInvitationProvider;
 use Symfony\Component\Serializer\Attribute\Groups;
 use Symfony\Component\Serializer\Attribute\SerializedName;
 
@@ -21,9 +22,18 @@ use Symfony\Component\Serializer\Attribute\SerializedName;
 #[ORM\Index(name: 'idx_invitation_questionnaire', columns: ['questionnaire_id'])]
 #[ApiResource(
     operations: [
-        new Get(security: "is_granted('CAN_EDIT_QUESTIONNAIRE', object.getQuestionnaire())", normalizationContext: ['groups' => ['invitation:read']]),
-        // Accès défini par les règles locales ; invitations filtrées par DepartmentCollectionAccessExtension.
-        new GetCollection(normalizationContext: ['groups' => ['invitation:read']]),
+        new Get(
+            security: "is_granted('CAN_EDIT_QUESTIONNAIRE', object.getQuestionnaire())",
+            normalizationContext: ['groups' => ['invitation:read']],
+            provider: QuestionnaireInvitationProvider::class,
+        ),
+        // Accès défini par les règles locales ; invitations filtrées par QuestionnaireCollectionAccessExtension.
+        // Gestion des invitations : personnels seulement, liste filtrée par QuestionnaireCollectionAccessExtension.
+        new GetCollection(
+            security: "is_granted('IS_PERSONNEL')",
+            normalizationContext: ['groups' => ['invitation:read']],
+            provider: QuestionnaireInvitationProvider::class,
+        ),
     ],
     normalizationContext: ['groups' => ['invitation:read']],
 )]
@@ -47,6 +57,10 @@ class QuestionnaireInvitation implements TimestampableInterface
     #[ORM\Column(length: 255, nullable: true)]
     #[Groups(['invitation:read'])]
     private ?string $email = null;
+
+    /** Nom complet (« Prénom Nom ») du participant résolu côté serveur lors de la lecture API, si un compte correspond à l'e-mail. */
+    #[Groups(['invitation:read'])]
+    private ?string $participantName = null;
 
     #[ORM\Column(nullable: true, enumType: QuestInvitationStatusEnum::class)]
     #[Groups(['invitation:read'])]
@@ -242,6 +256,18 @@ class QuestionnaireInvitation implements TimestampableInterface
         return $this;
     }
 
+    public function getParticipantName(): ?string
+    {
+        return $this->participantName;
+    }
+
+    public function setParticipantName(?string $participantName): static
+    {
+        $this->participantName = $participantName;
+
+        return $this;
+    }
+
     /**
      * Purge : l'invitation ne désigne plus personne (adresse, historique des relances) et son lien ne fonctionne plus ;
      * seuls le statut et les dates restent pour les taux de participation.
@@ -249,6 +275,7 @@ class QuestionnaireInvitation implements TimestampableInterface
     public function anonymiser(): void
     {
         $this->email = null;
+        $this->participantName = null;
         $this->token = bin2hex(random_bytes(32));
         $this->remindersHistory = [];
     }

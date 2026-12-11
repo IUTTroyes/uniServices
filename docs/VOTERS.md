@@ -127,10 +127,7 @@ le contrôle local dans `QuestionnaireStructureProcessor`, avant toute persistan
 Le circuit financier, les notifications, les exports et les nouveaux processeurs restent actifs. Les validations,
 réceptions et décisions portées par un document exigent la gestion financière locale. Les contraintes métier
 (de statut, contenu, anonymat, dates) s'ajoutent aux permissions sans les remplacer. Les filtres entrants fondés
-sur la propriété ont été retirés au profit des règles de collection locales, en particulier
-`DepartmentCollectionAccessExtension` pour les stages et invitations ; les finances ont leur propre
-`FinanceVisibiliteExtension` (le service financier voit tout l’établissement, les demandes de service n’ont pas de
-département).
+sur la propriété ont été retirés au profit des règles de collection locales (`StageCollectionAccessExtension` pour les stages, `QuestionnaireCollectionAccessExtension` pour les questionnaires et invitations, `HelpdeskTicketCollectionAccessExtension` pour les tickets) ; les finances ont leur propre `FinanceVisibiliteExtension` (le service financier voit tout l’établissement, les demandes de service n’ont pas de département).
 
 Validation de non-régression : `tests/Security/MergePermissionsTest.php`, tests d'accès Questionnaire/Stage et tests
 du processeur Stage. Les tests API nécessitent la base de test configurée ; leur absence ne valide pas les parcours HTTP.

@@ -34,6 +34,10 @@ final readonly class AnnualQueryExtension implements QueryCollectionExtensionInt
         if ($resourceClass === \App\Entity\Users\Etudiant::class || $this->registry->path($resourceClass) === null) return;
         $request = $this->context->request();
         if ($request === null) return;
+        // Seuls les identifiants propres à la ressource : une URL imbriquée porte aussi ceux du parent (questionnaireId…).
+        $metadata = $queryBuilder->getEntityManager()->getClassMetadata($resourceClass);
+        $identifiers = array_filter($identifiers, static fn ($valeur, $champ) => $metadata->hasField((string) $champ) || $metadata->hasAssociation((string) $champ), \ARRAY_FILTER_USE_BOTH);
+        if ($identifiers === []) return;
         $object = $queryBuilder->getEntityManager()->getRepository($resourceClass)->findOneBy($identifiers);
         if ($object === null) return;
         $years = $this->context->years($object);

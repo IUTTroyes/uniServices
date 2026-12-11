@@ -64,6 +64,7 @@ final class FinanceImputationServiceApiTest extends FinanceApiTestCase
         $demandeur = $this->personnel($a, ['ROLE_FINANCE_DEMANDEUR']);
         $valideurA = $this->personnel($a, ['ROLE_FINANCE_VALIDEUR']);
         $gestionnaireB = $this->personnel($b, ['ROLE_FINANCE_MANAGER']);
+        $serviceFinancier = $this->serviceFinancier();
         $c = (new FinanceBonCommande())->setService($this->structureService())->setDemandeur($demandeur)
             ->setObjetDemande($this->unique('Achat'))->setMontantHt('100.00')->setStatut(StatutCommandeEnum::SOUMIS);
         $this->em->persist($c);
@@ -71,11 +72,13 @@ final class FinanceImputationServiceApiTest extends FinanceApiTestCase
 
         $voit = fn ($user): bool => \in_array($c->getId(), $this->ids($this->requete('GET', '/api/finance_bon_commandes?itemsPerPage=100', $user)), true);
         self::assertTrue($voit($demandeur));
-        self::assertTrue($voit($gestionnaireB), 'service financier');
+        self::assertTrue($voit($serviceFinancier), 'service financier');
+        self::assertFalse($voit($gestionnaireB), 'un gestionnaire de département ne voit pas les demandes de service');
         self::assertFalse($voit($valideurA), 'un valideur de département ne voit pas les demandes de service');
 
         $avis = fn ($user): int => $this->requete('POST', sprintf('/api/finance_bon_commandes/%d/transitions/avis_favorable', $c->getId()), $user, [])->getStatusCode();
         self::assertSame(403, $avis($valideurA));
-        self::assertSame(200, $avis($gestionnaireB));
+        self::assertSame(403, $avis($gestionnaireB));
+        self::assertSame(200, $avis($serviceFinancier));
     }
 }

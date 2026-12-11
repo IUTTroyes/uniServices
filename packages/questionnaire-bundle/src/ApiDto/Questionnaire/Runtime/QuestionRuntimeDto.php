@@ -18,7 +18,9 @@ final class QuestionRuntimeDto
         public ?ScaleDto             $scale = null,
         public ?VisibilityRuleDto    $visibility = null,
         public ?string               $uuid = null,
-        public ?array                $conditionalRules = null
+        public ?array                $conditionalRules = null,
+        /** Longueurs des réponses texte, lignes et colonnes d'une grille : {minLength?, maxLength?, rows?, columns?} */
+        public ?array                $options = null,
     )
     {
     }

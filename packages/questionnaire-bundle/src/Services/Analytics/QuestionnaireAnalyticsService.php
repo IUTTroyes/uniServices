@@ -162,9 +162,8 @@ class QuestionnaireAnalyticsService
                     }
                     $stats = ['choices' => $statsList];
                 } elseif ($type === QuestTypeQuestionEnum::Scale) {
-                    $opts = $question->getOpt();
-                    $min = $opts['min'] ?? 1;
-                    $max = $opts['max'] ?? 10;
+                    // Mêmes bornes que le formulaire de réponse (défaut 1 à 5).
+                    [$min, $max] = \QuestionnaireBundle\Domain\Questionnaire\Mapping\QuestionRuntimeMapper::bornesEchelle($question);
 
                     $sum = 0;
                     $numCount = 0;
@@ -269,7 +268,8 @@ class QuestionnaireAnalyticsService
                         }
                     }
 
-                    $defaultColumns = ['Pas du tout', 'Peu', 'Moyennement', 'Beaucoup', 'Énormément'];
+                    // Ordre des colonnes saisi dans l'éditeur (anciennes grilles : libellés par défaut).
+                    $defaultColumns = ($question->getOpt()['columns'] ?? []) ?: ['Pas du tout', 'Peu', 'Moyennement', 'Beaucoup', 'Énormément'];
                     usort($columns, function($a, $b) use ($defaultColumns) {
                         $posA = array_search($a, $defaultColumns, true);
                         $posB = array_search($b, $defaultColumns, true);

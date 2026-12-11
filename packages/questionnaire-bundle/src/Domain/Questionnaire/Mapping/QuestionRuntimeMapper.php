@@ -11,27 +11,45 @@ use QuestionnaireBundle\Enum\QuestTypeQuestionEnum;
 
 final class QuestionRuntimeMapper
 {
+    /**
+     * Bornes d'une échelle : celles de l'éditeur (opt), bornées et ordonnées.
+     *
+     * @return array{0: int, 1: int}
+     */
+    public static function bornesEchelle(QuestionnaireQuestion $q): array
+    {
+        $opt = $q->getOpt();
+        $min = (int) ($opt['min'] ?? 1);
+        $max = (int) ($opt['max'] ?? 5);
+
+        return $max > $min ? [$min, $max] : [$min, $min + 4];
+    }
+
     public function map(QuestionnaireQuestion $q, mixed $answerValue, ?iterable $allQuestionsInContext = null): QuestionRuntimeDto
     {
         $config = $q->getChoices();
 
         $choices = null;
-        if (in_array($q->getTypeQuestion(), [QuestTypeQuestionEnum::MultipleChoice, QuestTypeQuestionEnum::SingleChoice], true)) {
+        if (in_array($q->getTypeQuestion(), [QuestTypeQuestionEnum::MultipleChoice, QuestTypeQuestionEnum::SingleChoice, QuestTypeQuestionEnum::Ranking], true)) {
             $choices = [];
             foreach ($config ?? [] as $c) {
-                $choices[] = new ChoiceDto((string) $c['id'], (string) $c['text'], (string) ($c['value'] ?? $c['text']));
+                if (!is_array($c) || !isset($c['text'])) continue;
+                $choices[] = new ChoiceDto((string) ($c['id'] ?? $c['text']), (string) $c['text'], (string) ($c['value'] ?? $c['text']));
             }
         }
 
+        $opt = $q->getOpt();
         $scale = null;
         if ($q->getTypeQuestion() === QuestTypeQuestionEnum::Scale) {
-            $scale = new ScaleDto(
-                min: (int)($config['min'] ?? 1),
-                max: (int)($config['max'] ?? 5),
-                minLabel: $config['minLabel'] ?? null,
-                maxLabel: $config['maxLabel'] ?? null,
-            );
+            // Bornes saisies dans l'éditeur (opt), comme pour les statistiques.
+            [$min, $max] = self::bornesEchelle($q);
+            $scale = new ScaleDto(min: $min, max: $max, minLabel: $opt['minLabel'] ?? null, maxLabel: $opt['maxLabel'] ?? null);
         }
+        $options = match ($q->getTypeQuestion()) {
+            QuestTypeQuestionEnum::TextShort, QuestTypeQuestionEnum::TextLong => ['minLength' => $opt['minLength'] ?? null, 'maxLength' => $opt['maxLength'] ?? null],
+            QuestTypeQuestionEnum::Matrix => ['rows' => array_values($opt['rows'] ?? []), 'columns' => array_values($opt['columns'] ?? [])],
+            default => null,
+        };
 
         $visibility = null;
         $qId = (string) $q->getId();
@@ -156,7 +174,8 @@ final class QuestionRuntimeMapper
             scale: $scale,
             visibility: $visibility,
             uuid: $q->getUuid() ? (string) $q->getUuid() : null,
-            conditionalRules: $q->getConditionalRules()
+            conditionalRules: $q->getConditionalRules(),
+            options: $options,
         );
     }
 }

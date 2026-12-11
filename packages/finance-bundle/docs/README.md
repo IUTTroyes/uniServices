@@ -13,9 +13,18 @@ Toutes les règles sont dans `Security/FinanceAccess` (utilisé par `FinanceVote
 | `ROLE_FINANCE_VIEW` (accès par défaut au package) | voir ses propres demandes et celles dont on est le responsable désigné, consulter le référentiel des fournisseurs |
 | `ROLE_FINANCE_DEMANDEUR` | créer des demandes dans ce département, modifier les siennes, supprimer les siennes encore en brouillon |
 | `ROLE_FINANCE_VALIDEUR` | voir les demandes du département, rendre l'avis de l'étape 1 |
-| `ROLE_FINANCE_MANAGER` | voir, modifier et supprimer les demandes du département ; gérer le référentiel des fournisseurs |
+| `ROLE_FINANCE_MANAGER` | voir, modifier et supprimer les demandes du département (toutes celles de l'établissement s'il est attribué sur l'établissement ou un service, voir ci-dessous) ; gérer le référentiel des fournisseurs |
 
 Les étudiants n'ont jamais accès au package.
+
+Périmètre de `ROLE_FINANCE_MANAGER` selon l'endroit où il est attribué (`FinanceVoter::rolePourCommande`,
+`FinanceVoter::etablissementsAvecRole`) :
+- sur l'**établissement** ou sur l'un de ses **services** (ex. le service financier) : toutes les demandes de
+  l'établissement, y compris celles imputées à un service, réceptions, avis et clôture compris ;
+- sur un **département** : les seules demandes de ce département (lecture, modification, avis, suppression).
+
+Les habilitations portées par un service comptent aussi pour les contrôles sans objet (`is_granted('ROLE_…')`, menus),
+dans l'établissement courant (`UserEffectivePermissionService::getEffectivePermissions`).
 
 ## Circuit (côté serveur)
 
@@ -104,7 +113,13 @@ modifient depuis l'administration des tâches. À lancer une fois par environnem
 Stockés hors webroot par `Service/FinanceDocumentStorage`, dans `var/finance/documents` (variable
 `FINANCE_DOCUMENTS_DIR` pour un volume persistant dédié). PDF uniquement (type vérifié sur le contenu), 10 Mo au plus.
 Les anciens dépôts (`public/uploads/finance/…`) restent lisibles par leur seul nom de fichier ; ils peuvent être
-déplacés puis le dossier public supprimé. Le fichier est supprimé avec la demande (`FinanceDocumentCleanupListener`).
+déplacés puis le dossier public supprimé.
+
+Avant la mise en production :
+- définir `FINANCE_DOCUMENTS_DIR` vers un dossier **persistant entre deux déploiements** et inclus dans les
+  sauvegardes (le défaut `var/finance/documents` suit le dossier `var/` de la version déployée) ;
+- s'il reste des fichiers dans `public/uploads/finance/`, les déplacer hors du dossier public : tant qu'ils y sont, le
+  serveur web les sert à quiconque connaît leur nom, sans contrôle d'accès. Le fichier est supprimé avec la demande (`FinanceDocumentCleanupListener`).
 
 | Route | Droit |
 |---|---|
@@ -119,6 +134,24 @@ Appels API dans `assets/service/financeService.js` (suffixe `Service`), outils s
 Chaque étape du circuit a sa couleur (`ETAPES` : bordure gauche des cartes, frise, onglets) ; une carte « Résumé » reste
 visible à côté des étapes. Les confirmations passent par `useConfirmation`, les statuts par `<Tag>`.
 Configuration (`/finance/configuration`, `ROLE_FINANCE_MANAGER`) : gestion des taux de TVA.
+
+Tableau de bord (`FinanceDashboardView`) paginé côté serveur (`CustomDataTable` en mode serveur) : la liste, les
+indicateurs et l'export portent sur **toutes** les demandes visibles qui répondent aux mêmes critères, définis une seule
+fois dans `Doctrine/FinanceTableauCriteres` :
+
+| Paramètre | Effet |
+|---|---|
+| `recherche` | chaque mot dans la référence, le n°, le centre financier, l'objet, la prestation, le fournisseur, le demandeur ou la structure |
+| `perimetre` | `miennes` (je suis le demandeur) ou `en_cours` (ni payée, ni clôturée, ni rejetée) |
+| `departement`, `statut` | égalité |
+| `reference`, `objet`, `fournisseur`, `structure`, `demandeur` | filtres de colonne (contient, sans casse) |
+| `order[…]` | `id`, `reference`, `objetDemande`, `montantTtc` (TTC, à défaut HT), `statut`, `dateDemande`, `fournisseur`, `demandeur`, `structure` |
+
+- `GET /api/finance_bon_commandes` (`FinanceTableauFilter`) : page de la liste, `totalItems` compris.
+- `GET /api/finance_bon_commandes/indicateurs` (`FinanceTableauController`) : total, montant engagé, en instruction,
+  service fait à constater, répartition par statut, départements des demandes visibles (pour le filtre).
+- `POST /api/finance_bon_commandes/export-excel` avec `{"criteres": {…, "order": {…}}}` : toutes les pages, refusé
+  au-delà de 5 000 demandes (préciser les filtres) ; `{"ids": […]}` reste accepté.
 
 ## Migration
 

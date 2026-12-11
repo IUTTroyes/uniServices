@@ -58,6 +58,26 @@ final class FinanceExportApiTest extends FinanceApiTestCase
         self::assertNull($feuille->getCell('C3')->getValue());
     }
 
+    public function testExportParCriteresToutesPagesDansLePerimetre(): void
+    {
+        $a = $this->departement('A');
+        $b = $this->departement('B');
+        $valideur = $this->personnel($a, ['ROLE_FINANCE_VALIDEUR']);
+        $petite = $this->commande($a, null)->setObjetDemande('Petite')->setMontantHt('10.00');
+        $grande = $this->commande($a, null)->setObjetDemande('Grande')->setMontantHt('900.00');
+        $this->commande($a, null)->setObjetDemande('Autre objet');
+        $this->commande($b, null)->setObjetDemande('Petite hors périmètre');
+        $this->em->flush();
+
+        $reponse = $this->requete('POST', self::URI, $valideur, ['criteres' => ['objet' => 'e', 'order' => ['montantTtc' => 'desc']]]);
+        self::assertSame(Response::HTTP_OK, $reponse->getStatusCode());
+        $feuille = $this->classeur($reponse)->getActiveSheet();
+        self::assertSame($grande->getObjetDemande(), $feuille->getCell('C2')->getValue());
+        self::assertSame('Autre objet', $feuille->getCell('C3')->getValue(), '100 € par défaut');
+        self::assertSame($petite->getObjetDemande(), $feuille->getCell('C4')->getValue());
+        self::assertNull($feuille->getCell('C5')->getValue(), 'rien hors du périmètre du valideur');
+    }
+
     public function testRequeteInvalideOuAnonyme(): void
     {
         $dept = $this->departement();

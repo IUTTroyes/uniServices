@@ -22,7 +22,7 @@ use Symfony\Component\Serializer\Attribute\Groups;
 #[ApiResource(
     operations: [
         new Get(security: "is_granted('CAN_VIEW_STAGE', object)", normalizationContext: ['groups' => ['stage_soutenance:read']]),
-        // Liste restreinte aux départements gérés : DepartmentCollectionAccessExtension
+        // Liste restreinte aux départements gérés : StageCollectionAccessExtension
         new GetCollection(normalizationContext: ['groups' => ['stage_soutenance:read']]),
         // La planification passe par StageSoutenanceController (contrôle des conflits + notifications).
         new Post(securityPostDenormalize: "is_granted('CAN_EDIT_STAGE', object)", normalizationContext: ['groups' => ['stage_soutenance:read']],

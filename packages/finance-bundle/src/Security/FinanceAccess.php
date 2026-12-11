@@ -13,8 +13,9 @@ use FinanceBundle\Entity\FinanceBonCommande;
  * Les décisions de fond (voir, créer, modifier, gérer) sont prises par FinanceVoter::allows ; cette classe les adapte
  * aux services métier et ajoute les règles propres au circuit. Les rôles sont attribués par département ;
  *  - super administrateur : tout ;
- *  - gestionnaire financier (ROLE_FINANCE_MANAGER, dans au moins un département) : le service financier, toutes les
- *    demandes de l'établissement, quel qu'en soit le département ou le service ;
+ *  - gestionnaire financier (ROLE_FINANCE_MANAGER) attribué sur l'établissement ou sur l'un de ses services (le service
+ *    financier) : toutes les demandes de l'établissement, quel qu'en soit le département ou le service ;
+ *  - gestionnaire financier attribué sur un département : les seules demandes de ce département ;
  *  - valideur (ROLE_FINANCE_VALIDEUR) : lecture des demandes de ses départements et avis de l'étape 1 (transitions) ;
  *  - demandeur (ROLE_FINANCE_DEMANDEUR) : crée des demandes dans ses départements, voit et suit les siennes ;
  *  - responsable désigné sur une demande : la voit.
@@ -164,7 +165,11 @@ class FinanceAccess
      */
     public function departementsVisibles(Personnel $user): array
     {
-        return $this->departementsAvecRole($user, self::ROLE_VALIDEUR);
+        // Valideur ou gestionnaire du département : toutes les demandes de ce département.
+        return array_values(array_unique([
+            ...$this->departementsAvecRole($user, self::ROLE_VALIDEUR),
+            ...$this->departementsAvecRole($user, self::ROLE_GESTIONNAIRE),
+        ]));
     }
 
     public function estGestionnaireInstance(mixed $user): bool
@@ -175,7 +180,8 @@ class FinanceAccess
 
     public function etablissementsGeres(Personnel $user): array
     {
-        return $this->permissions->etablissementIdsAvecRoles($user, [self::ROLE_GESTIONNAIRE], true);
+        // Service financier : rôle sur l'établissement ou sur l'un de ses services (pas sur un département).
+        return $this->voter->etablissementsAvecRole($user, self::ROLE_GESTIONNAIRE);
     }
 
     public function etablissementsValides(Personnel $user): array

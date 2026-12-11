@@ -40,9 +40,14 @@ async function toutesLesPages(nom, url, params, erreur, showToast) {
 // ------------------- GET ----------------------
 // ----------------------------------------------
 
-/** Demandes visibles (l'API ne renvoie que celles que l'on a le droit de voir). */
-export async function getFinanceBonsCommandeService(params = {}, showToast = false) {
-    return toutesLesPages('getFinanceBonsCommandeService', '/api/finance_bon_commandes', params, 'Erreur lors du chargement des demandes d\'achat', showToast);
+// La liste des demandes est paginée par CustomDataTable (mode serveur) sur /api/finance_bon_commandes.
+
+/**
+ * Indicateurs du tableau de bord (total, montant engagé, en instruction, service fait à constater, départements)
+ * sur les demandes visibles qui répondent aux critères du tableau (recherche, périmètre, filtres de colonne).
+ */
+export async function getFinanceIndicateursService(criteres = {}, showToast = false) {
+    return appel('getFinanceIndicateursService', api.get, ['/api/finance_bon_commandes/indicateurs', { params: criteres }], 'Indicateurs récupérés', 'Erreur lors du calcul des indicateurs', showToast);
 }
 
 /** Détail d'une demande, avec `droits` (actions possibles, champs modifiables) calculés par le serveur. */
@@ -84,10 +89,11 @@ export async function getFinanceSignedPdfBlobService(id, showToast = false) {
  * Renvoie le Blob et le nom de fichier annoncé par le serveur.
  */
 // Écriture technique sans toast par défaut (aperçu, export, contrôle ou marquage automatique).
-export async function exportFinanceBonsCommandeExcelService(ids, showToast = false) {
+/** Export xlsx de toutes les demandes qui répondent aux critères du tableau ({ ...criteres, order: { champ: 'asc' } }). */
+export async function exportFinanceBonsCommandeExcelService(criteres, showToast = false) {
     // La réponse entière est nécessaire pour lire l'en-tête Content-Disposition.
     const avecEntetes = (...args) => api.post(...args).then(response => ({ status: response.status, data: response }));
-    const response = await appel('exportFinanceBonsCommandeExcelService', avecEntetes, ['/api/finance_bon_commandes/export-excel', { ids }, { responseType: 'blob' }], 'Export généré', 'Export impossible', showToast);
+    const response = await appel('exportFinanceBonsCommandeExcelService', avecEntetes, ['/api/finance_bon_commandes/export-excel', { criteres }, { responseType: 'blob' }], 'Export généré', 'Export impossible', showToast);
     const entete = response.headers?.['content-disposition'] || '';
     const trouve = /filename\*?=(?:UTF-8'')?"?([^";]+)"?/i.exec(entete);
     return {

@@ -116,7 +116,7 @@ function exportSelectedCsv() {
   if (selectedResponses.value.length === 0) return;
   const headers = ['Nom', 'Email', 'Statut', 'Progression (%)', 'Relances (nb)', 'Dernière relance', 'Dernière activité'];
   const rows = selectedResponses.value.map(r => [
-    r.participantName || '',
+    r.participantName && r.participantName !== r.participantEmail ? r.participantName : '',
     r.participantEmail || '',
     r.statusLabel || '',
     r.progress !== undefined ? String(r.progress) : '',
@@ -404,6 +404,7 @@ onMounted(async () => {
           </InputIcon>
           <InputText
             v-model="filters['global'].value"
+            aria-label="Rechercher un participant"
             placeholder="Recherche rapide..."
             class="py-1 px-3 text-sm rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800"
           />
@@ -538,14 +539,14 @@ onMounted(async () => {
                 <div class="text-sm font-medium text-gray-900 dark:text-white">
                   {{ data.participantName }}
                 </div>
-                <div class="text-sm text-gray-500 dark:text-gray-400">
+                <div v-if="data.participantEmail && data.participantEmail !== data.participantName" class="text-sm text-gray-500 dark:text-gray-400">
                   {{ data.participantEmail }}
                 </div>
               </div>
             </div>
           </template>
           <template #filter="{ filterModel, filterCallback }">
-            <InputText v-model="filterModel.value" type="text" @input="filterCallback()" placeholder="Filtrer par nom"
+            <InputText v-model="filterModel.value" type="text" @input="filterCallback()" aria-label="Filtrer par nom" placeholder="Filtrer par nom"
               class="w-full text-sm border border-gray-300 dark:border-gray-700 rounded p-1 px-2 focus:ring-1 focus:ring-primary-500" />
           </template>
         </Column>
@@ -559,7 +560,7 @@ onMounted(async () => {
             />
           </template>
           <template #filter="{ filterModel, filterCallback }">
-            <Select v-model="filterModel.value" @change="filterCallback()" :options="['Terminé', 'En cours', 'Non commencé']" placeholder="Tous" :showClear="true" class="w-full text-sm border border-gray-300 dark:border-gray-700 rounded focus:ring-1 focus:ring-primary-500" />
+            <Select v-model="filterModel.value" @change="filterCallback()" :options="['Terminé', 'En cours', 'Non commencé']" aria-label="Filtrer par statut" placeholder="Tous" :showClear="true" class="w-full text-sm border border-gray-300 dark:border-gray-700 rounded focus:ring-1 focus:ring-primary-500" />
           </template>
         </Column>
 
@@ -604,6 +605,7 @@ onMounted(async () => {
               v-if="filterModel"
               v-model="filterModel.value"
               :options="['Relancé', 'Non relancé']"
+              aria-label="Filtrer par relance"
               placeholder="Tous"
               :showClear="true"
               class="w-full text-sm border border-gray-300 dark:border-gray-700 rounded focus:ring-1 focus:ring-primary-500"

@@ -37,6 +37,13 @@ class UserEffectivePermissionService
         foreach ($user->getEtablissementsPersonnel() as $affectation) {
             if ($etablissementId !== null && $affectation->getEtablissement()?->getId() === (int) $etablissementId) {
                 $permissions = array_merge($permissions, array_diff($this->resolver->resolveForEtablissement($affectation->getPermissions(), $affectation->getPackages(), $affectation->getEtablissement()), ['SUPER_ADMIN', 'ROLE_SUPER_ADMIN']));
+                // Habilitations portées par un service de cet établissement (ex. gestionnaire financier du service
+                // financier). La responsabilité de service reste une métadonnée de périmètre (getScopedPermissions).
+                foreach ($affectation->getServices() as $affectationService) {
+                    if ($affectationService->coherent()) {
+                        $permissions = array_merge($permissions, array_diff($this->resolver->resolveForEtablissement($affectationService->getPermissions(), $affectationService->getPackages(), $affectation->getEtablissement()), ['SUPER_ADMIN', 'ROLE_SUPER_ADMIN', 'ROLE_RESP_SERVICE']));
+                    }
+                }
             }
         }
         if ($subject === null && !in_array('SUPER_ADMIN', $permissions, true) && $this->isSuperAdmin($user)) {

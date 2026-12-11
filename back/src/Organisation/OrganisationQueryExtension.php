@@ -50,8 +50,16 @@ final class OrganisationQueryExtension implements QueryCollectionExtensionInterf
         $alias = $qb->getRootAliases()[0];
         $root = $alias;
         $national = $class === \UnifolioBundle\Entity\PortfolioModele::class;
-        $useLeftJoin = $national || $personalEvent || $class === Personnel::class;
+        // Questionnaire d'établissement (sans département) et sa structure : rattachés à l'instance, pas à un département.
+        $sansDepartement = in_array($class, [
+            \QuestionnaireBundle\Entity\Questionnaires\Questionnaire::class,
+            \QuestionnaireBundle\Entity\Questionnaires\QuestionnaireSection::class,
+            \QuestionnaireBundle\Entity\Questionnaires\QuestionnaireQuestion::class,
+        ], true);
+        $proprietaireDepartement = null;
+        $useLeftJoin = $national || $personalEvent || $class === Personnel::class || $sansDepartement;
         foreach (explode('.', $path) as $association) {
+            if ($association === 'departement') $proprietaireDepartement = $alias;
             if ($useLeftJoin) {
                 $next = $names->generateJoinAlias('organisation');
                 $qb->leftJoin($alias.'.'.$association, $next);
@@ -64,6 +72,7 @@ final class OrganisationQueryExtension implements QueryCollectionExtensionInterf
         $condition = $alias.'.id = :'.$parameter;
         if ($personalCondition !== null) $condition = '('.$condition.' OR '.$personalCondition.')';
         if ($national) $condition = '('.$condition.' OR '.$root.'.departement IS NULL)';
+        if ($sansDepartement && $proprietaireDepartement !== null) $condition = '('.$condition.' OR '.$proprietaireDepartement.'.departement IS NULL)';
         if ($class === Personnel::class) {
             $selfParameter = $names->generateParameterName('organisationSelf');
             $condition = '('.$condition.' OR '.$root.'.id = :'.$selfParameter.')';

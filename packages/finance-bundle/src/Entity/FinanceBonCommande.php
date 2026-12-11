@@ -63,6 +63,8 @@ use Symfony\Component\Validator\Context\ExecutionContextInterface;
 ])]
 #[ApiFilter(DateFilter::class, properties: ['dateBonCommande', 'dateDemande', 'dateArriveeFacture', 'datePaiement'])]
 #[ApiFilter(OrderFilter::class, properties: ['id', 'dateBonCommande', 'dateDemande', 'montantHt'], arguments: ['orderParameterName' => 'order'])]
+// Tableau de bord : recherche, périmètre, filtres de colonne et tris (y compris sur les associations).
+#[ApiFilter(\FinanceBundle\Doctrine\FinanceTableauFilter::class)]
 class FinanceBonCommande implements TimestampableInterface
 {
     use TimestampableTrait;

@@ -21,6 +21,10 @@ use Symfony\Component\Routing\Attribute\Route;
 #[\App\AnneeUniversitaire\ContexteAnnuel('ressource', 'Questionnaire explicitement identifié.', \QuestionnaireBundle\Entity\Questionnaires\Questionnaire::class, 'uuid', 'uuid')]
 class QuestionnaireExportController extends AbstractController
 {
+    /** Graphiques transmis pour le PDF : nombre et taille (data URI) bornés. */
+    private const GRAPHIQUES_MAX = 200;
+    private const TAILLE_GRAPHIQUE_MAX = 2 * 1024 * 1024;
+
     public function __construct(
         private readonly QuestionnaireResolver $questionnaires,
         private readonly QuestionnaireAnalyticsService $analyticsService,
@@ -59,9 +63,9 @@ class QuestionnaireExportController extends AbstractController
         $payload = json_decode($request->getContent(), true);
         $charts = [];
         if (is_array($payload) && is_array($payload['charts'] ?? null)) {
-            foreach ($payload['charts'] as $key => $image) {
-                // N'accepte que des images PNG/JPEG en data URI
-                if (is_string($image) && preg_match('#^data:image/(png|jpeg);base64,[A-Za-z0-9+/=]+$#', $image)) {
+            foreach (\array_slice($payload['charts'], 0, self::GRAPHIQUES_MAX, true) as $key => $image) {
+                // N'accepte que des images PNG/JPEG en data URI, de taille raisonnable (rendu Gotenberg)
+                if (is_string($image) && \strlen($image) <= self::TAILLE_GRAPHIQUE_MAX && preg_match('#^data:image/(png|jpeg);base64,[A-Za-z0-9+/=]+$#', $image)) {
                     $charts[(string) $key] = $image;
                 }
             }

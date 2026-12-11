@@ -432,7 +432,9 @@ function getRuleTypeLabel(type: string): string {
         <!-- Mode 1: Trigger Mode -->
         <div
           :class="['q-choice', logicMode === 'trigger' && 'q-choice-active']"
-          @click="setLogicMode('trigger')"
+          role="button" tabindex="0" :aria-pressed="(logicMode === 'trigger') ? 'true' : 'false'"
+              @keydown.enter.prevent="setLogicMode('trigger')" @keydown.space.prevent="setLogicMode('trigger')"
+              @click="setLogicMode('trigger')"
         >
           <div class="p-2 rounded-lg bg-amber-100 dark:bg-amber-950/70 text-amber-700 dark:text-amber-300 shrink-0">
             <BoltIcon class="w-5 h-5" />
@@ -448,7 +450,9 @@ function getRuleTypeLabel(type: string): string {
         <!-- Mode 2: Dependency Mode -->
         <div
           :class="['q-choice', logicMode === 'dependency' && 'q-choice-active']"
-          @click="setLogicMode('dependency')"
+          role="button" tabindex="0" :aria-pressed="(logicMode === 'dependency') ? 'true' : 'false'"
+              @keydown.enter.prevent="setLogicMode('dependency')" @keydown.space.prevent="setLogicMode('dependency')"
+              @click="setLogicMode('dependency')"
         >
           <div class="p-2 rounded-lg bg-blue-100 dark:bg-blue-950/70 text-blue-700 dark:text-blue-300 shrink-0">
             <LinkIcon class="w-5 h-5" />
@@ -477,6 +481,8 @@ function getRuleTypeLabel(type: string): string {
                   ? 'bg-amber-50 dark:bg-amber-950/40 border-amber-400 dark:border-amber-700 text-amber-900 dark:text-amber-200 font-semibold shadow-2xs'
                   : 'bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700/80 text-slate-700 dark:text-slate-300 hover:border-slate-300'
               ]"
+              role="button" tabindex="0" :aria-pressed="(selectedRuleType === ruleType.value) ? 'true' : 'false'"
+              @keydown.enter.prevent="selectedRuleType = ruleType.value" @keydown.space.prevent="selectedRuleType = ruleType.value"
               @click="selectedRuleType = ruleType.value"
             >
               <component :is="ruleType.icon" class="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0" />

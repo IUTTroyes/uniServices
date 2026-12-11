@@ -26,8 +26,8 @@ use Symfony\Component\Uid\Uuid;
 #[ApiResource(
     uriTemplate: '/questionnaires/{questionnaireId}/questionnaire_sections',
     operations: [
-        // Accès défini par les règles locales ; invitations filtrées par DepartmentCollectionAccessExtension.
-        new GetCollection(normalizationContext: ['groups' => ['questionnaire_section:read']]),
+        // Personnels seulement ; sections des seuls questionnaires visibles (QuestionnaireCollectionAccessExtension).
+        new GetCollection(security: "is_granted('IS_PERSONNEL')", normalizationContext: ['groups' => ['questionnaire_section:read']]),
         // Le questionnaire parent (URL) et le droit de le gérer sont contrôlés par le processeur.
         new Post(security: "is_granted('IS_PERSONNEL')", read: false,
             normalizationContext: ['groups' => ['questionnaire_section:read']],

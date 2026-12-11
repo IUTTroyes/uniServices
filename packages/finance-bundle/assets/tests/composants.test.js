@@ -365,25 +365,37 @@ describe('FinanceDashboardView', () => {
         commande({ id: 1, statut: 'SOUMIS', demandeur: { id: 5, prenom: 'Alice', nom: 'DUPONT' }, montantTtc: '120.00', montantHt: '100.00' }),
         commande({ id: 2, statut: 'PAYE', demandeur: { id: 9, prenom: 'Bob', nom: 'MARTIN' }, objetDemande: 'Ordinateurs', montantTtc: '2400.00', montantHt: '2000.00' }),
     ];
+    const INDICATEURS = { total: 2, montantEngage: 2400, enInstruction: 1, attenteServiceFait: 0, parStatut: {}, departements: [] };
+    const URL_LISTE = '/api/finance_bon_commandes';
+    const URL_INDICATEURS = '/api/finance_bon_commandes/indicateurs';
+    /** API simulée : la liste (pagination et filtres faits par le serveur) et les indicateurs. */
+    const simulerApi = (membres, indicateurs = INDICATEURS) => api.get.mockImplementation(async (url) => (url === URL_INDICATEURS
+        ? { status: 200, data: indicateurs }
+        : { status: 200, data: { member: membres, totalItems: membres.length } }));
+    const appels = (url) => api.get.mock.calls.filter(([u]) => u === url).map(([, config]) => config?.params ?? {});
+    const dernierAppel = (url) => appels(url).at(-1);
+    /** Délai des filtres texte du tableau (400 ms). */
+    const apresDelai = async () => { await new Promise(r => setTimeout(r, 450)); await attendre(); };
 
-    it('affiche les statuts en Tag, les indicateurs et filtre « mes demandes »', async () => {
-        api.get.mockResolvedValue({ data: { member: liste, totalItems: 2 } });
+    it('affiche les statuts en Tag et les indicateurs du serveur, et transmet le périmètre', async () => {
+        api.get.mockReset();
+        simulerApi(liste);
         const el = await monter(FinanceDashboardView);
 
         expect(el.querySelectorAll('.p-tag').length).toBe(2);
         expect(el.textContent).toContain('Demande soumise');
         expect(el.textContent).toContain('Payée');
-        expect(el.querySelector('.animate-spin, .pi-spin')).toBeNull();
         expect(el.textContent).toContain('Demandes: 2');
         expect(el.textContent).toContain('Montant engagé (TTC): 2');
+        expect(dernierAppel(URL_LISTE)).toEqual(expect.objectContaining({ page: 1, itemsPerPage: 15, 'order[id]': 'desc' }));
 
         await selectionner((await ouvrirListe(el, 'finance-perimetre')).find(o => o.textContent.includes('Mes demandes')));
-        expect(el.textContent).toContain('Demandes: 1');
-        expect(el.textContent).not.toContain('Ordinateurs');
+        expect(dernierAppel(URL_LISTE)).toEqual(expect.objectContaining({ perimetre: 'miennes', page: 1 }));
+        expect(dernierAppel(URL_INDICATEURS)).toEqual({ perimetre: 'miennes' });
     });
 
     it('déroule le détail d\'une demande : cinq blocs aux couleurs des étapes', async () => {
-        api.get.mockResolvedValue({ data: { member: [liste[1]], totalItems: 1 } });
+        simulerApi([liste[1]]);
         const el = await monter(FinanceDashboardView);
         expect(el.querySelector('section[aria-label^="Étape"]')).toBeNull();
 
@@ -397,26 +409,29 @@ describe('FinanceDashboardView', () => {
         expect(bouton(el, 'Ouvrir la demande')).toBeTruthy();
     });
 
-    it('affiche le département ou le service d\'imputation, filtrable', async () => {
-        api.get.mockResolvedValue({ data: { member: [
+    it('affiche le département ou le service d\'imputation et filtre côté serveur', async () => {
+        api.get.mockReset();
+        simulerApi([
             commande({ id: 1, objetDemande: 'Papier' }),
             commande({ id: 2, objetDemande: 'Serveur', departement: null, service: { id: 7, libelle: 'Informatique' } }),
-        ], totalItems: 2 } });
+        ]);
         const el = await monter(FinanceDashboardView);
         expect([...el.querySelectorAll('thead th')].map(th => th.textContent.trim())).toContain('Département / Service');
         expect(el.textContent).toContain('MMI');
         expect(el.textContent).toContain('Informatique');
 
         await saisir(el.querySelector('input[aria-label="Filtrer par Département / Service"]'), 'info');
-        expect(el.textContent).toContain('Serveur');
-        expect(el.textContent).not.toContain('Papier');
+        await apresDelai();
+        expect(dernierAppel(URL_LISTE)).toEqual(expect.objectContaining({ structure: 'info', page: 1 }));
+        expect(dernierAppel(URL_INDICATEURS)).toEqual({ structure: 'info' });
     });
 
-    it('affiche une colonne Fournisseur filtrable depuis l\'en-tête', async () => {
-        api.get.mockResolvedValue({ data: { member: [
+    it('affiche le fournisseur référencé ou proposé et transmet la recherche', async () => {
+        api.get.mockReset();
+        simulerApi([
             commande({ id: 1, objetDemande: 'Papier', fournisseur: { id: 3, nomFournisseur: 'Bureau Vallée' } }),
             commande({ id: 2, objetDemande: 'Câbles', fournisseur: null, fournisseurPropose: 'LDLC' }),
-        ], totalItems: 2 } });
+        ]);
         const el = await monter(FinanceDashboardView);
 
         const entetes = [...el.querySelectorAll('thead th')].map(th => th.textContent.trim());
@@ -424,18 +439,17 @@ describe('FinanceDashboardView', () => {
         expect(el.textContent).toContain('Bureau Vallée');
         expect(el.textContent).toContain('LDLC');
 
-        await saisir(el.querySelector('input[aria-label="Filtrer par Fournisseur"]'), 'ldlc');
-        expect(el.textContent).toContain('Câbles');
-        expect(el.textContent).not.toContain('Papier');
+        await saisir(el.querySelector('input[aria-label="Rechercher"]'), 'câbles ldlc');
+        await apresDelai();
+        expect(dernierAppel(URL_LISTE)).toEqual(expect.objectContaining({ recherche: 'câbles ldlc' }));
     });
 
-    it('exporte en xlsx les lignes affichées, filtres d\'en-tête appliqués', async () => {
-        api.get.mockResolvedValue({ data: { member: [
-            commande({ id: 1, objetDemande: 'Papier', fournisseur: { id: 3, nomFournisseur: 'Bureau Vallée' } }),
+    it('exporte en xlsx toutes les demandes répondant aux critères (toutes pages)', async () => {
+        simulerApi([
             commande({ id: 2, objetDemande: 'Câbles', fournisseur: null, fournisseurPropose: 'LDLC' }),
             commande({ id: 3, objetDemande: 'Souris', fournisseur: null, fournisseurPropose: 'LDLC Pro' }),
-        ], totalItems: 3 } });
-        api.post.mockResolvedValue({ data: 'xlsx', headers: { 'content-disposition': 'attachment; filename="demandes_achat_20261109.xlsx"' } });
+        ]);
+        api.post.mockResolvedValue({ status: 200, data: 'xlsx', headers: { 'content-disposition': 'attachment; filename="demandes_achat_20261109.xlsx"' } });
         const creerUrl = vi.fn(() => 'blob:x');
         globalThis.URL.createObjectURL = creerUrl;
         globalThis.URL.revokeObjectURL = () => {};
@@ -443,57 +457,42 @@ describe('FinanceDashboardView', () => {
         const el = await monter(FinanceDashboardView);
 
         await saisir(el.querySelector('input[aria-label="Filtrer par Fournisseur"]'), 'ldlc');
+        await apresDelai();
         bouton(el, 'Exporter').click();
         await attendre();
 
-        expect(api.post).toHaveBeenCalledWith('/api/finance_bon_commandes/export-excel', { ids: [2, 3] }, { responseType: 'blob' });
+        expect(api.post).toHaveBeenCalledWith('/api/finance_bon_commandes/export-excel', { criteres: { fournisseur: 'ldlc', order: { id: 'desc' } } }, { responseType: 'blob' });
         expect(creerUrl).toHaveBeenCalled();
         expect(clic).toHaveBeenCalled();
         clic.mockRestore();
-        el.querySelector('.p-datatable-row-toggle-button').click();
-        await attendre();
-        expect(el.querySelectorAll('section[aria-label^="Étape"]')).toHaveLength(5);
-    });
-
-    it('filtre par objet depuis l\'en-tête sans perdre le déroulé', async () => {
-        api.get.mockResolvedValue({ data: { member: liste, totalItems: 2 } });
-        const el = await monter(FinanceDashboardView);
-
-        await saisir(el.querySelector('input[aria-label="Filtrer par Objet"]'), 'ordi');
-        expect(el.textContent).toContain('Ordinateurs');
-        expect(el.textContent).not.toContain('Vidéoprojecteur');
-
-        el.querySelector('.p-datatable-row-toggle-button').click();
-        await attendre();
-        expect(el.querySelectorAll('section[aria-label^="Étape"]')).toHaveLength(5);
     });
 
     it('affiche un état vide sans demande', async () => {
-        api.get.mockResolvedValue({ data: { member: [], totalItems: 0 } });
+        simulerApi([], { ...INDICATEURS, total: 0 });
         const el = await monter(FinanceDashboardView);
         expect(el.textContent).toContain('Aucune demande d\'achat');
     });
 
-    it('pagine jusqu\'à avoir toutes les demandes', async () => {
-        const page1 = Array.from({ length: 100 }, (_, i) => commande({ id: i + 1 }));
-        api.get.mockResolvedValueOnce({ data: { member: page1, totalItems: 101 } })
-            .mockResolvedValueOnce({ data: { member: [commande({ id: 101 })], totalItems: 101 } });
+    it('affiche le total du serveur, pas la taille de la page', async () => {
+        api.get.mockImplementation(async (url) => (url === URL_INDICATEURS
+            ? { status: 200, data: { ...INDICATEURS, total: 1234 } }
+            : { status: 200, data: { member: liste, totalItems: 1234 } }));
         const el = await monter(FinanceDashboardView);
-        expect(api.get).toHaveBeenCalledTimes(2);
-        expect(el.textContent).toContain('Demandes: 101');
+        expect(el.textContent).toContain('1234 demande(s)');
+        expect(el.textContent).toContain('Demandes: 1234');
     });
 
     it('filtre par département avec DepartementSelect dès qu\'il y en a plusieurs', async () => {
-        api.get.mockResolvedValue({ data: { member: [
-            commande({ id: 1, objetDemande: 'Papier MMI', departement: { id: 1, libelle: 'MMI', couleur: '#ec4899' } }),
-            commande({ id: 2, objetDemande: 'Switch Info', departement: { id: 2, libelle: 'Informatique', couleur: '#3b82f6' } }),
-        ], totalItems: 2 } });
+        api.get.mockReset();
+        simulerApi(liste, { ...INDICATEURS, departements: [
+            { id: 1, libelle: 'MMI', couleur: '#ec4899' },
+            { id: 2, libelle: 'Informatique', couleur: '#3b82f6' },
+        ] });
         const el = await monter(FinanceDashboardView);
 
         expect(el.querySelector('#finance-departement')).not.toBeNull();
         await selectionner((await ouvrirListe(el, 'finance-departement')).find(o => o.textContent.includes('Informatique')));
-        expect(el.textContent).toContain('Switch Info');
-        expect(el.textContent).not.toContain('Papier MMI');
+        expect(dernierAppel(URL_LISTE)).toEqual(expect.objectContaining({ departement: 2, page: 1 }));
     });
 });
 

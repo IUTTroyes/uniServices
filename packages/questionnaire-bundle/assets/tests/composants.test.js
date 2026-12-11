@@ -48,6 +48,7 @@ const api = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn(), put: vi.fn(), patch
 vi.mock('@helpers/axios', () => ({ default: api }));
 vi.mock('@helpers/apiCall', () => ({ default: async (fn, args) => (await fn(...args)).data }));
 
+import { useResponseStore } from '../stores/responses';
 import ReminderSendModal from '../components/Questionnaire/ReminderSendModal.vue';
 import ReminderHistoryModal from '../components/Questionnaire/ReminderHistoryModal.vue';
 import InviteParticipantsModal from '../components/Questionnaire/InviteParticipantsModal.vue';
@@ -102,6 +103,28 @@ afterEach(() => {
 
 const cible = { id: '7', participantName: 'alice@exemple.fr', participantEmail: 'alice@exemple.fr', statusLabel: 'En cours', statusSeverity: 'warn' };
 
+describe('useResponseStore', () => {
+  it('conserve le nom du participant si l\'API le fournit, sans le remplacer par l\'e-mail', async () => {
+    api.get.mockResolvedValue({
+      data: {
+        member: [
+          { id: 1, email: 'alice.martin@exemple.fr', participantName: 'Alice Martin', status: 'pending', createdAt: '2026-11-01T10:00:00+01:00' },
+          { id: 2, email: 'externe@exemple.fr', participantName: null, status: 'pending', createdAt: '2026-11-01T10:00:00+01:00' },
+        ],
+      },
+    });
+    const app = createApp({ render: () => null });
+    const pinia = createPinia();
+    app.use(pinia);
+    const store = useResponseStore(pinia);
+    await store.fetchSurveyResponses('uuid-1');
+
+    expect(store.participants.find(p => p.id === '1')?.name).toBe('Alice Martin');
+    expect(store.participants.find(p => p.id === '2')?.name).toBeUndefined();
+    expect(store.participants.find(p => p.id === '2')?.email).toBe('externe@exemple.fr');
+  });
+});
+
 describe('ReminderSendModal', () => {
   it('envoie la relance par identifiant d\'invitation et signale le résultat', async () => {
     api.post.mockResolvedValue({ data: { sentCount: 1, failedCount: 0, invitations: [] } });
@@ -114,6 +137,13 @@ describe('ReminderSendModal', () => {
     expect(api.post).toHaveBeenCalledWith('/api/questionnaires/uuid-1/reminders', { invitations: [7], subject: undefined, message: undefined });
     expect(toasts.showSuccess).toHaveBeenCalled();
     expect(evenements.sent).toBe(true);
+  });
+
+  it('affiche le nom complet et l\'e-mail sans doublon lorsque les deux existent', async () => {
+    const nomme = { id: '8', participantName: 'Alice Martin', participantEmail: 'alice.martin@exemple.fr', statusLabel: 'En cours', statusSeverity: 'warn' };
+    await monter(ReminderSendModal, { visible: true, surveyId: 'uuid-1', surveyTitle: 'Enquête', targets: [nomme] });
+    expect(document.body.textContent).toContain('Alice Martin');
+    expect(document.body.textContent).toContain('alice.martin@exemple.fr');
   });
 });
 

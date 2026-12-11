@@ -99,7 +99,7 @@ export const useResponseStore = defineStore('responses', () => {
       mappedParticipants.push({
         id,
         email: invitation.email || undefined,
-        name: invitation.email || 'Participant',
+        name: invitation.participantName || undefined,
         invitedAt: createdAt,
         respondedAt: submittedAt,
       });

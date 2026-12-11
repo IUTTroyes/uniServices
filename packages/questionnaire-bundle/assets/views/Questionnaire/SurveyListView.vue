@@ -237,7 +237,7 @@ const exportSurvey = async (survey: any) => {
               <InputIcon>
                 <i class="pi pi-search" />
               </InputIcon>
-              <InputText v-model="filters['global'].value" placeholder="Rechercher un titre..."
+              <InputText v-model="filters['global'].value" aria-label="Rechercher un questionnaire" placeholder="Rechercher un titre..."
                 class="py-2 px-3 rounded-lg shadow-sm border border-gray-300 dark:border-gray-700" />
             </IconField>
           </div>
@@ -260,7 +260,7 @@ const exportSurvey = async (survey: any) => {
               }}</span>
           </template>
           <template #filter="{ filterModel, filterCallback }">
-            <InputText v-model="filterModel.value" type="text" @input="filterCallback()" placeholder="Filtrer par titre"
+            <InputText v-model="filterModel.value" type="text" @input="filterCallback()" aria-label="Filtrer par titre" placeholder="Filtrer par titre"
               class="w-full text-sm border border-gray-300 dark:border-gray-700 rounded p-1 px-2 focus:ring-1 focus:ring-primary-500" />
           </template>
         </Column>
@@ -271,7 +271,7 @@ const exportSurvey = async (survey: any) => {
             <Tag :value="getStatusLabel(data.status)" :severity="getStatusSeverity(data.status)" />
           </template>
           <template #filter="{ filterModel, filterCallback }">
-            <Select v-model="filterModel.value" @change="filterCallback()" :options="statuts" placeholder="Filtrer"
+            <Select v-model="filterModel.value" @change="filterCallback()" :options="statuts" aria-label="Filtrer par statut" placeholder="Filtrer"
               style="min-width: 10rem" :showClear="true" class="border border-gray-300 dark:border-gray-700">
               <template #value="slotProps">
                 <div v-if="slotProps.value" class="flex items-center">
