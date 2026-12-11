@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Migration\IntranetV3\Scolarite;
+namespace IntranetBundle\Migration\IntranetV3\Scolarite;
 
 use App\Entity\Edt\EdtEvent;
 use App\Entity\Etudiant\EtudiantScolariteSemestre;
@@ -12,6 +12,7 @@ use App\Migration\IntranetV3\Contract\MigratorInterface;
 use App\Migration\IntranetV3\Edt\EdtEventMigrator;
 use App\Migration\IntranetV3\MigrationContext;
 use App\Migration\IntranetV3\MigrationResult;
+use App\Migration\IntranetV3\Scolarite\ScolariteMigrator;
 use IntranetBundle\Entity\Etudiant\EtudiantAbsence;
 
 final class AbsenceActiveMigrator extends AbstractMigrator

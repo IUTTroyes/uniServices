@@ -98,9 +98,9 @@ class StructureService
     /**
      * @var Collection<int, HelpdeskCategorie>
      */
-    #[ORM\OneToMany(targetEntity: HelpdeskCategorie::class, mappedBy: 'service', orphanRemoval: true)]
+    // Relation inverse déclarée par HelpdeskBundle (Doctrine\AssociationsNoyauListener) quand le module est actif.
     #[Groups(['service:read','service:form_ticket'])]
-    private Collection $helpdeskCategories;
+    private ?Collection $helpdeskCategories = null;
 
     /**
      * @var Collection<int, Personnel>
@@ -163,13 +163,13 @@ class StructureService
      */
     public function getHelpdeskCategories(): Collection
     {
-        return $this->helpdeskCategories;
+        return $this->helpdeskCategories ??= new ArrayCollection();
     }
 
     public function addHelpdeskCategory(HelpdeskCategorie $helpdeskCategory): static
     {
-        if (!$this->helpdeskCategories->contains($helpdeskCategory)) {
-            $this->helpdeskCategories->add($helpdeskCategory);
+        if (!$this->getHelpdeskCategories()->contains($helpdeskCategory)) {
+            $this->getHelpdeskCategories()->add($helpdeskCategory);
             $helpdeskCategory->setService($this);
         }
 
@@ -178,7 +178,7 @@ class StructureService
 
     public function removeHelpdeskCategory(HelpdeskCategorie $helpdeskCategory): static
     {
-        if ($this->helpdeskCategories->removeElement($helpdeskCategory)) {
+        if ($this->getHelpdeskCategories()->removeElement($helpdeskCategory)) {
             // set the owning side to null (unless already changed)
             if ($helpdeskCategory->getService() === $this) {
                 $helpdeskCategory->setService(null);

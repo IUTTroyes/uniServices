@@ -9,7 +9,6 @@ use App\Migration\IntranetV3\IdentifiantV3;
 use App\Migration\IntranetV3\Scolarite\InscriptionsCourantesV3;
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
-use IntranetBundle\Enum\EtatJustificatifEnum;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
 /**
@@ -218,10 +217,11 @@ SQL), static fn (array $l): array => ['note' => null !== $l['note'] ? (float) $l
             'semestre' => $l['semestre_id'],
             'debut' => substr((string) $l['date_heure_debut'], 0, 19),
             'fin' => substr((string) $l['date_heure_fin'], 0, 19),
+            // Valeurs de IntranetBundle\Enum\EtatJustificatifEnum, recopiées : le rapprochement ne dépend pas du module.
             'etat' => match (strtoupper((string) $l['etat'])) {
-                'A' => EtatJustificatifEnum::VALIDE->value,
-                'R' => EtatJustificatifEnum::REFUSE->value,
-                default => EtatJustificatifEnum::EN_ATTENTE->value,
+                'A' => 1, // VALIDE
+                'R' => 2, // REFUSE
+                default => 0, // EN_ATTENTE
             },
         ], static fn (array $l): string => isset($inscriptions[$l['etudiant_id'].'|'.$l['semestre_id']])
             ? 'inscription présente, justificatif non importé'

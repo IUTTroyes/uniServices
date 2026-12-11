@@ -159,17 +159,41 @@ $bundleFileContent = <<<PHP
 
 namespace $bundlePascal;
 
-use Symfony\Component\HttpKernel\Bundle\Bundle;
+use App\Bundle\ModuleBundle;
 
-class $bundlePascal extends Bundle
+/** Services, entités, templates et routes : voir App\Bundle\ModuleBundle. */
+class $bundlePascal extends ModuleBundle
 {
-    public function getPath(): string
-    {
-        return \dirname(__DIR__);
-    }
 }
 PHP;
 file_put_contents($bundlePath . '/src/' . $bundlePascal . '.php', $bundleFileContent);
+
+// 2b. Services du module, chargés par ModuleBundle::loadExtension()
+if (!is_dir($bundlePath . '/src/Resources/config') && !mkdir($bundlePath . '/src/Resources/config', 0755, true)) {
+    echo "Error: Unable to create directory $bundlePath/src/Resources/config.\n";
+    exit(1);
+}
+$servicesContent = <<<YAML
+services:
+  _defaults:
+    autowire: true
+    autoconfigure: true
+
+  _instanceof:
+    App\\Security\\PermissionProviderInterface:
+      tags: [ 'app.permission_provider' ]
+    App\\Service\\Email\\AbstractEmailDefinition:
+      tags: [ 'app.email_definition' ]
+
+  $bundlePascal\\:
+    resource: '../../'
+    exclude:
+      - '../../Entity/'
+      - '../../Resources/'
+      - '../../$bundlePascal.php'
+
+YAML;
+file_put_contents($bundlePath . '/src/Resources/config/services.yaml', $servicesContent);
 
 // 3. Create composer.json
 $composerContent = [

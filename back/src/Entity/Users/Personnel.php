@@ -154,8 +154,8 @@ class Personnel implements UserInterface, PasswordAuthenticatedUserInterface, Ti
     /**
      * @var Collection<int, EtudiantAbsence>
      */
-    #[ORM\OneToMany(targetEntity: EtudiantAbsence::class, mappedBy: 'personnel')]
-    private Collection $absences;
+    // Relation inverse déclarée par IntranetBundle (Doctrine\AssociationsNoyauListener) quand le module est actif.
+    private ?Collection $absences = null;
 
     #[ORM\Column(type: Types::JSON, nullable: true)]
     #[Groups(['personnel:detail'])]
@@ -234,9 +234,9 @@ class Personnel implements UserInterface, PasswordAuthenticatedUserInterface, Ti
     /**
      * @var Collection<int, Previsionnel>
      */
-    #[ORM\OneToMany(targetEntity: Previsionnel::class, mappedBy: 'personnel')]
+    // Relation inverse déclarée par IntranetBundle (Doctrine\AssociationsNoyauListener) quand le module est actif.
     #[Groups(['previsionnel:detail'])]
-    private Collection $previsionnels;
+    private ?Collection $previsionnels = null;
 
     /**
      * @var Collection<int, PersonnelEnseignantHrs>
@@ -248,8 +248,8 @@ class Personnel implements UserInterface, PasswordAuthenticatedUserInterface, Ti
     /**
      * @var Collection<int, HelpdeskTicket>
      */
-    #[ORM\OneToMany(targetEntity: HelpdeskTicket::class, mappedBy: 'auteur', orphanRemoval: true)]
-    private Collection $helpdeskTickets;
+    // Relation inverse déclarée par HelpdeskBundle (Doctrine\AssociationsNoyauListener) quand le module est actif.
+    private ?Collection $helpdeskTickets = null;
 
     /**
      * @var Collection<int, StructureService>
@@ -555,13 +555,13 @@ class Personnel implements UserInterface, PasswordAuthenticatedUserInterface, Ti
      */
     public function getAbsences(): Collection
     {
-        return $this->absences;
+        return $this->absences ??= new ArrayCollection();
     }
 
     public function addAbsence(EtudiantAbsence $absence): static
     {
-        if (!$this->absences->contains($absence)) {
-            $this->absences->add($absence);
+        if (!$this->getAbsences()->contains($absence)) {
+            $this->getAbsences()->add($absence);
             $absence->setPersonnel($this);
         }
 
@@ -570,7 +570,7 @@ class Personnel implements UserInterface, PasswordAuthenticatedUserInterface, Ti
 
     public function removeAbsence(EtudiantAbsence $absence): static
     {
-        if ($this->absences->removeElement($absence)) {
+        if ($this->getAbsences()->removeElement($absence)) {
             // set the owning side to null (unless already changed)
             if ($absence->getPersonnel() === $this) {
                 $absence->setPersonnel(null);
@@ -848,13 +848,13 @@ class Personnel implements UserInterface, PasswordAuthenticatedUserInterface, Ti
      */
     public function getPrevisionnels(): Collection
     {
-        return $this->previsionnels;
+        return $this->previsionnels ??= new ArrayCollection();
     }
 
     public function addPrevisionnel(Previsionnel $previsionnel): static
     {
-        if (!$this->previsionnels->contains($previsionnel)) {
-            $this->previsionnels->add($previsionnel);
+        if (!$this->getPrevisionnels()->contains($previsionnel)) {
+            $this->getPrevisionnels()->add($previsionnel);
             $previsionnel->setPersonnel($this);
         }
 
@@ -863,7 +863,7 @@ class Personnel implements UserInterface, PasswordAuthenticatedUserInterface, Ti
 
     public function removePrevisionnel(Previsionnel $previsionnel): static
     {
-        if ($this->previsionnels->removeElement($previsionnel)) {
+        if ($this->getPrevisionnels()->removeElement($previsionnel)) {
             // set the owning side to null (unless already changed)
             if ($previsionnel->getPersonnel() === $this) {
                 $previsionnel->setPersonnel(null);
@@ -914,13 +914,13 @@ class Personnel implements UserInterface, PasswordAuthenticatedUserInterface, Ti
      */
     public function getHelpdeskTickets(): Collection
     {
-        return $this->helpdeskTickets;
+        return $this->helpdeskTickets ??= new ArrayCollection();
     }
 
     public function addHelpdeskTicket(HelpdeskTicket $helpdeskTicket): static
     {
-        if (!$this->helpdeskTickets->contains($helpdeskTicket)) {
-            $this->helpdeskTickets->add($helpdeskTicket);
+        if (!$this->getHelpdeskTickets()->contains($helpdeskTicket)) {
+            $this->getHelpdeskTickets()->add($helpdeskTicket);
             $helpdeskTicket->setAuteur($this);
         }
 
@@ -929,7 +929,7 @@ class Personnel implements UserInterface, PasswordAuthenticatedUserInterface, Ti
 
     public function removeHelpdeskTicket(HelpdeskTicket $helpdeskTicket): static
     {
-        if ($this->helpdeskTickets->removeElement($helpdeskTicket)) {
+        if ($this->getHelpdeskTickets()->removeElement($helpdeskTicket)) {
             // set the owning side to null (unless already changed)
             if ($helpdeskTicket->getAuteur() === $this) {
                 $helpdeskTicket->setAuteur(null);

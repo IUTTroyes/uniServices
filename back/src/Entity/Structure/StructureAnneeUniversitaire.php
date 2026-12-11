@@ -143,8 +143,8 @@ class StructureAnneeUniversitaire implements TimestampableInterface
     /**
      * @var Collection<int, Previsionnel>
      */
-    #[ORM\OneToMany(targetEntity: Previsionnel::class, mappedBy: 'anneeUniversitaire')]
-    private Collection $previsionnels;
+    // Relation inverse déclarée par IntranetBundle (Doctrine\AssociationsNoyauListener) quand le module est actif.
+    private ?Collection $previsionnels = null;
 
     /**
      * @var Collection<int, PersonnelEnseignantHrs>
@@ -352,13 +352,13 @@ class StructureAnneeUniversitaire implements TimestampableInterface
      */
     public function getPrevisionnels(): Collection
     {
-        return $this->previsionnels;
+        return $this->previsionnels ??= new ArrayCollection();
     }
 
     public function addPrevisionnel(Previsionnel $previsionnel): static
     {
-        if (!$this->previsionnels->contains($previsionnel)) {
-            $this->previsionnels->add($previsionnel);
+        if (!$this->getPrevisionnels()->contains($previsionnel)) {
+            $this->getPrevisionnels()->add($previsionnel);
             $previsionnel->setAnneeUniversitaire($this);
         }
 
@@ -367,7 +367,7 @@ class StructureAnneeUniversitaire implements TimestampableInterface
 
     public function removePrevisionnel(Previsionnel $previsionnel): static
     {
-        if ($this->previsionnels->removeElement($previsionnel)) {
+        if ($this->getPrevisionnels()->removeElement($previsionnel)) {
             // set the owning side to null (unless already changed)
             if ($previsionnel->getAnneeUniversitaire() === $this) {
                 $previsionnel->setAnneeUniversitaire(null);

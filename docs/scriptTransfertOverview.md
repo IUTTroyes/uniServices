@@ -58,7 +58,7 @@ Sources du code [utilisateurs](../back/src/Migration/IntranetV3/Users) et [entit
 | Matières et hiérarchie | `ppn_id` et `parcours_id` restent sous forme d’anciens identifiants dans `opt`. Le coefficient d’UE est en revanche repris par `UeMigrator`. | Vérifier les usages V4 qui exigent une relation exploitable, les coefficients et les rattachements des enseignements mutualisés ou parents/enfants. |
 | HRS | Les 346 lignes HRS du dump datent de 2019–2020 à 2025–2026, dont 57 pour 2025–2026. `HrsMigrator` filtre sur 2026 et traitera donc zéro ligne avec ce dump. | Vérifier que les HRS 2026–2027 existent dans la source de transfert réelle et décider de la reprise de l’historique si nécessaire pour les bilans. |
 
-Sources du code [maquette](../back/src/Migration/IntranetV3/Maquette), [APC](../back/src/Migration/IntranetV3/Apc), [prévisionnels](../back/src/Migration/IntranetV3/Scolarite/PrevisionnelMigrator.php) et [synthèse par semestre](../packages/intranet-bundle/src/State/Provider/Previsionnel/PrevisionnelSemestreProvider.php).
+Sources du code [maquette](../back/src/Migration/IntranetV3/Maquette), [APC](../back/src/Migration/IntranetV3/Apc), [prévisionnels](../packages/intranet-bundle/src/Migration/IntranetV3/Scolarite/PrevisionnelMigrator.php) et [synthèse par semestre](../packages/intranet-bundle/src/State/Provider/Previsionnel/PrevisionnelSemestreProvider.php).
 
 ## Scolarité, évaluations, notes et absences
 

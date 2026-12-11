@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Migration\IntranetV3\Scolarite;
+namespace IntranetBundle\Migration\IntranetV3\Scolarite;
 
 use App\Entity\Etudiant\EtudiantScolariteSemestre;
 use App\Entity\Users\Etudiant;
