@@ -59,6 +59,8 @@ textarea.q-input {
 .q-choice {
   @apply p-3 rounded-xl border border-slate-200 dark:border-slate-700/80 bg-white dark:bg-slate-800 shadow-2xs transition-all cursor-pointer select-none flex items-start gap-3;
   @apply hover:border-slate-300 dark:hover:border-slate-600;
+  /* Carte activable au clavier (role="button") ou contenant un champ : focus visible. */
+  @apply focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-500 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-primary-500;
 }
 
 .q-choice-active {
