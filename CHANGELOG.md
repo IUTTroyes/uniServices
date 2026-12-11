@@ -1,5 +1,26 @@
 # Changelog
 
+## [0.15.0](https://github.com/IUTTroyes/uniServices/compare/v0.14.1...v0.15.0) (2026-12-11)
+
+
+### ✨ Fonctionnalités
+
+* **departement:** add color attribute to department selection and update related components ([0e1e1d1](https://github.com/IUTTroyes/uniServices/commit/0e1e1d15bc53f3fcb852cdd1a0e124f0f34466c8))
+* **departement:** add color attribute to department selection and update related components ([1002abe](https://github.com/IUTTroyes/uniServices/commit/1002abe32167e61fbbfe21233aa6bff08b22f7c0))
+* enhance questionnaire and finance components with additional options and improved logic ([e4dc036](https://github.com/IUTTroyes/uniServices/commit/e4dc036c46e8f5023dd014c3358fee473d6038af))
+* **filter:** enhance absence filtering with student and group options ([eb63732](https://github.com/IUTTroyes/uniServices/commit/eb637327f724085ca6f977fb39965d346e46870b))
+
+
+### 🐛 Corrections
+
+* **portail:** éviter le rechargement en boucle du sélecteur de département ([#290](https://github.com/IUTTroyes/uniServices/issues/290)) ([934dc37](https://github.com/IUTTroyes/uniServices/commit/934dc37ba57707ba295a3c0f37118b72f30e2a05))
+* suppression defineProps/Emits dans les imports ([4e97600](https://github.com/IUTTroyes/uniServices/commit/4e97600968d9e4be89ee9478abbbd20866b9a188))
+
+
+### ♻️ Refactoring
+
+* **bundles:** rendre le noyau indépendant des modules optionnels ([#293](https://github.com/IUTTroyes/uniServices/issues/293)) ([572b554](https://github.com/IUTTroyes/uniServices/commit/572b5544a407c66d41e33b6540baaa80fa1c150e))
+
 ## [0.14.1](https://github.com/IUTTroyes/uniServices/compare/v0.14.0...v0.14.1) (2026-12-10)
 
 
