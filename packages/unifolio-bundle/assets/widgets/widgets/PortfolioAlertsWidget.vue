@@ -1,6 +1,6 @@
 <script setup>
 import { EmptyState } from '@components';
-import { computed, defineProps } from 'vue';
+import { computed } from 'vue';
 
 const props = defineProps({
     data: {
