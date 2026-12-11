@@ -15,6 +15,9 @@ services:
       tags: [ 'app.email_definition' ]
     IntranetBundle\Commission\Contract\CommissionStrategyInterface:
       tags: [ 'intranet.commission.strategy' ]
+    # Reprise V3 des données propres au module (prévisionnel, absences, justificatifs).
+    App\Migration\IntranetV3\Contract\MigratorInterface:
+      tags: [ 'app.intranet_v3.migrator' ]
 
   IntranetBundle\Commission\Contract\CommissionServiceInterface: '@IntranetBundle\Commission\Service\CommissionService'
   IntranetBundle\Commission\Contract\CommissionDataLoaderInterface: '@IntranetBundle\Commission\Service\CommissionDataLoader'

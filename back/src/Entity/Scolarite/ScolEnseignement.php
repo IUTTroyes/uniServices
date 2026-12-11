@@ -174,9 +174,9 @@ class ScolEnseignement
     /**
      * @var Collection<int, Previsionnel>
      */
-    #[ORM\OneToMany(targetEntity: Previsionnel::class, mappedBy: 'enseignement', cascade: ['remove'], orphanRemoval: true)]
+    // Relation inverse déclarée par IntranetBundle (Doctrine\AssociationsNoyauListener) quand le module est actif.
     #[Groups(['enseignement:detail', 'edt_event:read:agenda'])]
-    private Collection $previsionnels;
+    private ?Collection $previsionnels = null;
 
     public function __construct()
     {
@@ -567,13 +567,13 @@ class ScolEnseignement
      */
     public function getPrevisionnels(): Collection
     {
-        return $this->previsionnels;
+        return $this->previsionnels ??= new ArrayCollection();
     }
 
     public function addPrevisionnel(Previsionnel $previsionnel): static
     {
-        if (!$this->previsionnels->contains($previsionnel)) {
-            $this->previsionnels->add($previsionnel);
+        if (!$this->getPrevisionnels()->contains($previsionnel)) {
+            $this->getPrevisionnels()->add($previsionnel);
             $previsionnel->setEnseignement($this);
         }
 
@@ -582,7 +582,7 @@ class ScolEnseignement
 
     public function removePrevisionnel(Previsionnel $previsionnel): static
     {
-        if ($this->previsionnels->removeElement($previsionnel)) {
+        if ($this->getPrevisionnels()->removeElement($previsionnel)) {
             // set the owning side to null (unless already changed)
             if ($previsionnel->getEnseignement() === $this) {
                 $previsionnel->setEnseignement(null);

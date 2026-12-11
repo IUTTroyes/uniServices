@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Migration\IntranetV3\Scolarite;
+namespace IntranetBundle\Migration\IntranetV3\Scolarite;
 
 use App\Entity\Scolarite\ScolEnseignement;
 use App\Entity\Structure\StructureAnneeUniversitaire;
@@ -13,6 +13,7 @@ use App\Migration\IntranetV3\MigrationContext;
 use App\Migration\IntranetV3\MigrationResult;
 use App\Migration\IntranetV3\Structure\AnneeUniversitaireMigrator;
 use App\Migration\IntranetV3\Users\PersonnelMigrator;
+use App\Migration\IntranetV3\Scolarite\CumulPrevisionnelV3;
 use IntranetBundle\Entity\Previsionnel\Previsionnel;
 
 final class PrevisionnelMigrator extends AbstractMigrator

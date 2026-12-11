@@ -32,12 +32,14 @@ final class OrganisationController extends AbstractController
         private readonly ?SecretCipher $cipher = null,
         private readonly ?EtablissementSettingsService $settings = null,
         private readonly ?SaisieConfiguration $saisie = null,
+        // Absent (null) quand ParcautoBundle n'est pas installé.
+        private readonly ?\ParcautoBundle\Service\PerimetreParcauto $parcauto = null,
     ) {}
 
     #[Route('/api/organisation/contexte', methods: ['GET'])]
-    public function contexte(ContexteEtablissement $contexte, \ParcautoBundle\Service\PerimetreParcauto $parcauto): JsonResponse
+    public function contexte(ContexteEtablissement $contexte): JsonResponse
     {
-        return $this->json(['etablissements' => array_map($this->identite(...), $contexte->accessibles()), 'courant' => $contexte->courant()?->getId(), 'globaux' => ['parcauto' => $parcauto->global()]]);
+        return $this->json(['etablissements' => array_map($this->identite(...), $contexte->accessibles()), 'courant' => $contexte->courant()?->getId(), 'globaux' => ['parcauto' => $this->parcauto?->global() ?? false]]);
     }
 
     #[Route('/api/organisation/administration', methods: ['GET'])]

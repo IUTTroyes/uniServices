@@ -82,6 +82,7 @@ services:
       - "../src/Services/Dashboard/Provider/"
       - "../src/Notification/NotificationType.php"
       - "../src/Notification/NotificationEmailDefinition.php"
+      - "../src/PropertyInfo/TypesModulesAbsentsExtractor.php"
 
   App\Service\Pdf\PdfExportService:
     public: true
@@ -131,9 +132,13 @@ services:
       - { name: api_platform.doctrine.orm.query_extension.collection, priority: 64 }
       - { name: api_platform.doctrine.orm.query_extension.item, priority: 64 }
 
-  ParcautoBundle\:
-    resource: "../../packages/parcauto-bundle/src/"
-    exclude:
-      - "../../packages/parcauto-bundle/src/Entity/"
-      - "../../packages/parcauto-bundle/src/ParcautoBundle.php"
-      - "../../packages/parcauto-bundle/src/Service/SaisieParcauto.php"
+  # Types des relations vers un module non installé : neutralisés (voir la classe).
+  app.property_info.types_modules_absents:
+    class: App\PropertyInfo\TypesModulesAbsentsExtractor
+    decorates: property_info
+    arguments: ['@.inner']
+
+  app.api_platform.property_info.types_modules_absents:
+    class: App\PropertyInfo\TypesModulesAbsentsExtractor
+    decorates: api_platform.property_info
+    arguments: ['@.inner']
