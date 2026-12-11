@@ -56,7 +56,7 @@ import {
   Cog6ToothIcon,
 } from '@heroicons/vue/24/outline';
 
-import { HeaderComponent, ActionButtonVertical, Kpi, SimpleSkeleton, Card, EmptyState, ErrorState } from '@components';
+import { HeaderComponent, ActionButtonVertical, Kpi, SimpleSkeleton, Card, EmptyState, ErrorState, DepartementSelect } from '@components';
 
 const toast = useToast();
 const route = useRoute();
@@ -74,7 +74,11 @@ const departementOptions = computed(() => {
   const options = new Map();
   allPeriods.value.forEach(p => {
     if (p.departementId && !options.has(p.departementId)) {
-      options.set(p.departementId, { id: p.departementId, libelle: p.departementLibelle || `Département ${p.departementId}` });
+      options.set(p.departementId, {
+        id: p.departementId,
+        libelle: p.departementLibelle || `Département ${p.departementId}`,
+        couleur: p.departementCouleur ?? null,
+      });
     }
   });
   return [...options.values()].sort((a, b) => a.libelle.localeCompare(b.libelle));
@@ -375,6 +379,12 @@ const mapPeriodToVue = (backendPeriod) => {
   const deptLibelle = (typeof deptObj === 'object' && deptObj !== null)
     ? (deptObj.libelle || '')
     : (userStore.departementDefaut?.libelle || '');
+  const deptCouleur = (typeof deptObj === 'object' && deptObj !== null && deptObj.couleur)
+    ? deptObj.couleur
+    : (diplomeObj?.departement?.couleur
+      || userStore.departements?.find(d => d.id === deptId)?.couleur
+      || (userStore.departementDefaut?.id === deptId ? userStore.departementDefaut?.couleur : null)
+      || null);
 
   // Responsable Principal resolution
   let mainRespName = 'Non renseigné';
@@ -432,6 +442,7 @@ const mapPeriodToVue = (backendPeriod) => {
     anneeUniversitaireId: anneeUnivId,
     departementId: deptId,
     departementLibelle: deptLibelle,
+    departementCouleur: deptCouleur,
     dates: datesStr,
     minWeeks: backendPeriod.nbSemaines || 16,
     studentCount: backendPeriod.studentCount || 0,
@@ -998,9 +1009,14 @@ const confirmDeletePeriod = async (p) => {
         <div v-if="departementOptions.length > 1"
           class="bg-white dark:bg-slate-800 p-4 border border-slate-100 dark:border-slate-700/60 rounded-3xl shadow-sm flex flex-wrap items-center gap-3">
           <label for="stage-departement" class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Département</label>
-          <Select inputId="stage-departement" :modelValue="selectedDepartementId" @update:modelValue="changeDepartement"
-            :options="departementOptions" optionLabel="libelle" optionValue="id" filter
-            class="w-64 text-xs font-semibold" />
+          <DepartementSelect
+            input-id="stage-departement"
+            :model-value="selectedDepartementId"
+            :departements="departementOptions"
+            filter
+            class="w-64"
+            @update:model-value="changeDepartement"
+          />
           <span class="text-[10px] text-slate-400 italic">{{ periods.length }} période(s) dans ce département</span>
         </div>
 

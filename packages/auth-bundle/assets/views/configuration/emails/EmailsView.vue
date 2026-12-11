@@ -6,13 +6,12 @@
 import { computed, onMounted, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { useToast } from 'primevue/usetoast';
-import Select from 'primevue/select';
 import Tag from 'primevue/tag';
 import IconField from 'primevue/iconfield';
 import InputIcon from 'primevue/inputicon';
 import InputText from 'primevue/inputtext';
 import { EnvelopeIcon, PaintBrushIcon } from '@heroicons/vue/24/outline';
-import { ActionButtonVertical, ApplicationBadge, Card, EmptyState, ErrorState, HeaderComponent, Kpi, ListSkeleton } from '@components';
+import { ActionButtonVertical, ApplicationBadge, Card, DepartementSelect, EmptyState, ErrorState, HeaderComponent, Kpi, ListSkeleton } from '@components';
 import { getEmailDefinitionsService, getEmailDepartementsService } from '@requests';
 
 const route = useRoute();
@@ -97,7 +96,7 @@ onMounted(async () => {
     <Card title="Niveau de personnalisation" icon="pi pi-sitemap" color="teal" body-class="grid grid-cols-1 md:grid-cols-2 gap-4">
       <div>
         <label for="emails-niveau" class="q-label">Personnaliser pour</label>
-        <Select input-id="emails-niveau" v-model="departementId" :options="departements" option-label="libelle" option-value="id"
+        <DepartementSelect input-id="emails-niveau" v-model="departementId" :departements="departements"
           placeholder="L'établissement (tous les départements)" show-clear filter class="w-full" @change="changerNiveau" />
         <p class="q-hint">Sans département : la personnalisation vaut pour tout l'établissement.</p>
       </div>

@@ -23,15 +23,12 @@ import { useSurveyStore } from '@/stores/survey';
 import SurveyPreviewModal from '@/components/Questionnaire/SurveyPreviewModal.vue';
 import DuplicateSurveyModal from '@/components/Questionnaire/DuplicateSurveyModal.vue';
 import { formatDate } from '@/utils/date';
-import { Card, EmptyState, ErrorState, HeaderComponent, Kpi, ListSkeleton, PermissionGuard } from '@components';
+import { Card, DepartementSelect, EmptyState, ErrorState, HeaderComponent, Kpi, ListSkeleton, PermissionGuard } from '@components';
 import ActionButtonVertical from '@components/components/ActionButtonVertical.vue';
-import { getAllDepartementsService } from '@requests';
-import { useUsersStore } from '@stores';
 const { libelleGlobal } = useEtablissement();
 
 const router = useRouter();
 const surveyStore = useSurveyStore();
-const userStore = useUsersStore();
 
 const showDuplicateModal = ref(false);
 const selectedSurveyToDuplicate = ref<any>(null);
@@ -73,17 +70,6 @@ const showPreviewDialog = ref(false);
 const selectedQuestionnaire = ref<any>(null);
 const page = ref(0);
 const rowOptions = [30, 60, 120];
-
-const departements = ref<any[]>([]);
-
-const departementFilterOptions = computed(() => [
-  { label: 'Tous les départements', value: 'all' },
-  { label: libelleGlobal.value, value: 'global' },
-  ...departements.value.map(d => ({
-    label: d.libelle || `Département ${d.id}`,
-    value: d.id
-  }))
-]);
 
 const limit = ref(rowOptions[0]);
 const offset = computed(() => Number(limit.value * page.value));
@@ -133,18 +119,6 @@ const fetchQuestionnaires = async () => {
 };
 
 onMounted(async () => {
-  try {
-    const list = await getAllDepartementsService();
-    if (Array.isArray(list) && list.length > 0) {
-      departements.value = list;
-    } else if (userStore.departements && userStore.departements.length > 0) {
-      departements.value = userStore.departements;
-    }
-  } catch (e) {
-    if (userStore.departements && userStore.departements.length > 0) {
-      departements.value = userStore.departements;
-    }
-  }
   await fetchQuestionnaires();
 });
 
@@ -339,24 +313,18 @@ const exportSurvey = async (survey: any) => {
             </span>
           </template>
           <template #filter="{ filterModel, filterCallback }">
-            <Select
+            <DepartementSelect
               v-model="filterModel.value"
-              @change="filterCallback()"
-              :options="departementFilterOptions"
-              optionLabel="label"
-              optionValue="value"
+              include-all
+              include-global
+              global-value="global"
+              :global-label="libelleGlobal"
               placeholder="Tous"
+              :show-clear="true"
               style="min-width: 11rem"
-              :showClear="true"
               class="border border-gray-300 dark:border-gray-700 text-sm"
-            >
-              <template #value="slotProps">
-                <span v-if="slotProps.value" class="text-sm font-semibold">
-                  {{ slotProps.value === 'global' ? libelleGlobal : (departements.find(d => d.id === slotProps.value)?.libelle || slotProps.value) }}
-                </span>
-                <span v-else class="text-gray-500 text-sm">Tous</span>
-              </template>
-            </Select>
+              @change="filterCallback()"
+            />
           </template>
         </Column>
 

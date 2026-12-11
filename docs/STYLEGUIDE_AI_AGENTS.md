@@ -382,6 +382,55 @@ Les métadonnées des outils externes sont dans `shared/global-data/external-too
 
 ---
 
+### 2.8. `DepartementSelect` — Sélecteur de département avec pastille de couleur
+
+Sélecteur PrimeVue normalisé affichant la pastille de couleur de chaque département (`couleur`, normalisée avec ou sans `#`, repli `#3b82f6`). Il évite de dupliquer `getAllDepartementsService()` et les slots `#value` / `#option` personnalisés dans chaque vue.
+
+```vue
+<script setup lang="ts">
+import { ref } from 'vue';
+import { DepartementSelect } from '@components';
+
+const departementId = ref<number | string | null>(null);
+</script>
+
+<template>
+  <!-- Chargement automatique des départements -->
+  <DepartementSelect v-model="departementId" filter show-clear class="w-full" />
+
+  <!-- Portée établissement (null = tout l'établissement) comme dans SurveyBuilderView -->
+  <DepartementSelect v-model="departementId" include-global class="w-full" @change="onSave" />
+
+  <!-- Filtre de tableau / barre d'outils avec « Tous » et « Établissement » -->
+  <DepartementSelect
+    v-model="departementId"
+    include-all
+    include-global
+    global-value="global"
+    show-clear
+    size="small"
+  />
+
+  <!-- Liste filtrée fournie explicitement (aucun appel API déclenché) -->
+  <DepartementSelect v-model="departementId" :departements="mesDepartements" />
+</template>
+```
+
+#### Propriétés et événements
+| Propriété / Événement | Type | Défaut | Description |
+|---|---|---|---|
+| `modelValue` | `Number \| String \| Object \| null` | `null` | Valeur liée via `v-model` selon `optionValue`. |
+| `departements` | `Array \| null` | `null` | Liste fournie (`{ id, libelle, couleur }`). Si `null`, charge automatiquement selon `source`. |
+| `source` | `'all' \| 'user' \| 'administration'` | `'all'` | Source du chargement automatique (`getAllDepartementsService` avec repli `useUsersStore`, ou `useUsersStore` seul avec `'user'`). |
+| `optionValue` | `'id' \| 'iri' \| 'object'` | `'id'` | Valeur émise : identifiant, `/api/structure_departements/{id}` ou objet département. |
+| `includeGlobal` / `globalLabel` / `globalValue` | `Boolean` / `String` / `Any` | `false` / auto / `null` | Option de portée établissement (libellé issu de `useEtablissementStore` si omis). |
+| `includeAll` / `allLabel` / `allValue` | `Boolean` / `String` / `String` | `false` / `'Tous les départements'` / `'all'` | Option « Tous les départements » pour les filtres. |
+| `extraOptions` | `Array` | `[]` | Options spéciales supplémentaires (`{ label, value, couleur?, disabled? }`). |
+| `filter`, `showClear`, `size`, `invalid`, `disabled`, `loading`, `inputId`, `placeholder` | Props PrimeVue `Select` | — | Relayées au `<Select>` PrimeVue sous-jacent. |
+| `@change`, `@blur`, `@loaded` | Événements | — | `@loaded` renvoie la liste chargée quand `departements` est `null`. |
+
+---
+
 ## 3. Conventions de Tableaux (`DataTable` PrimeVue)
 
 Pour toutes les pages de liste et de gestion :
@@ -432,6 +481,9 @@ Pour toutes les pages de liste et de gestion :
 
 ❌ **Anti-pattern 6** : Coder des badges d'applications personnalisés en HTML brut (ex: `<span class="bg-blue-100 text-blue-800">Stages</span>`).  
 👉 **Règle** : Toujours utiliser `<ApplicationBadge :app="..." />` pour garantir l'application fidèle des couleurs et icônes officielles de `bundle.meta.json`.
+
+❌ **Anti-pattern 7** : Dupliquer un `<Select>` PrimeVue avec `getAllDepartementsService()` et des slots `#value` / `#option` maison pour afficher la couleur d'un département.  
+👉 **Règle** : Toujours utiliser `<DepartementSelect />` depuis `@components`.
 
 ---
 

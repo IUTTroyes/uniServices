@@ -26,6 +26,7 @@ vi.mock('@components', async () => ({
     ErrorState: defineComponent({ props: ['message'], setup: (p) => () => h('div', { class: 'erreur' }, p.message) }),
     ErrorView: defineComponent({ props: ['message'], setup: (p) => () => h('div', { class: 'erreur' }, p.message) }),
     HeaderComponent: defineComponent({ props: ['titre', 'description', 'icon', 'color', 'showBack', 'backUrl'], setup: (p, { slots }) => () => h('header', [h('h1', p.titre), slots.actions?.()]) }),
+    DepartementSelect: (await import('@components/components/Structure/DepartementSelect.vue')).default,
 }));
 vi.mock('@stores', () => ({ useUsersStore: () => ({ user: { id: 5 }, departements: [], departementDefaut: { id: 1 } }) }));
 vi.mock('@utils/permissions', () => ({ hasPermission: () => true }));
@@ -480,6 +481,19 @@ describe('FinanceDashboardView', () => {
         const el = await monter(FinanceDashboardView);
         expect(api.get).toHaveBeenCalledTimes(2);
         expect(el.textContent).toContain('Demandes: 101');
+    });
+
+    it('filtre par département avec DepartementSelect dès qu\'il y en a plusieurs', async () => {
+        api.get.mockResolvedValue({ data: { member: [
+            commande({ id: 1, objetDemande: 'Papier MMI', departement: { id: 1, libelle: 'MMI', couleur: '#ec4899' } }),
+            commande({ id: 2, objetDemande: 'Switch Info', departement: { id: 2, libelle: 'Informatique', couleur: '#3b82f6' } }),
+        ], totalItems: 2 } });
+        const el = await monter(FinanceDashboardView);
+
+        expect(el.querySelector('#finance-departement')).not.toBeNull();
+        await selectionner((await ouvrirListe(el, 'finance-departement')).find(o => o.textContent.includes('Informatique')));
+        expect(el.textContent).toContain('Switch Info');
+        expect(el.textContent).not.toContain('Papier MMI');
     });
 });
 

@@ -8,7 +8,7 @@ import InputText from 'primevue/inputtext';
 import Select from 'primevue/select';
 import { useToast } from 'primevue/usetoast';
 import { DocumentTextIcon, BanknotesIcon, ClockIcon, ShoppingBagIcon, PlusIcon } from '@heroicons/vue/24/outline';
-import { HeaderComponent, Kpi, Card, EmptyState, ErrorState, ListSkeleton, ActionButtonVertical } from '@components';
+import { HeaderComponent, Kpi, Card, EmptyState, ErrorState, ListSkeleton, ActionButtonVertical, DepartementSelect } from '@components';
 import CustomDataTable from '@components/components/CustomDataTable.vue';
 import { useUsersStore } from '@stores';
 import { hasPermission } from '@utils/permissions';
@@ -53,8 +53,16 @@ const libelleReference = (d) => [d.numeroBonCommande ? `BC ${d.numeroBonCommande
 /** Départements présents dans les demandes visibles (le serveur ne renvoie que celles que l'on peut voir). */
 const departements = computed(() => {
     const parId = new Map();
-    demandes.value.forEach(d => d.departement?.id && parId.set(d.departement.id, d.departement.libelle));
-    return [...parId].map(([id, libelle]) => ({ id, libelle })).sort((a, b) => a.libelle.localeCompare(b.libelle, 'fr'));
+    demandes.value.forEach((d) => {
+        if (d.departement?.id && !parId.has(d.departement.id)) {
+            parId.set(d.departement.id, {
+                id: d.departement.id,
+                libelle: d.departement.libelle,
+                couleur: d.departement.couleur ?? null,
+            });
+        }
+    });
+    return [...parId.values()].sort((a, b) => a.libelle.localeCompare(b.libelle, 'fr'));
 });
 
 const visibles = computed(() => demandes.value.filter((d) => {
@@ -158,9 +166,9 @@ onMounted(charger);
         <Card title="Demandes d'achat" :subtitle="`${visibles.length} demande(s)`" icon="pi pi-list" color="emerald">
             <template #header-actions>
                 <div class="flex flex-wrap items-center gap-2">
-                    <!-- Filtres de liste : Select PrimeVue (hors ValidatedInput, voir ruleset.md). -->
+                    <!-- Filtres de liste : Select PrimeVue / DepartementSelect (hors ValidatedInput, voir ruleset.md). -->
                     <Select v-model="perimetre" :options="PERIMETRES" option-label="libelle" option-value="valeur" input-id="finance-perimetre" aria-label="Périmètre" size="small" />
-                    <Select v-if="departements.length > 1" v-model="departement" :options="departements" option-label="libelle" option-value="id" input-id="finance-departement" aria-label="Département" placeholder="Tous les départements" show-clear filter size="small" />
+                    <DepartementSelect v-if="departements.length > 1" v-model="departement" :departements="departements" input-id="finance-departement" aria-label="Département" placeholder="Tous les départements" show-clear filter size="small" />
                     <IconField>
                         <InputIcon class="pi pi-search" />
                         <InputText v-model="recherche" aria-label="Rechercher" placeholder="Rechercher…" />

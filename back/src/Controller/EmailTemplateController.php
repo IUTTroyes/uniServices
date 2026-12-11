@@ -232,6 +232,7 @@ class EmailTemplateController extends AbstractController
         return $this->json(array_map(static fn (StructureDepartement $d) => [
             'id' => $d->getId(),
             'libelle' => $d->getLibelle(),
+            'couleur' => $d->getCouleur(),
         ], $this->departementRepository->findBy(['actif' => true], ['libelle' => 'ASC'])));
     }
 

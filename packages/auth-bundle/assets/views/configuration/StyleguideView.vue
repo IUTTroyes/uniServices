@@ -33,14 +33,15 @@ import {
   ValidatedInput,
   AddressAutocomplete,
   ExampleValidatedForm,
-  ApplicationBadge
+  ApplicationBadge,
+  DepartementSelect
 } from '@components';
 import { APPLICATION_REGISTRY } from '@utils';
 import ActionButtonVertical from '@components/components/ActionButtonVertical.vue';
 import Alert from '@components/components/Alert.vue';
 
 // Active tab sidebar selection
-const activeComponent = ref<'header' | 'card' | 'kpi' | 'quick-action' | 'action-btn' | 'alert' | 'empty-state' | 'loaders' | 'buttons' | 'forms' | 'application-badge'>('header');
+const activeComponent = ref<'header' | 'card' | 'kpi' | 'quick-action' | 'action-btn' | 'alert' | 'empty-state' | 'loaders' | 'buttons' | 'forms' | 'application-badge' | 'departement-select'>('header');
 const copiedText = ref(false);
 
 function triggerCopiedNotification() {
@@ -317,6 +318,44 @@ const applicationBadgeCode = computed(() => {
 });
 
 const availableAppsList = computed(() => Object.keys(APPLICATION_REGISTRY));
+
+// 11. DepartementSelect
+const demoDepartements = [
+  { id: 1, libelle: 'Informatique', couleur: '#3b82f6' },
+  { id: 2, libelle: 'MMI (Métiers du Multimédia et de l\'Internet)', couleur: '#ec4899' },
+  { id: 3, libelle: 'GEA (Gestion des Entreprises)', couleur: '16a34a' },
+  { id: 4, libelle: 'Techniques de Commercialisation', couleur: '#f59e0b' },
+];
+
+const deptSelectModel = ref<any>(1);
+const deptSelectProps = ref({
+  includeGlobal: true,
+  includeAll: false,
+  filter: false,
+  showClear: false,
+  disabled: false,
+  size: undefined as 'small' | 'large' | undefined,
+  optionValue: 'id' as 'id' | 'iri' | 'object',
+  placeholder: 'Sélectionner un département',
+});
+
+const deptSelectCode = computed(() => {
+  const attrs: string[] = ['v-model="departementId"'];
+  if (deptSelectProps.value.optionValue !== 'id') {
+    attrs.push(`option-value="${deptSelectProps.value.optionValue}"`);
+  }
+  if (deptSelectProps.value.includeGlobal) attrs.push('include-global');
+  if (deptSelectProps.value.includeAll) attrs.push('include-all');
+  if (deptSelectProps.value.filter) attrs.push('filter');
+  if (deptSelectProps.value.showClear) attrs.push('show-clear');
+  if (deptSelectProps.value.size) attrs.push(`size="${deptSelectProps.value.size}"`);
+  if (deptSelectProps.value.disabled) attrs.push('disabled');
+  if (deptSelectProps.value.placeholder !== 'Sélectionner un département') {
+    attrs.push(`placeholder="${deptSelectProps.value.placeholder}"`);
+  }
+  attrs.push('class="w-full"');
+  return `<DepartementSelect\n  ${attrs.join('\n  ')}\n/>`;
+});
 </script>
 
 <template>
@@ -417,6 +456,14 @@ const availableAppsList = computed(() => Object.keys(APPLICATION_REGISTRY));
           >
             <i class="pi pi-tag text-sm" />
             ApplicationBadge
+          </button>
+          <button
+            @click="activeComponent = 'departement-select'"
+            :class="['w-full text-left px-4 py-2.5 rounded-xl text-sm font-semibold transition-all duration-200 flex items-center gap-2',
+                     activeComponent === 'departement-select' ? 'bg-primary-500 text-white shadow-md' : 'text-gray-700 dark:text-gray-300 hover:bg-slate-100 dark:hover:bg-slate-700/50']"
+          >
+            <i class="pi pi-building text-sm" />
+            DepartementSelect
           </button>
         </div>
       </div>
@@ -2244,6 +2291,187 @@ const availableAppsList = computed(() => Object.keys(APPLICATION_REGISTRY));
             <pre class="bg-slate-950 text-slate-200 p-5 rounded-2xl overflow-x-auto text-xs leading-relaxed font-mono"><code>{{ applicationBadgeCode }}</code></pre>
             <button
               @click="copyCode(applicationBadgeCode)"
+              class="absolute top-3 right-3 bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white p-2 rounded-xl text-xs flex items-center gap-1.5 transition-all duration-200 border border-slate-700/50"
+            >
+              <CheckIcon v-if="copiedText" class="w-4 h-4 text-green-400" />
+              <ClipboardIcon v-else class="w-4 h-4" />
+              {{ copiedText ? 'Copié !' : 'Copier' }}
+            </button>
+          </div>
+        </Card>
+      </div>
+
+      <!-- 11. DEPARTEMENT SELECT DOCUMENTATION -->
+      <div v-if="activeComponent === 'departement-select'" class="space-y-6">
+        <div class="card p-6 bg-gradient-to-br from-primary-500/5 to-transparent border border-primary-500/10 rounded-2xl">
+          <h2 class="text-2xl font-bold text-gray-900 dark:text-white">DepartementSelect</h2>
+          <p class="text-sm text-gray-500 dark:text-gray-400 mt-1">
+            Sélecteur PrimeVue normalisé pour les départements avec pastille de couleur (<code class="text-xs font-mono">couleur</code>). Charge automatiquement les départements si la prop <code class="text-xs font-mono">departements</code> est omise, et gère les portées spéciales (<code class="text-xs font-mono">include-global</code>, <code class="text-xs font-mono">include-all</code>).
+          </p>
+        </div>
+
+        <!-- Live Demo -->
+        <Card title="Aperçu Interactif">
+          <div class="bg-slate-50 dark:bg-slate-900/40 p-8 rounded-2xl border border-slate-100 dark:border-slate-800/80 mb-6 flex flex-col items-center justify-center gap-4 min-h-[140px]">
+            <div class="w-full max-w-md">
+              <DepartementSelect
+                v-model="deptSelectModel"
+                :departements="demoDepartements"
+                :include-global="deptSelectProps.includeGlobal"
+                :include-all="deptSelectProps.includeAll"
+                :filter="deptSelectProps.filter"
+                :show-clear="deptSelectProps.showClear"
+                :disabled="deptSelectProps.disabled"
+                :size="deptSelectProps.size"
+                :option-value="deptSelectProps.optionValue"
+                :placeholder="deptSelectProps.placeholder"
+                class="w-full"
+              />
+            </div>
+            <span class="text-xs text-muted-color">
+              Valeur liée (<code class="font-mono">v-model</code>) : <strong class="font-mono text-primary-500">{{ JSON.stringify(deptSelectModel) }}</strong>
+            </span>
+          </div>
+
+          <!-- Controls -->
+          <div class="space-y-4 pt-4 border-t border-slate-100 dark:border-slate-800">
+            <h4 class="text-xs font-bold uppercase tracking-wider text-slate-400">Contrôles du composant</h4>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <div>
+                <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1.5">Format de valeur (option-value)</label>
+                <div class="flex gap-2">
+                  <button
+                    v-for="mode in (['id', 'iri', 'object'] as const)"
+                    :key="mode"
+                    type="button"
+                    @click="deptSelectProps.optionValue = mode; deptSelectModel = deptSelectProps.includeGlobal ? null : 1"
+                    :class="['px-3 py-1.5 rounded-lg text-xs font-bold transition-all', deptSelectProps.optionValue === mode ? 'bg-primary-500 text-white' : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300']"
+                  >
+                    {{ mode }}
+                  </button>
+                </div>
+              </div>
+
+              <div>
+                <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1.5">Taille (size)</label>
+                <div class="flex gap-2">
+                  <button
+                    v-for="s in ([undefined, 'small', 'large'] as const)"
+                    :key="s || 'default'"
+                    type="button"
+                    @click="deptSelectProps.size = s"
+                    :class="['px-3 py-1.5 rounded-lg text-xs font-bold transition-all', deptSelectProps.size === s ? 'bg-primary-500 text-white' : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300']"
+                  >
+                    {{ s || 'défaut' }}
+                  </button>
+                </div>
+              </div>
+
+              <div>
+                <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1.5">Placeholder</label>
+                <input
+                  v-model="deptSelectProps.placeholder"
+                  type="text"
+                  class="w-full p-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm"
+                />
+              </div>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-6 pt-2">
+              <label class="flex items-center gap-2 text-sm font-semibold text-gray-700 dark:text-gray-300 cursor-pointer">
+                <input v-model="deptSelectProps.includeGlobal" type="checkbox" class="w-4 h-4 rounded text-primary-500 focus:ring-primary-500" />
+                Portée établissement (include-global)
+              </label>
+
+              <label class="flex items-center gap-2 text-sm font-semibold text-gray-700 dark:text-gray-300 cursor-pointer">
+                <input v-model="deptSelectProps.includeAll" type="checkbox" class="w-4 h-4 rounded text-primary-500 focus:ring-primary-500" />
+                Tous les départements (include-all)
+              </label>
+
+              <label class="flex items-center gap-2 text-sm font-semibold text-gray-700 dark:text-gray-300 cursor-pointer">
+                <input v-model="deptSelectProps.filter" type="checkbox" class="w-4 h-4 rounded text-primary-500 focus:ring-primary-500" />
+                Recherche (filter)
+              </label>
+
+              <label class="flex items-center gap-2 text-sm font-semibold text-gray-700 dark:text-gray-300 cursor-pointer">
+                <input v-model="deptSelectProps.showClear" type="checkbox" class="w-4 h-4 rounded text-primary-500 focus:ring-primary-500" />
+                Effaçable (show-clear)
+              </label>
+
+              <label class="flex items-center gap-2 text-sm font-semibold text-gray-700 dark:text-gray-300 cursor-pointer">
+                <input v-model="deptSelectProps.disabled" type="checkbox" class="w-4 h-4 rounded text-primary-500 focus:ring-primary-500" />
+                Désactivé (disabled)
+              </label>
+            </div>
+          </div>
+        </Card>
+
+        <!-- Properties Table -->
+        <Card title="Propriétés & Configuration">
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse text-xs">
+              <thead>
+                <tr class="border-b border-slate-200 dark:border-slate-700/80">
+                  <th class="py-3 px-4 font-semibold text-slate-900 dark:text-white w-1/4">Propriété</th>
+                  <th class="py-3 px-4 font-semibold text-slate-900 dark:text-white w-1/5">Type</th>
+                  <th class="py-3 px-4 font-semibold text-slate-900 dark:text-white w-1/6">Défaut</th>
+                  <th class="py-3 px-4 font-semibold text-slate-900 dark:text-white">Description & Valeurs</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-100 dark:divide-slate-800/60">
+                <tr class="hover:bg-slate-50/50 dark:hover:bg-slate-800/10">
+                  <td class="py-3 px-4 font-mono text-primary-600 dark:text-primary-400 font-semibold">modelValue</td>
+                  <td class="py-3 px-4 font-mono text-slate-650">Number | String | Object | null</td>
+                  <td class="py-3 px-4 font-mono text-slate-500">null</td>
+                  <td class="py-3 px-4 text-slate-600 dark:text-slate-400">Valeur liée via <code class="font-mono text-xs">v-model</code> selon <code class="font-mono text-xs">optionValue</code>.</td>
+                </tr>
+                <tr class="hover:bg-slate-50/50 dark:hover:bg-slate-800/10">
+                  <td class="py-3 px-4 font-mono text-primary-600 dark:text-primary-400 font-semibold">departements</td>
+                  <td class="py-3 px-4 font-mono text-slate-650">Array | null</td>
+                  <td class="py-3 px-4 font-mono text-slate-500">null</td>
+                  <td class="py-3 px-4 text-slate-600 dark:text-slate-400">Liste fournie par le parent (<code class="font-mono text-xs">{ id, libelle, couleur }</code>). Si <code class="font-mono text-xs">null</code>, charge automatiquement selon <code class="font-mono text-xs">source</code>.</td>
+                </tr>
+                <tr class="hover:bg-slate-50/50 dark:hover:bg-slate-800/10">
+                  <td class="py-3 px-4 font-mono text-primary-600 dark:text-primary-400 font-semibold">source</td>
+                  <td class="py-3 px-4 font-mono text-slate-650">'all' | 'user' | 'administration'</td>
+                  <td class="py-3 px-4 font-mono text-slate-500">'all'</td>
+                  <td class="py-3 px-4 text-slate-600 dark:text-slate-400">Source utilisée lors du chargement automatique (<code class="font-mono text-xs">getAllDepartementsService</code> avec repli sur <code class="font-mono text-xs">useUsersStore</code>, ou uniquement <code class="font-mono text-xs">useUsersStore</code> avec <code class="font-mono text-xs">'user'</code>).</td>
+                </tr>
+                <tr class="hover:bg-slate-50/50 dark:hover:bg-slate-800/10">
+                  <td class="py-3 px-4 font-mono text-primary-600 dark:text-primary-400 font-semibold">optionValue</td>
+                  <td class="py-3 px-4 font-mono text-slate-650">'id' | 'iri' | 'object'</td>
+                  <td class="py-3 px-4 font-mono text-slate-500">'id'</td>
+                  <td class="py-3 px-4 text-slate-600 dark:text-slate-400">Format émis pour chaque département : identifiant numérique, IRI API Platform ou objet complet.</td>
+                </tr>
+                <tr class="hover:bg-slate-50/50 dark:hover:bg-slate-800/10">
+                  <td class="py-3 px-4 font-mono text-primary-600 dark:text-primary-400 font-semibold">includeGlobal / globalLabel / globalValue</td>
+                  <td class="py-3 px-4 font-mono text-slate-650">Boolean / String / Any</td>
+                  <td class="py-3 px-4 font-mono text-slate-500">false / auto / null</td>
+                  <td class="py-3 px-4 text-slate-600 dark:text-slate-400">Ajoute l'option globale d'établissement (libellé déduit de <code class="font-mono text-xs">useEtablissementStore</code> si omis).</td>
+                </tr>
+                <tr class="hover:bg-slate-50/50 dark:hover:bg-slate-800/10">
+                  <td class="py-3 px-4 font-mono text-primary-600 dark:text-primary-400 font-semibold">includeAll / allLabel / allValue</td>
+                  <td class="py-3 px-4 font-mono text-slate-650">Boolean / String / String</td>
+                  <td class="py-3 px-4 font-mono text-slate-500">false / 'Tous...' / 'all'</td>
+                  <td class="py-3 px-4 text-slate-600 dark:text-slate-400">Ajoute une option « Tous les départements » (idéale pour les filtres de liste).</td>
+                </tr>
+                <tr class="hover:bg-slate-50/50 dark:hover:bg-slate-800/10">
+                  <td class="py-3 px-4 font-mono text-primary-600 dark:text-primary-400 font-semibold">filter / showClear / size / invalid / disabled</td>
+                  <td class="py-3 px-4 font-mono text-slate-650">Props PrimeVue Select</td>
+                  <td class="py-3 px-4 font-mono text-slate-500">false / -</td>
+                  <td class="py-3 px-4 text-slate-600 dark:text-slate-400">Options standards de <code class="font-mono text-xs">Select</code> relayées directement ; émet aussi <code class="font-mono text-xs">@change</code>, <code class="font-mono text-xs">@blur</code> et <code class="font-mono text-xs">@loaded</code>.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </Card>
+
+        <!-- Code Snippet -->
+        <Card title="Code d'intégration">
+          <div class="relative">
+            <pre class="bg-slate-950 text-slate-200 p-5 rounded-2xl overflow-x-auto text-xs leading-relaxed font-mono"><code>{{ deptSelectCode }}</code></pre>
+            <button
+              @click="copyCode(deptSelectCode)"
               class="absolute top-3 right-3 bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white p-2 rounded-xl text-xs flex items-center gap-1.5 transition-all duration-200 border border-slate-700/50"
             >
               <CheckIcon v-if="copiedText" class="w-4 h-4 text-green-400" />

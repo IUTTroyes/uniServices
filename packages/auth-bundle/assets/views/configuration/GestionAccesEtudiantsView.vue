@@ -1,16 +1,16 @@
 <script setup>
-import { ref, onMounted, computed, watch } from 'vue';
+import { ref, computed, watch } from 'vue';
 import {
   HeaderComponent,
   PhotoUser,
   ApplicationBadge,
   EtudiantApplicationsDialog,
   EmptyState,
-  ErrorState
+  ErrorState,
+  DepartementSelect
 } from '@components';
 import {
   getEtudiantsScolariteService,
-  getAllDepartementsService,
   getAnneesService
 } from '@requests';
 import { useAnneeUnivStore, useUsersStore } from '@stores';
@@ -22,10 +22,8 @@ const anneeUnivStore = useAnneeUnivStore();
 
 const selectedAnneeUniversitaireId = computed(() => anneeUnivStore.selectedAnneeUniv?.id ?? null);
 
-// Départements
-const departements = ref([]);
+// Département sélectionné (chargé via DepartementSelect)
 const selectedDepartementId = ref(null);
-const isLoadingDepartements = ref(false);
 
 // Années / Cohortes
 const anneesList = ref([]);
@@ -63,25 +61,12 @@ const formatAnnee = (data) => {
   return data?.annee?.libelle || data?.semestre?.libelle || '-';
 };
 
-// Charger la liste des départements
-const loadDepartements = async () => {
-  isLoadingDepartements.value = true;
-  hasError.value = false;
-  try {
-    const list = await getAllDepartementsService();
-    departements.value = Array.isArray(list) ? list : [];
-
-    // Sélectionner par défaut le département de l'utilisateur connecté, sinon le premier
-    if (departements.value.length > 0) {
-      const userDeptId = userStore.departementDefaut?.id;
-      const match = departements.value.find((d) => d.id === userDeptId);
-      selectedDepartementId.value = match ? match.id : departements.value[0].id;
-    }
-  } catch (error) {
-    console.error('Erreur lors du chargement des départements :', error);
-    hasError.value = true;
-  } finally {
-    isLoadingDepartements.value = false;
+// Sélectionner par défaut le département de l'utilisateur connecté, sinon le premier après chargement par DepartementSelect
+const onDepartementsLoaded = (list) => {
+  if (!selectedDepartementId.value && Array.isArray(list) && list.length > 0) {
+    const userDeptId = userStore.departementDefaut?.id;
+    const match = list.find((d) => d.id === userDeptId);
+    selectedDepartementId.value = match ? match.id : list[0].id;
   }
 };
 
@@ -232,12 +217,6 @@ const copyEmail = (email) => {
     life: 2500,
   });
 };
-
-onMounted(async () => {
-  await loadDepartements();
-  await loadAnnees();
-  await loadEtudiants();
-});
 </script>
 
 <template>
@@ -278,16 +257,14 @@ onMounted(async () => {
         <div class="flex flex-wrap items-center gap-3">
           <!-- Sélecteur Département -->
           <div class="flex items-center gap-2">
-            <span class="text-xs font-bold uppercase tracking-wider text-muted-color">Département :</span>
-            <!-- Sélecteur de contexte : Select PrimeVue, hors ValidatedInput comme les filtres. -->
-            <Select
+            <label for="acces-etudiants-departement" class="text-xs font-bold uppercase tracking-wider text-muted-color">Département :</label>
+            <DepartementSelect
               v-model="selectedDepartementId"
-              :options="departements"
-              optionLabel="libelle"
-              optionValue="id"
+              input-id="acces-etudiants-departement"
               placeholder="Sélectionnez un département"
+              filter
               class="w-64"
-              :loading="isLoadingDepartements"
+              @loaded="onDepartementsLoaded"
             />
           </div>
 

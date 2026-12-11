@@ -5,7 +5,6 @@ import { useEtablissement } from '@/composables/useEtablissement';
 import { ref, computed, onMounted } from 'vue';
 import { useRouter } from 'vue-router';
 import { 
-  ClockIcon,
   DocumentTextIcon,
   PlusIcon,
   ListBulletIcon,
@@ -14,25 +13,20 @@ import {
   RocketLaunchIcon,
   DocumentDuplicateIcon,
   BuildingOfficeIcon,
-  ShoppingBagIcon,
   ChartBarIcon,
   PencilIcon,
   TrashIcon,
-  EllipsisVerticalIcon,
-  CheckCircleIcon
+  EllipsisVerticalIcon
 } from '@heroicons/vue/24/outline';
 import { Menu, MenuButton, MenuItems, MenuItem } from '@headlessui/vue';
-import Select from 'primevue/select';
 import Tag from 'primevue/tag';
-import Button from 'primevue/button';
 import { useSurveyStore } from '@/stores/survey';
 import { useResponseStore } from '@/stores/responses';
 import { useUsersStore } from '@stores';
 import { hasPermission } from '@utils/permissions';
-import { formatDate, formatRelativeTime } from '@/utils/date';
-import { Card, EmptyState, ErrorState, Kpi, ListSkeleton, QuickActionCard } from '@components';
+import { formatDate } from '@/utils/date';
+import { Card, DepartementSelect, EmptyState, ErrorState, Kpi, ListSkeleton, QuickActionCard } from '@components';
 import DuplicateSurveyModal from '@/components/Questionnaire/DuplicateSurveyModal.vue';
-import { getAllDepartementsService } from '@requests';
 import type { Survey } from '@types';
 const { libelle: libelleEtablissement, libelleGlobal } = useEtablissement();
 
@@ -47,10 +41,6 @@ const selectedSurveyToDuplicate = ref<Survey | null>(null);
 // Scope management
 const isGlobalQuality = computed(() => hasPermission('canViewAllQuestionnaires'));
 
-const isChefDepartement = computed(() => {
-  return hasPermission('isChefDepartement');
-});
-
 const currentDepartmentName = computed(() => {
   return userStore?.departementDefaut?.libelle || 
          userStore?.departementDefaut?.sigle || 
@@ -59,41 +49,18 @@ const currentDepartmentName = computed(() => {
 
 const selectedDepartement = ref<string | number>('all');
 
-const allDepartements = ref<any[]>([]);
-
-const departementOptions = computed(() => {
-  const list = allDepartements.value.length > 0
-    ? allDepartements.value
-    : (Array.isArray(userStore?.departements) ? userStore.departements : []);
-  const options = [
-    { label: `Tous les départements (${libelleEtablissement.value})`, value: 'all' },
-    { label: `Uniquement ${libelleGlobal.value}`, value: 'global' }
-  ];
-  list.forEach(dept => {
-    if (dept && (dept.id || dept.libelle)) {
-      options.push({
-        label: dept.libelle || dept.sigle || `Département ${dept.id}`,
-        value: dept.id ?? dept.libelle
-      });
-    }
-  });
-  return options;
-});
-
 onMounted(async () => {
-  try {
-    const list = await getAllDepartementsService();
-    if (Array.isArray(list) && list.length > 0) {
-      allDepartements.value = list;
-    }
-  } catch (e) {
-    // fallback to userStore
-  }
   if (!surveyStore.surveys || surveyStore.surveys.length === 0) {
     await surveyStore.loadQuestionnaires();
   }
 });
 
+function normalizeDeptColor(color?: string | null, fallback = '#16a34a'): string {
+  if (!color || typeof color !== 'string') return fallback;
+  const trimmed = color.trim();
+  if (!trimmed) return fallback;
+  return /^[0-9a-fA-F]{3,8}$/.test(trimmed) ? `#${trimmed}` : trimmed;
+}
 
 // Scoped Surveys
 const scopedSurveys = computed<Survey[]>(() => {
@@ -139,92 +106,27 @@ const lastPublishedSurvey = computed<Survey | null>(() => {
   })[0];
 });
 
-interface ActivityItem {
-  id: string;
-  type: 'survey_created' | 'survey_published' | 'survey_closed' | 'response_received';
-  message: string;
-  timestamp: Date | string | number;
-}
+const getSurveyDateValue = (date?: Date | string | number | null): number => {
+  if (!date) return 0;
+  const t = new Date(date).getTime();
+  return Number.isNaN(t) ? 0 : t;
+};
 
-const recentActivity = computed<ActivityItem[]>(() => {
-  const activities: ActivityItem[] = [];
+const completedSurveys = computed<Survey[]>(() => {
   if (!scopedSurveys.value || scopedSurveys.value.length === 0) return [];
 
-  // Add survey activities
-  scopedSurveys.value.forEach(survey => {
-    const createdDate = survey.createdAt || survey.updatedAt || new Date();
-    activities.push({
-      id: `survey-create-${survey.uuid || (survey as any).id || Math.random()}`,
-      type: 'survey_created',
-      message: `Enquête "${survey.title || 'Sans titre'}" créée`,
-      timestamp: createdDate
+  return scopedSurveys.value
+    .filter(survey => {
+      if (survey.status === 'closed') return true;
+      const stats = getSurveyStats(survey.uuid);
+      return survey.status === 'published' && stats.invited > 0 && stats.responded >= stats.invited;
+    })
+    .sort((a, b) => {
+      const dateA = getSurveyDateValue((a as any).clotureLe || a.closingDate || a.updatedAt || a.publishedAt || a.createdAt);
+      const dateB = getSurveyDateValue((b as any).clotureLe || b.closingDate || b.updatedAt || b.publishedAt || b.createdAt);
+      return dateB - dateA;
     });
-
-    if (survey.status === 'published') {
-      activities.push({
-        id: `survey-publish-${survey.uuid || (survey as any).id}`,
-        type: 'survey_published',
-        message: `Enquête "${survey.title || 'Sans titre'}" publiée`,
-        timestamp: survey.publishedAt || survey.updatedAt || survey.createdAt || new Date()
-      });
-    } else if (survey.status === 'closed') {
-      activities.push({
-        id: `survey-close-${survey.uuid || (survey as any).id}`,
-        type: 'survey_closed',
-        message: `Enquête "${survey.title || 'Sans titre'}" clôturée`,
-        timestamp: survey.closingDate || survey.updatedAt || survey.createdAt || new Date()
-      });
-    }
-  });
-
-  // Add response activities
-  if (responseStore.responses && responseStore.responses.length > 0) {
-    responseStore.responses.forEach(response => {
-      if (response.completed) {
-        const survey = scopedSurveys.value.find(s => s.uuid === response.surveyId || (s as any).id === response.surveyId);
-        if (survey) {
-          activities.push({
-            id: `response-${response.id}`,
-            type: 'response_received',
-            message: `Nouvelle réponse enregistrée pour "${survey.title || 'Enquête'}"`,
-            timestamp: response.submittedAt || response.lastActivity || new Date()
-          });
-        }
-      }
-    });
-  }
-
-  const getTimestamp = (date: any) => {
-    if (!date) return 0;
-    const t = new Date(date).getTime();
-    return isNaN(t) ? 0 : t;
-  };
-
-  return activities
-    .filter(a => getTimestamp(a.timestamp) > 0)
-    .sort((a, b) => getTimestamp(b.timestamp) - getTimestamp(a.timestamp))
-    .slice(0, 10);
 });
-
-function getActivityColor(type: string): string {
-  const colors: Record<string, string> = {
-    survey_created: 'bg-blue-600 dark:bg-blue-500',
-    survey_published: 'bg-emerald-600 dark:bg-emerald-500',
-    survey_closed: 'bg-amber-600 dark:bg-amber-500',
-    response_received: 'bg-purple-600 dark:bg-purple-500'
-  };
-  return colors[type] || 'bg-gray-600';
-}
-
-function getActivityIcon(type: string) {
-  const icons: Record<string, any> = {
-    survey_created: PlusIcon,
-    survey_published: RocketLaunchIcon,
-    survey_closed: CheckCircleIcon,
-    response_received: ChatBubbleLeftRightIcon
-  };
-  return icons[type] || DocumentTextIcon;
-}
 
 function openDuplicateModal(survey: Survey) {
   selectedSurveyToDuplicate.value = survey;
@@ -306,17 +208,20 @@ function getSurveyStats(surveyUuid: string) {
       </div>
 
       <!-- Scope Selector for Global Quality Managers -->
-      <div v-if="isGlobalQuality && departementOptions.length > 1" class="flex items-center gap-2.5">
+      <div v-if="isGlobalQuality" class="flex flex-col sm:flex-row sm:items-center gap-2.5">
         <label for="dept-scope-select" class="text-sm font-semibold text-gray-600 dark:text-gray-300 whitespace-nowrap">
           Filtrer par département :
         </label>
-        <Select 
-          id="dept-scope-select"
-          v-model="selectedDepartement" 
-          :options="departementOptions" 
-          optionLabel="label" 
-          optionValue="value" 
-          class="w-72 text-sm" 
+        <DepartementSelect
+          input-id="dept-scope-select"
+          v-model="selectedDepartement"
+          include-all
+          :all-label="`Tous les départements (${libelleEtablissement})`"
+          include-global
+          :global-label="`Uniquement ${libelleGlobal}`"
+          global-value="global"
+          filter
+          class="w-full sm:w-72"
         />
       </div>
       <div v-else class="text-sm text-gray-500 dark:text-gray-400 italic">
@@ -413,14 +318,14 @@ function getSurveyStats(surveyUuid: string) {
                       v-if="survey.departement"
                       class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-sm font-semibold border shadow-2xs"
                       :style="{
-                        backgroundColor: survey.departement.couleur ? `${survey.departement.couleur}15` : '#f0fdf4',
-                        color: survey.departement.couleur || '#16a34a',
-                        borderColor: survey.departement.couleur ? `${survey.departement.couleur}40` : '#bbf7d0'
+                        backgroundColor: `${normalizeDeptColor(survey.departement.couleur)}15`,
+                        color: normalizeDeptColor(survey.departement.couleur),
+                        borderColor: `${normalizeDeptColor(survey.departement.couleur)}40`
                       }"
                     >
                       <span
                         class="w-1.5 h-1.5 rounded-full shrink-0"
-                        :style="{ backgroundColor: survey.departement.couleur || '#16a34a' }"
+                        :style="{ backgroundColor: normalizeDeptColor(survey.departement.couleur) }"
                       ></span>
                       <span>{{ survey.departement.libelle || `Dpt ${survey.departement.id}` }}</span>
                     </span>
@@ -554,8 +459,8 @@ function getSurveyStats(surveyUuid: string) {
         </Card>
       </section>
 
-      <!-- Right: Summary Configuration & Recent Activity (1/3 width) -->
-      <aside aria-label="Informations et activités" class="space-y-6">
+      <!-- Right: Summary Configuration & Completed Surveys (1/3 width) -->
+      <aside aria-label="Synthèses et questionnaires complétés" class="space-y-6">
         <!-- Published Feedback Stats Manager Card -->
         <Card title="Synthèse étudiants" subtitle="Configuration des synthèses de résultats" icon="pi pi-chart-pie" color="blue">
           <p class="text-gray-700 dark:text-gray-300 text-sm mb-4 leading-relaxed">
@@ -580,46 +485,88 @@ function getSurveyStats(surveyUuid: string) {
           <EmptyState v-else compact icon="pi pi-send" title="Aucun questionnaire publié pour le moment" />
         </Card>
 
-        <!-- Recent Activity Card -->
-        <section aria-labelledby="recent-activity-title" class="space-y-4">
-          <h2 id="recent-activity-title" class="text-xl font-bold text-gray-900 dark:text-white flex items-center gap-2">
-            <ClockIcon class="w-5 h-5 text-purple-600 dark:text-purple-400" aria-hidden="true" />
-            Activité récente
-          </h2>
+        <!-- Completed Surveys Card -->
+        <Card
+          title="Questionnaires complétés"
+          subtitle="Enquêtes clôturées ou à 100 % de participation"
+          icon="pi pi-check-circle"
+          color="emerald"
+        >
+          <template #header-actions>
+            <Tag :value="String(completedSurveys.length)" severity="success" class="text-sm font-bold" />
+          </template>
 
-          <div class="card p-4 space-y-3 max-h-[380px] overflow-y-auto border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 rounded-2xl">
-            <div 
-              v-for="activity in recentActivity" 
-              :key="activity.id"
-              class="flex items-start space-x-3 p-3 bg-gray-50 dark:bg-gray-750/50 hover:bg-gray-100 dark:hover:bg-gray-700/60 rounded-xl border border-gray-150 dark:border-gray-700/80 transition-colors"
+          <ErrorState v-if="surveyStore.hasLoadError" compact />
+          <ListSkeleton v-else-if="surveyStore.isLoadingSurveys" />
+          <div v-else-if="completedSurveys.length > 0" class="space-y-3 max-h-[400px] overflow-y-auto pr-1">
+            <div
+              v-for="survey in completedSurveys"
+              :key="survey.uuid"
+              class="p-3.5 rounded-xl bg-gray-50 dark:bg-gray-900/50 border border-gray-200/80 dark:border-gray-700/80 hover:border-emerald-300 dark:hover:border-emerald-700 transition-colors space-y-2"
             >
-              <div 
-                :class="[
-                  'w-8 h-8 rounded-full flex items-center justify-center text-white text-sm shrink-0 shadow-sm',
-                  getActivityColor(activity.type)
-                ]"
-                aria-hidden="true"
-              >
-                <component :is="getActivityIcon(activity.type)" class="w-4 h-4" />
+              <div class="flex items-start justify-between gap-2">
+                <div class="min-w-0">
+                  <h3 class="font-bold text-sm text-gray-900 dark:text-white leading-snug truncate">
+                    {{ survey.title || 'Sans titre' }}
+                  </h3>
+                  <div class="flex items-center gap-1.5 mt-1 text-sm text-gray-600 dark:text-gray-400">
+                    <span
+                      class="w-2 h-2 rounded-full shrink-0"
+                      :style="{ backgroundColor: survey.departement ? normalizeDeptColor(survey.departement.couleur) : '#64748b' }"
+                    />
+                    <span class="truncate">
+                      {{ survey.departement ? (survey.departement.libelle || `Dpt ${survey.departement.id}`) : libelleGlobal }}
+                    </span>
+                  </div>
+                </div>
+                <Tag
+                  :value="survey.status === 'closed'
+                    ? ((survey as any).resultatsPubliesLe ? 'Résultats publiés' : 'Clôturée')
+                    : '100 % répondu'"
+                  :severity="survey.status === 'closed'
+                    ? ((survey as any).resultatsPubliesLe ? 'success' : 'secondary')
+                    : 'success'"
+                  class="text-sm font-semibold shrink-0"
+                />
               </div>
-              <div class="flex-1 min-w-0">
-                <p class="text-sm text-gray-900 dark:text-white font-medium leading-snug">
-                  {{ activity.message }}
-                </p>
-                <p class="text-sm text-gray-600 dark:text-gray-400 mt-0.5 font-medium">
-                  {{ formatRelativeTime(activity.timestamp) }}
-                </p>
+
+              <div class="flex items-center justify-between gap-2 pt-1 text-sm text-gray-600 dark:text-gray-400">
+                <div class="flex items-center gap-2 min-w-0 truncate">
+                  <span class="font-semibold text-gray-800 dark:text-gray-200">
+                    {{ getSurveyStats(survey.uuid).responded }} / {{ getSurveyStats(survey.uuid).invited }}
+                    ({{ getSurveyStats(survey.uuid).rate }}%)
+                  </span>
+                  <span aria-hidden="true">·</span>
+                  <span class="truncate">
+                    <template v-if="survey.status === 'closed'">
+                      Clôturée le {{ formatDate((survey as any).clotureLe || survey.closingDate || survey.updatedAt) }}
+                    </template>
+                    <template v-else>
+                      Complétée le {{ formatDate(survey.updatedAt || survey.publishedAt) }}
+                    </template>
+                  </span>
+                </div>
+
+                <router-link
+                  :to="{ name: 'questionnaire_analytics', params: { id: survey.uuid } }"
+                  class="inline-flex items-center gap-1 text-sm font-semibold text-emerald-700 dark:text-emerald-300 hover:underline shrink-0 focus:outline-none focus:ring-2 focus:ring-emerald-500 rounded px-1"
+                >
+                  <ChartBarIcon class="w-3.5 h-3.5" aria-hidden="true" />
+                  Résultats
+                </router-link>
               </div>
             </div>
-
-            <EmptyState 
-              v-if="recentActivity.length === 0" 
-              title="Aucune activité récente"
-              description="Les événements apparaîtront ici."
-              compact
-            />
           </div>
-        </section>
+
+          <EmptyState
+            v-else
+            compact
+            icon="pi pi-check-circle"
+            color="emerald"
+            title="Aucun questionnaire complété"
+            description="Les enquêtes clôturées ou ayant atteint 100 % de participation apparaîtront ici."
+          />
+        </Card>
       </aside>
     </div>
 

@@ -19,9 +19,12 @@ vi.mock('vue-router', () => ({ useRoute: () => ({ params: { id: 'uuid-1' }, quer
 
 vi.mock('@components', async () => ({
   Card: (await import('@components/components/Card.vue')).default,
+  DepartementSelect: (await import('@components/components/Structure/DepartementSelect.vue')).default,
   EmptyState: (await import('@components/components/EmptyState.vue')).default,
   ErrorState: (await import('@components/components/ErrorState.vue')).default,
+  Kpi: (await import('@components/Kpi.vue')).default,
   ListSkeleton: (await import('@components/loader/ListSkeleton.vue')).default,
+  QuickActionCard: defineComponent({ props: ['title', 'description', 'icon', 'color', 'buttonLabel', 'to'], emits: ['action'], setup: (p, { emit }) => () => h('div', [h('span', p.title), h('button', { type: 'button', onClick: () => emit('action') }, p.buttonLabel)]) }),
   SimpleSkeleton: (await import('@components/loader/SimpleSkeleton.vue')).default,
   ValidatedInput: (await import('@components/components/Forms/ValidatedInput.vue')).default,
   validationRules: (await import('@components/utils/formValidation.js')).validationRules,
@@ -35,7 +38,7 @@ const toasts = vi.hoisted(() => ({ showSuccess: vi.fn(), showDanger: vi.fn(), sh
 vi.mock('@helpers/toast.js', () => toasts);
 vi.mock('@utils/permissions', () => ({ hasPermission: () => true }));
 vi.mock('@stores', () => ({
-  useUsersStore: () => ({ departements: [{ id: 1, libelle: 'Informatique' }], departementDefaut: { id: 1 } }),
+  useUsersStore: () => ({ departements: [{ id: 1, libelle: 'Informatique', couleur: '#3b82f6' }], departementDefaut: { id: 1 } }),
   useEtablissementStore: () => ({ etablissement: { libelle: 'IUT de test' }, getEtablissement: vi.fn() }),
 }));
 // Confirmation PrimeVue : acceptée d'office dans les tests.
@@ -49,6 +52,7 @@ import ReminderSendModal from '../components/Questionnaire/ReminderSendModal.vue
 import ReminderHistoryModal from '../components/Questionnaire/ReminderHistoryModal.vue';
 import InviteParticipantsModal from '../components/Questionnaire/InviteParticipantsModal.vue';
 import QuestionnairePendingWidget from '../widgets/widgets/QuestionnairePendingWidget.vue';
+import DashboardAdmin from '../components/Dashboard/DashboardAdmin.vue';
 import DashboardStudent from '../components/Dashboard/DashboardStudent.vue';
 import ResultatsSection from '../components/Resultats/ResultatsSection.vue';
 import ComparaisonView from '../views/Questionnaire/ComparaisonView.vue';
@@ -242,5 +246,81 @@ describe('ModelesView', () => {
     await attendre();
     const titre = document.body.querySelector('#modele-titre');
     expect(titre.value).toBe('Satisfaction');
+  });
+});
+
+describe('DashboardAdmin', () => {
+  it('utilise DepartementSelect et affiche les questionnaires complétés à la place de l\'activité récente', async () => {
+    api.get.mockImplementation(async (url) => {
+      if (url.includes('structure_departements')) {
+        return {
+          data: {
+            member: [
+              { id: 1, libelle: 'Informatique', couleur: '3b82f6' },
+              { id: 2, libelle: 'MMI', couleur: '#ec4899' },
+            ],
+          },
+        };
+      }
+      return {
+        data: {
+          member: [
+            {
+              uuid: 'q-closed',
+              title: 'Enquête clôturée MMI',
+              status: 'closed',
+              departement: { id: 2, libelle: 'MMI', couleur: '#ec4899' },
+              totalInvited: 20,
+              totalResponses: 18,
+              clotureLe: '2026-11-10T12:00:00+01:00',
+            },
+            {
+              uuid: 'q-full',
+              title: 'Enquête 100 % Info',
+              status: 'published',
+              departement: { id: 1, libelle: 'Informatique', couleur: '3b82f6' },
+              totalInvited: 10,
+              totalResponses: 10,
+              updatedAt: '2026-11-12T10:00:00+01:00',
+            },
+            {
+              uuid: 'q-open',
+              title: 'Enquête en cours',
+              status: 'published',
+              departement: { id: 1, libelle: 'Informatique', couleur: '3b82f6' },
+              totalInvited: 10,
+              totalResponses: 4,
+              publishedAt: '2026-11-01T09:00:00+01:00',
+            },
+          ],
+        },
+      };
+    });
+
+    const { el } = await monter(DashboardAdmin);
+    const texte = el.textContent;
+
+    expect(texte).not.toContain('Activité récente');
+    expect(texte).toContain('Questionnaires complétés');
+    expect(texte).toContain('Tous les départements');
+
+    const completedSection = [...el.querySelectorAll('aside > div')].find(d => d.textContent.includes('Questionnaires complétés'));
+    expect(completedSection).toBeTruthy();
+    expect(completedSection.textContent).toContain('Enquête clôturée MMI');
+    expect(completedSection.textContent).toContain('Enquête 100 % Info');
+    expect(completedSection.textContent).not.toContain('Enquête en cours');
+
+    // Filtrage par département via DepartementSelect
+    const selectTrigger = el.querySelector('#dept-scope-select');
+    expect(selectTrigger).toBeTruthy();
+    selectTrigger.click();
+    await attendre();
+    const mmiOption = [...document.body.querySelectorAll('.p-select-option')].find(o => o.textContent.includes('MMI'));
+    expect(mmiOption).toBeTruthy();
+    mmiOption.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
+    await attendre();
+
+    expect(completedSection.textContent).toContain('Enquête clôturée MMI');
+    expect(completedSection.textContent).not.toContain('Enquête 100 % Info');
   });
 });
