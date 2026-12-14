@@ -1,14 +1,24 @@
 <script setup>
 import {computed, ref, watch} from 'vue';
-import {EdtEventRow, ButtonInfo} from '@components';
+import {Button} from 'primevue';
+import {EdtEventRow, ButtonInfo, EmptyState} from '@components';
+
 const props = defineProps({
   absences: {type: Array, default: () => []},
   totalAbsences: {type: Number, default: 0},
   offset: {type: Number, default: 0},
-  limit: {type: Number, default: 5},
-  rowOptions: {type: Array, default: () => [5, 10, 20, 50]},
+  limit: {type: Number, default: 50},
+  rowOptions: {type: Array, default: () => [10, 20, 50, 100]},
+  loading: {type: Boolean, default: false},
+  emptyTitle: {type: String, default: 'Aucune absence trouvée.'},
+  groupeOptions: {type: Array, default: () => []},
+  isLoadingGroupes: {type: Boolean, default: false},
+  justifieeOptions: {type: Array, default: () => []},
+  hasActiveFilters: {type: Boolean, default: false},
 });
-const emit = defineEmits(['page']);
+const filtersModel = defineModel('filters', {default: null});
+const hasFilterRow = computed(() => Boolean(filtersModel.value));
+const emit = defineEmits(['page', 'reset-filters']);
 const selectedEpisodeId = ref(null);
 const selectedEpisode = computed(() => props.absences.find(item => item.id === selectedEpisodeId.value));
 const showDetailsDialog = ref(false);
@@ -93,6 +103,8 @@ const formatLifecycleDate = (value) => {
 <template>
           <DataTable
               :value="absences"
+              :filters="filtersModel ?? undefined"
+              :filter-display="hasFilterRow ? 'row' : undefined"
               lazy
               striped-rows
               class="w-full"
@@ -101,15 +113,59 @@ const formatLifecycleDate = (value) => {
               :rows="limit"
               :rowsPerPageOptions="rowOptions"
               :totalRecords="totalAbsences"
+              :loading="loading"
+              @update:filters="filtersModel = $event"
               @page="emit('page', $event)"
-
           >
-            <Column header="Étudiant">
+            <template #empty>
+              <EmptyState compact :title="emptyTitle" />
+            </template>
+            <Column field="etudiant" header="Étudiant" :showFilterMenu="false" style="min-width: 12rem">
               <template #body="slotProps">
                 {{ slotProps.data.etudiantDisplay || '-' }}
               </template>
+              <template v-if="hasFilterRow" #filter="{ filterModel, filterCallback }">
+                <InputText
+                  id="filter-etudiant"
+                  v-model="filterModel.value"
+                  type="text"
+                  size="small"
+                  class="w-full"
+                  placeholder="Filtrer par étudiant"
+                  aria-label="Filtrer par étudiant"
+                  @input="filterCallback()"
+                />
+              </template>
             </Column>
-            <Column>
+            <Column field="groupe" header="Groupe TD / TP" :showFilterMenu="false" style="min-width: 12rem">
+              <template #body="slotProps">
+                <div v-if="slotProps.data.groupes?.length" class="flex flex-wrap gap-1">
+                  <Badge v-for="groupe in slotProps.data.groupes" :key="groupe.id ?? groupe.libelle" severity="secondary">
+                    {{ groupe.libelle }}
+                  </Badge>
+                </div>
+                <span v-else>-</span>
+              </template>
+              <template v-if="hasFilterRow" #filter="{ filterModel, filterCallback }">
+                <Select
+                  input-id="filter-groupe"
+                  v-model="filterModel.value"
+                  :options="groupeOptions"
+                  option-label="label"
+                  option-value="value"
+                  option-group-label="label"
+                  option-group-children="items"
+                  :loading="isLoadingGroupes"
+                  placeholder="Tous les groupes"
+                  aria-label="Filtrer par groupe TD ou TP"
+                  show-clear
+                  size="small"
+                  class="w-full"
+                  @change="filterCallback()"
+                />
+              </template>
+            </Column>
+            <Column style="min-width: 12rem">
               <template #header>
                 <span class="font-semibold">
                 Période
@@ -126,10 +182,25 @@ const formatLifecycleDate = (value) => {
                 </div>
               </template>
             </Column>
-            <Column field="justifiee" header="Justifiée">
+            <Column field="justifiee" header="Justifiée" :showFilterMenu="false" style="min-width: 9rem">
               <template #body="slotProps">
                 <Badge v-if="slotProps.data.justifiee" severity="success">Oui</Badge>
                 <Badge v-else severity="danger">Non</Badge>
+              </template>
+              <template v-if="hasFilterRow" #filter="{ filterModel, filterCallback }">
+                <Select
+                  input-id="filter-justifiee"
+                  v-model="filterModel.value"
+                  :options="justifieeOptions"
+                  option-label="label"
+                  option-value="value"
+                  placeholder="Filtrer"
+                  aria-label="Filtrer par justification"
+                  show-clear
+                  size="small"
+                  class="w-full"
+                  @change="filterCallback()"
+                />
               </template>
             </Column>
             <Column>
@@ -140,7 +211,17 @@ const formatLifecycleDate = (value) => {
               </template>
               <template #body="slotProps">
                 <ButtonInfo tooltip="Voir les détails" @click="openDetailsModal(slotProps.data)" />
-
+              </template>
+              <template v-if="hasFilterRow" #filter>
+                <Button
+                  v-if="hasActiveFilters"
+                  icon="pi pi-filter-slash"
+                  label="Réinitialiser"
+                  severity="secondary"
+                  outlined
+                  size="small"
+                  @click="emit('reset-filters')"
+                />
               </template>
             </Column>
             <template #footer> {{ totalAbsences }} résultat(s).</template>

@@ -1,0 +1,12 @@
+services:
+  _defaults:
+    autowire: true
+    autoconfigure: true
+
+  ParcautoBundle\:
+    resource: '../../'
+    exclude:
+      - '../../Entity/'
+      - '../../Resources/'
+      - '../../ParcautoBundle.php'
+      - '../../Service/SaisieParcauto.php'

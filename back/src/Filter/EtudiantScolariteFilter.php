@@ -130,6 +130,22 @@ class EtudiantScolariteFilter implements FilterInterface
                 ->andWhere(sprintf('%s.id = :%s', $etudiantAlias, $etudiantParam))
                 ->setParameter($etudiantParam, $value);
         }
+
+        if ('enFormation' === $property) {
+            $bool = filter_var($value, FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE);
+            if (true === $bool) {
+                $etudiantAlias = $this->getOrCreateJoin($queryBuilder, $queryNameGenerator, $alias, 'etudiant');
+                $queryBuilder->andWhere(sprintf('%s.annee_sortie = 0', $etudiantAlias));
+            }
+        }
+
+        if ('anneeSortie' === $property || 'annee_sortie' === $property) {
+            $etudiantAlias = $this->getOrCreateJoin($queryBuilder, $queryNameGenerator, $alias, 'etudiant');
+            $anneeSortieParam = $queryNameGenerator->generateParameterName('anneeSortie');
+            $queryBuilder
+                ->andWhere(sprintf('%s.annee_sortie = :%s', $etudiantAlias, $anneeSortieParam))
+                ->setParameter($anneeSortieParam, (int) $value);
+        }
     }
 
     private function getOrCreateJoin(QueryBuilder $qb, QueryNameGeneratorInterface $queryNameGenerator, string $fromAlias, string $association): string

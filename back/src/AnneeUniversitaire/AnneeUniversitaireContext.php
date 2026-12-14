@@ -143,8 +143,15 @@ final readonly class AnneeUniversitaireContext
         $path = $this->registry->path($class);
         if ($path === null) return;
         $year ??= $this->requireId();
+        if ($class === \App\Entity\Scolarite\ScolEnseignement::class) {
+            \App\Doctrine\PerimetreEnseignement::contraindre($qb, $alias, $path, $year);
+            return;
+        }
         [$sub, $aliases] = \App\Doctrine\SousRequetePerimetre::chemin($qb, $class, $path, 'annual');
-        $parameter = 'annual_context_'.count($qb->getParameters());
+        $idx = count($qb->getParameters());
+        do {
+            $parameter = 'annual_context_' . $idx++;
+        } while ($qb->getParameter($parameter) !== null);
         $sub->andWhere($aliases[$path].'.id = :'.$parameter);
         $qb->andWhere(\App\Doctrine\SousRequetePerimetre::condition($qb, $class, $alias, $sub))->setParameter($parameter, $year);
     }

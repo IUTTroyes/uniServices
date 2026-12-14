@@ -10,6 +10,13 @@ export interface GroupesIdsMap {
   TP: number[];
 }
 
+export interface StudentSemestreItem {
+  id: number | string | null;
+  libelle: string;
+  groupes: GroupesMap;
+  groupesIds: GroupesIdsMap;
+}
+
 export interface StudentCardItem {
   id: number | string;
   prenom: string;
@@ -21,6 +28,7 @@ export interface StudentCardItem {
   scolarite: string;
   semestre: number | string | null;
   semestreLibelle: string;
+  semestres?: StudentSemestreItem[];
   groupes: GroupesMap;
   groupesIds: GroupesIdsMap;
   numEtudiant: string;

@@ -190,10 +190,10 @@ class EdtEvent implements TimestampableInterface
     private ?int $ordreSeance = null;
 
     /** @var Collection<int, EtudiantAbsence> */
-    #[ORM\OneToMany(targetEntity: EtudiantAbsence::class, mappedBy: 'event')]
-    private Collection $absences;
+    // Relation inverse déclarée par IntranetBundle (Doctrine\AssociationsNoyauListener) quand le module est actif.
+    private ?Collection $absences = null;
 
-    #[ORM\OneToOne(mappedBy: 'edtEvent')]
+    // Relation inverse déclarée par IntranetBundle (Doctrine\AssociationsNoyauListener) quand le module est actif.
     #[Groups(['edt_pointage:read'])]
     private ?EdtAppel $appel = null;
 
@@ -547,13 +547,13 @@ class EdtEvent implements TimestampableInterface
      */
     public function getAbsences(): Collection
     {
-        return $this->absences;
+        return $this->absences ??= new ArrayCollection();
     }
 
     public function addAbsence(EtudiantAbsence $absence): static
     {
-        if (!$this->absences->contains($absence)) {
-            $this->absences->add($absence);
+        if (!$this->getAbsences()->contains($absence)) {
+            $this->getAbsences()->add($absence);
             $absence->setEvent($this);
         }
 
@@ -562,7 +562,7 @@ class EdtEvent implements TimestampableInterface
 
     public function removeAbsence(EtudiantAbsence $absence): static
     {
-        if ($this->absences->removeElement($absence)) {
+        if ($this->getAbsences()->removeElement($absence)) {
             if ($absence->getEvent() === $this) {
                 $absence->setEvent(null);
             }

@@ -128,6 +128,12 @@ abstract class QuestionnaireApiTestCase extends TestCase
 
     // ---------- Requêtes ----------
 
+    /** Année universitaire sélectionnée (en-tête X-Annee-Universitaire) pour les requêtes suivantes. */
+    protected function selectionnerAnnee(StructureAnneeUniversitaire $annee): void
+    {
+        $this->anneeTest = $annee;
+    }
+
     /** @param array<string, mixed>|null $json */
     protected function requete(string $methode, string $uri, ?UserInterface $user = null, ?array $json = null): Response
     {

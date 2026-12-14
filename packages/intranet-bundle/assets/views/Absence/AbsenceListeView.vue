@@ -1,11 +1,12 @@
 <script setup>
 import AbsencesPeriodesTable from '@/components/Absence/AbsencesPeriodesTable.vue';
 import ContexteSelection from '@/components/Structure/ContexteSelection.vue';
-import {computed, onMounted, ref, watch} from "vue";
-import { EmptyState, ErrorState, ListSkeleton, SimpleSkeleton, HeaderComponent, ButtonDelete, Kpi} from "@components";
+import {computed, onMounted, onUnmounted, ref, watch} from "vue";
+import { EmptyState, ErrorState, SimpleSkeleton, HeaderComponent, ButtonDelete, Kpi} from "@components";
 import {useAnneeStore, useUsersStore} from "@stores";
-import {getAnneeService, getEtudiantAbsencesService, deleteEtudiantAbsenceService} from "@requests";
+import {getAnneeService, getEtudiantAbsencesService, deleteEtudiantAbsenceService, getSemestresService, getGroupesService} from "@requests";
 import {useRoute, useRouter} from "vue-router";
+import {FilterMatchMode} from "@primevue/core/api";
 import {Button} from "primevue";
 
 const props = defineProps({ integre: Boolean });
@@ -22,9 +23,37 @@ const annee = ref({});
 const isLoadingAnnee = ref(true);
 const isLoadingAnnees = ref(false);
 const page = ref(0);
-const rowOptions = [5, 10, 20, 50];
-const limit = ref(rowOptions[0]);
+const rowOptions = [10, 20, 50, 100];
+const limit = ref(50);
 const offset = computed(() => limit.value * page.value);
+
+const filters = ref({
+  etudiant: { value: null, matchMode: FilterMatchMode.CONTAINS },
+  groupe: { value: null, matchMode: FilterMatchMode.EQUALS },
+  justifiee: { value: null, matchMode: FilterMatchMode.EQUALS },
+});
+const groupeOptions = ref([]);
+const isLoadingGroupes = ref(false);
+const FILTERS_DEBOUNCE_MS = 250;
+let filtersDebounceTimeout = null;
+
+const justifieeOptions = [
+  { label: 'Justifiée', value: true },
+  { label: 'Non justifiée', value: false },
+];
+
+const hasActiveFilters = computed(() =>
+  String(filters.value.etudiant?.value ?? '').trim() !== ''
+  || (filters.value.groupe?.value !== null && filters.value.groupe?.value !== undefined)
+  || (filters.value.justifiee?.value !== null && filters.value.justifiee?.value !== undefined)
+);
+
+const getFiltersKey = () => JSON.stringify({
+  etudiant: String(filters.value.etudiant?.value ?? '').trim(),
+  groupe: filters.value.groupe?.value ?? null,
+  justifiee: filters.value.justifiee?.value ?? null,
+});
+let lastFiltersKey = getFiltersKey();
 
 const absences = ref([]);
 const totalAbsences = ref(0);
@@ -38,6 +67,13 @@ onMounted(async () => {
   if (!annee.value?.id) {
     isLoadingAbsences.value = false;
     isLoadingAbsencesStats.value = false;
+  }
+});
+
+onUnmounted(() => {
+  if (filtersDebounceTimeout) {
+    clearTimeout(filtersDebounceTimeout);
+    filtersDebounceTimeout = null;
   }
 });
 
@@ -82,6 +118,60 @@ const getAnnee = async () => {
   }
 };
 
+const TYPE_GROUPE_ORDER = { TD: 0, TP: 1 };
+
+const loadGroupes = async (targetAnnee) => {
+  const targetAnneeId = targetAnnee?.id;
+  if (!targetAnneeId) {
+    groupeOptions.value = [];
+    return;
+  }
+
+  isLoadingGroupes.value = true;
+  try {
+    const semestres = Array.isArray(targetAnnee.semestres) && targetAnnee.semestres.length > 0
+      ? targetAnnee.semestres
+      : await getSemestresService({ annee: targetAnneeId, pagination: false }, '/mini');
+
+    const semestresWithGroupes = await Promise.all(
+      (Array.isArray(semestres) ? semestres : []).map(async (semestre) => {
+        const groupes = await getGroupesService({ semestre: semestre.id, pagination: false }, '/mini');
+        const tdTpGroupes = (Array.isArray(groupes) ? groupes : [])
+          .filter((groupe) => groupe?.type === 'TD' || groupe?.type === 'TP')
+          .sort((a, b) => {
+            const typeDiff = (TYPE_GROUPE_ORDER[a.type] ?? 99) - (TYPE_GROUPE_ORDER[b.type] ?? 99);
+            if (typeDiff !== 0) return typeDiff;
+            return String(a.libelle ?? '').localeCompare(String(b.libelle ?? ''), 'fr', { numeric: true });
+          })
+          .map((groupe) => ({
+            label: groupe.libelle,
+            value: groupe.id,
+          }));
+
+        return {
+          label: semestre.libelle || `Semestre ${semestre.id}`,
+          items: tdTpGroupes,
+        };
+      })
+    );
+
+    if (annee.value?.id !== targetAnneeId) {
+      return;
+    }
+
+    groupeOptions.value = semestresWithGroupes.filter((section) => section.items.length > 0);
+  } catch (error) {
+    console.error("Erreur lors de la récupération des groupes :", error);
+    if (annee.value?.id === targetAnneeId) {
+      groupeOptions.value = [];
+    }
+  } finally {
+    if (annee.value?.id === targetAnneeId) {
+      isLoadingGroupes.value = false;
+    }
+  }
+};
+
 watch(annee, async (newAnnee, oldAnnee) => {
   if (!newAnnee?.id || newAnnee.id === oldAnnee?.id) return;
 
@@ -96,10 +186,20 @@ watch(annee, async (newAnnee, oldAnnee) => {
     });
   }
 
+  if (filtersDebounceTimeout) {
+    clearTimeout(filtersDebounceTimeout);
+    filtersDebounceTimeout = null;
+  }
+
   await anneeStore.setSelectedAnnee(newAnnee);
+  filters.value.groupe.value = null;
+  lastFiltersKey = getFiltersKey();
   page.value = 0;
-  await getAbsences();
-  await getAbsencesStats();
+  await Promise.all([
+    loadGroupes(newAnnee),
+    getAbsences(),
+    getAbsencesStats(),
+  ]);
 });
 
 const getAbsences = async () => {
@@ -111,7 +211,21 @@ const getAbsences = async () => {
       anneeUniversitaire: anneeUniv.id,
       itemsPerPage: limit.value,
       page: page.value + 1,
+    };
+
+    const etudiantSearch = String(filters.value.etudiant?.value ?? '').trim();
+    if (etudiantSearch !== '') {
+      params.etudiant = etudiantSearch;
     }
+    const groupeFilter = filters.value.groupe?.value;
+    if (groupeFilter !== null && groupeFilter !== undefined) {
+      params.groupe = groupeFilter;
+    }
+    const justifieeFilter = filters.value.justifiee?.value;
+    if (justifieeFilter !== null && justifieeFilter !== undefined) {
+      params.justifiee = justifieeFilter;
+    }
+
     absences.value = await getEtudiantAbsencesService(params, '/administration');
     totalAbsences.value = absences.value?.totalRecords ?? absences.value?.totalItems ?? absences.value?.length ?? 0;
   } catch (error) {
@@ -188,6 +302,35 @@ const onPageChange = async event => {
   page.value = event.page;
   await getAbsences();
 };
+
+watch(filters, () => {
+  const nextKey = getFiltersKey();
+  if (nextKey === lastFiltersKey) {
+    return;
+  }
+  lastFiltersKey = nextKey;
+  page.value = 0;
+  if (filtersDebounceTimeout) {
+    clearTimeout(filtersDebounceTimeout);
+  }
+  filtersDebounceTimeout = setTimeout(() => {
+    filtersDebounceTimeout = null;
+    getAbsences();
+  }, FILTERS_DEBOUNCE_MS);
+}, { deep: true });
+
+const resetFilters = async () => {
+  if (filtersDebounceTimeout) {
+    clearTimeout(filtersDebounceTimeout);
+    filtersDebounceTimeout = null;
+  }
+  filters.value.etudiant.value = null;
+  filters.value.groupe.value = null;
+  filters.value.justifiee.value = null;
+  lastFiltersKey = getFiltersKey();
+  page.value = 0;
+  await getAbsences();
+};
 </script>
 
 <template>
@@ -234,10 +377,23 @@ const onPageChange = async event => {
         <div>
           <h3 class="m-0 mb-3">Toutes les absences saisies</h3>
           <ErrorState v-if="hasError" compact />
-          <ListSkeleton v-else-if="isLoadingAbsences" />
-          <EmptyState class="w-full flex justify-center" v-else-if="!absences || absences.length === 0" compact title="Aucune absence trouvée pour cette année." />
-          <AbsencesPeriodesTable v-else :absences="absences" :total-absences="totalAbsences"
-            :offset="offset" :limit="limit" :row-options="rowOptions" @page="onPageChange">
+          <AbsencesPeriodesTable
+            v-else
+            v-model:filters="filters"
+            :absences="absences"
+            :total-absences="totalAbsences"
+            :offset="offset"
+            :limit="limit"
+            :row-options="rowOptions"
+            :loading="isLoadingAbsences"
+            :groupe-options="groupeOptions"
+            :is-loading-groupes="isLoadingGroupes"
+            :justifiee-options="justifieeOptions"
+            :has-active-filters="hasActiveFilters"
+            :empty-title="hasActiveFilters ? 'Aucune absence trouvée pour ces critères.' : 'Aucune absence trouvée pour cette année.'"
+            @page="onPageChange"
+            @reset-filters="resetFilters"
+          >
             <template #detail-actions="{absence}">
               <ButtonDelete tooltip="Supprimer l'absence" @confirm-delete="deleteAbsence(absence)" />
             </template>

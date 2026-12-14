@@ -278,18 +278,46 @@ final class QuestionnaireSecuriteApiTest extends QuestionnaireApiTestCase
 
         foreach (['GET' => [$base, $base.'/preview', $base.'/analytics', $base.'/export-excel', $base.'/questionnaire_sections', '/api/questionnaire/reglages/'.$a->getId(), '/api/questionnaire/mes-resultats']] as $methode => $uris) {
             foreach ($uris as $uri) {
-                self::assertContains($this->requete($methode, $uri, $etudiant)->getStatusCode(), [403], $uri);
+                // Refus (403) ou ressource masquée par le filtre d'établissement (404) : jamais de contenu.
+                self::assertContains($this->requete($methode, $uri, $etudiant)->getStatusCode(), [403, 404], $uri);
             }
         }
         foreach ([$base.'/publish' => ['recipients' => []], $base.'/duplicate' => [], $base.'/reminders' => ['invitations' => [$invitation->getId()]], $base.'/invitations' => ['emails' => ['x@exemple.test']], $base.'/cloture' => []] as $uri => $corps) {
             self::assertStatut(403, $this->requete('POST', $uri, $etudiant, $corps));
         }
         self::assertStatut(403, $this->requete('GET', '/api/questionnaire_invitations', $etudiant));
-        self::assertStatut(403, $this->requete('DELETE', $base, $etudiant));
+        self::assertContains($this->requete('DELETE', $base, $etudiant)->getStatusCode(), [403, 404], 'Suppression refusée ou ressource masquée.');
 
         // Ce qui le concerne reste accessible.
         self::assertCount(1, $this->json($this->requete('GET', '/api/questionnaire/mes-invitations', $etudiant)));
         self::assertStatut(200, $this->requete('GET', '/api/invitations/'.$invitation->getToken()));
+    }
+
+    public function testInvitationsExposentLeNomDuParticipantSiCompteExistant(): void
+    {
+        $a = $this->departement('A');
+        $gestionnaire = $this->personnel($a, ['ROLE_QUESTIONNAIRE_MANAGER']);
+        $etudiant = $this->etudiant();
+        $personnel = $this->personnel($a);
+        $q = $this->questionnaire($a, null, false);
+        $this->publier($q, $gestionnaire, [
+            $etudiant->getMailUniv(),
+            $personnel->getMailUniv(),
+            'externe@exemple.test',
+        ]);
+
+        $lignes = $this->json($this->requete('GET', '/api/questionnaire_invitations?pagination=false&questionnaire=/api/questionnaires/'.$q->getUuidString(), $gestionnaire));
+        $parEmail = [];
+        foreach ($lignes as $ligne) {
+            $parEmail[$ligne['email']] = $ligne;
+        }
+
+        self::assertSame($etudiant->getDisplay(), $parEmail[$etudiant->getMailUniv()]['participantName'] ?? null);
+        self::assertSame($personnel->getDisplay(), $parEmail[$personnel->getMailUniv()]['participantName'] ?? null);
+        self::assertNull($parEmail['externe@exemple.test']['participantName'] ?? null);
+
+        $detail = $this->json($this->requete('GET', '/api/questionnaire_invitations/'.$parEmail[$etudiant->getMailUniv()]['id'], $gestionnaire));
+        self::assertSame($etudiant->getDisplay(), $detail['participantName'] ?? null);
     }
 
     private function instance(Questionnaire $q): int

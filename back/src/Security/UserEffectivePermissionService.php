@@ -52,7 +52,7 @@ class UserEffectivePermissionService implements ResetInterface
         if ($assignment !== null) {
             $permissions = array_merge($permissions, $this->resolver->resolveForDepartment($assignment, DiplomeScope::fromSubject($subject)));
         }
-        $permissions = array_merge($permissions, $this->getEtablissementPermissions($user));
+        $permissions = array_merge($permissions, $this->getEtablissementPermissions($user, inclureServices: true));
         if ($subject === null && !in_array('SUPER_ADMIN', $permissions, true) && $this->isSuperAdmin($user)) {
             $permissions[] = 'SUPER_ADMIN';
         }
@@ -65,7 +65,7 @@ class UserEffectivePermissionService implements ResetInterface
      *
      * @return list<string>
      */
-    public function getEtablissementPermissions(Personnel $user): array
+    public function getEtablissementPermissions(Personnel $user, bool $inclureServices = false): array
     {
         $etablissementId = $this->requests?->getCurrentRequest()?->headers->get('X-Etablissement');
         $etablissementId ??= $this->getDefaultEtablissement($user)?->getId();
@@ -73,6 +73,22 @@ class UserEffectivePermissionService implements ResetInterface
         foreach ($user->getEtablissementsPersonnel() as $affectation) {
             if ($etablissementId !== null && $affectation->getEtablissement()?->getId() === (int) $etablissementId) {
                 $permissions = array_merge($permissions, $this->resolver->resolveForEtablissement($affectation->getPermissions(), $affectation->getPackages(), $affectation->getEtablissement()));
+                if (!$inclureServices) {
+                    continue;
+                }
+                // Habilitations portées par un service de cet établissement (ex. gestionnaire financier du service
+                // financier). La responsabilité de service reste une métadonnée de périmètre (getScopedPermissions).
+                foreach ($affectation->getServices() as $affectationService) {
+                    if ($affectationService->coherent()) {
+                        $roles = $this->resolver->resolveForEtablissement(
+                            $affectationService->getPermissions(),
+                            $affectationService->getPackages(),
+                            $affectation->getEtablissement(),
+                            PermissionDefinition::SERVICE,
+                        );
+                        $permissions = array_merge($permissions, array_diff($roles, ['SUPER_ADMIN', 'ROLE_SUPER_ADMIN', 'ROLE_RESP_SERVICE']));
+                    }
+                }
             }
         }
 

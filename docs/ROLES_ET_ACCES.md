@@ -241,7 +241,7 @@ Ce catalogue reprend une à une les `PermissionDefinition` des providers : 34 r�
 | `ROLE_FINANCE_VIEW` | Accéder aux finances et suivre ses demandes | finance | — | Accordé par défaut avec le module ; Département, service, établissement | — | Accès au module, suivi de ses demandes. |
 | `ROLE_FINANCE_DEMANDEUR` | Créer des demandes d’achat | finance | `ROLE_FINANCE_VIEW` | Département, service, établissement | Dépt (service : tous) | Crée des demandes dans ses départements (ou pour un service, dans n'importe lequel). |
 | `ROLE_FINANCE_VALIDEUR` | Donner un avis sur les demandes d’achat du département | finance | `ROLE_FINANCE_VIEW` | Département, établissement | Dépt | Voit les demandes de ses départements et rend l'avis de l'étape 1. |
-| `ROLE_FINANCE_MANAGER` | Gestionnaire du Service Financier (toutes les demandes de l’établissement) | finance | `ROLE_FINANCE_VIEW`, `ROLE_FINANCE_DEMANDEUR` | Département, service, établissement | Tout l'établissement | Service financier (§6). |
+| `ROLE_FINANCE_MANAGER` | Gestionnaire financier (établissement ou service : toutes les demandes de l’établissement ; département : celles du département) | finance | `ROLE_FINANCE_VIEW`, `ROLE_FINANCE_DEMANDEUR` | Département, service, établissement | Selon affectation | Service financier (§6). |
 | `ROLE_STAGE_VIEW` | Voir les stages | stages | — | Accordé par défaut avec le module ; Département, établissement | Dépt | Lecture des stages du département. |
 | `ROLE_STAGE_MANAGER` | Responsable des stages | stages | `ROLE_STAGE_VIEW` | Département, établissement | Dépt de la ressource | Périodes, dossiers, avenants, soutenances du département. |
 | `ROLE_HELPDESK_AGENT` | Agent de support | helpdesk | — | Département, service, établissement | Établissement, service ou dépt | Traite les tickets de son périmètre. |
@@ -263,7 +263,7 @@ Règles communes hors rôles : tout compte connecté peut créer un ticket, modi
 
 ### Qui est le service financier ?
 
-Le service financier n'est pas une structure : c'est toute personne qui a `ROLE_FINANCE_MANAGER` dans **au moins un** département. Le rôle est enregistré sur l'affectation, mais son effet couvre **tout l'établissement** (`FinanceVoter`, `FinanceVisibiliteExtension`). Dans ce module, les **services** de l'établissement (Informatique, Patrimoine…) ne portent aucun droit : ils servent seulement à imputer une demande.
+Selon FinanceVoter::rolePourCommande, un gestionnaire financier affecté à un département gère les demandes de ce département. Une affectation à un établissement ou à l’un de ses services couvre toutes les demandes de cet établissement.
 
 | Action | Demandeur | Valideur | Service financier | Super admin |
 | --- | :-: | :-: | :-: | :-: |

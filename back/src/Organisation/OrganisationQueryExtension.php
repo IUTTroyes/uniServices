@@ -47,12 +47,24 @@ final class OrganisationQueryExtension implements QueryCollectionExtensionInterf
             return;
         }
         $root = $qb->getRootAliases()[0];
+        if ($class === \App\Entity\Scolarite\ScolEnseignement::class) {
+            \App\Doctrine\PerimetreEnseignement::contraindre($qb, $root, $path, $etablissement->getId());
+            return;
+        }
         $national = $class === \UnifolioBundle\Entity\PortfolioModele::class;
-        // Sous-requête plutôt que jointures : pas de lignes dupliquées ni de DISTINCT sur la requête principale.
-        // Les cas « OR » (national, événement personnel, soi-même) restent équivalents aux anciennes jointures externes.
-        [$sub, $aliases] = \App\Doctrine\SousRequetePerimetre::chemin($qb, $class, $path, 'organisation');
+        // Questionnaire d'établissement (sans département) et sa structure : rattachés à l'instance, pas à un département.
+        $sansDepartement = in_array($class, [
+            \QuestionnaireBundle\Entity\Questionnaires\Questionnaire::class,
+            \QuestionnaireBundle\Entity\Questionnaires\QuestionnaireSection::class,
+            \QuestionnaireBundle\Entity\Questionnaires\QuestionnaireQuestion::class,
+        ], true);
+        [$sub, $aliases] = \App\Doctrine\SousRequetePerimetre::chemin($qb, $class, $path, 'organisation', $sansDepartement);
         $parameter = $names->generateParameterName('organisation');
         $sub->andWhere($aliases[$path].'.id = :'.$parameter);
+        if ($sansDepartement) {
+            $parent = substr($path, 0, -strlen('departement.etablissement'));
+            $sub->orWhere($aliases[rtrim($parent, '.')].'.departement IS NULL');
+        }
         $condition = \App\Doctrine\SousRequetePerimetre::condition($qb, $class, $root, $sub);
         if ($personalCondition !== null) $condition = '('.$condition.' OR '.$personalCondition.')';
         if ($national) $condition = '('.$condition.' OR '.$root.'.departement IS NULL)';

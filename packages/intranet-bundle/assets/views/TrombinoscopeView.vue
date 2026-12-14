@@ -142,7 +142,12 @@ const studentsKpis = computed(() => {
   const distinctSemesters = [
     ...new Set(
       students.value
-        .map(s => s.semestreLibelle || (s.semestre ? `S${s.semestre}` : ''))
+        .flatMap(s => {
+          if (Array.isArray(s.semestres) && s.semestres.length > 0) {
+            return s.semestres.map(sem => sem.libelle || (sem.id ? `S${sem.id}` : ''));
+          }
+          return [s.semestreLibelle || (s.semestre ? `S${s.semestre}` : '')];
+        })
         .filter(Boolean)
     ),
   ].sort();
@@ -181,7 +186,7 @@ const initializeFiltersFromQuery = () => {
       ...filters.value.studentFilters,
       semester: Number(q.semestre),
       groupType: (q.groupType as any) || null,
-      group: (q.group as any) || null,
+      group: q.group ? (Number.isNaN(Number(q.group)) ? String(q.group) : Number(q.group)) : null,
     };
   }
   if (q.statut) {

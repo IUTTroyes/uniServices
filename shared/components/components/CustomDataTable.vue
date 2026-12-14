@@ -19,10 +19,14 @@ import { getCollectionService } from '@requests/collectionService.js'
  * Tableau générique.
  *
  * Deux modes :
- *  - serveur (lazy) : `apiEndpoint` fourni, pagination / tri / recherche délégués à l'API ;
+ *  - serveur (lazy) : `apiEndpoint` fourni, pagination / tri / recherche délégués à l'API Platform :
+ *    `page`, `itemsPerPage`, `order[<col.sortField ?? field>]=asc|desc` (à défaut `defaultOrder`), la recherche
+ *    globale dans `searchParameter`, chaque filtre de colonne dans `filter.param ?? filterField ?? field`, plus
+ *    `params` (critères du parent : un changement relance la première page). Événements `charge` ({ totalRecords })
+ *    et `erreur` ; `parametresRequete()` (exposé) donne les critères courants, sans la pagination, pour un export ;
  *  - local : `value` fourni (tableau déjà chargé), pagination / tri / filtres faits par PrimeVue.
  *
- * Colonnes : { field, header, key?, sortable?, style?, type?, bodyClass?, headerClass?, filterField?,
+ * Colonnes : { field, header, key?, sortable?, sortField?, style?, type?, bodyClass?, headerClass?, filterField?,
  *              filter?: { type: 'text' | 'select', matchMode?, placeholder?, options?, optionLabel?, optionValue?, param? } }
  * Une cellule peut être personnalisée via le slot `body-<key|field>` ({ data, index }).
  * Expansion de ligne : `expandable` + slot `expansion` ({ data }) + v-model:expandedRows.
@@ -116,8 +120,21 @@ const props = defineProps({
     type: String,
     required: false,
     default: 'Aucun enregistrement trouvé.'
+  },
+  // Mode serveur : paramètres ajoutés à chaque requête (périmètre, département…).
+  params: {
+    type: Object,
+    required: false,
+    default: () => ({})
+  },
+  // Mode serveur : tri appliqué tant que l'utilisateur n'a pas trié une colonne, ex. { id: 'desc' }.
+  defaultOrder: {
+    type: Object,
+    required: false,
+    default: null
   }
 })
+const emit = defineEmits(['charge', 'erreur'])
 
 const expandedRows = defineModel('expandedRows', { default: () => ({}) })
 const globalFilter = defineModel('globalFilter', { default: null })
@@ -159,19 +176,9 @@ const nombreTotal = computed(() => modeLocal.value ? props.value.length : totalR
 const chargementEnCours = computed(() => modeLocal.value ? props.loading : loadingApi.value)
 const champsRecherche = computed(() => props.globalFilterFields ?? props.columns.map(col => col.field).filter(Boolean))
 
-const fetchData = async () => {
-  if (modeLocal.value || !props.apiEndpoint) return
-  loadingApi.value = true
-  const endpoint = props.apiEndpoint.startsWith('/') || props.apiEndpoint.startsWith('http')
-    ? props.apiEndpoint
-    : '/' + props.apiEndpoint
-
-  const params = {
-    limit: limit.value,
-    offset: offset.value,
-    sortField: sortField.value,
-    sortOrder: sortOrder.value
-  }
+/** Critères courants du mode serveur (recherche, filtres de colonne, tri, `params`), sans la pagination. */
+const parametresRequete = () => {
+  const params = { ...props.params }
 
   if (props.searchParameter && filters.value.global.value) {
     params[props.searchParameter] = filters.value.global.value
@@ -184,10 +191,32 @@ const fetchData = async () => {
     }
   })
 
+  const ordre = sortField.value && sortOrder.value
+    ? { [sortField.value]: sortOrder.value === 1 ? 'asc' : 'desc' }
+    : (props.defaultOrder ?? {})
+  Object.entries(ordre).forEach(([champ, sens]) => { params[`order[${champ}]`] = sens })
+
+  return params
+}
+
+const fetchData = async () => {
+  if (modeLocal.value || !props.apiEndpoint) return
+  loadingApi.value = true
+  const endpoint = props.apiEndpoint.startsWith('/') || props.apiEndpoint.startsWith('http')
+    ? props.apiEndpoint
+    : '/' + props.apiEndpoint
+
+  const params = { ...parametresRequete(), page: page.value + 1, itemsPerPage: limit.value }
+
   try {
     const normalized = await getCollectionService(endpoint, params)
-    totalRecords.value = normalized.totalRecords
-    data.value = normalized.items
+    totalRecords.value = normalized.totalRecords ?? 0
+    data.value = normalized.items ?? []
+    emit('charge', { totalRecords: totalRecords.value })
+  } catch (error) {
+    data.value = []
+    totalRecords.value = 0
+    emit('erreur', error)
   } finally {
     loadingApi.value = false
   }
@@ -198,6 +227,12 @@ onMounted(fetchData)
 watch(() => props.refreshKey, async () => {
   await fetchData()
 });
+
+watch(() => props.params, async () => {
+  if (modeLocal.value) return
+  page.value = 0
+  await fetchData()
+}, { deep: true })
 
 let searchTimeout = null
 watch(() => filters.value.global.value, () => {
@@ -211,30 +246,37 @@ watch(() => filters.value.global.value, () => {
 
 const onPageChange = async (event) => {
   page.value = event.page
+  limit.value = event.rows ?? limit.value
   await fetchData()
 }
 
 const onSortChange = async (event) => {
   sortField.value = event.sortField
   sortOrder.value = event.sortOrder
+  page.value = 0
   await fetchData()
 }
 
 // En mode serveur, ne recharger que si un filtre de colonne a changé (la recherche globale a son propre délai).
+// Saisie dans un filtre texte : même délai que la recherche globale.
 let dernierEtatFiltres = ''
-const onFilterChange = async () => {
+let filtreTimeout = null
+const onFilterChange = () => {
   if (modeLocal.value || !colonnesFiltrables.value.length) return
   const etat = JSON.stringify(colonnesFiltrables.value.map(col => filters.value[colFilterField(col)]?.value ?? null))
   if (etat === dernierEtatFiltres) return
   dernierEtatFiltres = etat
-  page.value = 0
-  await fetchData()
+  if (filtreTimeout) clearTimeout(filtreTimeout)
+  filtreTimeout = setTimeout(async () => {
+    page.value = 0
+    await fetchData()
+  }, 400)
 }
 
 // Lignes telles qu'affichées (filtres et tri appliqués, toutes pages confondues) : utile aux exports.
 const table = ref(null)
 const lignesAffichees = () => (modeLocal.value ? (table.value?.processedData ?? lignes.value) : lignes.value) ?? []
-defineExpose({ lignesAffichees, recharger: fetchData })
+defineExpose({ lignesAffichees, recharger: fetchData, parametresRequete })
 
 function getNestedValue(obj, path) {
   if (!path) return undefined
@@ -252,6 +294,7 @@ function getNestedValue(obj, path) {
     striped-rows
     paginator
     :first="modeLocal ? undefined : offset"
+    :sort-mode="modeLocal ? undefined : 'single'"
     :rows="limit"
     :rows-per-page-options="rowsPerPageOptions"
     :total-records="modeLocal ? undefined : totalRecords"
@@ -293,6 +336,7 @@ function getNestedValue(obj, path) {
       :header="col.header"
       :style="col.style"
       :sortable="col.sortable"
+      :sort-field="modeLocal ? undefined : (col.sortField ?? col.field)"
       :body-class="col.bodyClass"
       :header-class="col.headerClass"
       :show-filter-menu="filterDisplay === 'menu'"

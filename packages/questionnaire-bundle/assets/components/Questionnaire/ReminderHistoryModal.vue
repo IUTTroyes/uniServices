@@ -32,7 +32,7 @@ const historique = computed(() =>
       :icon="ClockIcon"
       tone="amber"
       title="Historique des relances"
-      :subtitle="`${response?.participantName || 'Participant'} (${response?.participantEmail || ''})`"
+      :subtitle="response?.participantEmail && response?.participantEmail !== response?.participantName ? `${response.participantName} (${response.participantEmail})` : (response?.participantName || 'Participant')"
       @close="emit('close')"
     />
   </template>
@@ -48,7 +48,7 @@ const historique = computed(() =>
           <p class="text-sm font-semibold text-slate-900 dark:text-white">
             {{ response.participantName }}
           </p>
-          <p class="text-sm text-slate-500 dark:text-slate-400">
+          <p v-if="response.participantEmail && response.participantEmail !== response.participantName" class="text-sm text-slate-500 dark:text-slate-400">
             {{ response.participantEmail }}
           </p>
         </div>

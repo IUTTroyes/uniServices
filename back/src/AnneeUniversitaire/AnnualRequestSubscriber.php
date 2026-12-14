@@ -47,7 +47,8 @@ final readonly class AnnualRequestSubscriber implements EventSubscriberInterface
             if ($mode === ContexteAnnuel::RESSOURCE && str_starts_with($class, 'QuestionnaireBundle\\ApiDto\\')) {
                 $entity = null;
                 foreach (['questionnaireUuid', 'surveyId'] as $key) {
-                    if ($uuid = $request->attributes->get($key)) $entity = $this->em->getRepository(\QuestionnaireBundle\Entity\Questionnaires\Questionnaire::class)->findOneBy(['uuid' => $uuid]);
+                    // UUID mal formé : pas de recherche (la ressource répondra 404 au lieu d'une erreur de conversion).
+                    if (($uuid = $request->attributes->get($key)) && \Symfony\Component\Uid\Uuid::isValid((string) $uuid)) $entity = $this->em->getRepository(\QuestionnaireBundle\Entity\Questionnaires\Questionnaire::class)->findOneBy(['uuid' => $uuid]);
                 }
                 if ($token = $request->attributes->get('token')) $entity = $this->em->getRepository(\QuestionnaireBundle\Entity\Questionnaires\QuestionnaireInvitation::class)->findOneBy(['token' => $token]);
                 if ($entity !== null && count($years = $this->context->years($entity)) === 1) $request->attributes->set('_annee_universitaire_id', $years[0]);
@@ -93,8 +94,12 @@ final readonly class AnnualRequestSubscriber implements EventSubscriberInterface
     private function normaliser(\Symfony\Component\HttpFoundation\Request $request): void
     {
         $id = $this->context->requireId($request);
+        $filters = $request->attributes->get('_api_filters');
+        if ($filters === null) {
+            $queryString = \ApiPlatform\State\Util\RequestParser::getQueryString($request);
+            $filters = $queryString ? \ApiPlatform\State\Util\RequestParser::parseRequestParams($queryString) : $request->query->all();
+        }
         $request->query->set('anneeUniversitaire', $id);
-        $filters = $request->attributes->get('_api_filters', []);
         $filters['anneeUniversitaire'] = $id;
         $request->attributes->set('_api_filters', $filters);
     }

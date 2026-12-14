@@ -1,5 +1,4 @@
 <script setup>
-import { defineProps } from 'vue';
 import { useRouter } from 'vue-router';
 import { EmptyState } from '@components';
 import Button from 'primevue/button';

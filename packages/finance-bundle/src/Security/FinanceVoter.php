@@ -161,14 +161,50 @@ final class FinanceVoter extends Voter
         $etablissement = $commande->getDepartement()?->getEtablissement() ?? $commande->getService()?->getEtablissement();
         if ($etablissement === null) return false;
         if ($this->permissions->hasAnyPermissionInEtablissement($user, [$role], $etablissement)) return true;
-        // Compatibilité : les gestionnaires historiques restent transversaux dans leur seul établissement.
+        // Rôle porté par un service de l'établissement (ex. le service financier) : toute l'activité de l'établissement.
+        foreach ($user->getEtablissementsPersonnel() as $rattachement) {
+            foreach ($rattachement->getServices() as $affectation) {
+                $service = $affectation->getService();
+                if ($service !== null && $affectation->coherent() && $this->memeEtablissement($service->getEtablissement(), $etablissement)
+                    && $this->permissions->hasAnyPermissionInService($user, [$role], $service)) return true;
+            }
+        }
+        if ($role === self::ROLE_GESTIONNAIRE) {
+            // Gestionnaire attribué sur un département : les seules demandes de ce département.
+            return $this->roleDans($user, $role, $commande->getDepartement());
+        }
+        // Autres rôles (ex. demandeur d'une demande imputée à un service) : un département du même établissement suffit.
         foreach ($user->getDepartementsPersonnel() as $affectation) {
             $department = $affectation->getDepartement();
-            $assigned = $department?->getEtablissement();
-            if (($assigned === $etablissement || ($etablissement->getId() !== null && $assigned?->getId() === $etablissement->getId()))
+            if ($department !== null && $this->memeEtablissement($department->getEtablissement(), $etablissement)
                 && $this->roleDans($user, $role, $department)) return true;
         }
         return false;
+    }
+
+    /**
+     * Établissements où la personne détient le rôle sur l'établissement lui-même ou sur l'un de ses services ;
+     * un rôle détenu sur un département n'en fait pas partie.
+     *
+     * @return list<int>
+     */
+    public function etablissementsAvecRole(Personnel $user, string $role): array
+    {
+        $ids = $this->permissions->etablissementIdsAvecRoles($user, [$role]);
+        foreach ($user->getEtablissementsPersonnel() as $rattachement) {
+            foreach ($rattachement->getServices() as $affectation) {
+                $service = $affectation->getService();
+                if ($service?->getEtablissement()?->getId() !== null && $affectation->coherent()
+                    && $this->permissions->hasAnyPermissionInService($user, [$role], $service)) $ids[] = $service->getEtablissement()->getId();
+            }
+        }
+
+        return array_values(array_unique($ids));
+    }
+
+    private function memeEtablissement(?\App\Entity\Etablissement $a, \App\Entity\Etablissement $b): bool
+    {
+        return $a === $b || ($b->getId() !== null && $a?->getId() === $b->getId());
     }
 
     /** Le rôle donné dans ce département. */
@@ -191,6 +227,6 @@ final class FinanceVoter extends Voter
             }
         }
 
-        return false;
+        return $this->etablissementsAvecRole($user, $role) !== [];
     }
 }

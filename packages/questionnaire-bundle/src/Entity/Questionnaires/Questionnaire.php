@@ -37,8 +37,8 @@ use Symfony\Component\Uid\Uuid;
 #[ApiResource(
     operations: [
         new Get(security: "is_granted('CAN_VIEW_QUESTIONNAIRE', object)", normalizationContext: ['groups' => ['questionnaire:read', 'timestamp:read']]),
-        // Accès défini par les règles locales ; invitations filtrées par DepartmentCollectionAccessExtension.
-        new GetCollection(security: "is_granted('IS_AUTHENTICATED_FULLY')", normalizationContext: ['groups' => ['questionnaire:read', 'timestamp:read']]),
+        // Personnels seulement ; liste filtrée par QuestionnaireCollectionAccessExtension (les étudiants passent par mes-invitations).
+        new GetCollection(security: "is_granted('IS_PERSONNEL')", normalizationContext: ['groups' => ['questionnaire:read', 'timestamp:read']]),
         new Post(securityPostDenormalize: "is_granted('CAN_EDIT_QUESTIONNAIRE', object)", processor: QuestionnaireProcessor::class),
         // Changer de département exige d'être gestionnaire du nouveau département.
         new Patch(security: "is_granted('CAN_EDIT_QUESTIONNAIRE', object)", securityPostDenormalize: "is_granted('CAN_EDIT_QUESTIONNAIRE', object)", processor: QuestionnaireProcessor::class),

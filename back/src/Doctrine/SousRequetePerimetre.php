@@ -21,7 +21,7 @@ final class SousRequetePerimetre
      *
      * @return array{0: QueryBuilder, 1: array<string, string>} la sous-requête et les alias indexés par chemin ('' = racine, 'a', 'a.b', ...)
      */
-    public static function chemin(QueryBuilder $qb, string $class, string $path, string $prefixe = 'perimetre'): array
+    public static function chemin(QueryBuilder $qb, string $class, string $path, string $prefixe = 'perimetre', bool $left = false): array
     {
         $em = $qb->getEntityManager();
         $id = $em->getClassMetadata($class)->getSingleIdentifierFieldName();
@@ -29,22 +29,26 @@ final class SousRequetePerimetre
         $sub = $em->createQueryBuilder()->select($racine.'.'.$id)->from($class, $racine);
         $alias = ['' => $racine];
 
-        return [$sub, $alias + self::joindre($qb, $sub, $racine, $path, $prefixe)];
+        return [$sub, $alias + self::joindre($qb, $sub, $racine, $path, $prefixe, $left)];
     }
 
     /**
-     * Ajoute à la sous-requête des jointures internes depuis $depuis.
+     * Ajoute à la sous-requête des jointures depuis $depuis.
      *
      * @return array<string, string> les alias indexés par chemin relatif à $depuis
      */
-    public static function joindre(QueryBuilder $qb, QueryBuilder $sub, string $depuis, string $path, string $prefixe = 'perimetre'): array
+    public static function joindre(QueryBuilder $qb, QueryBuilder $sub, string $depuis, string $path, string $prefixe = 'perimetre', bool $left = false): array
     {
         $alias = [];
         $courant = $depuis;
         $parcouru = '';
         foreach (explode('.', $path) as $champ) {
             $suivant = self::alias($qb, $prefixe);
-            $sub->innerJoin($courant.'.'.$champ, $suivant);
+            if ($left) {
+                $sub->leftJoin($courant.'.'.$champ, $suivant);
+            } else {
+                $sub->innerJoin($courant.'.'.$champ, $suivant);
+            }
             $parcouru = ltrim($parcouru.'.'.$champ, '.');
             $alias[$parcouru] = $suivant;
             $courant = $suivant;

@@ -11,6 +11,7 @@ import { useUsersStore, useAnneeUnivStore } from '@stores';
 import { getAppTagInfo } from '@utils';
 import { useEtudiantFilters } from '@composables/filters/usersFilters/useEtudiantFilters';
 import { Button } from 'primevue';
+import ToggleSwitch from 'primevue/toggleswitch';
 
 const toast = useToast();
 const route = useRoute();
@@ -42,6 +43,8 @@ const offset = computed(() => limit.value * page.value);
 const FILTERS_DEBOUNCE_MS = 250;
 let filtersDebounceTimeout = null;
 
+const enFormationOnly = ref(true);
+
 const {filters, watchChanges} = useEtudiantFilters();
 watchChanges(async() => {
   if (isInitialLoading.value) return;
@@ -52,6 +55,15 @@ watchChanges(async() => {
   filtersDebounceTimeout = setTimeout(() => {
     getEtudiantsScolarite();
   }, FILTERS_DEBOUNCE_MS);
+});
+
+watch(enFormationOnly, () => {
+  if (isInitialLoading.value) return;
+  page.value = 0;
+  if (filtersDebounceTimeout) {
+    clearTimeout(filtersDebounceTimeout);
+  }
+  getEtudiantsScolarite();
 });
 
 watch(() => filters.value.annee.value, async (newAnneeId, oldAnneeId) => {
@@ -204,6 +216,7 @@ const getEtudiantsScolarite = async () => {
     departement: departementId.value,
     anneeUniversitaire: selectedAnneeUniversitaireId.value,
     actif: true,
+    enFormation: enFormationOnly.value,
     itemsPerPage: limit.value,
     page: page.value + 1,
     filters: filters.value,
@@ -212,13 +225,19 @@ const getEtudiantsScolarite = async () => {
     departement: departementId.value,
     anneeUniversitaire: selectedAnneeUniversitaireId.value,
     actif: true,
+    enFormation: enFormationOnly.value,
     filters: filters.value,
   };
   try {
-    etudiants.value = await getEtudiantsScolariteService(paramsListe, '/liste');
-    nbEtudiants.value = await getEtudiantsScolariteService(paramsCount, '/count');
-    // transformer le tableau en int
-    nbEtudiants.value = Number.parseInt(String(nbEtudiants.value), 10);
+    const listeResponse = await getEtudiantsScolariteService(paramsListe, '/liste');
+    etudiants.value = Array.isArray(listeResponse) ? listeResponse : [];
+    const totalFromListe = listeResponse?.totalItems ?? listeResponse?.totalRecords;
+    if (totalFromListe !== undefined && totalFromListe !== null) {
+      nbEtudiants.value = Number(totalFromListe);
+    } else {
+      const countResponse = await getEtudiantsScolariteService(paramsCount, '/count');
+      nbEtudiants.value = Number.parseInt(String(countResponse?.total ?? countResponse ?? 0), 10) || 0;
+    }
   } catch (error) {
     console.error('Erreur lors du chargement des étudiants :', error);
     hasError.value = true;
@@ -359,6 +378,14 @@ const deleteEtudiant = async etudiant => {
           @update:rows="limit = $event"
           :globalFilterFields="['nom', 'prenom']"
       >
+        <template #header>
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <label for="en-formation-filter" class="flex items-center gap-2 text-sm cursor-pointer select-none">
+              <ToggleSwitch v-model="enFormationOnly" inputId="en-formation-filter" />
+              <span>Uniquement les étudiants en formation</span>
+            </label>
+          </div>
+        </template>
         <template #empty><EmptyState compact icon="pi pi-users" title="Aucun étudiant trouvé." /></template>
         <Column selectionMode="multiple" headerStyle="width: 3rem" />
         <Column field="nom" :showFilterMenu="false" header="Nom" style="min-width: 12rem">

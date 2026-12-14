@@ -213,18 +213,7 @@ Vérifier dans cet ordre :
 
 ### Charger les services du bundle (important)
 
-Après avoir ajouté les fichiers frontend (`assets/manifest.ts`, `assets/widgets/registerWidgets.js`) et les providers backend, s'assurer que le bundle charge son `services.yaml`. Si l'extension du bundle ne charge pas `services.yaml`, les providers backend (par ex. WidgetProvider) ne seront pas taggés et leurs widgets n'apparaîtront pas dans le `WidgetRegistry`.
-
-Exemple d'Extension (packages/<votre-bundle>/src/DependencyInjection/YourBundleExtension.php) :
-
-```php
-use Symfony\Component\Config\FileLocator;
-use Symfony\Component\DependencyInjection\Loader\YamlFileLoader;
-
-$loader = new YamlFileLoader($container, new FileLocator(__DIR__ . '/../Resources/config'));
-$loader->load('routes.yaml');
-$loader->load('services.yaml');
-```
+Après avoir ajouté les fichiers frontend (`assets/manifest.ts`, `assets/widgets/registerWidgets.js`) et les providers backend, s'assurer que le bundle a un `src/Resources/config/services.yaml`. La classe du bundle étend `App\Bundle\ModuleBundle`, qui charge ce fichier s'il existe (voir `docs/architecture/modules.md`). Sans lui, les providers backend (par ex. WidgetProvider) ne seront pas taggés et leurs widgets n'apparaîtront pas dans le `WidgetRegistry`.
 
 Vérifier également que `services.yaml` tagge correctement les providers, p.ex. :
 

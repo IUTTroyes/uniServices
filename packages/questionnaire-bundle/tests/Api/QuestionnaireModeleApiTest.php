@@ -67,7 +67,8 @@ final class QuestionnaireModeleApiTest extends QuestionnaireApiTestCase
         $this->enregistrer();
 
         foreach ([2025 => 3, 2026 => 5] as $annee => $valeur) {
-            $this->em->getConnection()->executeStatement('UPDATE structure_annee_universitaire SET actif = (id = ?)', [$annees[$annee]->getId()]);
+            // La campagne est créée dans l'année sélectionnée (règle commune du contexte annuel).
+            $this->selectionnerAnnee($annees[$annee]);
             $c = $this->json($this->requete('POST', '/api/questionnaires/'.$modele->getUuidString().'/instancier', $gestionnaire, ['title' => 'Satisfaction '.$annee]));
             $campagne = $this->em->getRepository(Questionnaire::class)->findOneBy(['uuid' => \Symfony\Component\Uid\Uuid::fromString($c['uuid'])]);
             [$invitation] = $this->publier($campagne, $gestionnaire, ['repondant'.$annee.'@exemple.test']);

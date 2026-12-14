@@ -44,8 +44,17 @@ const activeFiltersList = computed(() => {
   }
   if (props.filters.mode === 'students') {
     if (props.filters.studentFilters.semester) {
-      const match = props.students.find((s: any) => s.semestre === props.filters.studentFilters.semester);
-      list.push(match?.semestreLibelle ? `Semestre: ${match.semestreLibelle}` : `Semestre #${props.filters.studentFilters.semester}`);
+      const targetSem = String(props.filters.studentFilters.semester);
+      const match = props.filteredStudents[0]
+        ?? props.students.find((s: any) =>
+          String(s.semestre) === targetSem ||
+          (Array.isArray(s.semestres) && s.semestres.some((sem: any) => String(sem.id) === targetSem))
+        );
+      const semMatch = Array.isArray(match?.semestres)
+        ? match.semestres.find((sem: any) => String(sem.id) === targetSem)
+        : null;
+      const semLibelle = semMatch?.libelle || match?.semestreLibelle;
+      list.push(semLibelle ? `Semestre: ${semLibelle}` : `Semestre #${props.filters.studentFilters.semester}`);
     }
     if (props.filters.studentFilters.groupType) {
       list.push(`Type: ${props.filters.studentFilters.groupType}`);
