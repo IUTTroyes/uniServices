@@ -64,6 +64,17 @@ final class CatalogueRolesDocumentationTest extends TestCase
         return array_values(array_unique($m[0]));
     }
 
+    /** @return list<string> Niveaux cités dans la colonne « Attribution » (Instance, Établissement, Service, Département). */
+    private static function niveauxCites(string $attribution): array
+    {
+        $niveaux = [];
+        foreach (['instance' => PermissionDefinition::INSTANCE, 'établissement' => PermissionDefinition::ETABLISSEMENT,
+                     'service' => PermissionDefinition::SERVICE, 'département' => PermissionDefinition::DEPARTEMENT] as $mot => $niveau) {
+            if (preg_match('/\b'.$mot.'\b/iu', $attribution)) $niveaux[] = $niveau;
+        }
+        return $niveaux;
+    }
+
     public function testChaqueRoleDuRegistreEstDecritDansLeCatalogue(): void
     {
         $lignes = self::lignesCatalogue();
@@ -75,6 +86,10 @@ final class CatalogueRolesDocumentationTest extends TestCase
             self::assertEqualsCanonicalizing($definition->getInheritedRoles(), self::rolesCites($herite), 'Héritages de '.$role);
             if ($definition->isCalcule()) self::assertStringContainsString('Calculé', $attribution, $role);
             if ($definition->isDefaultAccess()) self::assertStringContainsString('par défaut', $attribution, $role);
+            if (!$definition->isCalcule()) self::assertEqualsCanonicalizing($definition->getNiveaux(), self::niveauxCites($attribution), 'Niveaux d’attribution de '.$role);
+            // Groupe de fonction (écrans d'attribution) : obligatoire pour un rôle attribuable, absent pour un rôle calculé.
+            if ($definition->isCalcule()) self::assertNull($definition->getGroupe(), $role);
+            else self::assertArrayHasKey((string) $definition->getGroupe(), PermissionDefinition::GROUPES, 'Groupe de fonction de '.$role);
         }
         self::assertSame([], array_values(array_diff(array_keys($lignes), array_keys(self::registre()->getPermissions()))), 'Rôles du catalogue absents du registre.');
     }
