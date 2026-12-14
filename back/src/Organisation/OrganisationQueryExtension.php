@@ -7,7 +7,6 @@ use ApiPlatform\Doctrine\Orm\Extension\QueryItemExtensionInterface;
 use ApiPlatform\Doctrine\Orm\Util\QueryNameGeneratorInterface;
 use ApiPlatform\Metadata\Operation;
 use App\Entity\Users\Personnel;
-use Doctrine\ORM\Query\Expr\Join;
 use Doctrine\ORM\QueryBuilder;
 use Symfony\Bundle\SecurityBundle\Security;
 
@@ -47,8 +46,11 @@ final class OrganisationQueryExtension implements QueryCollectionExtensionInterf
             else $qb->andWhere('1 = 0');
             return;
         }
-        $alias = $qb->getRootAliases()[0];
-        $root = $alias;
+        $root = $qb->getRootAliases()[0];
+        if ($class === \App\Entity\Scolarite\ScolEnseignement::class) {
+            \App\Doctrine\PerimetreEnseignement::contraindre($qb, $root, $path, $etablissement->getId());
+            return;
+        }
         $national = $class === \UnifolioBundle\Entity\PortfolioModele::class;
         // Questionnaire d'établissement (sans département) et sa structure : rattachés à l'instance, pas à un département.
         $sansDepartement = in_array($class, [
@@ -56,47 +58,21 @@ final class OrganisationQueryExtension implements QueryCollectionExtensionInterf
             \QuestionnaireBundle\Entity\Questionnaires\QuestionnaireSection::class,
             \QuestionnaireBundle\Entity\Questionnaires\QuestionnaireQuestion::class,
         ], true);
-        $proprietaireDepartement = null;
-        $useLeftJoin = $national || $personalEvent || $class === Personnel::class || $sansDepartement;
-        foreach (explode('.', $path) as $association) {
-            if ($association === 'departement') $proprietaireDepartement = $alias;
-            if ($useLeftJoin) {
-                $next = $names->generateJoinAlias('organisation');
-                $qb->leftJoin($alias.'.'.$association, $next);
-            } else {
-                $next = $this->getOrCreateInnerJoin($qb, $names, $alias, $association);
-            }
-            $alias = $next;
-        }
+        [$sub, $aliases] = \App\Doctrine\SousRequetePerimetre::chemin($qb, $class, $path, 'organisation', $sansDepartement);
         $parameter = $names->generateParameterName('organisation');
-        $condition = $alias.'.id = :'.$parameter;
+        $sub->andWhere($aliases[$path].'.id = :'.$parameter);
+        if ($sansDepartement) {
+            $parent = substr($path, 0, -strlen('departement.etablissement'));
+            $sub->orWhere($aliases[rtrim($parent, '.')].'.departement IS NULL');
+        }
+        $condition = \App\Doctrine\SousRequetePerimetre::condition($qb, $class, $root, $sub);
         if ($personalCondition !== null) $condition = '('.$condition.' OR '.$personalCondition.')';
         if ($national) $condition = '('.$condition.' OR '.$root.'.departement IS NULL)';
-        if ($sansDepartement && $proprietaireDepartement !== null) $condition = '('.$condition.' OR '.$proprietaireDepartement.'.departement IS NULL)';
         if ($class === Personnel::class) {
             $selfParameter = $names->generateParameterName('organisationSelf');
             $condition = '('.$condition.' OR '.$root.'.id = :'.$selfParameter.')';
             $qb->setParameter($selfParameter, $user->getId());
         }
         $qb->andWhere($condition)->setParameter($parameter, $etablissement->getId());
-        $qb->distinct();
-    }
-
-    private function getOrCreateInnerJoin(QueryBuilder $qb, QueryNameGeneratorInterface $names, string $fromAlias, string $association): string
-    {
-        $target = $fromAlias.'.'.$association;
-        foreach ($qb->getDQLPart('join') as $joins) {
-            foreach ($joins as $join) {
-                if ($join->getJoin() === $target && $join->getJoinType() === Join::INNER_JOIN && empty($join->getCondition())) {
-                    return $join->getAlias();
-                }
-            }
-        }
-        do {
-            $next = $names->generateJoinAlias('organisation');
-        } while (in_array($next, $qb->getAllAliases(), true));
-        $qb->innerJoin($target, $next);
-
-        return $next;
     }
 }

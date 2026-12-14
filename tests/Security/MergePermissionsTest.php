@@ -165,7 +165,7 @@ final class MergePermissionsTest extends TestCase
         self::assertFalse($voter->allows(QuestionnaireVoter::CAN_EDIT_QUESTIONNAIRE, $q, $user));
         self::assertFalse($voter->allows(QuestionnaireVoter::DELETE, $q, $user));
         // La direction du département voit les résultats sans gérer le questionnaire.
-        $chef = $this->user(['ROLE_CHEF_DEPT']);
+        $chef = $this->user(['ROLE_CHEF_DEPARTEMENT']);
         self::assertTrue($voter->allows(QuestionnaireVoter::SYNTHESE, $q, $chef));
         self::assertFalse($voter->allows(QuestionnaireVoter::MANAGE, $q, $chef));
         $gestionnaire = $this->user(['ROLE_QUESTIONNAIRE_MANAGER'], ['intranet', 'questionnaire']);
@@ -188,14 +188,18 @@ final class MergePermissionsTest extends TestCase
         self::assertTrue($voter->allows(StageVoter::STAGE_ETUDIANT_EDIT, $stage, $etudiant));
         self::assertFalse($voter->allows(StageVoter::STAGE_ETUDIANT_EDIT, $stage, new Etudiant()));
         self::assertFalse($voter->allows(StageVoter::STAGE_ETUDIANT_MANAGE, $stage, $etudiant));
-        self::assertTrue($voter->allows(StageVoter::STAGE_ETUDIANT_MANAGE, $stage, $this->user(['ROLE_CHEF_DEPT'])));
+        self::assertTrue($voter->allows(StageVoter::STAGE_ETUDIANT_MANAGE, $stage, $this->user(['ROLE_CHEF_DEPARTEMENT'])));
     }
 
-    public function testSuperAdminHorsDepartementActifConserveSesDroits(): void
+    public function testSuperAdminSeulementAuNiveauInstance(): void
     {
+        // SUPER_ADMIN enregistré sur une affectation de département n'a plus d'effet : il se donne au niveau instance.
         $user = $this->user([]);
         $user->addDepartementPersonnel((new StructureDepartementPersonnel())->setDepartement($this->b)
             ->setPermissions(['SUPER_ADMIN'])->setPackages(['intranet'])->setDefaut(false));
+        self::assertFalse((new FinanceVoter($this->permissions))->allows(FinanceVoter::BC_GERER, new FinanceBonCommande(), $user));
+        self::assertFalse((new QuestionnaireVoter($this->permissions))->allows(QuestionnaireVoter::MANAGE, new Questionnaire(), $user));
+        $user->setInstancePermissions(['SUPER_ADMIN']);
         self::assertTrue((new FinanceVoter($this->permissions))->allows(FinanceVoter::BC_GERER, new FinanceBonCommande(), $user));
         self::assertTrue((new QuestionnaireVoter($this->permissions))->allows(QuestionnaireVoter::MANAGE, new Questionnaire(), $user));
     }
@@ -255,7 +259,7 @@ final class MergePermissionsTest extends TestCase
             $this->createMock(\Doctrine\ORM\EntityManagerInterface::class), $security,
         );
         // La gestion est réservée au gestionnaire des questionnaires, et seulement dans son département.
-        self::assertFalse($voter->allows(QuestionnaireVoter::CAN_EDIT_QUESTIONNAIRE, (new Questionnaire())->setDepartement($this->a), $this->user(['ROLE_CHEF_DEPT'])));
+        self::assertFalse($voter->allows(QuestionnaireVoter::CAN_EDIT_QUESTIONNAIRE, (new Questionnaire())->setDepartement($this->a), $this->user(['ROLE_CHEF_DEPARTEMENT'])));
         self::assertTrue($voter->allows(QuestionnaireVoter::CAN_EDIT_QUESTIONNAIRE, (new Questionnaire())->setDepartement($this->a), $gestionnaire));
         self::assertFalse($voter->allows(QuestionnaireVoter::CAN_EDIT_QUESTIONNAIRE, $q, $gestionnaire));
         $this->expectException(\Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException::class);

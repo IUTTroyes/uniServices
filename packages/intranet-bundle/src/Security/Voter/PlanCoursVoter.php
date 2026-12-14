@@ -46,7 +46,7 @@ final class PlanCoursVoter extends Voter
         }
 
         if ($this->permissions->hasAnyPermissionForTeaching(
-            $user, $teaching, ['ROLE_ADMIN', 'ROLE_CHEF_DEPT', 'ROLE_DIRECTEUR_ETUDES', 'ROLE_RESP_PARCOURS'],
+            $user, $teaching, ['ROLE_CHEF_DEPARTEMENT', 'ROLE_DIRECTEUR_ETUDES', 'ROLE_RESP_PARCOURS'],
         )) {
             return true;
         }

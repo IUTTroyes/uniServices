@@ -19,7 +19,7 @@ const authMenu = {
       label: 'Configuration',
       icon: 'pi pi-fw pi-sliders-h',
       to: '/auth/configuration/',
-      permission: 'SUPER_ADMIN'
+      permission: 'canAccessConfiguration'
     }
   ]
 };

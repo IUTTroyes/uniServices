@@ -7,6 +7,7 @@ import { tools } from '@config/uniServices.js';
 import { getWidgetDataByCodeService, getActualitesService } from '@requests';
 import { useUsersStore, useAnneeUnivStore, useEtablissementStore, usePortailDashboardStore } from "@stores";
 import { formatDateLong } from "@helpers/date";
+import { hasPermission } from '@utils/permissions';
 
 const router = useRouter();
 const route = useRoute();
@@ -177,7 +178,7 @@ watch(() => route.path, async (newPath, oldPath) => {
                   <i class="pi pi-arrow-right ml-auto shrink-0 text-muted-color text-xs" aria-hidden="true" />
                 </a>
 
-                <div v-if="userStore.isSuperAdmin" class="flex flex-col gap-4">
+                <div v-if="hasPermission('canAccessConfiguration')" class="flex flex-col gap-4">
                   <a @click="router.push('/configuration')" class="flex items-center gap-3 p-1.5 border rounded-md transition-colors duration-200 hover:bg-surface-400/20 hover:cursor-pointer">
               <span class="flex items-center justify-center shrink-0 w-10 h-10 border rounded-md text-lg bg-surface-100 text-surface-800" aria-hidden="true">
                 <i class="pi pi-cog" />

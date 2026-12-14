@@ -54,6 +54,8 @@ final class StructureMembresController extends AbstractController
             'rolesReserves' => StructureMembres::ROLES_RESERVES,
             'modules' => $this->modules->modules(),
             'superAdmin' => $this->estSuperAdmin(),
+            'adminEtablissement' => $this->administre($structure),
+            'rolesSuperAdminSeul' => UserEffectivePermissionService::ROLES_SUPER_ADMIN_SEUL,
             'membres' => $this->membres->membres($structure),
         ]);
     }
@@ -76,7 +78,7 @@ final class StructureMembresController extends AbstractController
         $permissions = $data['permissions'] ?? [];
         $packages = $data['packages'] ?? [];
         if (!is_array($permissions) || !is_array($packages)) throw new \Symfony\Component\HttpKernel\Exception\BadRequestHttpException('Listes attendues.');
-        $this->membres->enregistrerMembre($structure, $membre, $permissions, $packages, $this->estSuperAdmin());
+        $this->membres->enregistrerMembre($structure, $membre, $permissions, $packages, $this->estSuperAdmin(), $this->administre($structure));
         $this->em->flush();
         return $this->json($this->membres->membres($structure));
     }
@@ -87,20 +89,31 @@ final class StructureMembresController extends AbstractController
         $structure = $this->membres->trouver($type, $id);
         $this->denyAccessUnlessGranted(StructureMembresVoter::GERER_MEMBRES, $structure);
         $membre = $this->em->find(Personnel::class, $personnel) ?? throw new NotFoundHttpException('Personnel introuvable.');
-        $this->membres->retirerMembre($structure, $membre, $this->estSuperAdmin());
+        $this->membres->retirerMembre($structure, $membre, $this->estSuperAdmin(), $this->administre($structure));
         $this->em->flush();
         return $this->json($this->membres->membres($structure));
     }
 
-    /** Désigne la direction d'une structure (liste complète des personnels) : configuration de l'établissement. */
+    /**
+     * Désigne la direction d'une structure (liste complète des personnels) : configuration de l'établissement.
+     * L'administrateur de l'établissement ne désigne que des personnels déjà rattachés à cet établissement.
+     */
     #[Route('/api/organisation/structures/{type}/{id}/direction', methods: ['PUT'], requirements: ['type' => self::TYPE, 'id' => '\d+'])]
-    #[IsGranted('SUPER_ADMIN')]
     public function direction(string $type, int $id, Request $request): JsonResponse
     {
         $structure = $this->membres->trouver($type, $id);
+        $this->denyAccessUnlessGranted(\App\Security\EtablissementVoter::CONFIGURER, $structure->getEtablissement());
         $direction = $request->toArray()['direction'] ?? null;
         if (!is_array($direction) || !array_is_list($direction) || array_filter($direction, static fn ($v) => !is_int($v) || $v < 1) !== []) {
             throw new \Symfony\Component\HttpKernel\Exception\BadRequestHttpException('Direction invalide.');
+        }
+        if (!$this->estSuperAdmin()) {
+            foreach ($direction as $personnelId) {
+                $p = $this->em->find(Personnel::class, $personnelId) ?? throw new NotFoundHttpException('Personnel introuvable.');
+                if (!$p->appartientAEtablissement($structure->getEtablissement())) {
+                    throw new \Symfony\Component\HttpKernel\Exception\BadRequestHttpException('Ce personnel n’est pas rattaché à l’établissement.');
+                }
+            }
         }
         $this->membres->definirDirection($structure, $direction);
         $this->em->flush();
@@ -108,6 +121,13 @@ final class StructureMembresController extends AbstractController
             static fn (Personnel $p) => ['id' => $p->getId(), 'libelle' => trim($p->getNom().' '.$p->getPrenom())],
             $this->membres->direction($structure),
         ));
+    }
+
+    /** ROLE_ETAB_ADMIN sur l'établissement de la structure (hors super administrateur). */
+    private function administre(\App\Entity\Structure\StructureDepartement|\App\Entity\Structure\StructureService $structure): bool
+    {
+        $user = $this->getUser();
+        return $user instanceof Personnel && $this->permissions->estAdminEtablissement($user, $structure->getEtablissement());
     }
 
     private function estSuperAdmin(): bool

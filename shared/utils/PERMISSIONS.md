@@ -27,35 +27,30 @@ Le catalogue des propriétés côté Vue est centralisé dans `roleCatalog.js`. 
 
 | Responsabilité | Propriété Vue | Rôle serveur | Portée / accès associé |
 |---|---|---|---|
-| Enseignant | `isEnseignant` | `ROLE_TEACHER` | Fonction explicite et cumulable avec BIATSS ; accès à « Mon activité » |
-| BIATSS | `isBiatss` | `ROLE_BIATSS` | Fonction explicite et cumulable avec Enseignant |
-| Directeur de l’IUT | `isDirecteurIut` | `ROLE_DIRECTEUR_IUT` | Direction IUT sur les départements affectés |
-| Directeur adjoint de l’IUT | `isDirecteurAdjointIut` | `ROLE_DIRECTEUR_ADJOINT_IUT` | Direction IUT sur les départements affectés |
-| Chef des services administratifs | `isChefServicesAdministratifs` | `ROLE_CHEF_SERVICES_ADMINISTRATIFS` | Direction IUT sur les départements affectés |
-| Chef de département | `isChefDepartement` | `ROLE_CHEF_DEPARTEMENT` | Département, fonctions de direction prévues par les voters |
+| Enseignant | `isEnseignant` | `ROLE_TEACHER` | Rôle calculé (catégorie Enseignant ou prévisionnel de l’année active), cumulable avec BIATSS ; accès à « Mon activité » |
+| BIATSS | `isBiatss` | `ROLE_BIATSS` | Rôle calculé (catégorie BIATSS), cumulable avec Enseignant |
+| Directeur de l’IUT | `isDirecteurIut` | `ROLE_DIRECTEUR_IUT` | Rattachement d’établissement ; inclut Administrateur de l’établissement |
+| Chef des services administratifs | `isChefServicesAdministratifs` | `ROLE_CHEF_SERVICES_ADMINISTRATIFS` | Rattachement d’établissement ; inclut Administrateur de l’établissement |
+| Chef de département | `isChefDepartement` | `ROLE_CHEF_DEPARTEMENT` | Département (ou tout l’établissement), direction et gestion complète du département |
 | Directeur des études | `isDirecteurEtudes` | `ROLE_DIRECTEUR_ETUDES` | Département, fonctions pédagogiques prévues par les voters |
 | Responsable de parcours | `isRespParcours` | `ROLE_RESP_PARCOURS` | **Un ou plusieurs diplômes du département**, contrôle de chaque ressource |
 | Assistant de formation | `isAssistant` | `ROLE_ASSISTANT` | Département, fonctions administratives existantes |
-| Référent UniServices | `isReferent` | `ROLE_REFERENT` | Coordination, aucun accès super administrateur implicite |
-| Référent Edusign | `isEdusign` | `ROLE_EDUSIGN` | Fonctions Edusign explicitement protégées |
-| Responsable des absences | `isAbsence` | `ROLE_ABSENCE` | Gestion des absences |
+| Administrateur de l’établissement | `isEtabAdmin` | `ROLE_ETAB_ADMIN` | Établissements listés dans `etablissementsAdministres` du contexte de sécurité ; ouvre `canAccessConfiguration` (le serveur limite à ces établissements) |
+| Référent Edusign | `isEdusign` | `ROLE_EDUSIGN` | Aucun effet serveur aujourd’hui, conservé pour la fonctionnalité Edusign |
+| Responsable des absences | `isAbsence` | `ROLE_ABSENCE` | Absences et justificatifs du département (lecture, saisie, modification ; pas de suppression) |
 | Responsable des stages | `isStage` | `ROLE_STAGE_MANAGER` | Gestion des stages, application `stage` / `stages` |
 | Responsable des emplois du temps | `isEdt` | `ROLE_EDT` | Fonctions EDT prévues par les voters |
 | Responsable des notes | `isNote` | `ROLE_NOTES_MANAGER` | Gestion des évaluations et notes prévue par les voters |
-| Référent communication | `isRelaiComm` | `ROLE_RELAI_COMM` | Coordination de la communication |
-| Référent Intranet | `isReferentIntranet` | `ROLE_REFERENT_INTRANET` | Coordination Intranet |
+| Référent communication | `isRelaiComm` | `ROLE_RELAI_COMM` | Actualités des départements de l'établissement (attribué à l'établissement) |
 | Référent Portfolio | `isReferentPortfolio` | `ROLE_REFERENT_PORTFOLIO` | Coordination Portfolio, application `unifolio` |
-| Référent Projet | `isReferentProjet` | `ROLE_REFERENT_PROJET` | Coordination des projets |
-| Service informatique | `isInformatique` | `ROLE_INFORMATIQUE` | Accès explicitement associés au service, aucun super administrateur implicite |
-| Service comptabilité | `isCompta` | `ROLE_COMPTA` | Fonctions comptables existantes, compatibilité `ROLE_COMPTABILITE` |
-| Service qualité | `isQualite` | `ROLE_QUALITE` | Fonctions qualité explicitement protégées |
-| Service scolarité | `isScolarite` | `ROLE_SCOLARITE` | Gestion de la scolarité |
-| Direction (historique) | `isDirection` | `ROLE_DIRECTION` | Fonctions de direction existantes |
-| Super administrateur | `isSuperAdmin` | `SUPER_ADMIN` | Administration technique, attribuée dans le département actif |
+| Heures du prévisionnel (HRS) | `isPrevisionnelHrs` | `ROLE_PREVISIONNEL_HRS` | Rattachement d’établissement ; heures du prévisionnel |
+| Gestionnaire des documents | `isDocumentManager` | `ROLE_DOCUMENT_MANAGER` | Rattachement d’établissement ; documents d’établissement |
+| Service scolarité | `isScolarite` | `ROLE_SCOLARITE` | Lecture seule des dossiers étudiants de l'établissement (attribué à l'établissement) |
+| Super administrateur | `isSuperAdmin` | `SUPER_ADMIN` | Habilitation d’instance uniquement |
 
-Les nouvelles responsabilités de coordination sont définies et attribuables ; leur attribution ne crée **pas** d'autorisation d'écriture sur tous les objets d'un bundle. Une nouvelle action doit être protégée explicitement côté serveur et, pour l'affichage, côté Vue. Le référent Portfolio n'hérite pas automatiquement des rôles de correcteur/publication ; le service informatique n'hérite pas automatiquement de l'administration Helpdesk ; la comptabilité n'hérite pas automatiquement de la validation financière.
+Les nouvelles responsabilités de coordination sont définies et attribuables ; leur attribution ne crée **pas** d'autorisation d'écriture sur tous les objets d'un bundle. Une nouvelle action doit être protégée explicitement côté serveur et, pour l'affichage, côté Vue. Le référent Portfolio n'hérite pas automatiquement des rôles de correcteur/publication ; le rôle Heures du prévisionnel n'hérite pas de la validation financière.
 
-Les anciens noms `ROLE_NOTE` / `ROLE_RESP_NOTES` et `ROLE_STAGE` sont convertis lors de la résolution vers `ROLE_NOTES_MANAGER` et `ROLE_STAGE_MANAGER`. Les données historiques ne sont pas supprimées.
+Aucun ancien nom n'est converti à la lecture : les données sont reprises par `php bin/console app:roles:migrer` (voir `docs/ROLES_ET_ACCES.md` §5.3 et §10). Chaque rôle déclare ses niveaux d'attribution (`niveaux`, renvoyé par `GET /api/security/permissions`) ; les écrans d'attribution ne proposent que les rôles du niveau concerné.
 
 ## Responsable de parcours : rattachement obligatoire
 
@@ -101,9 +96,9 @@ userStore.isResponsableParcours(diplome);
 
 Les permissions existantes `canViewAdministration`, `canViewEtudiantDetails`, `canEditEtudiantDetails`, `canViewPersonnelDetails`, `canEditPersonnelDetails`, `canViewNotes` et `canEditAbsences` restent disponibles. Une branche basée sur le responsable de parcours exige le contexte du diplôme, sauf `canViewAdministration` qui permet uniquement d'ouvrir la navigation lorsqu'une responsabilité valide existe. Cette permission de navigation ne doit jamais servir à autoriser une opération sur des données.
 
-Les points d'accès dédiés sont `canManageStages`, `canManageEdt`, `canManageNotes`, `canUseEdusign`, `canCoordinateUniservices`, `canCoordinateIntranet`, `canCoordinatePortfolio`, `canCoordinateProjet`, `canManageCommunication`, `canAccessInformatique`, `canAccessComptabilite` et `canAccessQualite`. Ils ne remplacent pas les voters des actions serveur.
+Les points d'accès dédiés sont `canManageStages`, `canManageEdt`, `canManageNotes`, `canUseEdusign`, `canCoordinatePortfolio` et `canManageActualites` (chef de département ou référent communication, comme `StructureVoter::CAN_MANAGE_DEPARTEMENT_ACTUALITE`). Ils ne remplacent pas les voters des actions serveur.
 
-Les modules ajoutent leurs propres composites : `canCreateFinanceDemande`, `canManageQuestionnaires` (mêmes rôles que `QuestionnaireAccess`), `canViewAllQuestionnaires`, `canCoordinateStages` et `canViewAllDepartements`. Un composite peut citer un rôle de module absent du catalogue de simulation sous sa forme brute (`ROLE_FINANCE_DEMANDEUR`). Un composant ne teste jamais un rôle ou une propriété `userStore.isXxx` directement : il passe par une clé du catalogue ou un composite. Le préfixe `instance:` vérifie une permission d'instance (tous établissements) : `instance:ROLE_DOCUMENT_MANAGER`.
+Les modules ajoutent leurs propres composites : `canCreateFinanceDemande`, `canManageQuestionnaires` (mêmes rôles que `QuestionnaireAccess`), `canViewAllQuestionnaires`, `canCoordinateStages` et `canViewAllDepartements`. Un composite peut citer un rôle de module absent du catalogue de simulation sous sa forme brute (`ROLE_FINANCE_DEMANDEUR`). Un composant ne teste jamais un rôle ou une propriété `userStore.isXxx` directement : il passe par une clé du catalogue ou un composite. Le préfixe `instance:` vérifie une permission d'instance (tous établissements) : `instance:ROLE_DOCUMENT_MANAGER`. Le préfixe `etablissement:` vérifie un rôle porté par le rattachement à l'établissement courant (`etablissementPermissions` du contexte de sécurité) : `canViewAllQuestionnaires` utilise `etablissement:ROLE_QUESTIONNAIRE_MANAGER`, un gestionnaire de département n'a donc pas la vue « tous départements ».
 
 ```js
 hasPermission('isAssistant');
@@ -195,20 +190,22 @@ Questionnaires conserve ses vues métier « Pilotage Qualité », « Mes Évalua
 
 ### Fonctions Enseignant et BIATSS
 
-`Personnel` reste le type du compte. `ROLE_TEACHER` (Enseignant) et `ROLE_BIATSS` sont des fonctions attribuées explicitement sur l’affectation départementale ; elles ne sont pas exclusives. Activer Intranet, être permanent, avoir une responsabilité ou être super administrateur n’attribue pas automatiquement la fonction Enseignant.
+`Personnel` reste le type du compte. Sa catégorie (`Personnel.categorie` : Enseignant, BIATSS ou à renseigner) est un attribut de la personne. `ROLE_TEACHER` et `ROLE_BIATSS` sont des rôles calculés par le serveur, plus attribués sur les affectations ; ils ne sont pas exclusifs :
 
-Exemples d’affectations :
+- `ROLE_BIATSS` : catégorie BIATSS ;
+- `ROLE_TEACHER` : catégorie Enseignant, ou au moins un prévisionnel sur l’année universitaire active.
 
-- Enseignant sans responsabilité : `ROLE_TEACHER` → « Mon activité ».
-- BIATSS informatique : `ROLE_BIATSS`, `ROLE_INFORMATIQUE` → « Mon espace BIATSS » avec une section Informatique.
-- BIATSS informatique donnant des cours : `ROLE_BIATSS`, `ROLE_INFORMATIQUE`, `ROLE_TEACHER` → « Mon espace BIATSS » et « Mon activité », enrichis de la section Informatique.
-- BIATSS : `ROLE_BIATSS` → « Mon espace BIATSS », sans outils d’enseignement.
+Exemples :
 
-Les fonctions sont disponibles dans la gestion des accès (cases indépendantes). Les propriétés `userStore.isEnseignant` et `userStore.isBiatss`, ainsi que `hasPermission('isEnseignant')` / `hasPermission('isBiatss')`, vérifient les rôles explicites du département actif. Elles ne bénéficient pas de la dérogation automatique super administrateur. Le retrait du rôle Enseignant masque immédiatement « Mon activité ». Questionnaires applique la même règle à « Mes Évaluations » ; un BIATSS qualité conserve son espace de pilotage sans être assimilé à un enseignant.
+- Enseignant sans responsabilité : catégorie Enseignant → « Mon activité ».
+- BIATSS donnant des cours : catégorie BIATSS + un prévisionnel sur l’année active → « Mon espace BIATSS » et « Mon activité ».
+- BIATSS sans prévisionnel : « Mon espace BIATSS », sans outils d’enseignement.
 
-Les filtres API `enseignant=true` et `biatss=true` utilisent ces rôles, avec le département demandé lorsqu’il est fourni. Ils peuvent être combinés pour retrouver les BIATSS qui enseignent. Le statut administratif `Personnel.statut` (MCF, BIATSS, etc.) est conservé indépendamment et ne sert plus à exclure les BIATSS des listes d’enseignants.
+La catégorie se renseigne à la création du personnel et dans « Droits et affectations » ; le catalogue des permissions marque ces rôles `calcule` et la gestion des accès ne les propose plus. Ils figurent dans les rôles effectifs renvoyés par le serveur : `userStore.isEnseignant` / `userStore.isBiatss` et `hasPermission('isEnseignant')` / `hasPermission('isBiatss')` les lisent sans dérogation automatique super administrateur. La simulation de rôles reste disponible.
 
-**Transition des comptes existants :** `ROLE_TEACHER` n’est plus accordé par défaut à tous les personnels. Compléter les affectations avec Enseignant et/ou BIATSS dans la gestion des accès, puis recharger le contexte de sécurité. Les attributions déjà explicites restent valables. Aucune affectation n’est inventée à partir du statut administratif et aucune base de données n’est modifiée automatiquement. Aucun changement de schéma n’est nécessaire.
+Les filtres API `enseignant=true` (catégorie Enseignant ou prévisionnel de l’année active) et `biatss=true` (catégorie BIATSS) peuvent être combinés pour retrouver les BIATSS qui enseignent. Le statut administratif `Personnel.statut` reste indépendant ; il n’a servi qu’à la reprise initiale de la catégorie.
+
+**Transition :** les anciens `ROLE_TEACHER` / `ROLE_BIATSS` encore présents dans les affectations sont ignorés. La commande `app:personnel:categorie-rapport` liste les personnels dont la catégorie reste à renseigner. Voir `docs/ROLES_ET_ACCES.md`.
 
 
 ### Types de compte distincts des rôles attribuables
@@ -229,30 +226,25 @@ hasPermission('isEtudiant');
 <div v-permission="'isEtudiant'">Contenu réservé aux étudiants</div>
 ```
 
-Côté Symfony, utiliser `is_granted('IS_PERSONNEL')` ou `is_granted('IS_ETUDIANT')`. `UserTypeVoter` se fonde sur la classe du compte authentifié (`Personnel` / `Etudiant`) : aucun rôle et aucune dérogation super administrateur ne changent son type. Les règles des documents qui utilisaient `ROLE_PERSONNEL` ont été adaptées à `IS_PERSONNEL`.
+Côté Symfony, utiliser `is_granted('IS_PERSONNEL')` ou `is_granted('IS_ETUDIANT')`. `UserTypeVoter` se fonde sur la classe du compte authentifié (`Personnel` / `Etudiant`) : aucun rôle et aucune dérogation super administrateur ne changent son type. Les règles des documents utilisent `IS_PERSONNEL`.
 
-Le contexte de sécurité d’un étudiant ne fabrique plus de rôle `ROLE_ETUDIANT`. Les créations, imports et fixtures d’étudiants n’en attribuent plus. Les anciens `ROLE_PERSONNEL` / `ROLE_ETUDIANT` déjà stockés sont ignorés à la lecture et écartés à la sauvegarde. Les contrôles `hasRole` ne doivent plus être utilisés pour tester un type.
+Le contexte de sécurité d’un étudiant ne fabrique aucun rôle. Les créations, imports et fixtures d’étudiants n’en attribuent plus. Les anciens types de compte encore stockés sont retirés par `app:roles:migrer`. Les contrôles `hasRole` ne doivent plus être utilisés pour tester un type.
 
 La simulation de rôles concerne seulement les rôles métier d’un personnel : elle ne transforme jamais un personnel en étudiant ni un étudiant en personnel. Pour tester un parcours étudiant, utiliser un véritable compte étudiant. Le simulateur local de Stages qui mélangeait types et rôles a été supprimé ; le menu commun de simulation reste disponible aux personnels administrateurs.
 
 Aucune modification de schéma ni attribution de rôle Personnel/Étudiant n’est nécessaire. Recharger le contexte de sécurité après mise à jour.
 
 
-### Deux groupes de direction distincts, mêmes permissions départementales
+### Deux groupes de direction distincts
 
-La direction du département regroupe exclusivement le chef de département (`ROLE_CHEF_DEPARTEMENT`, avec l’alias historique `ROLE_CHEF_DEPT`) et les directeurs d’études (`ROLE_DIRECTEUR_ETUDES`).
+La direction du département regroupe le chef de département (`ROLE_CHEF_DEPARTEMENT`) et les directeurs d’études (`ROLE_DIRECTEUR_ETUDES`), attribués sur l’affectation de département (ou, pour tout l’établissement, sur le rattachement d’établissement).
 
-La direction de l’IUT regroupe trois fonctions séparées et attribuables :
+La direction de l’IUT regroupe deux fonctions, attribuées sur le **rattachement d’établissement** (Configuration → Accès ou fiche établissement → Personnels) par le super administrateur :
 
 - Directeur : `ROLE_DIRECTEUR_IUT` (`isDirecteurIut`).
-- Directeur adjoint : `ROLE_DIRECTEUR_ADJOINT_IUT` (`isDirecteurAdjointIut`).
 - Chef des services administratifs : `ROLE_CHEF_SERVICES_ADMINISTRATIFS` (`isChefServicesAdministratifs`).
 
-`isDirectionIut` est un groupe calculé, pas un quatrième rôle attribuable. Le rôle générique `ROLE_DIRECTION` est conservé pour les usages historiques, mais n’active aucune des deux sections de direction et n’est jamais converti automatiquement en fonction IUT.
-
-Ces trois fonctions restent dans la propriété **`permissions` de chaque affectation départementale**. Aucun champ établissement ni migration n’est ajouté. Dans Gestion des accès, le groupe « Fonctions de direction de l’IUT » permet d’appliquer chaque fonction à tous les départements du personnel. À l’enregistrement, les attributions partielles sont complétées sur les affectations présentes, sans recopier les rôles Enseignant, BIATSS ou les autres responsabilités locales d’un département vers un autre. Décocher une fonction la retire de toutes les affectations de la personne.
-
-Le serveur continue à vérifier les permissions de l’affectation active. Le dashboard IUT ne liste que les départements actifs auxquels la personne est rattachée, où Intranet est activé et où une de ces trois fonctions de direction est autorisée. Il n’accorde aucun accès aux départements non affectés ou dépourvus de permission, ni à l’administration technique. Une nouvelle affectation doit recevoir les fonctions voulues ; l’écran de gestion des accès les propage lors de l’enregistrement.
+Toutes deux héritent de `ROLE_ETAB_ADMIN`. `isDirectionIut` est un groupe calculé, pas un rôle attribuable. Le serveur refuse ces fonctions sur une affectation de département ; la Gestion des accès ne les propose plus. Le dashboard IUT liste les départements actifs de l’établissement où Intranet est activé.
 
 ### Menu Rôles et affichage
 

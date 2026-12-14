@@ -19,7 +19,6 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
  * direction : PUT /api/organisation/structures/{type}/{id}/direction (StructureMembresController).
  */
 #[IsGranted('IS_AUTHENTICATED_FULLY')]
-#[IsGranted('SUPER_ADMIN')]
 #[\App\AnneeUniversitaire\ContexteAnnuel('independant', 'Administration des structures.')]
 final class OrganisationStructuresController extends AbstractController
 {
@@ -32,6 +31,8 @@ final class OrganisationStructuresController extends AbstractController
     public function lister(int $id): JsonResponse
     {
         $etablissement = $this->em->find(Etablissement::class, $id) ?? throw new NotFoundHttpException('Établissement introuvable.');
+        // Super administrateur ou administrateur de cet établissement (ROLE_ETAB_ADMIN).
+        $this->denyAccessUnlessGranted(\App\Security\EtablissementVoter::CONFIGURER, $etablissement);
         $lister = fn (string $class) => array_map(fn ($s) => $this->decrire($s), $this->em->getRepository($class)->findBy(['etablissement' => $etablissement], ['libelle' => 'ASC']));
         return $this->json(['departements' => $lister(StructureDepartement::class), 'services' => $lister(StructureService::class)]);
     }

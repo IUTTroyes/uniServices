@@ -205,7 +205,7 @@ const deleteActus = async (actus) => {
 
     <EmptyState v-else compact title="Aucune actualité disponible." />
 
-    <PermissionGuard :permission="['ROLE_ADMIN']">
+    <PermissionGuard permission="canManageActualites">
       <Button size="small" severity="primary" label="Gérer les actus" icon="pi pi-pencil" @click="showActuDialog = true"/>
     </PermissionGuard>
   </div>

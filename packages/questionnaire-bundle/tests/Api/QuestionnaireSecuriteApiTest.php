@@ -25,7 +25,7 @@ final class QuestionnaireSecuriteApiTest extends QuestionnaireApiTestCase
         $b = $this->departement('B');
         $gestionnaireA = $this->personnel($a, ['ROLE_QUESTIONNAIRE_MANAGER']);
         $directionB = $this->personnel($b, ['ROLE_CHEF_DEPARTEMENT']);
-        $qualiteB = $this->personnel($b, ['ROLE_QUALITE']);
+        $qualiteB = $this->personnel($b, ['ROLE_SCOLARITE']);
         $simple = $this->personnel($a);
         $qa = $this->questionnaire($a);
         $qb = $this->questionnaire($b);

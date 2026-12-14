@@ -92,6 +92,7 @@ class PersonnelConfigProvider implements ProviderInterface
             'username' => $item->getUsername(),
             'mailUniv' => $item->getMailUniv(),
             'photoName' => $item->getPhotoName(),
+            'categorie' => $item->getCategorie()?->value,
             'roles' => $this->effectivePermissionService->getEffectivePermissions($item),
             'departements' => $departements,
             'packages' => array_keys($packages),

@@ -36,7 +36,7 @@ final class EdtOrganisationTest extends TestCase
     {
         $a = new Etablissement(); $b = new Etablissement();
         $user = new Personnel();
-        $user->addEtablissementPersonnel((new PersonnelEtablissement())->setEtablissement($a)->setPermissions(['ROLE_ADMIN'])->setPackages(['intranet']));
+        $user->addEtablissementPersonnel((new PersonnelEtablissement())->setEtablissement($a)->setPermissions(['ROLE_CHEF_DEPARTEMENT'])->setPackages(['intranet']));
         $permissions = new UserEffectivePermissionService(new PermissionResolver(new PermissionRegistry([new CorePermissionProvider()])));
         $voter = new EdtVoter($permissions);
         $token = new UsernamePasswordToken($user, 'main', []);
@@ -46,7 +46,10 @@ final class EdtOrganisationTest extends TestCase
             self::assertSame(VoterInterface::ACCESS_DENIED, $voter->vote($token, $foreign, [$permission]));
             self::assertSame(VoterInterface::ACCESS_DENIED, $voter->vote($token, new EdtProgression(), [$permission]));
         }
-        $user->setInstancePermissions(['ROLE_ADMIN'])->setInstancePackages(['intranet']);
+        // Un rôle de département enregistré au niveau instance est ignoré ; seul SUPER_ADMIN s'y attribue.
+        $user->setInstancePermissions(['ROLE_CHEF_DEPARTEMENT'])->setInstancePackages(['intranet']);
+        self::assertSame(VoterInterface::ACCESS_DENIED, $voter->vote($token, $foreign, [EdtVoter::CAN_EDIT_EDT_PROGRESSION]));
+        $user->setInstancePermissions(['SUPER_ADMIN']);
         self::assertSame(VoterInterface::ACCESS_GRANTED, $voter->vote($token, $foreign, [EdtVoter::CAN_EDIT_EDT_PROGRESSION]));
     }
 

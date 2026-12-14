@@ -8,8 +8,12 @@ export const useSecurity = defineStore('security', () => {
   const departments = ref<any[]>([]);
   const activePackages = ref<string[]>([]);
   const instancePermissions = ref<string[]>([]);
+  /** Rôles du rattachement à l'établissement courant, calculés par le serveur. */
+  const etablissementPermissions = ref<string[]>([]);
   const resolvedPermissions = ref<string[]>([]);
   const scopedPermissions = ref<Record<string, { diplomeIds: number[] }>>({});
+  /** Établissements administrés (ROLE_ETAB_ADMIN), calculés par le serveur. */
+  const etablissementsAdministres = ref<number[]>([]);
   const isLoaded = ref(false);
   const isLoading = ref(false);
 
@@ -24,8 +28,10 @@ export const useSecurity = defineStore('security', () => {
         departments.value = response.departments || [];
         activePackages.value = response.packages || [];
         instancePermissions.value = response.instancePermissions || [];
+        etablissementPermissions.value = response.etablissementPermissions || [];
         resolvedPermissions.value = response.permissions || [];
         scopedPermissions.value = response.scopedPermissions || {};
+        etablissementsAdministres.value = response.etablissementsAdministres || [];
         isLoaded.value = true;
       }
     } catch (e) {
@@ -65,7 +71,9 @@ export const useSecurity = defineStore('security', () => {
     activePackages.value = [];
     resolvedPermissions.value = [];
     instancePermissions.value = [];
+    etablissementPermissions.value = [];
     scopedPermissions.value = {};
+    etablissementsAdministres.value = [];
     isLoaded.value = false;
   };
 
@@ -77,7 +85,10 @@ export const useSecurity = defineStore('security', () => {
     resolvedPermissions,
     instancePermissions,
     hasInstancePermission: (role: string) => resolvedPermissions.value.includes('SUPER_ADMIN') || instancePermissions.value.includes(role),
+    etablissementPermissions,
+    hasEtablissementPermission: (role: string) => resolvedPermissions.value.includes('SUPER_ADMIN') || etablissementPermissions.value.includes(role),
     scopedPermissions,
+    etablissementsAdministres,
     isLoaded,
     isLoading,
     loadSecurityContext,

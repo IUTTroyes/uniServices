@@ -5,7 +5,7 @@ import Button from 'primevue/button';
 import Tag from 'primevue/tag';
 import { useToast } from 'primevue/usetoast';
 import { PhotoUser } from '@components';
-import { getStatutText, getStatutColor } from '@utils';
+import { getStatutText, getStatutColor, getCategorieText, getCategorieColor } from '@utils';
 import { getPersonnelService } from '@requests';
 
 const props = defineProps({
@@ -118,6 +118,11 @@ const copyToClipboard = (text, label = 'Information') => {
                 v-if="activePersonnel.statut"
                 :value="activePersonnel.displayStatut || getStatutText(activePersonnel.statut)"
                 :severity="getStatutColor(activePersonnel.statut)"
+                class="!text-xs font-semibold px-3 py-1 rounded-full"
+              />
+              <Tag
+                :value="getCategorieText(activePersonnel.categorie)"
+                :severity="getCategorieColor(activePersonnel.categorie)"
                 class="!text-xs font-semibold px-3 py-1 rounded-full"
               />
               <span

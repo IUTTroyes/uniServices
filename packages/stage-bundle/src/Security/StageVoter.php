@@ -104,8 +104,8 @@ class StageVoter extends Voter
             self::CAN_MANAGE_STAGE_PERIODE => $this->canManagePeriod($user, $subject),
             // StagePeriode
             self::CAN_VIEW_STAGE_PERIODE => $this->canViewStagePeriode($user),
-            self::CAN_EDIT_STAGE_PERIODE => $this->canEditStagePeriode($user),
-            self::CAN_DELETE_STAGE_PERIODE => $this->canDeleteStagePeriode($user),
+            self::CAN_EDIT_STAGE_PERIODE => $this->canEditStagePeriode($user, $subject),
+            self::CAN_DELETE_STAGE_PERIODE => $this->canDeleteStagePeriode($user, $subject),
 
             // Stage
             self::CAN_VIEW_STAGE => $this->canViewStage($subject, $user),
@@ -124,17 +124,18 @@ class StageVoter extends Voter
         return $this->effectivePermissionService->isSuperAdmin($user);
     }
 
-    private function hasAnyRole(Personnel $user, array $roles): bool
-    {
-        return $this->effectivePermissionService->hasAnyPermission($user, $roles);
-    }
-
     private function canManagePeriod(Personnel|Etudiant $user, mixed $subject): bool
     {
         if (!$user instanceof Personnel) {
             return false;
         }
 
+        return $this->effectivePermissionService->hasAnyPermissionInDepartment($user, ['ROLE_STAGE_MANAGER'], $this->periodDepartment($user, $subject));
+    }
+
+    /** Département de la période (ou de l'affectation active pour une période en cours de création). */
+    private function periodDepartment(Personnel $user, mixed $subject): ?\App\Entity\Structure\StructureDepartement
+    {
         $department = match (true) {
             $subject instanceof StagePeriode => $subject->getDepartement(),
             $subject instanceof StagePeriodeInterruption,
@@ -149,7 +150,7 @@ class StageVoter extends Voter
             $department = $this->effectivePermissionService->getActiveDepartment($user);
         }
 
-        return $this->effectivePermissionService->hasAnyPermissionInDepartment($user, ['ROLE_STAGE_MANAGER'], $department);
+        return $department;
     }
 
     // ========== StagePeriode ==========
@@ -160,24 +161,22 @@ class StageVoter extends Voter
         return true;
     }
 
-    private function canEditStagePeriode(Personnel|Etudiant $user): bool
+    // Responsable des stages : ROLE_STAGE_MANAGER (l'ancien ROLE_RESP_STAGES n'existait dans aucun provider),
+    // comme les autres rôles, dans le département de la période uniquement.
+    private function canEditStagePeriode(Personnel|Etudiant $user, mixed $subject): bool
     {
-        return $user instanceof Personnel && $this->hasAnyRole($user, [
-            'SUPER_ADMIN',
-            'ROLE_ADMIN',
-            'ROLE_CHEF_DEPT',
-            'ROLE_RESP_STAGES',
-            'ROLE_SCOLARITE'
-        ]);
+        return $user instanceof Personnel && $this->effectivePermissionService->hasAnyPermissionInDepartment($user, [
+            'ROLE_CHEF_DEPARTEMENT',
+            'ROLE_STAGE_MANAGER'
+        ], $this->periodDepartment($user, $subject));
     }
 
-    private function canDeleteStagePeriode(Personnel|Etudiant $user): bool
+    private function canDeleteStagePeriode(Personnel|Etudiant $user, mixed $subject): bool
     {
-        return $user instanceof Personnel && $this->hasAnyRole($user, [
-            'SUPER_ADMIN',
-            'ROLE_ADMIN',
-            'ROLE_RESP_STAGES'
-        ]);
+        return $user instanceof Personnel && $this->effectivePermissionService->hasAnyPermissionInDepartment($user, [
+            'ROLE_CHEF_DEPARTEMENT',
+            'ROLE_STAGE_MANAGER'
+        ], $this->periodDepartment($user, $subject));
     }
 
     // ========== Stage ==========
@@ -194,7 +193,7 @@ class StageVoter extends Voter
         $department = $this->resolvePeriod($subject)?->getDepartement();
 
         return $this->effectivePermissionService->hasAnyPermissionInDepartment(
-            $user, ['ROLE_STAGE_VIEW', 'ROLE_ADMIN', 'ROLE_CHEF_DEPT', 'ROLE_SCOLARITE'], $department,
+            $user, ['ROLE_STAGE_VIEW', 'ROLE_CHEF_DEPARTEMENT'], $department,
         );
     }
 
@@ -222,7 +221,7 @@ class StageVoter extends Voter
             return false;
         }
 
-        $roles = ['ROLE_STAGE_MANAGER', 'ROLE_ADMIN', 'ROLE_CHEF_DEPT'];
+        $roles = ['ROLE_STAGE_MANAGER', 'ROLE_CHEF_DEPARTEMENT'];
         $department = $this->resolvePeriod($subject)?->getDepartement();
         if (!$this->effectivePermissionService->hasAnyPermissionInDepartment($user, $roles, $department)) {
             return false;

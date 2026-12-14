@@ -7,6 +7,8 @@ import {
   deleteHabilitationPersonnelService, getPermissionsCatalogueService,
 } from '@requests';
 import { showDanger } from '@helpers/toast.js';
+import { hasPermission } from '@utils/permissions';
+import { grouperRolesParNiveau, NIVEAUX_ATTRIBUTION } from '@utils/roleCatalog';
 
 /**
  * `etablissementFixe` : identifiant d'établissement, ou 'instance', pour n'éditer que ce niveau (fiche établissement).
@@ -29,7 +31,17 @@ const institutions = computed(() => enOptions([{ id: null, libelle: 'Instance en
 const services = computed(() => enOptions((props.organisation.services || []).filter(s => s.etablissement === form.value.etablissement)));
 const departments = computed(() => enOptions((props.organisation.departements || []).filter(d => d.etablissement === form.value.etablissement)));
 const existing = computed(() => rows.value.some(r => r.etablissement === form.value.etablissement && r.service === form.value.service && r.departement === form.value.departement));
-const availableRoles = computed(() => enOptions(roles.value.filter(r => r.role !== 'ROLE_RESP_PARCOURS' && (form.value.etablissement === null || !['SUPER_ADMIN', 'ROLE_SUPER_ADMIN'].includes(r.role))), 'label', 'role'));
+// Le serveur applique les mêmes règles : chaque rôle ne s'attribue qu'aux niveaux déclarés par le registre (`niveaux`) ;
+// un administrateur d'établissement n'attribue pas les rôles réservés au super administrateur.
+const superAdmin = hasPermission('isSuperAdmin');
+const ROLES_SUPER_ADMIN_SEUL = ['SUPER_ADMIN', 'ROLE_ETAB_ADMIN', 'ROLE_DIRECTEUR_IUT', 'ROLE_CHEF_SERVICES_ADMINISTRATIFS'];
+const niveau = computed(() => form.value.etablissement === null ? 'instance'
+  : form.value.departement ? 'departement' : form.value.service ? 'service' : 'etablissement');
+// Rôles du niveau de l'habilitation éditée, regroupés par module (options groupées de la liste multiple).
+const availableRoles = computed(() => (grouperRolesParNiveau(roles.value, [niveau.value],
+  r => r.role !== 'ROLE_RESP_PARCOURS' && (superAdmin || !ROLES_SUPER_ADMIN_SEUL.includes(r.role)))[0]?.modules ?? [])
+  .map(m => ({ label: m.libelle, items: enOptions(m.roles, 'label', 'role') })));
+const libelleNiveau = computed(() => NIVEAUX_ATTRIBUTION.find(n => n.cle === niveau.value)?.libelle ?? 'Habilitations');
 const rechercher = async () => {
   try { users.value = await searchOrganisationPersonnelsService(search.value); }
   catch (error) { console.error('Erreur lors de la recherche de personnels :', error); showDanger('Recherche de personnels impossible.'); }
@@ -94,8 +106,8 @@ onMounted(async () => {
         </template>
         <ValidatedInput v-model="form.packages" type="multiselect" name="habilitation-applications" label="Applications autorisées" :options="modules"
           placeholder="Applications autorisées" />
-        <ValidatedInput v-model="form.permissions" type="multiselect" name="habilitation-roles" label="Habilitations" :options="availableRoles" filter
-          placeholder="Habilitations" />
+        <ValidatedInput v-model="form.permissions" type="multiselect" name="habilitation-roles" :label="libelleNiveau" :options="availableRoles" filter
+          :input-attrs="{ optionGroupLabel: 'label', optionGroupChildren: 'items' }" placeholder="Habilitations" />
         <p>Retirez les habilitations pour révoquer les droits dans ce périmètre. Les responsabilités de parcours restent gérées dans l’écran des diplômes.</p>
         <Button label="Enregistrer les habilitations" icon="pi pi-save" :loading="saving" @click="save" />
         <div v-if="form.etablissement !== null && existing">

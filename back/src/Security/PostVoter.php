@@ -62,7 +62,6 @@ class PostVoter extends Voter
 
     // Permissions Etablissement
     public const CAN_VIEW_ETABLISSEMENT = 'CAN_VIEW_ETABLISSEMENT';
-    public const CAN_EDIT_ETABLISSEMENT = 'CAN_EDIT_ETABLISSEMENT';
     public const CAN_DELETE_ETABLISSEMENT = 'CAN_DELETE_ETABLISSEMENT';
 
     private const SUPPORTED_ATTRIBUTES = [
@@ -90,7 +89,6 @@ class PostVoter extends Voter
         self::CAN_VIEW_ANNEE_UNIV,
         self::CAN_EDIT_ANNEE_UNIV,
         self::CAN_VIEW_ETABLISSEMENT,
-        self::CAN_EDIT_ETABLISSEMENT,
         self::CAN_DELETE_ETABLISSEMENT,
     ];
 
@@ -169,7 +167,6 @@ class PostVoter extends Voter
             self::CAN_VIEW_ANNEE_UNIV => $this->canViewAnneeUniv($user),
             self::CAN_EDIT_ANNEE_UNIV => false,
 
-            self::CAN_EDIT_ETABLISSEMENT => false,
             default => false,
         };
     }
@@ -214,7 +211,7 @@ class PostVoter extends Voter
 
             foreach ($departments as $department) {
                 if (!$this->effectivePermissionService->hasAnyPermissionInDepartment(
-                    $user, ['ROLE_ADMIN', 'ROLE_SCOLARITE', 'ROLE_CHEF_DEPT'], $department,
+                    $user, ['ROLE_CHEF_DEPARTEMENT'], $department,
                 )) {
                     return false;
                 }
@@ -231,7 +228,7 @@ class PostVoter extends Voter
     {
         return $user instanceof Personnel && $this->hasAnyRole($user, [
             'SUPER_ADMIN',
-            'ROLE_ADMIN'
+            'ROLE_CHEF_DEPARTEMENT'
         ]);
     }
 
@@ -243,13 +240,11 @@ class PostVoter extends Voter
         if ($user instanceof Personnel) {
             return $this->effectivePermissionService->hasAnyPermissionInDepartment($user, [
                 'SUPER_ADMIN',
-                'ROLE_ADMIN',
+                'ROLE_CHEF_DEPARTEMENT',
                 'ROLE_SCOLARITE',
-                'ROLE_CHEF_DEPT',
                 'ROLE_ASSISTANT',
                 'ROLE_DIRECTEUR_ETUDES',
-                'ROLE_RESP_PARCOURS',
-                'ROLE_PERMANENT'
+                'ROLE_RESP_PARCOURS'
             ], DepartmentScope::fromSubject($subject), $subject);
         }
 
@@ -267,9 +262,7 @@ class PostVoter extends Voter
         if ($user instanceof Personnel) {
             return $this->effectivePermissionService->hasAnyPermissionForResource($user, [
                 'SUPER_ADMIN',
-                'ROLE_ADMIN',
-                'ROLE_SCOLARITE',
-                'ROLE_CHEF_DEPT',
+                'ROLE_CHEF_DEPARTEMENT',
                 'ROLE_ASSISTANT',
                 'ROLE_DIRECTEUR_ETUDES',
                 'ROLE_RESP_PARCOURS'
@@ -283,8 +276,7 @@ class PostVoter extends Voter
     {
         return $user instanceof Personnel && $this->effectivePermissionService->hasAnyPermissionForResource($user, [
             'SUPER_ADMIN',
-            'ROLE_ADMIN',
-            'ROLE_SCOLARITE'
+            'ROLE_CHEF_DEPARTEMENT'
         ], $subject);
     }
 
@@ -296,11 +288,10 @@ class PostVoter extends Voter
         if ($user instanceof Personnel) {
             if ($this->hasAnyRole($user, [
                 'SUPER_ADMIN',
-                'ROLE_ADMIN',
-                'ROLE_CHEF_DEPT',
+                'ROLE_CHEF_DEPARTEMENT',
                 'ROLE_RESP_PARCOURS',
                 'ROLE_NOTES_MANAGER',
-                'ROLE_PERMANENT'
+                'ROLE_DIRECTEUR_ETUDES'
             ], $subject)) {
                 return true;
             }
@@ -336,9 +327,7 @@ class PostVoter extends Voter
 
         return $departmentId !== null && $departmentId === $activeDepartmentId
             && $this->hasAnyRole($user, [
-                'ROLE_DIRECTION',
                 'ROLE_CHEF_DEPARTEMENT',
-                'ROLE_CHEF_DEPT',
                 'ROLE_RESP_PARCOURS',
                 'ROLE_NOTES_MANAGER',
             ], $subject);
@@ -352,8 +341,7 @@ class PostVoter extends Voter
 
         return $this->effectivePermissionService->hasAnyPermissionForResource($user, [
             'SUPER_ADMIN',
-            'ROLE_ADMIN',
-            'ROLE_CHEF_DEPT',
+            'ROLE_CHEF_DEPARTEMENT',
             'ROLE_NOTES_MANAGER'
         ], $subject);
     }
@@ -365,11 +353,10 @@ class PostVoter extends Voter
         if ($user instanceof Personnel) {
             if ($this->effectivePermissionService->hasAnyPermissionInDepartment($user, [
                 'SUPER_ADMIN',
-                'ROLE_ADMIN',
-                'ROLE_CHEF_DEPT',
+                'ROLE_CHEF_DEPARTEMENT',
                 'ROLE_RESP_PARCOURS',
                 'ROLE_NOTES_MANAGER',
-                'ROLE_PERMANENT'
+                'ROLE_DIRECTEUR_ETUDES'
             ], DepartmentScope::fromSubject($subject), $subject)) {
                 return true;
             }
@@ -405,8 +392,7 @@ class PostVoter extends Voter
         // Rôles avec accès complet
         if ($this->effectivePermissionService->hasAnyPermissionForResource($user, [
             'SUPER_ADMIN',
-            'ROLE_ADMIN',
-            'ROLE_CHEF_DEPT',
+            'ROLE_CHEF_DEPARTEMENT',
             'ROLE_RESP_PARCOURS',
             'ROLE_NOTES_MANAGER'
         ], $subject)) {
@@ -428,7 +414,7 @@ class PostVoter extends Voter
     {
         return $user instanceof Personnel && $this->effectivePermissionService->hasAnyPermissionForResource($user, [
             'SUPER_ADMIN',
-            'ROLE_ADMIN',
+            'ROLE_CHEF_DEPARTEMENT',
             'ROLE_NOTES_MANAGER'
         ], $subject);
     }
@@ -438,15 +424,14 @@ class PostVoter extends Voter
     private function canViewAbsence(mixed $subject, Personnel|Etudiant $user): bool
     {
         if ($user instanceof Personnel) {
-            return $this->hasAnyRole($user, [
+            // Département de la ressource : ROLE_SCOLARITE (établissement) lit ceux de son établissement seulement.
+            return $this->effectivePermissionService->hasAnyPermissionForResource($user, [
                 'SUPER_ADMIN',
-                'ROLE_ADMIN',
+                'ROLE_CHEF_DEPARTEMENT',
                 'ROLE_SCOLARITE',
-                'ROLE_CHEF_DEPT',
                 'ROLE_ASSISTANT',
-                'ROLE_DIRECTEUR_ETUDES',
-                'ROLE_PERMANENT'
-            ]);
+                'ROLE_DIRECTEUR_ETUDES'
+            ], $subject) || $this->gereAbsencesDuDepartement($user, $subject);
         }
 
         // Un étudiant peut voir ses propres absences
@@ -465,15 +450,25 @@ class PostVoter extends Voter
     {
         return $user instanceof Personnel && $subject instanceof EtudiantAbsence
             && $this->effectivePermissionService->hasAnyPermissionForResource($user, [
-                'ROLE_ADMIN', 'ROLE_SCOLARITE', 'ROLE_CHEF_DEPT', 'ROLE_DIRECTEUR_ETUDES', 'ROLE_PERMANENT',
+                'ROLE_CHEF_DEPARTEMENT', 'ROLE_DIRECTEUR_ETUDES', 'ROLE_ABSENCE',
             ], $subject);
+    }
+
+    /**
+     * Responsable des absences (ROLE_ABSENCE) : consulte et saisit les absences et justificatifs du département de la
+     * ressource uniquement ; la suppression reste à l'administration et à la scolarité.
+     */
+    private function gereAbsencesDuDepartement(Personnel $user, mixed $subject): bool
+    {
+        return ($subject instanceof EtudiantAbsence || $subject instanceof EtudiantAbsenceJustificatif)
+            && $this->effectivePermissionService->hasAnyPermissionForResource($user, ['ROLE_ABSENCE'], $subject);
     }
 
     private function canDeleteAbsence(mixed $subject, Personnel|Etudiant $user): bool
     {
         return $user instanceof Personnel && $subject instanceof EtudiantAbsence
             && $this->effectivePermissionService->hasAnyPermissionForResource(
-                $user, ['ROLE_ADMIN', 'ROLE_SCOLARITE'], $subject,
+                $user, ['ROLE_CHEF_DEPARTEMENT'], $subject,
             );
     }
 
@@ -482,14 +477,14 @@ class PostVoter extends Voter
     private function canViewJustificatif(mixed $subject, Personnel|Etudiant $user): bool
     {
         if ($user instanceof Personnel) {
-            return $this->hasAnyRole($user, [
+            // Département de la ressource : ROLE_SCOLARITE (établissement) lit ceux de son établissement seulement.
+            return $this->effectivePermissionService->hasAnyPermissionForResource($user, [
                 'SUPER_ADMIN',
-                'ROLE_ADMIN',
+                'ROLE_CHEF_DEPARTEMENT',
                 'ROLE_SCOLARITE',
-                'ROLE_CHEF_DEPT',
                 'ROLE_ASSISTANT',
                 'ROLE_DIRECTEUR_ETUDES'
-            ]);
+            ], $subject) || $this->gereAbsencesDuDepartement($user, $subject);
         }
 
         // Un étudiant peut voir ses propres justificatifs
@@ -517,7 +512,7 @@ class PostVoter extends Voter
 
         if ($user instanceof Personnel) {
             return $this->effectivePermissionService->hasAnyPermissionForResource($user, [
-                'ROLE_ADMIN', 'ROLE_SCOLARITE', 'ROLE_CHEF_DEPT', 'ROLE_DIRECTEUR_ETUDES',
+                'ROLE_CHEF_DEPARTEMENT', 'ROLE_DIRECTEUR_ETUDES', 'ROLE_ABSENCE',
             ], $subject);
         }
 
@@ -529,7 +524,7 @@ class PostVoter extends Voter
     {
         return $user instanceof Personnel && $subject instanceof EtudiantAbsenceJustificatif
             && $this->effectivePermissionService->hasAnyPermissionForResource(
-                $user, ['ROLE_ADMIN', 'ROLE_SCOLARITE'], $subject,
+                $user, ['ROLE_CHEF_DEPARTEMENT'], $subject,
             );
     }
 
@@ -540,13 +535,11 @@ class PostVoter extends Voter
         if ($user instanceof Personnel) {
             return $this->effectivePermissionService->hasAnyPermissionInDepartment($user, [
                 'SUPER_ADMIN',
-                'ROLE_ADMIN',
+                'ROLE_CHEF_DEPARTEMENT',
                 'ROLE_SCOLARITE',
-                'ROLE_CHEF_DEPT',
                 'ROLE_ASSISTANT',
                 'ROLE_DIRECTEUR_ETUDES',
-                'ROLE_RESP_PARCOURS',
-                'ROLE_PERMANENT'
+                'ROLE_RESP_PARCOURS'
             ], DepartmentScope::fromSubject($subject), $subject);
         }
 
@@ -562,9 +555,7 @@ class PostVoter extends Voter
     {
         return $user instanceof Personnel && $this->effectivePermissionService->hasAnyPermissionForResource($user, [
             'SUPER_ADMIN',
-            'ROLE_ADMIN',
-            'ROLE_SCOLARITE',
-            'ROLE_CHEF_DEPT'
+            'ROLE_CHEF_DEPARTEMENT',
         ], $subject);
     }
 
@@ -572,8 +563,7 @@ class PostVoter extends Voter
     {
         return $user instanceof Personnel && $this->effectivePermissionService->hasAnyPermissionForResource($user, [
             'SUPER_ADMIN',
-            'ROLE_ADMIN',
-            'ROLE_SCOLARITE'
+            'ROLE_CHEF_DEPARTEMENT'
         ], $subject);
     }
 

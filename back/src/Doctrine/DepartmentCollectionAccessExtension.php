@@ -70,8 +70,8 @@ final class DepartmentCollectionAccessExtension implements QueryCollectionExtens
         }
 
         $roles = $resourceClass === EtudiantNote::class
-            ? ['ROLE_ADMIN', 'ROLE_CHEF_DEPT', 'ROLE_NOTES_MANAGER', 'ROLE_PERMANENT']
-            : ['ROLE_ADMIN', 'ROLE_CHEF_DEPT', 'ROLE_SCOLARITE', 'ROLE_ASSISTANT', 'ROLE_DIRECTEUR_ETUDES', 'ROLE_PERMANENT'];
+            ? ['ROLE_CHEF_DEPARTEMENT', 'ROLE_NOTES_MANAGER', 'ROLE_DIRECTEUR_ETUDES']
+            : ['ROLE_CHEF_DEPARTEMENT', 'ROLE_SCOLARITE', 'ROLE_ASSISTANT', 'ROLE_DIRECTEUR_ETUDES'];
 
         if ($user instanceof Personnel && $this->permissions->hasAnyInstancePermission($user, $roles)) {
             return;

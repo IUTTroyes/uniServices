@@ -35,6 +35,29 @@ final readonly class SaisieConfiguration
         return $settings;
     }
 
+    /**
+     * Restrictions de l'administrateur d'établissement (ROLE_ETAB_ADMIN) : URL et clés d'intégration inchangées
+     * (IntegrationCatalog::TYPES_SENSIBLES), et aucune activation d'un module désactivé pour toute l'installation.
+     *
+     * @param array<string, mixed> $avant  surcharges stockées
+     * @param array<string, mixed> $apres  surcharges préparées par settings()
+     * @param array<string, bool>  $bundlesAvant
+     * @param array<string, bool>  $bundlesApres
+     * @param array<string, mixed> $bundlesInstance activation des modules dans InstanceConfiguration
+     */
+    public function controlerAdminEtablissement(array $avant, array $apres, array $bundlesAvant, array $bundlesApres, array $bundlesInstance): void
+    {
+        $sensibles = IntegrationCatalog::sensiblesModifies($avant, $apres);
+        if ($sensibles !== []) {
+            throw new \Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException('URL et clés d’intégration réservées au super administrateur : '.implode(', ', $sensibles).'.');
+        }
+        foreach ($bundlesApres as $module => $actif) {
+            if ($actif === true && ($bundlesAvant[$module] ?? null) !== true && ($bundlesInstance[$module] ?? true) === false) {
+                throw new \Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException('Le module « '.$module.' » est désactivé pour toute l’installation.');
+            }
+        }
+    }
+
     /** @return array<string, bool> */
     public function bundles(mixed $bundles): array
     {

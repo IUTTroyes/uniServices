@@ -281,12 +281,12 @@ class Etudiant implements UserInterface, PasswordAuthenticatedUserInterface, Tim
 
     public function getRoles(): array
     {
-        return array_values(array_diff($this->roles, ['ROLE_PERSONNEL', 'ROLE_ETUDIANT']));
+        return array_values($this->roles);
     }
 
     public function setRoles(array $roles): static
     {
-        $this->roles = array_values(array_diff($roles, ['ROLE_PERSONNEL', 'ROLE_ETUDIANT']));
+        $this->roles = array_values($roles);
 
         return $this;
     }

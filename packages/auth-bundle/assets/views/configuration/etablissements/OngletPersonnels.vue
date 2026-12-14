@@ -49,7 +49,7 @@ onMounted(charger);
         </DataTable>
         <p class="m-0">Les affectations aux départements et services se gèrent dans l’onglet Structures.</p>
       </template>
-      <p v-else class="m-0">Habilitations d’instance : réservées aux gestionnaires transversaux (finances, parc automobile…).</p>
+      <p v-else class="m-0">Habilitations d’instance : désignation des super-administrateurs.</p>
       <OrganisationAcces :organisation="organisation" :etablissement-fixe="etablissement ? etablissement.id : 'instance'" @saved="charger" />
     </div>
   </div>

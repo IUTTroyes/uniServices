@@ -34,7 +34,10 @@ final class OrganisationBundlesTest extends TestCase
         self::assertTrue($voter->allows(FinanceVoter::MANAGE, $local, $user));
         self::assertFalse($voter->allows(FinanceVoter::MANAGE, $voisin, $user), 'rôle de département : pas les autres départements');
         foreach ([FinanceVoter::VIEW, FinanceVoter::EDIT, FinanceVoter::MANAGE, FinanceVoter::BC_SUPPRIMER] as $operation) self::assertFalse($voter->allows($operation, $other, $user));
+        // Les rôles de module ne s'attribuent plus au niveau instance.
         $user->setInstancePermissions(['ROLE_FINANCE_MANAGER'])->setInstancePackages(['finance']);
+        self::assertFalse($voter->allows(FinanceVoter::MANAGE, $other, $user));
+        $user->addEtablissementPersonnel((new PersonnelEtablissement())->setEtablissement($b)->setPackages(['finance'])->setPermissions(['ROLE_FINANCE_MANAGER']));
         self::assertTrue($voter->allows(FinanceVoter::MANAGE, $other, $user));
     }
 

@@ -108,8 +108,7 @@ class ApcVoter extends Voter
             self::CAN_EDIT_APC_AC => $user instanceof Personnel
                 && $this->effectivePermissionService->hasAnyPermissionForResource($user, [
                     'SUPER_ADMIN',
-                    'ROLE_ADMIN',
-                    'ROLE_CHEF_DEPT',
+                    'ROLE_CHEF_DEPARTEMENT',
                     'ROLE_RESP_PARCOURS',
                 ], $subject),
 
@@ -118,7 +117,7 @@ class ApcVoter extends Voter
             self::CAN_DELETE_APC_NIVEAU,
             self::CAN_DELETE_APC_PARCOURS,
             self::CAN_DELETE_APC_AC => $user instanceof Personnel
-                && $this->effectivePermissionService->hasAnyPermissionForResource($user, ['ROLE_ADMIN'], $subject),
+                && $this->effectivePermissionService->hasAnyPermissionForResource($user, ['ROLE_CHEF_DEPARTEMENT'], $subject),
 
             default => false,
         };

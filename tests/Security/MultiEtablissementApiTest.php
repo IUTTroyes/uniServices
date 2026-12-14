@@ -177,8 +177,12 @@ final class MultiEtablissementApiTest extends TestCase
             'instance_permissions' => json_encode(['ROLE_PARCAUTO_MANAGER']),
         ], ['id' => $this->user->getId()]);
         $this->em->clear();
+        // Les rôles du parc automobile ne s'attribuent qu'à l'établissement : au niveau instance, ils sont ignorés.
+        $this->get('/api/parcauto?perimetre=instance', $this->a->getId(), 403);
+        $this->em->getConnection()->update('personnel', ['instance_permissions' => json_encode(['SUPER_ADMIN'])], ['id' => $this->user->getId()]);
+        $this->em->clear();
         $global = $this->get('/api/parcauto?perimetre=instance', $this->a->getId(), 200);
-        self::assertGreaterThanOrEqual(3, \count($global['vehicules']), 'Vue globale avec habilitation d’instance');
+        self::assertGreaterThanOrEqual(3, \count($global['vehicules']), 'Vue globale du super administrateur');
     }
 
     public function testDestinatairesDeMessagerieLimitesALEtablissementSelectionne(): void
@@ -191,7 +195,7 @@ final class MultiEtablissementApiTest extends TestCase
         foreach (['a' => $this->departement, 'b' => $departementB] as $cle => $departement) {
             $login = 'etu-'.$cle.'-'.bin2hex(random_bytes(3));
             $etudiants[$cle] = (new \App\Entity\Users\Etudiant())->setUsername($login)->setMailUniv($login.'@example.invalid')
-                ->setPrenom('Alice')->setNom(strtoupper($login))->setRoles(['ROLE_ETUDIANT'])->setBoursier(false)->setAnneeSortie(0);
+                ->setPrenom('Alice')->setNom(strtoupper($login))->setRoles([])->setBoursier(false)->setAnneeSortie(0);
             $scolarite = (new \App\Entity\Etudiant\EtudiantScolarite())->setEtudiant($etudiants[$cle])->setDepartement($departement)->setAnneeUniversitaire($annee);
             $scolarite->setActif(true);
             $etudiants[$cle]->addScolarite($scolarite);
@@ -226,7 +230,7 @@ final class MultiEtablissementApiTest extends TestCase
         foreach (['a1' => $this->departement, 'a2' => $departementA2, 'b' => $departementB] as $cle => $departement) {
             $login = 'etu-'.$cle.'-'.bin2hex(random_bytes(3));
             $etudiant = (new \App\Entity\Users\Etudiant())->setUsername($login)->setMailUniv($login.'@example.invalid')
-                ->setPrenom('Alice')->setNom(strtoupper($login))->setRoles(['ROLE_ETUDIANT'])->setBoursier(false)->setAnneeSortie(0);
+                ->setPrenom('Alice')->setNom(strtoupper($login))->setRoles([])->setBoursier(false)->setAnneeSortie(0);
             $scolarites[$cle] = (new \App\Entity\Etudiant\EtudiantScolarite())->setEtudiant($etudiant)->setDepartement($departement)->setAnneeUniversitaire($annee);
             $scolarites[$cle]->setActif(true);
             $etudiant->addScolarite($scolarites[$cle]);

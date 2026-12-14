@@ -9,7 +9,7 @@ const store = reactive({
     userType: 'personnels',
     departementDefaut: { id: 1 },
     departements: [
-        { id: 1, libelle: 'MMI', departementPersonnel: { permissions: ['ROLE_FINANCE_MANAGER', 'ROLE_ADMIN'], packages: ['intranet', 'finance'] } },
+        { id: 1, libelle: 'MMI', departementPersonnel: { permissions: ['ROLE_FINANCE_MANAGER', 'ROLE_CHEF_DEPARTEMENT'], packages: ['intranet', 'finance'] } },
         { id: 2, libelle: 'GMP', departementPersonnel: { permissions: [], packages: ['intranet'] } },
     ],
     getUser: vi.fn(),
@@ -58,7 +58,7 @@ describe('catalogue', () => {
     it('filtre et traduit', () => {
         expect(filtrerRoles('financier').some(r => r.role === 'ROLE_FINANCE_MANAGER')).toBe(true);
         expect(filtrerRoles('zzzz')).toEqual([]);
-        expect(libelleRole('ROLE_ADMIN')).toBe('Administrateur');
+        expect(libelleRole('ROLE_CHEF_DEPARTEMENT')).toBe('Chef de département');
         expect(libelleRole('ROLE_INCONNU')).toBe('ROLE_INCONNU');
     });
 });
