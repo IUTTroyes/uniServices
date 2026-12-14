@@ -34,13 +34,13 @@ const existing = computed(() => rows.value.some(r => r.etablissement === form.va
 // Le serveur applique les mêmes règles : chaque rôle ne s'attribue qu'aux niveaux déclarés par le registre (`niveaux`) ;
 // un administrateur d'établissement n'attribue pas les rôles réservés au super administrateur.
 const superAdmin = hasPermission('isSuperAdmin');
-const ROLES_SUPER_ADMIN_SEUL = ['SUPER_ADMIN', 'ROLE_ETAB_ADMIN', 'ROLE_DIRECTEUR_IUT', 'ROLE_CHEF_SERVICES_ADMINISTRATIFS'];
 const niveau = computed(() => form.value.etablissement === null ? 'instance'
   : form.value.departement ? 'departement' : form.value.service ? 'service' : 'etablissement');
-// Rôles du niveau de l'habilitation éditée, regroupés par module (options groupées de la liste multiple).
+// Rôles du niveau de l'habilitation éditée, regroupés par fonction métier (options groupées de la liste multiple).
+// `reserveSuperAdmin` vient du catalogue serveur (UserEffectivePermissionService::ROLES_SUPER_ADMIN_SEUL).
 const availableRoles = computed(() => (grouperRolesParNiveau(roles.value, [niveau.value],
-  r => r.role !== 'ROLE_RESP_PARCOURS' && (superAdmin || !ROLES_SUPER_ADMIN_SEUL.includes(r.role)))[0]?.modules ?? [])
-  .map(m => ({ label: m.libelle, items: enOptions(m.roles, 'label', 'role') })));
+  r => r.role !== 'ROLE_RESP_PARCOURS' && (superAdmin || !r.reserveSuperAdmin))[0]?.groupes ?? [])
+  .map(g => ({ label: g.libelle, items: enOptions(g.roles, 'label', 'role') })));
 const libelleNiveau = computed(() => NIVEAUX_ATTRIBUTION.find(n => n.cle === niveau.value)?.libelle ?? 'Habilitations');
 const rechercher = async () => {
   try { users.value = await searchOrganisationPersonnelsService(search.value); }

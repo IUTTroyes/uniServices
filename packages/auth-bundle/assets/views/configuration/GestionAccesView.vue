@@ -1,8 +1,12 @@
 <script setup>
 import { ref, onMounted, computed } from 'vue'
 import { EmptyState, ErrorState, HeaderComponent, ButtonEdit, PhotoUser, PermissionGuard } from '@components'
-import { getPersonnelsService, getPermissionsParModuleService, updateDepartementPersonnelAccesService, updatePersonnelService } from '@requests'
+import {
+  getPersonnelsService, getPermissionsParModuleService, updateDepartementPersonnelAccesService, updatePersonnelService,
+  getOrganisationAdministrationService, getHabilitationsPersonnelService, updateHabilitationsPersonnelService,
+} from '@requests'
 import { useEtablissementStore, useAnneeUnivStore, useUsersStore } from '@stores'
+import { showDanger } from '@helpers/toast.js'
 import AccessPersonnelDialog from "./components/AccessPersonnelDialog.vue";
 import CreatePersonnelDialog from "./components/CreatePersonnelDialog.vue";
 import { usePersonnelFilters } from '@composables/filters/usersFilters/usePersonnelFilters.ts';
@@ -66,9 +70,66 @@ const getPermissionCatalog = async () => {
   permissionCatalog.value = await getPermissionsParModuleService()
 }
 
+// Niveaux établissement, services et instance : lus et enregistrés par les habilitations (OrganisationController),
+// pour l'établissement courant. Les départements gardent leur enregistrement propre (défaut, diplômes).
+const organisation = ref(null)
+const accesLoading = ref(false)
+const accesError = ref(false)
+const copie = (acces) => JSON.stringify(acces)
+
+const chargerAcces = async (personnel) => {
+  accesLoading.value = true
+  accesError.value = false
+  try {
+    organisation.value ??= await getOrganisationAdministrationService()
+    const lignes = await getHabilitationsPersonnelService(personnel.id)
+    const etablissementId = etablissementStore.etablissement?.id ?? null
+    const ligne = (service) => lignes.find(l => l.etablissement === etablissementId && l.service === service && l.departement === null)
+    const niveau = (l) => ({ permissions: flattenUnique(l?.permissions), packages: flattenUnique(l?.packages), existe: !!l })
+    const libelleService = (id) => (organisation.value?.services ?? []).find(s => s.id === id)?.libelle ?? `Service ${id}`
+    const instance = lignes.find(l => l.etablissement === null)
+    personnel.acces = {
+      instance: niveau(instance),
+      etablissement: niveau(ligne(null)),
+      services: lignes.filter(l => l.etablissement === etablissementId && l.service !== null)
+        .map(l => ({ id: l.service, libelle: libelleService(l.service), ...niveau(l) }))
+        .sort((a, b) => a.libelle.localeCompare(b.libelle)),
+      modulesEffectifs: (organisation.value?.etablissements ?? []).find(e => e.id === etablissementId)?.modulesEffectifs ?? null,
+    }
+    personnel._accesInitial = copie(personnel.acces)
+  } catch (error) {
+    console.error('Erreur lors du chargement des habilitations :', error)
+    accesError.value = true
+  } finally {
+    accesLoading.value = false
+  }
+}
+
 const openAccessDialog = (personnel) => {
   selectedPersonnel.value = personnel
   accessDialogVisible.value = true
+  if (personnel.id) chargerAcces(personnel)
+}
+
+/** Enregistre les niveaux établissement, services et instance modifiés ; un niveau inchangé n'est pas renvoyé. */
+const enregistrerHabilitations = async (personnel) => {
+  if (!personnel.acces || copie(personnel.acces) === personnel._accesInitial) return
+  const initial = JSON.parse(personnel._accesInitial)
+  const change = (a, b) => JSON.stringify([a.permissions, a.packages]) !== JSON.stringify([b?.permissions, b?.packages])
+  const envoyer = (perimetre, niveau) => updateHabilitationsPersonnelService(personnel.id, {
+    ...perimetre, permissions: flattenUnique(niveau.permissions), packages: flattenUnique(niveau.packages),
+  }, false)
+  const etablissementId = etablissementStore.etablissement?.id ?? null
+  // L'établissement d'abord : un service se rattache au rattachement d'établissement.
+  if (etablissementId && change(personnel.acces.etablissement, initial.etablissement)) {
+    await envoyer({ etablissement: etablissementId }, personnel.acces.etablissement)
+  }
+  for (const service of personnel.acces.services) {
+    if (change(service, initial.services.find(s => s.id === service.id))) {
+      await envoyer({ etablissement: etablissementId, service: service.id }, service)
+    }
+  }
+  if (change(personnel.acces.instance, initial.instance)) await envoyer({ etablissement: null }, personnel.acces.instance)
 }
 
 const saveAccess = async () => {
@@ -81,6 +142,7 @@ const saveAccess = async () => {
     if (selectedPersonnel.value.id && categorie !== selectedPersonnel.value._categorieInitiale) {
       await updatePersonnelService(selectedPersonnel.value.id, { categorie }, false)
     }
+    await enregistrerHabilitations(selectedPersonnel.value)
     await Promise.all(
       selectedPersonnel.value.departements.map(async (department) => {
         if (!department.id) return
@@ -106,6 +168,9 @@ const saveAccess = async () => {
     }
     await getPersonnels()
     accessDialogVisible.value = false
+  } catch (error) {
+    console.error('Erreur lors de l’enregistrement des accès :', error)
+    showDanger('Enregistrement des accès impossible : les modifications déjà acceptées sont conservées.')
   } finally {
     isSaving.value = false
   }
@@ -327,6 +392,10 @@ watchChanges(async() => {
     v-model:isVisible="accessDialogVisible"
     :personnel="selectedPersonnel"
     :permissionCatalog="permissionCatalog"
+    :acces-loading="accesLoading"
+    :acces-error="accesError"
+    :is-saving="isSaving"
+    @retry="chargerAcces(selectedPersonnel)"
     @save="saveAccess"
   />
 </template>

@@ -1,20 +1,35 @@
 <script setup>
-import { computed } from 'vue'
+import { computed, reactive, ref, watch } from 'vue'
 import { tools } from '@config/uniServices.js'
-import { ApplicationBadge, ValidatedInput } from '@components'
+import { ApplicationBadge, ValidatedInput, HabilitationRoles, ErrorState, SimpleSkeleton } from '@components'
 import { CATEGORIES_PERSONNEL } from '@utils'
-import { grouperRolesParNiveau } from '@utils/roleCatalog'
+import { hasPermission as aLaPermission } from '@utils/permissions'
 
+/**
+ * Droits et affectations d'un personnel : catégorie (rôles calculés) en en-tête, puis un onglet par niveau
+ * (établissement courant, services, départements, instance pour le super administrateur) et un sous-onglet par
+ * affectation. Chaque niveau ne propose que les rôles qu'il accepte, regroupés par fonction métier (HabilitationRoles).
+ * Les modifications restent sur `personnel` d'un onglet à l'autre ; la vue parente charge `personnel.acces` et
+ * n'enregistre que les niveaux modifiés ; le serveur reste juge.
+ */
 const props = defineProps({
   isVisible: Boolean,
   personnel: Object,
   permissionCatalog: {
     type: Object,
     default: () => ({})
-  }
+  },
+  accesLoading: Boolean,
+  accesError: Boolean,
+  isSaving: Boolean,
 })
 
-const emit = defineEmits(['update:isVisible', 'save'])
+const emit = defineEmits(['update:isVisible', 'save', 'retry'])
+
+const superAdmin = computed(() => aLaPermission('isSuperAdmin'))
+const catalogue = computed(() => Object.values(props.permissionCatalog || {}).flat())
+const acces = computed(() => props.personnel?.acces ?? null)
+const modulesEffectifs = computed(() => acces.value?.modulesEffectifs ?? null)
 
 const packageNames = computed(() => {
   const realPackages = (tools || [])
@@ -28,38 +43,82 @@ const packageNames = computed(() => {
   return [...new Set([...realPackages, ...fromDepartments])]
 })
 
-// Cet écran édite des affectations de département : seuls les rôles qui déclarent ce niveau (`niveaux` du registre),
-// regroupés par module ; le serveur refuse les autres. Les rôles d'instance, d'établissement et de service se gèrent
-// dans Configuration > Établissements (habilitations) et dans les structures.
-const groupesRoles = computed(() => grouperRolesParNiveau(props.permissionCatalog, ['departement']))
 const departments = computed(() => props.personnel?.departements ?? [])
-
 const departmentKey = (department) => String(department.id ?? department.departementId)
 
-const hasPackage = (department, packageName) => (department?.packages ?? []).includes(packageName)
+const hasPackage = (cible, packageName) => (cible?.packages ?? []).includes(packageName)
 const hasPermission = (department, permissionName) => (department?.permissions ?? []).includes(permissionName)
 
-const togglePackage = (department, packageName, enabled) => {
-  const packages = new Set(department.packages ?? [])
+const togglePackage = (cible, packageName, enabled) => {
+  const packages = new Set(cible.packages ?? [])
   if (enabled) packages.add(packageName)
   else packages.delete(packageName)
-  department.packages = [...packages]
+  cible.packages = [...packages]
 }
 
-const togglePermission = (department, permissionName, enabled) => {
-  const permissions = new Set(department.permissions ?? [])
-  if (enabled) permissions.add(permissionName)
-  else permissions.delete(permissionName)
-  department.permissions = [...permissions]
-  if (permissionName === 'ROLE_RESP_PARCOURS' && !enabled) department.responsableParcoursDiplomes = []
+const changerPermissions = (cible, permissions) => {
+  cible.permissions = permissions
+  if (!permissions.includes('ROLE_RESP_PARCOURS') && 'responsableParcoursDiplomes' in cible) cible.responsableParcoursDiplomes = []
 }
 
 const hasValidParcoursDiplomes = (department) => Array.isArray(department.responsableParcoursDiplomes)
   && department.responsableParcoursDiplomes.length > 0
   && department.responsableParcoursDiplomes.every(iri => (department.diplomes ?? []).some(diplome => diplome.iri === iri))
 
-// Comme les affectations, la catégorie est modifiée sur l'objet édité puis enregistrée par la vue parente.
-const changerCategorie = (categorie) => { props.personnel.categorie = categorie ?? null }
+// Rôles calculés : lus dans le catalogue, déduits de la catégorie et du prévisionnel, jamais cochés.
+const rolesCalcules = computed(() => catalogue.value.filter(role => role.calcule))
+const categorie = computed(() => props.personnel?.categorie ?? null)
+const changerCategorie = (valeur) => { props.personnel.categorie = valeur ?? null }
+
+// Départements : le département par défaut en premier.
+const departementsTries = computed(() => [...departments.value].sort((a, b) => Number(!!b.defaut) - Number(!!a.defaut)))
+
+/** Onglets de niveau ; chaque affectation est un sous-onglet (sans barre de sous-onglets s'il n'y en a qu'une). */
+const niveaux = computed(() => {
+  const liste = [
+    { cle: 'etablissement', libelle: 'Établissement', distant: true, vide: '',
+      affectations: acces.value ? [{ cle: 'etablissement', titre: 'Établissement', niveau: 'etablissement', cible: acces.value.etablissement }] : [] },
+    { cle: 'services', libelle: 'Services', distant: true,
+      vide: 'Aucune affectation de service. Elle se crée depuis la fiche du service (Configuration > Établissements).',
+      affectations: (acces.value?.services ?? []).map(s => ({ cle: `service-${s.id}`, titre: s.libelle, niveau: 'service', cible: s })) },
+    { cle: 'departements', libelle: 'Départements', distant: false, vide: 'Aucun département affecté.',
+      affectations: departementsTries.value.map(d => ({ cle: `departement-${departmentKey(d)}`, titre: d.libelle, niveau: 'departement', cible: d, departement: true })) },
+  ]
+  if (superAdmin.value) {
+    liste.push({ cle: 'instance', libelle: 'Instance', distant: true, vide: '',
+      affectations: acces.value ? [{ cle: 'instance', titre: 'Instance', niveau: 'instance', cible: acces.value.instance }] : [] })
+  }
+  return liste
+})
+
+const nbRoles = (niveau) => niveau.affectations.reduce((total, a) => total + (a.cible.permissions ?? []).length, 0)
+
+// Indicateur « modifié » : empreinte de chaque niveau prise au chargement, comparée à l'état courant.
+const empreinte = (niveau) => JSON.stringify(niveau.affectations.map(({ cible }) =>
+  [cible.permissions ?? [], cible.packages ?? [], cible.defaut ?? null, cible.responsableParcoursDiplomes ?? null]))
+const empreintes = reactive({})
+const prendreEmpreintes = (cles) => niveaux.value.filter(n => cles.includes(n.cle)).forEach(n => { empreintes[n.cle] = empreinte(n) })
+const estModifie = (niveau) => empreintes[niveau.cle] !== undefined && empreintes[niveau.cle] !== empreinte(niveau)
+
+// Onglet ouvert par défaut : le département par défaut s'il existe, sinon l'établissement.
+const onglet = ref('etablissement')
+const sousOnglets = reactive({})
+const ouvrir = () => {
+  const parDefaut = departments.value.find(d => d.defaut)
+  onglet.value = parDefaut ? 'departements' : 'etablissement'
+  for (const niveau of niveaux.value) sousOnglets[niveau.cle] = niveau.affectations[0]?.cle
+}
+watch(() => props.personnel, () => {
+  Object.keys(empreintes).forEach(cle => delete empreintes[cle])
+  prendreEmpreintes(['departements'])
+  ouvrir()
+}, { immediate: true })
+watch(() => props.personnel?.acces, () => {
+  prendreEmpreintes(['etablissement', 'services', 'instance'])
+  for (const cle of ['etablissement', 'services', 'instance']) {
+    sousOnglets[cle] = niveaux.value.find(n => n.cle === cle)?.affectations[0]?.cle
+  }
+})
 
 const closeDialog = () => emit('update:isVisible', false)
 const hasInvalidParcours = computed(() => departments.value.some((department) =>
@@ -86,15 +145,17 @@ const save = () => {
       Aucun personnel sélectionné.
     </div>
 
-    <div v-else class="flex flex-col gap-4 card">
-      <div class="card-header flex flex-row justify-between items-center">
+    <div v-else class="flex flex-col gap-4">
+      <!-- En-tête : identité et catégorie (attribut de la personne, d'où découlent les rôles calculés). -->
+      <div class="flex flex-col md:flex-row md:items-end md:justify-between gap-3" data-test="section-categorie">
         <div>
           <p class="m-0 text-xs font-bold uppercase tracking-wider text-muted-color">Gestion des accès</p>
           <h2 class="my-1 text-2xl font-semibold">{{ props.personnel.prenom }} {{ props.personnel.nom }}</h2>
           <p class="m-0 text-xs font-semibold uppercase text-muted-color">{{ props.personnel.numeroHarpege }}</p>
-          <!-- Attribut de la personne : Enseignant / BIATSS sont des rôles calculés, pas des habilitations. -->
+        </div>
+        <div class="flex flex-col sm:flex-row sm:items-end gap-3">
           <ValidatedInput
-              :model-value="props.personnel.categorie ?? null"
+              :model-value="categorie"
               name="categorie-personnel"
               label="Catégorie"
               type="select"
@@ -103,154 +164,127 @@ const save = () => {
               help-text="Un BIATSS ayant un prévisionnel sur l’année active est aussi enseignant."
               show-clear
               compact
-              class="mt-3 max-w-xs"
+              class="min-w-48"
               @update:model-value="changerCategorie"
           />
+          <p class="m-0 text-xs text-muted-color">
+            Rôles calculés, non attribuables :
+            <span v-for="(role, index) in rolesCalcules" :key="role.role">{{ role.label }}<span v-if="index < rolesCalcules.length - 1">, </span></span>
+          </p>
         </div>
       </div>
 
+      <Tabs v-model:value="onglet">
+        <TabList>
+          <Tab v-for="niveau in niveaux" :key="niveau.cle" :value="niveau.cle" :data-test="`onglet-${niveau.cle}`">
+            <span class="inline-flex items-center gap-2">
+              {{ niveau.libelle }}
+              <Badge :value="nbRoles(niveau)" :severity="nbRoles(niveau) ? 'primary' : 'secondary'" size="small" :data-test="`badge-${niveau.cle}`" />
+              <span v-if="estModifie(niveau)" class="text-xs text-orange-500" :data-test="`modifie-${niveau.cle}`">
+                <i class="pi pi-circle-fill text-[0.4rem] align-middle" aria-hidden="true" /> modifié
+              </span>
+            </span>
+          </Tab>
+        </TabList>
+        <TabPanels>
+          <TabPanel v-for="niveau in niveaux" :key="niveau.cle" :value="niveau.cle" :data-test="`panneau-${niveau.cle}`">
+            <SimpleSkeleton v-if="niveau.distant && props.accesLoading" />
+            <div v-else-if="niveau.distant && props.accesError" class="flex flex-col items-center gap-2">
+              <ErrorState
+                  compact
+                  :show-navigation="false"
+                  message="Les habilitations d’établissement et de service n’ont pas pu être chargées."
+              />
+              <Button label="Réessayer" icon="pi pi-refresh" severity="secondary" text @click="emit('retry')" />
+            </div>
+            <Message v-else-if="niveau.affectations.length === 0" severity="secondary" :closable="false" data-test="vide">
+              {{ niveau.vide || 'Aucune habilitation à ce niveau.' }}
+            </Message>
 
-      <Message v-if="departments.length === 0" severity="warn" class="mb-4" icon="pi pi-exclamation-triangle">
-        Aucun département affecté.
-      </Message>
+            <Tabs v-else v-model:value="sousOnglets[niveau.cle]">
+              <TabList v-if="niveau.affectations.length > 1">
+                <Tab v-for="affectation in niveau.affectations" :key="affectation.cle" :value="affectation.cle" :data-test="`sous-onglet-${affectation.cle}`">
+                  <span class="inline-flex items-center gap-2">
+                    <i v-if="affectation.cible.defaut" class="pi pi-star-fill text-xs text-primary" aria-label="Département par défaut" />
+                    {{ affectation.titre }}
+                    <Badge v-if="(affectation.cible.permissions ?? []).length" :value="affectation.cible.permissions.length" severity="secondary" size="small" />
+                  </span>
+                </Tab>
+              </TabList>
+              <TabPanels class="px-0!">
+                <TabPanel v-for="affectation in niveau.affectations" :key="affectation.cle" :value="affectation.cle">
+                  <div class="flex flex-col gap-4" :data-test="`affectation-${affectation.cle}`">
+                    <Message v-if="affectation.niveau === 'etablissement' && !affectation.cible.existe" severity="info" :closable="false">
+                      Pas encore rattaché à l’établissement : enregistrer un rôle ou un module crée le rattachement.
+                    </Message>
 
-      <div v-else class="card-body">
-        <Tabs :value="departmentKey(departments[0])">
-          <TabList>
-            <Tab
-                v-for="department in departments"
-                :key="departmentKey(department)"
-                :value="departmentKey(department)"
-            >
-              {{ department.libelle }}
-            </Tab>
-          </TabList>
+                    <div v-if="affectation.departement" class="flex items-center gap-2">
+                      <!-- Exception ValidatedInput : matrice d'accès (cases par affectation, module et rôle), modèle calculé par fonctions. -->
+                      <Checkbox :input-id="`default-${affectation.cle}`" v-model="affectation.cible.defaut" :binary="true" />
+                      <label class="text-sm font-medium" :for="`default-${affectation.cle}`">Département par défaut</label>
+                    </div>
 
-          <TabPanels>
-            <TabPanel
-                v-for="department in departments"
-                :key="departmentKey(department)"
-                :value="departmentKey(department)"
-            >
-              <div class="flex flex-col gap-4">
-                <div class="mb-1 flex items-start justify-between gap-4">
-                  <div>
-                    <p class="m-0! text-xs font-bold uppercase text-muted-color">Département</p>
-                    <h4 class="m-0! text-lg font-semibold">{{ department.libelle }}</h4>
-                  </div>
+                    <div v-if="affectation.niveau !== 'service'" class="flex flex-wrap gap-2">
+                      <div
+                          v-for="pkg in packageNames"
+                          :key="`${affectation.cle}-${pkg}`"
+                          class="inline-flex items-center gap-2 rounded-lg border border-surface-200 dark:border-surface-700 px-3 py-1.5"
+                      >
+                        <!-- Exception ValidatedInput : matrice d'accès (cases par affectation, module et rôle), modèle calculé par fonctions. -->
+                        <Checkbox
+                            :input-id="`package-${affectation.cle}-${pkg}`"
+                            :model-value="hasPackage(affectation.cible, pkg)"
+                            :binary="true"
+                            @update:model-value="togglePackage(affectation.cible, pkg, $event)"
+                        />
+                        <label :for="`package-${affectation.cle}-${pkg}`" class="cursor-pointer">
+                          <ApplicationBadge :app="pkg" size="xs" show-dot />
+                        </label>
+                      </div>
+                    </div>
 
-                  <div class="flex items-center gap-2 rounded-full border border-surface-300 px-3 py-1.5">
-                    <label class="text-sm font-medium" :for="`default-${departmentKey(department)}`">Défaut</label>
-                    <!-- Exception ValidatedInput : matrice d'accès (cases par département, module et rôle), modèle calculé par fonctions. -->
-                    <Checkbox
-                        :id="`default-${departmentKey(department)}`"
-                        v-model="department.defaut"
-                        :binary="true"
+                    <HabilitationRoles
+                        :catalogue="catalogue"
+                        :niveau="affectation.niveau"
+                        :permissions="affectation.cible.permissions ?? []"
+                        :modules-effectifs="modulesEffectifs"
+                        :peut-attribuer-reserves="superAdmin"
+                        :id-prefix="`role-${affectation.cle}`"
+                        @update:permissions="changerPermissions(affectation.cible, $event)"
                     />
-                  </div>
-                </div>
 
-                <Fieldset>
-                  <template #legend>
-                    <div class="flex items-center pl-2">
-                      <i class="pi pi-box bg-primary-400/20 rounded-full p-4 text-primary-500"/>
-                      <div class="flex flex-col">
-                        <span class="font-bold px-2 capitalize">Packages actifs</span>
-                        <em class="text-muted-color px-2">Accès aux applications</em>
-                      </div>
-                    </div>
-                  </template>
-                  <div class="flex flex-wrap gap-3">
-                    <div
-                        v-for="pkg in packageNames"
-                        :key="`${departmentKey(department)}-${pkg}`"
-                        class="inline-flex items-center gap-2 rounded-lg border border-surface-200 dark:border-surface-700 bg-surface-0 dark:bg-surface-800 px-3 py-1.5"
-                    >
-                      <!-- Exception ValidatedInput : matrice d'accès (cases par département, module et rôle), modèle calculé par fonctions. -->
-                      <Checkbox
-                          :input-id="`package-${departmentKey(department)}-${pkg}`"
-                          :model-value="hasPackage(department, pkg)"
-                          :binary="true"
-                          @update:model-value="togglePackage(department, pkg, $event)"
-                      />
-                      <label :for="`package-${departmentKey(department)}-${pkg}`" class="cursor-pointer">
-                        <ApplicationBadge :app="pkg" size="xs" show-dot />
+                    <div v-if="affectation.departement && hasPermission(affectation.cible, 'ROLE_RESP_PARCOURS')">
+                      <label :for="`parcours-diplome-${affectation.cle}`" class="block mb-2 text-sm font-medium">
+                        Diplômes du responsable de parcours (au moins un)
                       </label>
+                      <!-- Exception ValidatedInput : matrice d'accès (cases par affectation, module et rôle), modèle calculé par fonctions. -->
+                      <MultiSelect
+                          :input-id="`parcours-diplome-${affectation.cle}`"
+                          v-model="affectation.cible.responsableParcoursDiplomes"
+                          :options="affectation.cible.diplomes ?? []"
+                          option-label="libelle"
+                          option-value="iri"
+                          placeholder="Sélectionner les diplômes"
+                          display="chip"
+                          class="w-full"
+                          :invalid="!hasValidParcoursDiplomes(affectation.cible)"
+                          filter
+                      />
+                      <Message v-if="!(affectation.cible.diplomes ?? []).length" severity="warn" class="mt-2">
+                        Aucun diplôme dans ce département : ce rôle ne peut pas être attribué.
+                      </Message>
                     </div>
                   </div>
-                </Fieldset>
+                </TabPanel>
+              </TabPanels>
+            </Tabs>
+          </TabPanel>
+        </TabPanels>
+      </Tabs>
 
-                <Fieldset>
-                  <template #legend>
-                    <div class="flex items-center pl-2">
-                      <i class="pi pi-key bg-primary-400/20 rounded-full p-4 text-primary-500"/>
-                      <div class="flex flex-col">
-                        <span class="font-bold px-2 capitalize">Rôles</span>
-                        <em class="text-muted-color px-2">Affectation des rôles par département</em>
-                      </div>
-                    </div>
-                  </template>
-                  <div v-if="Object.keys(props.permissionCatalog || {}).length === 0" class="text-sm text-muted-color">
-                    Aucun catalogue de rôles disponible.
-                  </div>
-                  <div v-else>
-                    <div v-for="groupe in groupesRoles" :key="groupe.cle">
-                      <p class="m-0 mb-1 text-sm font-semibold">{{ groupe.libelle }}</p>
-                      <div v-for="module in groupe.modules" :key="module.module" class="mt-3 first:mt-0">
-                        <p class="mb-2 text-xs font-bold uppercase text-muted-color">{{ module.libelle }}</p>
-                        <div class="flex flex-wrap gap-3">
-                          <div
-                              v-for="role in module.roles"
-                              :key="`${departmentKey(department)}-${role.role}`"
-                              class="inline-flex items-center gap-2 rounded-full border border-surface-300 bg-surface-0 px-3 py-1.5"
-                          >
-                            <!-- Exception ValidatedInput : matrice d'accès (cases par département, module et rôle), modèle calculé par fonctions. -->
-                            <Checkbox
-                                :input-id="`permission-${departmentKey(department)}-${role.role}`"
-                                :model-value="hasPermission(department, role.role)"
-                                :binary="true"
-                                @update:model-value="togglePermission(department, role.role, $event)"
-                            />
-                            <label :for="`permission-${departmentKey(department)}-${role.role}`">{{ role.label || role.role }}</label>
-                          </div>
-                        </div>
-                      </div>
-                    </div>
-                    <p class="mt-3 mb-0 text-xs text-muted-color">
-                      Les rôles d’établissement (scolarité, communication, direction…) s’attribuent sur le rattachement à l’établissement.
-                    </p>
-                  </div>
-                </Fieldset>
-                <Fieldset v-if="hasPermission(department, 'ROLE_RESP_PARCOURS')" legend="Diplômes du responsable de parcours">
-                  <label :for="`parcours-diplome-${departmentKey(department)}`" class="block mb-2 text-sm">
-                    Sélectionnez au moins un diplôme de ce département
-                  </label>
-                  <!-- Exception ValidatedInput : matrice d'accès (cases par département, module et rôle), modèle calculé par fonctions. -->
-                  <MultiSelect
-                      :input-id="`parcours-diplome-${departmentKey(department)}`"
-                      v-model="department.responsableParcoursDiplomes"
-                      :options="department.diplomes ?? []"
-                      option-label="libelle"
-                      option-value="iri"
-                      placeholder="Sélectionner les diplômes"
-                      display="chip"
-                      class="w-full"
-                      :invalid="!hasValidParcoursDiplomes(department)"
-                      filter
-                  />
-                  <Message v-if="!(department.diplomes ?? []).length" severity="warn" class="mt-2">
-                    Aucun diplôme dans ce département : ce rôle ne peut pas être attribué.
-                  </Message>
-                </Fieldset>
-              </div>
-            </TabPanel>
-          </TabPanels>
-        </Tabs>
-      </div>
-
-      <div class="mt-2 flex flex-wrap justify-end gap-2 border-t border-surface-300 pt-4">
+      <div class="flex flex-wrap justify-end gap-2 border-t border-surface-300 pt-4">
         <Button label="Annuler" severity="secondary" text @click="closeDialog" />
-        <Button label="Enregistrer" icon="pi pi-save" :disabled="hasInvalidParcours" @click="save" />
+        <Button label="Enregistrer" icon="pi pi-save" :loading="props.isSaving" :disabled="hasInvalidParcours || props.accesLoading" @click="save" />
       </div>
     </div>
   </Dialog>
