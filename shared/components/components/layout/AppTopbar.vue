@@ -53,7 +53,7 @@ const anneeItems = ref([
     items: []
   }
 ]);
-const selectableRoles = AVAILABLE_ROLES.filter(role => !['SUPER_ADMIN', 'ROLE_SUPER_ADMIN'].includes(role.role));
+const selectableRoles = AVAILABLE_ROLES.filter(role => role.role !== 'SUPER_ADMIN');
 const selectedRoles = computed({
   get: () => userStore.temporaryRoles ?? [],
   set: roles => userStore.setTemporaryRoles(roles),

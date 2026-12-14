@@ -1,5 +1,6 @@
 <script setup>
 import { computed } from 'vue'
+import { grouperRolesParNiveau } from '@utils/roleCatalog'
 
 const props = defineProps({
   isVisible: Boolean,
@@ -12,6 +13,8 @@ const props = defineProps({
 
 const emit = defineEmits(['update:isVisible', 'save'])
 
+// Affectations de département : seuls les rôles qui déclarent ce niveau, par module ; le serveur refuse les autres.
+const groupesRoles = computed(() => grouperRolesParNiveau(props.permissionCatalog, ['departement']))
 const packageNames = computed(() => Object.keys(props.permissionCatalog || {}))
 const departments = computed(() => props.personnel?.departements ?? [])
 
@@ -110,10 +113,11 @@ const save = () => {
                 Aucun catalogue de permissions disponible.
               </div>
               <div v-else class="permission-list">
-                <div v-for="pkg in packageNames" :key="pkg" class="mb-3">
-                  <p class="text-xs uppercase text-muted-color mb-2">{{ pkg }}</p>
+                <p v-for="groupe in groupesRoles" :key="groupe.cle" class="text-sm font-semibold mb-2">{{ groupe.libelle }}</p>
+                <div v-for="module in groupesRoles.flatMap(groupe => groupe.modules)" :key="module.module" class="mb-3">
+                  <p class="text-xs uppercase text-muted-color mb-2">{{ module.libelle }}</p>
                   <div class="flex flex-wrap gap-3">
-                    <div v-for="role in (props.permissionCatalog[pkg] ?? [])" :key="`${department.id ?? department.departementId}-${role.role}`" class="permission-item">
+                    <div v-for="role in module.roles" :key="`${department.id ?? department.departementId}-${role.role}`" class="permission-item">
                       <!-- Exception ValidatedInput : matrice d'accès (cases par département, module et rôle), modèle calculé par fonctions. -->
                       <Checkbox
                           :input-id="`permission-${department.id ?? department.departementId}-${role.role}`"

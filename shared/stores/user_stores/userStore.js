@@ -385,7 +385,7 @@ export const useUsersStore = defineStore('users', () => {
 
     // Types come from account identity; only personnel can hold business roles.
     const hasRole = (role, diplome = null) => {
-        if (userType.value !== 'personnels' || ['ROLE_PERSONNEL', 'ROLE_ETUDIANT'].includes(role)) return false;
+        if (userType.value !== 'personnels') return false;
         if (role === 'ROLE_RESP_PARCOURS') return isResponsableParcours(diplome);
         if (role === 'ROLE_RESP_SERVICE') return isResponsableService();
         if (isSimulatingRoles.value) return temporaryRoles.value.includes(role);
@@ -399,15 +399,10 @@ export const useUsersStore = defineStore('users', () => {
     const isBiatss = computed(() => isPersonnel.value && hasRole('ROLE_BIATSS'));
 
     const isAssistant = computed(() => hasRole('ROLE_ASSISTANT'));
-    const isQualite = computed(() => hasRole('ROLE_QUALITE'));
-    const isCompta = computed(() => hasRole('ROLE_COMPTA'));
     const isScolarite = computed(() => hasRole('ROLE_SCOLARITE'));
     const isDirecteurIut = computed(() => hasRole('ROLE_DIRECTEUR_IUT'));
-    const isDirecteurAdjointIut = computed(() => hasRole('ROLE_DIRECTEUR_ADJOINT_IUT'));
     const isChefServicesAdministratifs = computed(() => hasRole('ROLE_CHEF_SERVICES_ADMINISTRATIFS'));
     const isDirectionIut = computed(() => isPersonnel.value && IUT_DIRECTION_ROLES.some(role => hasRole(role)));
-    const isDirection = computed(() => hasRole('ROLE_DIRECTION'));
-    const isChefServiceGeneral = computed(() => hasRole('ROLE_CHEF_SERVICE_GENERAL'));
     const isChefDepartement = computed(() => hasRole('ROLE_CHEF_DEPARTEMENT'));
     const isRespService = computed(() => isResponsableService());
     const isRespParcours = computed(() => isResponsableParcours(useSecurity().scopedPermissions?.ROLE_RESP_PARCOURS?.diplomeIds?.[0]));
@@ -418,13 +413,11 @@ export const useUsersStore = defineStore('users', () => {
     const isStage = computed(() => hasRole('ROLE_STAGE_MANAGER'));
     const isRelaiComm = computed(() => hasRole('ROLE_RELAI_COMM'));
     const isEdusign = computed(() => hasRole('ROLE_EDUSIGN'));
-    const isReferentIntranet = computed(() => hasRole('ROLE_REFERENT_INTRANET'));
     const isReferentPortfolio = computed(() => hasRole('ROLE_REFERENT_PORTFOLIO'));
-    const isReferentProjet = computed(() => hasRole('ROLE_REFERENT_PROJET'));
-    const isInformatique = computed(() => hasRole('ROLE_INFORMATIQUE'));
-    const isAdmin = computed(() => hasRole('SUPER_ADMIN') || hasRole('ROLE_DIRECTION') || hasRole('ROLE_SCOLARITE') || hasRole('ROLE_ASSISTANT') || hasRole('ROLE_CHEF_DEPARTEMENT') || hasRole('ROLE_DIRECTEUR_ETUDES'));
-    const isReferent = computed(() => hasRole('ROLE_REFERENT'));
     const isSuperAdmin = computed(() => hasRole('SUPER_ADMIN'));
+    // Administrateur d'établissement : rôle porté par un rattachement d'établissement, donné par le serveur (simulable).
+    const isEtabAdmin = computed(() => isPersonnel.value && (hasRole('ROLE_ETAB_ADMIN')
+        || (!isSimulatingRoles.value && (useSecurity().etablissementsAdministres?.length ?? 0) > 0)));
 
     // Fonction de déconnexion
     const logout = async () => {
@@ -458,24 +451,16 @@ export const useUsersStore = defineStore('users', () => {
         isEnseignant,
         isBiatss,
         isAssistant,
-        isQualite,
-        isCompta,
         isScolarite,
-        isDirection,
         isDirectionIut,
         isDirecteurIut,
-        isDirecteurAdjointIut,
         isChefServicesAdministratifs,
-        isChefServiceGeneral,
         isChefDepartement,
         isRespParcours,
         isRespService,
         isResponsableService,
         isResponsableParcours,
-        isReferentIntranet,
         isReferentPortfolio,
-        isReferentProjet,
-        isInformatique,
         isDirecteurEtudes,
         isAbsence,
         isNote,
@@ -484,8 +469,7 @@ export const useUsersStore = defineStore('users', () => {
         isRelaiComm,
         isEdusign,
         isSuperAdmin,
-        isReferent,
-        isAdmin,
+        isEtabAdmin,
         hasRole,
         setTemporaryRoles,
         temporaryRoles,

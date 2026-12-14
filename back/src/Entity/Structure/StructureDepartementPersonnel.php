@@ -47,12 +47,14 @@ use Symfony\Component\Validator\Context\ExecutionContextInterface;
         new Post(
             security: "is_granted('SUPER_ADMIN')",
             normalizationContext: ['groups' => ['departement_personnel:read']],
-            denormalizationContext: ['groups' => ['departement_personnel:write']]
+            denormalizationContext: ['groups' => ['departement_personnel:write']],
+            processor: \App\State\Processor\Structure\AffectationDepartementWriteProcessor::class,
         ),
         new Patch(
             security: "is_granted('SUPER_ADMIN')",
             normalizationContext: ['groups' => ['departement_personnel:read']],
-            denormalizationContext: ['groups' => ['departement_personnel:write']]
+            denormalizationContext: ['groups' => ['departement_personnel:write']],
+            processor: \App\State\Processor\Structure\AffectationDepartementWriteProcessor::class,
         ),
         new Delete(security: "is_granted('SUPER_ADMIN')")
     ],
@@ -196,12 +198,12 @@ class StructureDepartementPersonnel
 
     public function getPermissions(): array
     {
-        return array_values(array_diff($this->permissions ?? [], ['ROLE_PERSONNEL', 'ROLE_ETUDIANT']));
+        return array_values($this->permissions ?? []);
     }
 
     public function setPermissions(array $permissions): static
     {
-        $this->permissions = array_values(array_diff($permissions, ['ROLE_PERSONNEL', 'ROLE_ETUDIANT']));
+        $this->permissions = array_values($permissions);
 
         return $this;
     }

@@ -4,6 +4,7 @@ namespace App\Tests\Security;
 
 use App\Entity\Etablissement;
 use App\Entity\Personnel\PersonnelEtablissement;
+use App\Entity\Structure\StructureDepartementPersonnel;
 use App\Entity\Structure\StructureDepartement;
 use App\Entity\Users\Personnel;
 use App\Security\CorePermissionProvider;
@@ -30,19 +31,23 @@ final class MultiEtablissementTest extends TestCase
         self::assertTrue($personnel->getDepartementsPersonnel()->isEmpty());
         self::assertTrue($permissions->hasAnyPermissionInDepartment($personnel, ['ROLE_SCOLARITE'], (new StructureDepartement())->setEtablissement($a)));
         self::assertFalse($permissions->hasAnyPermissionInDepartment($personnel, ['ROLE_SCOLARITE'], (new StructureDepartement())->setEtablissement($b)));
-        self::assertFalse($permissions->hasAnyPermissionInEtablissement($personnel, ['ROLE_ADMIN'], $a));
+        self::assertFalse($permissions->hasAnyPermissionInEtablissement($personnel, ['ROLE_CHEF_DEPARTEMENT'], $a));
     }
 
-    public function testHabilitationInstanceSansAffectation(): void
+    public function testRoleDeDepartementIgnoreAuNiveauInstance(): void
     {
+        // ROLE_SCOLARITE ne déclare pas le niveau instance : enregistré là, il ne donne rien.
         $personnel = (new Personnel())->setInstancePackages(['intranet'])->setInstancePermissions(['ROLE_SCOLARITE']);
-        self::assertTrue($this->permissions()->hasAnyPermissionInDepartment($personnel, ['ROLE_SCOLARITE'], new StructureDepartement()));
-        self::assertFalse($this->permissions()->hasAnyPermissionInDepartment($personnel, ['ROLE_ADMIN'], new StructureDepartement()));
+        self::assertFalse($this->permissions()->hasAnyPermissionInDepartment($personnel, ['ROLE_SCOLARITE'], new StructureDepartement()));
+        self::assertFalse($this->permissions()->hasAnyInstancePermission($personnel, ['ROLE_SCOLARITE']));
     }
 
     public function testSuperAdminGlobalSansDepartement(): void
     {
-        self::assertTrue($this->permissions()->isSuperAdmin((new Personnel())->setInstancePermissions(['ROLE_SUPER_ADMIN'])));
+        self::assertTrue($this->permissions()->isSuperAdmin((new Personnel())->setInstancePermissions(['SUPER_ADMIN'])));
+        $departemental = new Personnel();
+        $departemental->addDepartementPersonnel((new StructureDepartementPersonnel())->setDepartement(new StructureDepartement())->setPackages(['intranet'])->setPermissions(['SUPER_ADMIN']));
+        self::assertFalse($this->permissions()->isSuperAdmin($departemental), 'SUPER_ADMIN ne se lit plus sur une affectation de département.');
         $personnel = new Personnel();
         $personnel->addEtablissementPersonnel((new PersonnelEtablissement())->setEtablissement(new Etablissement())->setPackages(['intranet'])->setPermissions(['SUPER_ADMIN']));
         self::assertFalse($this->permissions()->isSuperAdmin($personnel));

@@ -18,9 +18,11 @@ class PermissionResolver
      *
      * @param string[] $assignedRoles E.g., ['ROLE_STAGE_MANAGER']
      * @param string[] $activePackages E.g., ['intranet', 'stages']
+     * @param ?string $niveau niveau de l'attribution (PermissionDefinition::NIVEAUX) : un rôle attribué à un niveau
+     *                        qu'il ne déclare pas est ignoré ; null : pas de contrôle (rôles hérités, simulation)
      * @return string[] Resolved Symfony roles, e.g. ['ROLE_STAGE_MANAGER', 'ROLE_STAGE_VIEW', ...]
      */
-    public function resolve(array $assignedRoles, array $activePackages): array
+    public function resolve(array $assignedRoles, array $activePackages, ?string $niveau = null): array
     {
         $activePackages = array_values(array_unique(array_merge(array_map(
             static fn (string $package): string => $package === 'stage' ? 'stages' : $package,
@@ -30,8 +32,6 @@ class PermissionResolver
         $assignedRoles = array_values(array_diff($assignedRoles, ['ROLE_RESP_PARCOURS']));
         // Un rôle calculé encore présent dans une affectation historique est ignoré.
         $assignedRoles = array_values(array_diff($assignedRoles, $this->registry->getRolesCalcules()));
-        $aliases = ['ROLE_NOTE' => 'ROLE_NOTES_MANAGER', 'ROLE_RESP_NOTES' => 'ROLE_NOTES_MANAGER', 'ROLE_STAGE' => 'ROLE_STAGE_MANAGER'];
-        $assignedRoles = array_map(static fn (string $role): string => $aliases[$role] ?? $role, $assignedRoles);
         $allPermissions = $this->registry->getPermissions();
         $resolved = [];
 
@@ -45,7 +45,8 @@ class PermissionResolver
         // 2. Add direct permissions (only if their package is active)
         foreach ($assignedRoles as $role) {
             $definition = $this->registry->getPermissionByRole($role);
-            if ($definition && in_array($definition->getPackage(), $activePackages, true)) {
+            if ($definition && in_array($definition->getPackage(), $activePackages, true)
+                && ($niveau === null || $definition->sAttribueA($niveau))) {
                 $resolved[$role] = true;
             }
         }
@@ -71,18 +72,19 @@ class PermissionResolver
         unset($resolved['ROLE_RESP_PARCOURS']);
         return array_keys($resolved);
     }
-    public function resolveForEtablissement(array $roles, array $packages, ?\App\Entity\Etablissement $etablissement): array
+    /** @param string $niveau niveau de l'attribution lue : établissement par défaut, département ou service pour leurs affectations. */
+    public function resolveForEtablissement(array $roles, array $packages, ?\App\Entity\Etablissement $etablissement, string $niveau = PermissionDefinition::ETABLISSEMENT): array
     {
         if ($etablissement !== null && $this->settings !== null) {
             if (!$etablissement->isActif()) return [];
             $packages = array_values(array_filter($packages, fn ($package) => $this->settings->bundleActif($etablissement, $package)));
         }
-        return $this->resolve($roles, $packages);
+        return $this->resolve($roles, $packages, $niveau);
     }
 
     public function resolveForDepartment(StructureDepartementPersonnel $assignment, ?StructureDiplome $diplome = null): array
     {
-        $permissions = $this->resolveForEtablissement($assignment->getPermissions(), $assignment->getPackages(), $assignment->getDepartement()?->getEtablissement());
+        $permissions = $this->resolveForEtablissement($assignment->getPermissions(), $assignment->getPackages(), $assignment->getDepartement()?->getEtablissement(), PermissionDefinition::DEPARTEMENT);
         if ($diplome !== null
             && $assignment->isResponsableParcoursForDiplome($diplome)
             && in_array('intranet', $assignment->getPackages(), true)

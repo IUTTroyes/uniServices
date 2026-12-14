@@ -3,7 +3,7 @@ import { computed } from 'vue'
 import { tools } from '@config/uniServices.js'
 import { ApplicationBadge, ValidatedInput } from '@components'
 import { CATEGORIES_PERSONNEL } from '@utils'
-import { IUT_DIRECTION_ROLES, setIutDirectionRole } from '@utils/roleCatalog'
+import { grouperRolesParNiveau } from '@utils/roleCatalog'
 
 const props = defineProps({
   isVisible: Boolean,
@@ -28,21 +28,11 @@ const packageNames = computed(() => {
   return [...new Set([...realPackages, ...fromDepartments])]
 })
 
-const departmentCatalog = computed(() => Object.fromEntries(Object.entries(props.permissionCatalog ?? {})
-  .map(([pkg, roles]) => [pkg, roles.filter(role => !role.calcule && !IUT_DIRECTION_ROLES.includes(role.role))])
-  .filter(([, roles]) => roles.length)))
-const permissionPackageNames = computed(() => Object.keys(departmentCatalog.value))
-const institutionRoles = computed(() => Object.values(props.permissionCatalog ?? {}).flat().filter(role => IUT_DIRECTION_ROLES.includes(role.role)))
-const hasInstitutionRole = (role) => departments.value.length > 0 && departments.value.every(department => (department.permissions ?? []).includes(role))
-const hasPartialInstitutionRole = role => departments.value.some(department => (department.permissions ?? []).includes(role)) && !hasInstitutionRole(role)
-const toggleInstitutionRole = (role, enabled) => {
-  setIutDirectionRole(departments.value, role, enabled)
-}
+// Cet écran édite des affectations de département : seuls les rôles qui déclarent ce niveau (`niveaux` du registre),
+// regroupés par module ; le serveur refuse les autres. Les rôles d'instance, d'établissement et de service se gèrent
+// dans Configuration > Établissements (habilitations) et dans les structures.
+const groupesRoles = computed(() => grouperRolesParNiveau(props.permissionCatalog, ['departement']))
 const departments = computed(() => props.personnel?.departements ?? [])
-const SUPER_ADMIN_ROLE = 'SUPER_ADMIN'
-const isPersonnelSuperAdmin = computed(() =>
-  departments.value.some((department) => (department?.permissions ?? []).includes(SUPER_ADMIN_ROLE))
-)
 
 const departmentKey = (department) => String(department.id ?? department.departementId)
 
@@ -62,14 +52,6 @@ const togglePermission = (department, permissionName, enabled) => {
   else permissions.delete(permissionName)
   department.permissions = [...permissions]
   if (permissionName === 'ROLE_RESP_PARCOURS' && !enabled) department.responsableParcoursDiplomes = []
-}
-
-const becomeSuperAdminAllDepartments = () => {
-  departments.value.forEach((department) => {
-    const permissions = new Set(department.permissions ?? [])
-    permissions.add(SUPER_ADMIN_ROLE)
-    department.permissions = [...permissions]
-  })
 }
 
 const hasValidParcoursDiplomes = (department) => Array.isArray(department.responsableParcoursDiplomes)
@@ -108,7 +90,7 @@ const save = () => {
       <div class="card-header flex flex-row justify-between items-center">
         <div>
           <p class="m-0 text-xs font-bold uppercase tracking-wider text-muted-color">Gestion des accès</p>
-          <h2 class="my-1 text-2xl font-semibold"><i v-if="isPersonnelSuperAdmin" class="pi pi-crown text-yellow-500 bg-yellow-500/10 border-2 p-2 rounded-full font-bold! mr-2" />{{ props.personnel.prenom }} {{ props.personnel.nom }}</h2>
+          <h2 class="my-1 text-2xl font-semibold">{{ props.personnel.prenom }} {{ props.personnel.nom }}</h2>
           <p class="m-0 text-xs font-semibold uppercase text-muted-color">{{ props.personnel.numeroHarpege }}</p>
           <!-- Attribut de la personne : Enseignant / BIATSS sont des rôles calculés, pas des habilitations. -->
           <ValidatedInput
@@ -125,27 +107,8 @@ const save = () => {
               @update:model-value="changerCategorie"
           />
         </div>
-        <Button
-            label="Déclarer SUPER_ADMIN"
-            icon="pi pi-shield"
-            severity="primary"
-            size="small"
-            :disabled="departments.length === 0"
-            @click="becomeSuperAdminAllDepartments"
-        />
       </div>
 
-      <Fieldset v-if="institutionRoles.length" legend="Fonctions de direction de l’IUT">
-        <p class="text-sm text-muted-color mt-0">Chaque fonction sélectionnée est activée sur tous les départements auxquels cette personne est rattachée.</p>
-        <div v-for="role in institutionRoles" :key="role.role" class="flex items-center gap-2">
-          <!-- Exception ValidatedInput : matrice de droits (cases calculées par rôle et département). -->
-          <Checkbox :input-id="`institution-${role.role}`" :binary="true" :disabled="departments.length === 0"
-                    :model-value="hasInstitutionRole(role.role)"
-                    :indeterminate="hasPartialInstitutionRole(role.role)"
-                    @update:model-value="toggleInstitutionRole(role.role, $event)" />
-          <label :for="`institution-${role.role}`">{{ role.label }}</label>
-        </div>
-      </Fieldset>
 
       <Message v-if="departments.length === 0" severity="warn" class="mb-4" icon="pi pi-exclamation-triangle">
         Aucun département affecté.
@@ -231,25 +194,31 @@ const save = () => {
                     Aucun catalogue de rôles disponible.
                   </div>
                   <div v-else>
-                    <div v-for="pkg in permissionPackageNames" :key="pkg" class="mt-3 first:mt-0">
-                      <p class="mb-2 text-xs font-bold uppercase text-muted-color">{{ pkg }}</p>
-                      <div class="flex flex-wrap gap-3">
-                        <div
-                            v-for="role in (departmentCatalog[pkg] ?? [])"
-                            :key="`${departmentKey(department)}-${role.role}`"
-                            class="inline-flex items-center gap-2 rounded-full border border-surface-300 bg-surface-0 px-3 py-1.5"
-                        >
-                          <!-- Exception ValidatedInput : matrice d'accès (cases par département, module et rôle), modèle calculé par fonctions. -->
-                          <Checkbox
-                              :input-id="`permission-${departmentKey(department)}-${role.role}`"
-                              :model-value="hasPermission(department, role.role)"
-                              :binary="true"
-                              @update:model-value="togglePermission(department, role.role, $event)"
-                          />
-                          <label :for="`permission-${departmentKey(department)}-${role.role}`">{{ role.label || role.role }}</label>
+                    <div v-for="groupe in groupesRoles" :key="groupe.cle">
+                      <p class="m-0 mb-1 text-sm font-semibold">{{ groupe.libelle }}</p>
+                      <div v-for="module in groupe.modules" :key="module.module" class="mt-3 first:mt-0">
+                        <p class="mb-2 text-xs font-bold uppercase text-muted-color">{{ module.libelle }}</p>
+                        <div class="flex flex-wrap gap-3">
+                          <div
+                              v-for="role in module.roles"
+                              :key="`${departmentKey(department)}-${role.role}`"
+                              class="inline-flex items-center gap-2 rounded-full border border-surface-300 bg-surface-0 px-3 py-1.5"
+                          >
+                            <!-- Exception ValidatedInput : matrice d'accès (cases par département, module et rôle), modèle calculé par fonctions. -->
+                            <Checkbox
+                                :input-id="`permission-${departmentKey(department)}-${role.role}`"
+                                :model-value="hasPermission(department, role.role)"
+                                :binary="true"
+                                @update:model-value="togglePermission(department, role.role, $event)"
+                            />
+                            <label :for="`permission-${departmentKey(department)}-${role.role}`">{{ role.label || role.role }}</label>
+                          </div>
                         </div>
                       </div>
                     </div>
+                    <p class="mt-3 mb-0 text-xs text-muted-color">
+                      Les rôles d’établissement (scolarité, communication, direction…) s’attribuent sur le rattachement à l’établissement.
+                    </p>
                   </div>
                 </Fieldset>
                 <Fieldset v-if="hasPermission(department, 'ROLE_RESP_PARCOURS')" legend="Diplômes du responsable de parcours">

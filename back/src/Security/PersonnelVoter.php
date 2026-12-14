@@ -23,11 +23,8 @@ class PersonnelVoter extends Voter
 
     // Permissions Département-Personnel
     public const CAN_VIEW_DEPT_PERSONNEL = 'CAN_VIEW_DEPT_PERSONNEL';
-    public const CAN_EDIT_DEPT_PERSONNEL = 'CAN_EDIT_DEPT_PERSONNEL';
-    public const CAN_DELETE_DEPT_PERSONNEL = 'CAN_DELETE_DEPT_PERSONNEL';
 
     // Permissions pour gérer les rôles
-    public const CAN_ASSIGN_ROLES = 'CAN_ASSIGN_ROLES';
 
     private const SUPPORTED_ATTRIBUTES = [
         self::CAN_VIEW_PERSONNEL,
@@ -35,9 +32,6 @@ class PersonnelVoter extends Voter
         self::CAN_EDIT_PERSONNEL_CATEGORIE,
         self::CAN_DELETE_PERSONNEL,
         self::CAN_VIEW_DEPT_PERSONNEL,
-        self::CAN_EDIT_DEPT_PERSONNEL,
-        self::CAN_DELETE_DEPT_PERSONNEL,
-        self::CAN_ASSIGN_ROLES,
     ];
 
     public function __construct(
@@ -80,16 +74,13 @@ class PersonnelVoter extends Voter
             self::CAN_VIEW_PERSONNEL => $this->canViewPersonnel($subject, $user),
             self::CAN_EDIT_PERSONNEL => $this->canEditPersonnel($subject, $user),
             self::CAN_EDIT_PERSONNEL_CATEGORIE => $user instanceof Personnel && $subject instanceof Personnel
-                && $this->hasPersonnelPermissions($user, $subject, ['ROLE_ADMIN', 'ROLE_CHEF_DEPT']),
+                && $this->hasPersonnelPermissions($user, $subject, ['ROLE_CHEF_DEPARTEMENT']),
             self::CAN_DELETE_PERSONNEL => $this->canDeletePersonnel($subject, $user),
 
             // Département-Personnel
             self::CAN_VIEW_DEPT_PERSONNEL => $this->canViewDeptPersonnel($user),
-            self::CAN_EDIT_DEPT_PERSONNEL => $this->canEditDeptPersonnel($user, $subject),
-            self::CAN_DELETE_DEPT_PERSONNEL => $this->canDeleteDeptPersonnel($user, $subject),
 
             // Rôles
-            self::CAN_ASSIGN_ROLES => $this->canAssignRoles($user),
 
             default => false,
         };
@@ -119,13 +110,13 @@ class PersonnelVoter extends Voter
     private function canEditPersonnel(mixed $subject, Personnel|Etudiant $user): bool
     {
         return $user instanceof Personnel && $subject instanceof Personnel
-            && ($subject === $user || $this->hasPersonnelPermissions($user, $subject, ['ROLE_ADMIN', 'ROLE_CHEF_DEPT']));
+            && ($subject === $user || $this->hasPersonnelPermissions($user, $subject, ['ROLE_CHEF_DEPARTEMENT']));
     }
 
     private function canDeletePersonnel(mixed $subject, Personnel|Etudiant $user): bool
     {
         return $user instanceof Personnel && $subject instanceof Personnel
-            && $this->hasPersonnelPermissions($user, $subject, ['ROLE_ADMIN']);
+            && $this->hasPersonnelPermissions($user, $subject, ['ROLE_CHEF_DEPARTEMENT']);
     }
 
     /** @param string[] $roles */
@@ -157,33 +148,5 @@ class PersonnelVoter extends Voter
         return $user instanceof Personnel;
     }
 
-    private function canEditDeptPersonnel(Personnel|Etudiant $user, mixed $subject): bool
-    {
-        return $user instanceof Personnel && $this->effectivePermissionService->hasAnyPermissionForResource($user, [
-            'SUPER_ADMIN',
-            'ROLE_ADMIN',
-            'ROLE_CHEF_DEPT'
-        ], $subject);
-    }
-
-    private function canDeleteDeptPersonnel(Personnel|Etudiant $user, mixed $subject): bool
-    {
-        return $user instanceof Personnel && $this->effectivePermissionService->hasAnyPermissionForResource($user, [
-            'SUPER_ADMIN',
-            'ROLE_ADMIN',
-            'ROLE_CHEF_DEPT'
-        ], $subject);
-    }
-
-    // ========== Rôles ==========
-
-    private function canAssignRoles(Personnel|Etudiant $user): bool
-    {
-        return $user instanceof Personnel && $this->hasAnyRole($user, [
-            'SUPER_ADMIN',
-            'ROLE_ADMIN'
-        ]);
-    }
 }
-
 

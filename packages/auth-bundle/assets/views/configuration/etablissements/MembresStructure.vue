@@ -12,6 +12,7 @@ import {
   getPermissionsCatalogueService,
 } from '@requests';
 import { rolesAttribuables } from '../organisationSettings';
+import { grouperRolesParNiveau } from '@utils/roleCatalog';
 
 /**
  * Membres d'un département ou d'un service. Utilisé par le super administrateur (fiche établissement)
@@ -35,11 +36,17 @@ const reglesCandidat = [
 
 // Pilote seulement l'interface : le serveur refuse lui-même les rôles réservés hors super administrateur.
 const superAdmin = computed(() => hasPermission('isSuperAdmin'));
-const roles = computed(() => rolesAttribuables(catalogue.value, donnees.value.rolesReserves, superAdmin.value));
-const optionsRoles = computed(() => roles.value.map(r => ({ label: r.label, value: r.role })));
+// Administrateur de l'établissement de la structure : indiqué par le serveur.
+const adminEtablissement = computed(() => !superAdmin.value && !!donnees.value.adminEtablissement);
+const interdits = computed(() => adminEtablissement.value ? (donnees.value.rolesSuperAdminSeul ?? []) : []);
+const roles = computed(() => rolesAttribuables(catalogue.value, props.type === 'services' ? 'service' : 'departement', donnees.value.rolesReserves, superAdmin.value || adminEtablissement.value, interdits.value));
+// Rôles du niveau de la structure (service ou département), regroupés par module.
+const optionsRoles = computed(() => (grouperRolesParNiveau(roles.value, [props.type === 'services' ? 'service' : 'departement'])[0]?.modules ?? [])
+  .map(m => ({ label: m.libelle, items: m.roles.map(r => ({ label: r.label, value: r.role })) })));
 const optionsModules = computed(() => donnees.value.modules.map(m => ({ label: m.libelle, value: m.cle })));
 const libelleRole = (role) => catalogue.value.find(r => r.role === role)?.label ?? role;
 const modifiable = (membre) => superAdmin.value
+  || (adminEtablissement.value && !membre.permissions.some(r => interdits.value.includes(r)))
   || (!membre.direction && !membre.permissions.some(r => donnees.value.rolesReserves.includes(r)));
 
 const charger = async () => {
@@ -126,8 +133,8 @@ const retirer = async (membre) => {
             :suggestions="suggestions" suggestion-label="libelle" force-selection placeholder="Nom ou prénom"
             @complete="rechercher" @validation="r => candidatValide = r.isValid" />
         </template>
-        <ValidatedInput v-model="form.permissions" type="multiselect" display="chip" name="membre-roles" label="Rôles dans la structure"
-          :options="optionsRoles" filter placeholder="Aucun rôle" />
+        <ValidatedInput v-model="form.permissions" type="multiselect" display="chip" name="membre-roles" :label="type === 'services' ? 'Rôles de service' : 'Rôles de département'"
+          :options="optionsRoles" filter :input-attrs="{ optionGroupLabel: 'label', optionGroupChildren: 'items' }" placeholder="Aucun rôle" />
         <ValidatedInput v-model="form.packages" type="multiselect" display="chip" name="membre-modules" label="Applications"
           :options="optionsModules" placeholder="Aucune application" />
         <small v-if="edite?.direction">Le rôle de direction est conservé ; il se modifie dans la fiche de l’établissement.</small>

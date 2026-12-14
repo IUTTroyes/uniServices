@@ -37,7 +37,7 @@ class DocumentWidgetProvider implements WidgetProviderInterface
                 'DocumentStatsWidget',
                 'small',
                 allowedProfiles: [WidgetDefinition::PROFILE_PERSONNEL],
-                requiredPermissions: ['ROLE_REFERENT', 'ROLE_REFERENT_INTRANET', 'ROLE_DIRECTION', 'ROLE_CHEF_DEPARTEMENT']
+                requiredPermissions: ['ROLE_DOCUMENT_MANAGER', 'ROLE_CHEF_DEPARTEMENT']
             ),
         ];
     }

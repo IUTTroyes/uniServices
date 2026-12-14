@@ -95,10 +95,13 @@ final class PersonnelDepartementMigrator extends AbstractMigrator
                 $permissions = [];
                 foreach ($this->decodeRoles($row['roles'] ?? null) as $legacyRole) {
                     $targetRole = self::ROLE_MAP[$legacyRole] ?? null;
-                    if (null === $targetRole || null === $this->permissionRegistry->getPermissionByRole($targetRole)) {
+                    $definition = null === $targetRole ? null : $this->permissionRegistry->getPermissionByRole($targetRole);
+                    if (null === $definition) {
                         $unknownRoles[$legacyRole] = ($unknownRoles[$legacyRole] ?? 0) + 1;
                         continue;
                     }
+                    // Enseignant est calculé (catégorie, prévisionnel) : il ne s'enregistre pas dans l'affectation.
+                    if ($definition->isCalcule()) continue;
                     $permissions[$targetRole] = true;
                 }
 

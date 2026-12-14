@@ -181,12 +181,17 @@ abstract class FinanceApiTestCase extends TestCase
     }
 
     /**
-     * @param list<string> $permissions ex. ['ROLE_FINANCE_MANAGER'], ['SUPER_ADMIN']
+     * @param list<string> $permissions ex. ['ROLE_FINANCE_MANAGER'], ['SUPER_ADMIN'] (placé au niveau instance)
      */
     protected function personnel(?StructureDepartement $departement = null, array $permissions = []): Personnel
     {
         $login = $this->unique('pers');
         $p = (new Personnel())->setUsername($login)->setMailUniv($login.'@exemple.test')->setPrenom('Prénom')->setNom(strtoupper($login));
+        // SUPER_ADMIN ne s'attribue qu'au niveau instance.
+        if (in_array('SUPER_ADMIN', $permissions, true)) {
+            $p->setInstancePermissions(['SUPER_ADMIN']);
+            $permissions = array_values(array_diff($permissions, ['SUPER_ADMIN']));
+        }
         $this->em->persist($p);
         if ($departement !== null) {
             $dp = (new StructureDepartementPersonnel())->setPersonnel($p)->setDepartement($departement)

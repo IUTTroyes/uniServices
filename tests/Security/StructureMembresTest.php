@@ -12,6 +12,7 @@ use App\Entity\Users\Personnel;
 use App\Organisation\ModuleCatalog;
 use App\Organisation\StructureMembres;
 use App\Security\CorePermissionProvider;
+use FinanceBundle\Security\FinancePermissionProvider;
 use App\Security\PermissionRegistry;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\EntityRepository;
@@ -55,7 +56,7 @@ final class StructureMembresTest extends TestCase
         $em = $this->createMock(EntityManagerInterface::class);
         $em->method('getRepository')->willReturn($repository);
         $em->method('find')->willReturnCallback(fn ($class, $id) => $personnels[$id] ?? null);
-        return new StructureMembres($em, new PermissionRegistry([new CorePermissionProvider()]), new ModuleCatalog(array_fill_keys(array_keys(ModuleCatalog::MODULES), true)));
+        return new StructureMembres($em, new PermissionRegistry([new CorePermissionProvider(), new FinancePermissionProvider()]), new ModuleCatalog(array_fill_keys(array_keys(ModuleCatalog::MODULES), true)));
     }
 
     private function serviceStructure(): StructureService
@@ -74,7 +75,7 @@ final class StructureMembresTest extends TestCase
     {
         $s = $this->serviceStructure();
         $chef = $this->personnel(1); $agent = $this->personnel(2);
-        $affectations = [$this->affecterService($chef, $s, ['ROLE_RESP_SERVICE']), $this->affecterService($agent, $s, ['ROLE_ADMIN'])];
+        $affectations = [$this->affecterService($chef, $s, ['ROLE_RESP_SERVICE']), $this->affecterService($agent, $s, ['ROLE_ETAB_ADMIN'])];
         $membres = $this->service($affectations);
         self::assertTrue($membres->estDirection($chef, $s));
         self::assertFalse($membres->estDirection($agent, $s), 'Un rôle hérité ne donne pas la direction.');
@@ -87,9 +88,9 @@ final class StructureMembresTest extends TestCase
     {
         $s = $this->serviceStructure();
         $ancien = $this->personnel(1); $nouveau = $this->personnel(2, false);
-        $affectation = $this->affecterService($ancien, $s, ['ROLE_RESP_SERVICE', 'ROLE_COMPTA']);
+        $affectation = $this->affecterService($ancien, $s, ['ROLE_RESP_SERVICE', 'ROLE_FINANCE_DEMANDEUR']);
         $this->service([$affectation], [2 => $nouveau])->definirDirection($s, [2]);
-        self::assertSame(['ROLE_COMPTA'], $affectation->getPermissions(), 'Le retrait conserve les autres rôles.');
+        self::assertSame(['ROLE_FINANCE_DEMANDEUR'], $affectation->getPermissions(), 'Le retrait conserve les autres rôles.');
         self::assertTrue($nouveau->appartientAEtablissement($this->etablissement), 'Le personnel désigné est rattaché à l’établissement.');
         $nouvelle = $nouveau->getEtablissementsPersonnel()->first()->getServices()->first();
         self::assertSame(['ROLE_RESP_SERVICE'], $nouvelle->getPermissions());
@@ -110,11 +111,12 @@ final class StructureMembresTest extends TestCase
     {
         $s = $this->serviceStructure();
         $membres = $this->service();
-        foreach (['ROLE_RESP_SERVICE', 'ROLE_ADMIN', 'SUPER_ADMIN', 'ROLE_DIRECTEUR_IUT'] as $role) {
+        // Réservé (403) ou non attribuable à un service (400).
+        foreach (['ROLE_RESP_SERVICE', 'ROLE_CHEF_DEPARTEMENT', 'SUPER_ADMIN', 'ROLE_DIRECTEUR_IUT'] as $role) {
             try {
                 $membres->enregistrerMembre($s, $this->personnel(9), [$role], [], false);
                 self::fail($role.' doit être refusé.');
-            } catch (AccessDeniedHttpException) {
+            } catch (AccessDeniedHttpException|BadRequestHttpException) {
                 self::assertTrue(true);
             }
         }
@@ -123,7 +125,7 @@ final class StructureMembresTest extends TestCase
     public function testLaDirectionNAjoutePasUnPersonnelHorsEtablissement(): void
     {
         $this->expectException(BadRequestHttpException::class);
-        $this->service()->enregistrerMembre($this->serviceStructure(), $this->personnel(9, false), ['ROLE_COMPTA'], [], false);
+        $this->service()->enregistrerMembre($this->serviceStructure(), $this->personnel(9, false), ['ROLE_FINANCE_DEMANDEUR'], [], false);
     }
 
     public function testLaDirectionNeModifiePasUnAutreMembreDeLaDirection(): void
@@ -140,9 +142,9 @@ final class StructureMembresTest extends TestCase
         $s = $this->serviceStructure();
         $agent = $this->personnel(3);
         $membres = $this->service();
-        $membres->enregistrerMembre($s, $agent, ['ROLE_COMPTA'], ['finance'], false);
+        $membres->enregistrerMembre($s, $agent, ['ROLE_FINANCE_DEMANDEUR'], ['finance'], false);
         $affectation = $agent->getEtablissementsPersonnel()->first()->getServices()->first();
-        self::assertSame(['ROLE_COMPTA'], $affectation->getPermissions());
+        self::assertSame(['ROLE_FINANCE_DEMANDEUR'], $affectation->getPermissions());
         self::assertSame(['finance'], $affectation->getPackages());
         $this->expectException(BadRequestHttpException::class);
         $membres->enregistrerMembre($s, $agent, [], ['inconnu'], false);
@@ -153,7 +155,7 @@ final class StructureMembresTest extends TestCase
         $s = $this->serviceStructure();
         $chef = $this->personnel(1);
         $affectation = $this->affecterService($chef, $s, ['ROLE_RESP_SERVICE']);
-        $this->service([$affectation])->enregistrerMembre($s, $chef, ['ROLE_COMPTA'], [], true);
-        self::assertEqualsCanonicalizing(['ROLE_COMPTA', 'ROLE_RESP_SERVICE'], $affectation->getPermissions());
+        $this->service([$affectation])->enregistrerMembre($s, $chef, ['ROLE_FINANCE_DEMANDEUR'], [], true);
+        self::assertEqualsCanonicalizing(['ROLE_FINANCE_DEMANDEUR', 'ROLE_RESP_SERVICE'], $affectation->getPermissions());
     }
 }

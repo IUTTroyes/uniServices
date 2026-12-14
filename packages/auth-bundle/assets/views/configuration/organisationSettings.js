@@ -66,12 +66,19 @@ export const moduleRows = (modules, commun = {}, local = {}, effectifs = {}) => 
   effectif: effectifs?.[cle] ?? null,
 }));
 
-/** Rôles qu'une direction de structure peut attribuer (les rôles réservés restent au super administrateur). */
-// Les rôles calculés (Enseignant, BIATSS) découlent de la catégorie du personnel : ils ne s'attribuent pas.
-export const rolesAttribuables = (roles, reserves = [], superAdmin = false) => (roles ?? []).filter(r => r.role !== 'ROLE_RESP_PARCOURS'
+/**
+ * Rôles attribuables sur un département ou un service (`niveau` : 'departement' ou 'service').
+ * - Seuls les rôles qui déclarent ce niveau dans le registre (`niveaux`) ; le serveur refuse les autres.
+ * - Direction de la structure : hors rôles réservés.
+ * - Gestion de l'établissement (`gestion` : super administrateur ou ROLE_ETAB_ADMIN) : hors rôles de direction,
+ *   qui se désignent à part, et hors `interdits` (rôles du super administrateur pour un ROLE_ETAB_ADMIN).
+ * Les rôles calculés (Enseignant, BIATSS) découlent de la catégorie du personnel : ils ne s'attribuent pas.
+ */
+export const rolesAttribuables = (roles, niveau, reserves = [], gestion = false, interdits = []) => (roles ?? []).filter(r => r.role !== 'ROLE_RESP_PARCOURS'
   && !r.calcule
-  && !['SUPER_ADMIN', 'ROLE_SUPER_ADMIN'].includes(r.role)
-  && (superAdmin ? !['ROLE_CHEF_DEPARTEMENT', 'ROLE_CHEF_DEPT', 'ROLE_RESP_SERVICE'].includes(r.role) : !reserves.includes(r.role)));
+  && (r.niveaux ?? []).includes(niveau)
+  && !interdits.includes(r.role)
+  && (gestion ? !['ROLE_CHEF_DEPARTEMENT', 'ROLE_RESP_SERVICE'].includes(r.role) : !reserves.includes(r.role)));
 
 /** Règle de l'onglet Avancé : le texte doit décrire un objet JSON. */
 export const regleObjetJson = {

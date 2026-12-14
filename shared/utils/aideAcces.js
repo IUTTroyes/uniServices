@@ -4,10 +4,10 @@
  */
 
 export const PRINCIPES = [
-    { icone: 'pi pi-building', titre: 'Un rôle vaut pour un département', texte: 'Vos rôles sont attribués par département. Le même rôle donné dans un autre département ne vous donne rien ici, sauf cas précisé (finances).' },
+    { icone: 'pi pi-building', titre: 'Un rôle vaut pour un département', texte: 'Vos rôles sont attribués par département, par service ou pour tout l\'établissement. Un rôle donné dans un autre département ne vous donne rien ici, sauf cas précisé (finances). Enseignant et BIATSS ne s\'attribuent pas : ils découlent de votre catégorie et de votre prévisionnel.' },
     { icone: 'pi pi-th-large', titre: 'Un module doit être actif', texte: 'Un rôle n\'a d\'effet que si le module correspondant (finances, stages, helpdesk, questionnaires, portfolio) est activé sur votre affectation.' },
     { icone: 'pi pi-sync', titre: 'Département actif', texte: 'Le portail travaille dans un département à la fois (sélecteur en haut de page). Changez-le pour voir ce que vous pouvez faire ailleurs.' },
-    { icone: 'pi pi-lock', titre: 'Le serveur décide', texte: 'Un bouton absent signifie que l\'action vous est refusée. Pour obtenir un droit, demandez-le à l\'administrateur de votre département.' },
+    { icone: 'pi pi-lock', titre: 'Le serveur décide', texte: 'Un bouton absent signifie que l\'action vous est refusée. Pour obtenir un droit, demandez-le au chef de votre département ou à l\'administrateur de l\'établissement.' },
 ];
 
 export const GROUPES = [
@@ -19,56 +19,53 @@ export const GROUPES = [
     { id: 'helpdesk', titre: 'Helpdesk', icone: 'pi pi-ticket' },
     { id: 'questionnaires', titre: 'Questionnaires', icone: 'pi pi-list-check' },
     { id: 'portfolio', titre: 'Portfolio', icone: 'pi pi-folder-open' },
+    { id: 'parcauto', titre: 'Parc automobile', icone: 'pi pi-car' },
 ];
 
 /** role : identifiant technique ; portee : où il s'applique ; permet : ce qu'il permet. */
 export const ROLES = [
-    { groupe: 'direction', role: 'SUPER_ADMIN', libelle: 'Super administrateur', portee: 'Toute l\'application', permet: 'Tout : configuration du portail, services, référentiels globaux, imports, suppressions.' },
-    { groupe: 'direction', role: 'ROLE_ADMIN', libelle: 'Administrateur', portee: 'Département', permet: 'Gère le département : structure, personnel et attribution des rôles, étudiants, enseignements, documents, actualités. Inclut les rôles de direction, scolarité, notes, assistant et permanent.' },
-    { groupe: 'direction', role: 'ROLE_DIRECTEUR_IUT', libelle: 'Directeur de l\'IUT', portee: 'Établissement', permet: 'Rôle de direction, activé sur toutes les affectations de la personne.' },
-    { groupe: 'direction', role: 'ROLE_DIRECTEUR_ADJOINT_IUT', libelle: 'Directeur adjoint de l\'IUT', portee: 'Établissement', permet: 'Rôle de direction, activé sur toutes les affectations de la personne.' },
-    { groupe: 'direction', role: 'ROLE_CHEF_SERVICES_ADMINISTRATIFS', libelle: 'Chef des services administratifs', portee: 'Établissement', permet: 'Rôle de direction, activé sur toutes les affectations de la personne.' },
-    { groupe: 'direction', role: 'ROLE_CHEF_DEPT', libelle: 'Chef de département', portee: 'Département', permet: 'Pilote son département : personnel, scolarité, prévisionnel, évaluations, stages, actualités, documents. Consulte les questionnaires du département et leurs résultats.' },
-    { groupe: 'direction', role: 'ROLE_CHEF_DEPARTEMENT', libelle: 'Chef de département', portee: 'Département', permet: 'Identique à « Chef de département » (inclut ce rôle).' },
-    { groupe: 'direction', role: 'ROLE_DIRECTEUR_ETUDES', libelle: 'Directeur des études', portee: 'Département', permet: 'Scolarité, absences, emplois du temps, prévisionnel, plans de cours. Consulte les questionnaires du département et leurs résultats.' },
+    { groupe: 'direction', role: 'SUPER_ADMIN', libelle: 'Super administrateur', portee: 'Instance', permet: 'Tout : configuration du portail, établissements, services, référentiels globaux, imports, suppressions. Attribué seulement au niveau de l\'instance.' },
+    { groupe: 'direction', role: 'ROLE_ETAB_ADMIN', libelle: 'Administrateur de l\'établissement', portee: 'Établissement', permet: 'Configuration de son établissement : identité, départements et services, direction, membres, rattachements et habilitations (hors rôles réservés au super administrateur), applications et intégrations (hors URL et clés API). Vaut aussi Chef de département sur tout l\'établissement et Gestion des documents.' },
+    { groupe: 'direction', role: 'ROLE_DIRECTEUR_IUT', libelle: 'Directeur de l\'IUT', portee: 'Établissement', permet: 'Inclut Administrateur de l\'établissement. Section « IUT » du tableau de bord ; parc automobile : arbitre les demandes des enseignants, ses propres demandes sont validées d\'office.' },
+    { groupe: 'direction', role: 'ROLE_CHEF_SERVICES_ADMINISTRATIFS', libelle: 'Chef des services administratifs', portee: 'Établissement', permet: 'Inclut Administrateur de l\'établissement. Section « IUT » du tableau de bord ; parc automobile : gestion, entretien et arbitrage des demandes des BIATSS.' },
+    { groupe: 'direction', role: 'ROLE_CHEF_DEPARTEMENT', libelle: 'Chef de département', portee: 'Département ou établissement', permet: 'Dirige et gère le département : structure, personnel, étudiants, scolarité, enseignements, prévisionnel, évaluations, stages, documents, actualités, suppressions. Inclut directeur des études, assistant, notes, absences et emplois du temps. Consulte les questionnaires du département et leurs résultats.' },
+    { groupe: 'direction', role: 'ROLE_DIRECTEUR_ETUDES', libelle: 'Directeur des études', portee: 'Département ou établissement', permet: 'Scolarité, absences, emplois du temps, prévisionnel, plans de cours ; consulte les notes du département. Consulte les questionnaires du département et leurs résultats.' },
     { groupe: 'direction', role: 'ROLE_RESP_PARCOURS', libelle: 'Responsable de parcours', portee: 'Diplômes désignés', permet: 'Scolarité, référentiels APC, notes, évaluations, prévisionnel et plans de cours, uniquement pour ses diplômes. Consulte les résultats des questionnaires qui évaluent des enseignements de ses diplômes.' },
-    { groupe: 'direction', role: 'ROLE_DIRECTION', libelle: 'Direction (historique)', portee: 'Département', permet: 'Conservé pour compatibilité.' },
-    { groupe: 'direction', role: 'ROLE_EMAIL_ADMIN', libelle: 'Gestionnaire des emails', portee: 'Département', permet: 'Gère les emails du portail.' },
+    { groupe: 'direction', role: 'ROLE_RESP_SERVICE', libelle: 'Responsable de service', portee: 'Service', permet: 'Dirige son service : gère ses membres. Désigné par le super administrateur ou l\'administrateur de l\'établissement.' },
 
-    { groupe: 'scolarite', role: 'ROLE_SCOLARITE', libelle: 'Scolarité', portee: 'Département', permet: 'Dossiers et scolarité des étudiants, absences et justificatifs.' },
-    { groupe: 'scolarite', role: 'ROLE_ASSISTANT', libelle: 'Assistant de formation', portee: 'Département', permet: 'Consulte et complète la scolarité et les absences, consulte le prévisionnel.' },
-    { groupe: 'scolarite', role: 'ROLE_NOTES_MANAGER', libelle: 'Responsable des notes', portee: 'Département', permet: 'Voit et saisit toutes les évaluations et notes du département.' },
-    { groupe: 'scolarite', role: 'ROLE_ABSENCE', libelle: 'Responsable des absences', portee: 'Département', permet: 'Suivi des absences et justificatifs.' },
-    { groupe: 'scolarite', role: 'ROLE_EDT', libelle: 'Responsable des emplois du temps', portee: 'Département', permet: 'Crée et modifie les cours, contraintes, créneaux et progression de l\'emploi du temps.' },
-    { groupe: 'scolarite', role: 'ROLE_EDUSIGN', libelle: 'Référent Edusign', portee: 'Département', permet: 'Intégration Edusign.' },
-    { groupe: 'scolarite', role: 'ROLE_PERMANENT', libelle: 'Personnel permanent', portee: 'Département', permet: 'Consultation élargie : scolarité, notes, absences, prévisionnel du département.' },
+    { groupe: 'scolarite', role: 'ROLE_SCOLARITE', libelle: 'Scolarité', portee: 'Établissement', permet: 'Consulte, sans les modifier, les dossiers des étudiants de tous les départements de l\'établissement : fiche, scolarité, inscriptions, groupes, absences et justificatifs. Ni notes, ni sous-commissions, ni écriture.' },
+    { groupe: 'scolarite', role: 'ROLE_ASSISTANT', libelle: 'Assistant de formation', portee: 'Département ou établissement', permet: 'Consulte et complète la scolarité et les absences, consulte le prévisionnel.' },
+    { groupe: 'scolarite', role: 'ROLE_NOTES_MANAGER', libelle: 'Responsable des notes', portee: 'Département ou établissement', permet: 'Voit et saisit toutes les évaluations et notes du département.' },
+    { groupe: 'scolarite', role: 'ROLE_ABSENCE', libelle: 'Responsable des absences', portee: 'Département ou établissement', permet: 'Consulte, saisit et modifie les absences et les justificatifs de son département, sans pouvoir les supprimer.' },
+    { groupe: 'scolarite', role: 'ROLE_EDT', libelle: 'Responsable des emplois du temps', portee: 'Département ou établissement', permet: 'Crée et modifie les cours, contraintes, créneaux et progression de l\'emploi du temps.' },
+    { groupe: 'scolarite', role: 'ROLE_EDUSIGN', libelle: 'Référent Edusign', portee: 'Département ou établissement', permet: 'Repère de référent, sans droit propre aujourd\'hui. La configuration d\'Edusign relève de l\'administration de l\'établissement.' },
     { groupe: 'scolarite', role: 'ROLE_TEACHER', libelle: 'Enseignant (calculé)', portee: 'Personnel', permet: 'Saisit les notes de ses évaluations, consulte son service et ses plans de cours. Non attribuable : catégorie Enseignant ou prévisionnel sur l\'année active.' },
     { groupe: 'scolarite', role: 'ROLE_BIATSS', libelle: 'BIATSS (calculé)', portee: 'Personnel', permet: 'Personnel administratif et technique (repère de profil). Non attribuable : catégorie BIATSS du personnel.' },
 
-    { groupe: 'services', role: 'ROLE_RELAI_COMM', libelle: 'Référent communication', portee: 'Département', permet: 'Gère les actualités du département.' },
-    { groupe: 'services', role: 'ROLE_REFERENT', libelle: 'Référent UniServices', portee: 'Département', permet: 'Référent applicatif du département.' },
-    { groupe: 'services', role: 'ROLE_REFERENT_INTRANET', libelle: 'Référent Intranet', portee: 'Département', permet: 'Contenus de l\'intranet.' },
-    { groupe: 'services', role: 'ROLE_REFERENT_PROJET', libelle: 'Référent Projet', portee: 'Département', permet: 'Suivi des projets.' },
-    { groupe: 'services', role: 'ROLE_INFORMATIQUE', libelle: 'Service informatique', portee: 'Département', permet: 'Repère de service.' },
-    { groupe: 'services', role: 'ROLE_COMPTA', libelle: 'Service comptabilité', portee: 'Département', permet: 'Consulte et corrige les heures du prévisionnel. À ne pas confondre avec le service financier du module Finances.' },
-    { groupe: 'services', role: 'ROLE_QUALITE', libelle: 'Service qualité', portee: 'Département', permet: 'Service qualité du département. La gestion des questionnaires relève du rôle Administrateur Questionnaires.' },
+    { groupe: 'services', role: 'ROLE_RELAI_COMM', libelle: 'Référent communication', portee: 'Établissement', permet: 'Gère les actualités de tous les départements de l\'établissement.' },
+    { groupe: 'services', role: 'ROLE_PREVISIONNEL_HRS', libelle: 'Heures du prévisionnel (HRS)', portee: 'Établissement', permet: 'Consulte et corrige les heures du prévisionnel de l\'établissement. À ne pas confondre avec le service financier du module Finances.' },
+    { groupe: 'services', role: 'ROLE_DOCUMENT_MANAGER', libelle: 'Gestion des documents', portee: 'Établissement', permet: 'Gère les documents de l\'établissement.' },
 
-    { groupe: 'finance', role: 'ROLE_FINANCE_VIEW', libelle: 'Accès aux finances', portee: 'Département', permet: 'Ouvre le module et permet de suivre ses propres demandes.' },
-    { groupe: 'finance', role: 'ROLE_FINANCE_DEMANDEUR', libelle: 'Demandeur', portee: 'Département', permet: 'Crée des demandes d\'achat dans son département (ou pour un service), dépose le PDF signé, constate le service fait avec le bon de livraison, supprime son brouillon.' },
-    { groupe: 'finance', role: 'ROLE_FINANCE_VALIDEUR', libelle: 'Valideur', portee: 'Département', permet: 'Voit les demandes de son département et rend l\'avis de l\'étape 1.' },
+    { groupe: 'finance', role: 'ROLE_FINANCE_VIEW', libelle: 'Accès aux finances', portee: 'Département, service ou établissement', permet: 'Ouvre le module et permet de suivre ses propres demandes.' },
+    { groupe: 'finance', role: 'ROLE_FINANCE_DEMANDEUR', libelle: 'Demandeur', portee: 'Département, service ou établissement', permet: 'Crée des demandes d\'achat dans son département (ou pour un service), dépose le PDF signé, constate le service fait avec le bon de livraison, supprime son brouillon.' },
+    { groupe: 'finance', role: 'ROLE_FINANCE_VALIDEUR', libelle: 'Valideur', portee: 'Département ou établissement', permet: 'Voit les demandes de son département et rend l\'avis de l\'étape 1.' },
     { groupe: 'finance', role: 'ROLE_FINANCE_MANAGER', libelle: 'Gestionnaire (service financier)', portee: 'Tout l\'établissement', permet: 'Voit et traite toutes les demandes, quel que soit le département ou le service : vérification, engagement, visa des réceptions (code MIGO), facture, paiement, clôture, suppression. Gère les fournisseurs et la TVA.' },
 
-    { groupe: 'stages', role: 'ROLE_STAGE_VIEW', libelle: 'Voir les stages', portee: 'Département', permet: 'Consulte les stages du département.' },
-    { groupe: 'stages', role: 'ROLE_STAGE_MANAGER', libelle: 'Responsable des stages', portee: 'Département', permet: 'Gère périodes, dossiers, avenants et soutenances de son département.' },
+    { groupe: 'stages', role: 'ROLE_STAGE_VIEW', libelle: 'Voir les stages', portee: 'Département ou établissement', permet: 'Consulte les stages du département.' },
+    { groupe: 'stages', role: 'ROLE_STAGE_MANAGER', libelle: 'Responsable des stages', portee: 'Département ou établissement', permet: 'Gère périodes, dossiers, avenants et soutenances de son département.' },
 
-    { groupe: 'helpdesk', role: 'ROLE_HELPDESK_AGENT', libelle: 'Agent de support', portee: 'Module', permet: 'Traite les tickets. Tout compte connecté peut créer un ticket.' },
-    { groupe: 'helpdesk', role: 'ROLE_HELPDESK_ADMIN', libelle: 'Administrateur Helpdesk', portee: 'Module', permet: 'Administre le helpdesk (inclut le rôle d\'agent).' },
+    { groupe: 'helpdesk', role: 'ROLE_HELPDESK_AGENT', libelle: 'Agent de support', portee: 'Département, service ou établissement', permet: 'Traite les tickets. Tout compte connecté peut créer un ticket.' },
+    { groupe: 'helpdesk', role: 'ROLE_HELPDESK_ADMIN', libelle: 'Administrateur Helpdesk', portee: 'Département, service ou établissement', permet: 'Administre le helpdesk (inclut le rôle d\'agent).' },
 
-    { groupe: 'questionnaires', role: 'ROLE_QUESTIONNAIRE_MANAGER', libelle: 'Administrateur Questionnaires', portee: 'Module', permet: 'Seul rôle qui crée, modifie, publie et supprime les questionnaires de son département, et en consulte les résultats.' },
+    { groupe: 'questionnaires', role: 'ROLE_QUESTIONNAIRE_MANAGER', libelle: 'Administrateur Questionnaires', portee: 'Département ou établissement', permet: 'Seul rôle qui crée, modifie, publie et supprime les questionnaires, et en consulte les résultats.' },
 
-    { groupe: 'portfolio', role: 'ROLE_REFERENT_PORTFOLIO', libelle: 'Référent Portfolio', portee: 'Département', permet: 'Pilote les campagnes et les modèles de portfolio.' },
-    { groupe: 'portfolio', role: 'ROLE_PORTFOLIO_CORRECTOR', libelle: 'Correcteur de portfolios', portee: 'Département', permet: 'Évalue les portfolios.' },
-    { groupe: 'portfolio', role: 'ROLE_PORTFOLIO_PUBLISHER', libelle: 'Responsable publication', portee: 'Département', permet: 'Publie les portfolios.' },
+    { groupe: 'portfolio', role: 'ROLE_REFERENT_PORTFOLIO', libelle: 'Référent Portfolio', portee: 'Département ou établissement', permet: 'Pilote les campagnes et les modèles de portfolio.' },
+    { groupe: 'portfolio', role: 'ROLE_PORTFOLIO_CORRECTOR', libelle: 'Correcteur de portfolios', portee: 'Département ou établissement', permet: 'Évalue les portfolios.' },
+    { groupe: 'portfolio', role: 'ROLE_PORTFOLIO_PUBLISHER', libelle: 'Responsable publication', portee: 'Département ou établissement', permet: 'Publie les portfolios.' },
+
+    { groupe: 'parcauto', role: 'ROLE_PARCAUTO_VIEW', libelle: 'Accès au parc automobile', portee: 'Établissement', permet: 'Accordé avec le module : consulte les véhicules et fait ses demandes de réservation.' },
+    { groupe: 'parcauto', role: 'ROLE_PARCAUTO_MANAGER', libelle: 'Gestionnaire du parc automobile', portee: 'Établissement', permet: 'Gestion complète du parc : véhicules, réservations, entretien.' },
+    { groupe: 'parcauto', role: 'ROLE_PARCAUTO_ENTRETIEN', libelle: 'Entretien du parc automobile', portee: 'Établissement', permet: 'Suit l\'entretien des véhicules.' },
 ];
 
 /** Circuit des demandes d'achat : qui peut faire quoi. */
@@ -93,34 +90,35 @@ export function filtrerRoles(texte) {
 }
 
 /** Vue d'ensemble (super administrateur) : domaines x rôles. ● écriture, ○ lecture, — aucun accès. */
-export const MATRICE_COLONNES = ['Admin', 'Chef dépt', 'Dir. études', 'Resp. parcours', 'Scolarité', 'Assistant', 'Notes', 'Permanent', 'Enseignant'];
+export const MATRICE_COLONNES = ['Chef dépt', 'Dir. études', 'Resp. parcours', 'Scolarité (étab.)', 'Assistant', 'Notes', 'Enseignant'];
 export const MATRICE = [
-    { domaine: 'Structure du département', valeurs: ['●', '●', '○', '○', '○', '○', '—', '—', '—'] },
-    { domaine: 'Personnel et affectations', valeurs: ['●', '● (sauf rôles)', '—', '—', '—', '—', '—', '—', '—'] },
-    { domaine: 'Étudiants (fiche)', valeurs: ['●', '●', '○', '○', '●', '○', '—', '○', '—'] },
-    { domaine: 'Scolarité', valeurs: ['●', '●', '●', '●', '●', '●', '—', '○', '—'] },
-    { domaine: 'Évaluations', valeurs: ['●', '●', '○', '●', '—', '—', '●', '○', 'les siennes'] },
-    { domaine: 'Notes', valeurs: ['●', '●', '—', '●', '—', '—', '●', '○', 'les siennes'] },
-    { domaine: 'Absences et justificatifs', valeurs: ['●', '●', '●', '—', '●', '○', '—', '○', '—'] },
-    { domaine: 'Enseignements, UE', valeurs: ['●', '●', '●', '●', '—', '—', '—', '—', '—'] },
-    { domaine: 'APC (référentiels)', valeurs: ['●', '●', '—', '●', '—', '—', '—', '—', '—'] },
-    { domaine: 'Prévisionnel', valeurs: ['●', '●', '●', '●', '—', '○', '—', '○', 'ses heures'] },
-    { domaine: 'Plans de cours', valeurs: ['●', '●', '●', '●', '—', '—', '—', '—', 'les siens'] },
-    { domaine: 'Questionnaires (résultats)', valeurs: ['—', '○', '○', '○ ses diplômes', '—', '—', '—', '—', '—'] },
-    { domaine: 'Documents et actualités', valeurs: ['●', '●', '—', '—', '—', '—', '—', '—', '—'] },
+    { domaine: 'Structure du département', valeurs: ['●', '● années, semestres, groupes', '● ses diplômes', '○', '● groupes', '○', '○'] },
+    { domaine: 'Fiche d\'un personnel', valeurs: ['●', '—', '—', '—', '—', '—', '—'] },
+    { domaine: 'Étudiants (fiche)', valeurs: ['●', '○', '○', '○', '○', '○', '○'] },
+    { domaine: 'Scolarité', valeurs: ['●', '●', '●', '○', '●', '—', '—'] },
+    { domaine: 'Évaluations', valeurs: ['●', '○', '●', '—', '—', '●', 'les siennes'] },
+    { domaine: 'Notes', valeurs: ['●', '○', '●', '—', '—', '●', 'les siennes'] },
+    { domaine: 'Absences et justificatifs', valeurs: ['●', '●', '—', '○', '○', '—', '—'] },
+    { domaine: 'Enseignements, UE', valeurs: ['●', '●', '●', '—', '—', '—', '—'] },
+    { domaine: 'APC (référentiels)', valeurs: ['●', '—', '●', '—', '—', '—', '—'] },
+    { domaine: 'Prévisionnel', valeurs: ['●', '●', '●', '—', '○', '—', 'ses heures'] },
+    { domaine: 'Plans de cours', valeurs: ['●', '●', '●', '—', '—', '—', 'les siens'] },
+    { domaine: 'Questionnaires (résultats)', valeurs: ['○', '○', '○ ses diplômes', '—', '—', '—', '—'] },
+    { domaine: 'Documents et actualités', valeurs: ['●', '—', '—', '—', '—', '—', '—'] },
 ];
 
 export const RESERVE_SUPER_ADMIN = [
-    'Configuration du portail : services de l\'établissement, référentiels globaux (départements, bacs, types de diplôme, calendriers, types d\'heures).',
+    'Configuration commune à tous les établissements, création et suppression d\'établissements, URL et clés API des intégrations, années universitaires, modèles de mails, planificateur.',
     'Import CSV d\'étudiants et opérations globales.',
     'Suppression des ressources institutionnelles sans département.',
     'Simulation de rôles (aide à la vérification : le serveur applique toujours les droits réels).',
-    'Attribution des rôles : Configuration → Gestion des accès (avec les administrateurs autorisés sur le département).',
+    'Habilitations d\'instance, attribution des rôles Super administrateur, Administrateur de l\'établissement, Directeur de l\'IUT et Chef des services administratifs, gestion des accès transversale (Configuration → Gestion des accès).',
 ];
 
 export const POINTS_VIGILANCE = [
     'Le rôle « Gestionnaire » du module Finances, même donné dans un seul département, ouvre toutes les demandes de l\'établissement : à réserver à l\'équipe financière.',
     'Un rôle n\'agit que si le module est actif sur l\'affectation : vérifier les packages en cas de « droit manquant ».',
-    '« Service comptabilité » (prévisionnel) et « service financier » (demandes d\'achat) sont deux notions distinctes.',
-    'Le super administrateur donné par une affectation vaut pour toute l\'application, quel que soit le département actif.',
+    '« Heures du prévisionnel (HRS) » et « service financier » (demandes d\'achat) sont deux notions distinctes.',
+    'Le super administrateur ne s\'attribue qu\'au niveau de l\'instance ; chaque rôle ne s\'attribue qu\'aux niveaux indiqués dans sa portée.',
+    'Scolarité et Référent communication s\'attribuent sur le rattachement à l\'établissement et valent dans tous ses départements.',
 ];

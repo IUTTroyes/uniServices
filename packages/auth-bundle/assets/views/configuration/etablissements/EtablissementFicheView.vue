@@ -14,9 +14,15 @@ import OngletModules from './OngletModules.vue';
 import OngletIntegrations from './OngletIntegrations.vue';
 import OngletPersonnels from './OngletPersonnels.vue';
 import OngletAvance from './OngletAvance.vue';
+import { hasPermission } from '@utils/permissions';
 
-/** Fiche d'un établissement, ou configuration commune (route « commune »). Super administrateur uniquement. */
+/**
+ * Fiche d'un établissement, ou configuration commune (route « commune », super administrateur seul).
+ * Administrateur d'établissement : tous les onglets de ses établissements ; les URL et clés d'intégration restent
+ * au super administrateur (lecture seule ici, refus du serveur sinon).
+ */
 const route = useRoute();
+const isSuperAdmin = hasPermission('isSuperAdmin');
 const commune = computed(() => route.params.id === 'commune');
 const organisation = ref(null), chargement = ref(true), enregistrement = ref(false), hasError = ref(false);
 const onglet = ref(commune.value ? 'modules' : 'identite');
@@ -55,6 +61,7 @@ const enregistrer = async (donnees) => {
     icon="pi pi-building" color="blue" back-url="/auth/configuration/etablissements" />
   <ListSkeleton v-if="chargement" />
   <ErrorState v-else-if="hasError" message="Impossible de charger la configuration des établissements." />
+  <ErrorState v-else-if="commune && !isSuperAdmin" message="La configuration commune est réservée au super administrateur." />
   <ErrorState v-else-if="!commune && !etablissement" message="Établissement introuvable." />
   <div v-else class="flex flex-col gap-4">
     <Tabs v-model:value="onglet" lazy>

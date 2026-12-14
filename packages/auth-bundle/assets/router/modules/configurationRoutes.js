@@ -15,7 +15,7 @@ export default [
     component: () => import('../../views/configuration/etablissements/EtablissementsListView.vue'),
     name: 'etablissements',
     meta: {
-      permission: 'isSuperAdmin',
+      permission: 'canAccessConfiguration',
       breadcrumb: [{ label: 'Portail', route: '/portail' }, { label: 'Configuration', route: '/configuration' }, { label: 'Établissements', route: null }]
     },
   },
@@ -24,7 +24,7 @@ export default [
     component: () => import('../../views/configuration/etablissements/EtablissementFicheView.vue'),
     name: 'etablissement-fiche',
     meta: {
-      permission: 'isSuperAdmin',
+      permission: 'canAccessConfiguration',
       breadcrumb: [{ label: 'Portail', route: '/portail' }, { label: 'Configuration', route: '/configuration' }, { label: 'Établissements', route: '/auth/configuration/etablissements' }, { label: 'Fiche', route: null }]
     },
   },
@@ -46,7 +46,7 @@ export default [
     component: ConfigurationView,
     name: 'Configuration',
     meta: {
-      permission: 'isReferent',
+      permission: 'canAccessConfiguration',
       breadcrumb: [{ label: 'Portail', route: '/portail' }, {
         label: 'Configuration',
         route: null
@@ -58,7 +58,7 @@ export default [
     component: ListAnneeUniv,
     name: 'annee-universitaire',
     meta: {
-      permission: 'isReferent',
+      permission: 'isSuperAdmin',
       breadcrumb: [{ label: 'Portail', route: '/portail' }, {
         label: 'Configuration',
         route: '/configuration'
@@ -73,7 +73,7 @@ export default [
     component: NewAnneeUniv,
     name: 'annee-universitaire-new',
     meta: {
-      permission: 'isReferent',
+      permission: 'isSuperAdmin',
       breadcrumb: [{ label: 'Portail', route: '/portail' }, {
         label: 'Configuration',
         route: '/configuration'
@@ -88,7 +88,7 @@ export default [
     component: AnneeUnivDiplomes,
     name: 'annee-universitaire-diplomes',
     meta: {
-      permission: 'isReferent',
+      permission: 'isSuperAdmin',
       breadcrumb: [{ label: 'Portail', route: '/portail' }, {
         label: 'Configuration',
         route: '/configuration'
@@ -103,7 +103,7 @@ export default [
     component: EditAnneeUniv,
     name: 'annee-universitaire-edit',
     meta: {
-      permission: 'isReferent',
+      permission: 'isSuperAdmin',
       breadcrumb: [{ label: 'Portail', route: '/portail' }, {
         label: 'Configuration',
         route: '/configuration'
@@ -118,7 +118,7 @@ export default [
     component: GestionAccesView,
     name: 'gestion-acces',
     meta: {
-      permission: 'isReferent',
+      permission: 'isSuperAdmin',
       breadcrumb: [{ label: 'Portail', route: '/portail' }, {
         label: 'Configuration',
         route: '/configuration'
@@ -133,7 +133,7 @@ export default [
     component: AideAccesGlobaleView,
     name: 'aide-acces',
     meta: {
-      permission: 'isSuperAdmin',
+      permission: 'canAccessConfiguration',
       breadcrumb: [{ label: 'Portail', route: '/portail' }, {
         label: 'Configuration',
         route: '/configuration'
@@ -148,7 +148,7 @@ export default [
     component: () => import('../../views/configuration/GestionAccesEtudiantsView.vue'),
     name: 'gestion-acces-etudiants',
     meta: {
-      permission: 'isSuperAdmin',
+      permission: 'canAccessConfiguration',
       breadcrumb: [{ label: 'Portail', route: '/portail' }, {
         label: 'Configuration',
         route: '/configuration'
@@ -214,7 +214,7 @@ export default [
     component: () => import('../../views/configuration/StyleguideView.vue'),
     name: 'styleguide',
     meta: {
-      permission: 'isReferent',
+      permission: 'canAccessConfiguration',
       breadcrumb: [{ label: 'Portail', route: '/portail' }, {
         label: 'Configuration',
         route: '/configuration'

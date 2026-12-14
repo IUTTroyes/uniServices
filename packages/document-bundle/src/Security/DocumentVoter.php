@@ -46,11 +46,11 @@ final class DocumentVoter extends Voter
             return true;
         }
 
-        $global = $this->permissions->hasAnyInstancePermission($user, ['ROLE_DOCUMENT_MANAGER', 'ROLE_ADMIN']);
+        $global = $this->permissions->hasAnyInstancePermission($user, ['ROLE_DOCUMENT_MANAGER']);
         if ($subject->isPartageInstance()) return $global;
         $etablissement = $subject->getEtablissement() ?? $subject->getDepartement()?->getEtablissement() ?? $this->contexte?->courant();
         if ($etablissement === null) return false;
-        if ($global || $this->permissions->hasAnyPermissionInEtablissement($user, ['ROLE_DOCUMENT_MANAGER', 'ROLE_ADMIN'], $etablissement)) return true;
-        return $subject->getDepartement() !== null && $this->permissions->hasAnyPermissionInDepartment($user, ['ROLE_ADMIN', 'ROLE_CHEF_DEPT'], $subject->getDepartement());
+        if ($global || $this->permissions->hasAnyPermissionInEtablissement($user, ['ROLE_DOCUMENT_MANAGER'], $etablissement)) return true;
+        return $subject->getDepartement() !== null && $this->permissions->hasAnyPermissionInDepartment($user, ['ROLE_CHEF_DEPARTEMENT'], $subject->getDepartement());
     }
 }

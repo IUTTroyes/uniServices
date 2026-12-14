@@ -26,7 +26,7 @@ final class IntranetDashboardService
         }
         $roles = match ($section) {
             'activite' => ['ROLE_TEACHER'],
-            'formations' => ['ROLE_CHEF_DEPARTEMENT', 'ROLE_CHEF_DEPT', 'ROLE_DIRECTEUR_ETUDES', 'ROLE_SCOLARITE', 'ROLE_ASSISTANT'],
+            'formations' => ['ROLE_CHEF_DEPARTEMENT', 'ROLE_DIRECTEUR_ETUDES', 'ROLE_SCOLARITE', 'ROLE_ASSISTANT'],
             'iut' => UserEffectivePermissionService::IUT_DIRECTION_ROLES,
             'parcours' => ['ROLE_RESP_PARCOURS'],
             default => throw new NotFoundHttpException('Section inconnue.'),

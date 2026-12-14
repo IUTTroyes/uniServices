@@ -290,7 +290,7 @@ final class ParcautoController extends AbstractController
             $motif = $saisie->texte('motif', 255);
             $destinations = $saisie->texte('destinations', 500);
             $ordreMission = $typeOm === 'ponctuel' ? $saisie->texte('ordreMission', 120) : null;
-            $validationAutomatique = !$urgence && $this->permissions->hasAnyPermission($conducteur, ['ROLE_DIRECTEUR_IUT', 'ROLE_DIRECTION']);
+            $validationAutomatique = !$urgence && $this->permissions->hasAnyPermission($conducteur, ['ROLE_DIRECTEUR_IUT']);
             $existante = $this->em->getRepository(Reservation::class)->findOneBy([
                 'vehicule' => $vehicule, 'conducteur' => $conducteur, 'debut' => $debut, 'fin' => $fin,
                 'typeOm' => $typeOm, 'motif' => $motif, 'destinations' => $destinations,

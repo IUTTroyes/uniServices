@@ -411,7 +411,7 @@ class Personnel implements UserInterface, PasswordAuthenticatedUserInterface, Ti
             return [];
         }
 
-        return array_values(array_unique(array_diff(array_map('strval', $activeDepartementPersonnel->getPermissions()), ['ROLE_RESP_PARCOURS', 'ROLE_PERSONNEL', 'ROLE_ETUDIANT'])));
+        return array_values(array_unique(array_diff(array_map('strval', $activeDepartementPersonnel->getPermissions()), ['ROLE_RESP_PARCOURS'])));
     }
 
     public function getPrenom(): ?string

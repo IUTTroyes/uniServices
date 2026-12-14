@@ -297,7 +297,7 @@ class SecurityController extends AbstractController
             }
             if ($selected !== null) {
                 foreach ($departementsRepository->findBy(['etablissement' => $selected]) as $department) {
-                    if ($effectivePermissionService->isSuperAdmin($user) || $effectivePermissionService->hasAnyPermissionInDepartment($user, ['ROLE_ADMIN', 'ROLE_SCOLARITE', 'ROLE_ASSISTANT', 'ROLE_NOTES_MANAGER', 'ROLE_EDT', 'ROLE_REFERENT_PORTFOLIO', 'ROLE_STAGE_MANAGER'], $department)) {
+                    if ($effectivePermissionService->isSuperAdmin($user) || $effectivePermissionService->hasAnyPermissionInDepartment($user, ['ROLE_CHEF_DEPARTEMENT', 'ROLE_SCOLARITE', 'ROLE_ASSISTANT', 'ROLE_NOTES_MANAGER', 'ROLE_EDT', 'ROLE_REFERENT_PORTFOLIO', 'ROLE_STAGE_MANAGER'], $department)) {
                         if (!in_array($department->getId(), array_column($departmentsData, 'id'), true)) $departmentsData[] = ['id' => $department->getId(), 'libelle' => $department->getLibelle(), 'couleur' => $department->getCouleur(), 'actif' => $department->isActif(), 'defaut' => false];
                     }
                 }
@@ -337,8 +337,12 @@ class SecurityController extends AbstractController
             'departments' => $departmentsData,
             'packages' => $activePackages,
             'permissions' => $resolvedPermissions,
-            'instancePermissions' => $user instanceof Personnel ? $resolver->resolve($user->getInstancePermissions(), $user->getInstancePackages()) : [],
+            'instancePermissions' => $user instanceof Personnel ? $resolver->resolve($user->getInstancePermissions(), $user->getInstancePackages(), \App\Security\PermissionDefinition::INSTANCE) : [],
+            // Rôles portés par le rattachement à l'établissement courant (fonctions transversales à l'établissement).
+            'etablissementPermissions' => $user instanceof Personnel ? $effectivePermissionService->getEtablissementPermissions($user) : [],
             'scopedPermissions' => $effectivePermissionService->getScopedPermissions($user),
+            // Établissements dont la personne est administratrice (ROLE_ETAB_ADMIN) : ouvre le menu Configuration.
+            'etablissementsAdministres' => $user instanceof Personnel ? array_map(static fn ($e) => $e->getId(), $effectivePermissionService->etablissementsAdministres($user)) : [],
         ]);
     }
 

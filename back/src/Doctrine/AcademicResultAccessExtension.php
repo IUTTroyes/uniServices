@@ -102,7 +102,7 @@ final class AcademicResultAccessExtension implements QueryCollectionExtensionInt
         foreach ($user->getDepartementsPersonnel() as $affectation) {
             $department = $affectation->getDepartement();
             if ($department?->getId() !== null && $this->permissions->hasAnyPermissionInDepartment(
-                $user, ['ROLE_ADMIN', 'ROLE_CHEF_DEPT', 'ROLE_SCOLARITE', 'ROLE_NOTES_MANAGER'], $department,
+                $user, ['ROLE_CHEF_DEPARTEMENT', 'ROLE_NOTES_MANAGER'], $department,
             )) {
                 $departments[] = $department->getId();
             }

@@ -42,20 +42,21 @@ use Symfony\Component\Validator\Constraints as Assert;
             normalizationContext: ['groups' => ['departement:administration']],
         ),
         new Get(normalizationContext: ['groups' => ['departement:read']]),
-        // Création, libellé, statut et suppression relèvent de la configuration de l'établissement (super administrateur).
+        // Création, libellé, statut et suppression relèvent de la configuration de l'établissement (super administrateur ou ROLE_ETAB_ADMIN de cet établissement).
         new Post(
             normalizationContext: ['groups' => ['departement:administration']],
             denormalizationContext: ['groups' => ['departement:write']],
-            security: "is_granted('SUPER_ADMIN')",
+            security: "is_granted('CONFIGURATION_ACCES')",
+            securityPostDenormalize: "is_granted('ETABLISSEMENT_CONFIGURER', object.getEtablissement())",
             processor: StructureWriteProcessor::class
         ),
         new Patch(
             normalizationContext: ['groups' => ['departement:administration']],
             denormalizationContext: ['groups' => ['departement:write']],
-            security: "is_granted('CAN_EDIT_DEPARTEMENT', object)", securityPostDenormalize: "is_granted('CAN_EDIT_DEPARTEMENT', object)",
+            security: "is_granted('CAN_EDIT_DEPARTEMENT', object) or is_granted('ETABLISSEMENT_CONFIGURER', object.getEtablissement())", securityPostDenormalize: "is_granted('CAN_EDIT_DEPARTEMENT', object) or is_granted('ETABLISSEMENT_CONFIGURER', object.getEtablissement())",
             processor: StructureWriteProcessor::class
         ),
-        new Delete(security: "is_granted('SUPER_ADMIN')", processor: StructureDeleteProcessor::class),
+        new Delete(security: "is_granted('ETABLISSEMENT_CONFIGURER', object.getEtablissement())", processor: StructureDeleteProcessor::class),
     ],
     parameters: [
         'personnel' => new QueryParameter(filter: DepartementFilter::class),
@@ -72,7 +73,7 @@ class StructureDepartement implements TimestampableInterface
 
     #[ORM\ManyToOne(targetEntity: \App\Entity\Etablissement::class)]
     #[ORM\JoinColumn(nullable: false, onDelete: 'RESTRICT')]
-    #[\ApiPlatform\Metadata\ApiProperty(securityPostDenormalize: "is_granted('SUPER_ADMIN')")]
+    #[\ApiPlatform\Metadata\ApiProperty(securityPostDenormalize: "is_granted('ETABLISSEMENT_CONFIGURER', object.getEtablissement())")]
     #[Groups(['departement:read', 'departement:light', 'departement:administration', 'departement:write'])]
     private ?\App\Entity\Etablissement $etablissement = null;
 
@@ -94,7 +95,7 @@ class StructureDepartement implements TimestampableInterface
     private ?int $id = null;
 
     #[ORM\Column(length: 255)]
-    #[\ApiPlatform\Metadata\ApiProperty(securityPostDenormalize: "is_granted('SUPER_ADMIN')")]
+    #[\ApiPlatform\Metadata\ApiProperty(securityPostDenormalize: "is_granted('ETABLISSEMENT_CONFIGURER', object.getEtablissement())")]
     #[Assert\NotBlank(message: 'Le libellé est obligatoire.', normalizer: 'trim')]
     #[Assert\Length(max: 255, maxMessage: 'Le libellé ne doit pas dépasser {{ limit }} caractères.')]
     #[Groups(groups: ['departement:administration', 'departement:read', 'personnel:read', 'etudiant:read', 'departement_personnel:read', 'scolarite:read', 'diplome:detail', 'pn:detail', 'pn:light', 'scolarite:user', 'departement:write', 'stage_periode:read', 'questionnaire:read', 'finance:read'])]
@@ -121,7 +122,7 @@ class StructureDepartement implements TimestampableInterface
     private ?string $description = null;
 
     #[ORM\Column]
-    #[\ApiPlatform\Metadata\ApiProperty(securityPostDenormalize: "is_granted('SUPER_ADMIN')")]
+    #[\ApiPlatform\Metadata\ApiProperty(securityPostDenormalize: "is_granted('ETABLISSEMENT_CONFIGURER', object.getEtablissement())")]
     #[Groups(groups: ['departement:administration', 'departement:read', 'diplome:detail', 'pn:detail', 'pn:light', 'departement:write', 'departement_personnel:read', 'scolarite:user'])]
     private ?bool $actif = null;
 

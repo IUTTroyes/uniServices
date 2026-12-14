@@ -60,8 +60,6 @@ class StructureVoter extends Voter
 
     // Les affectations du personnel sont traitées par PersonnelVoter.
     public const CAN_VIEW_DEPT_PERSONNEL = PersonnelVoter::CAN_VIEW_DEPT_PERSONNEL;
-    public const CAN_EDIT_DEPT_PERSONNEL = PersonnelVoter::CAN_EDIT_DEPT_PERSONNEL;
-    public const CAN_DELETE_DEPT_PERSONNEL = PersonnelVoter::CAN_DELETE_DEPT_PERSONNEL;
 
     public const CAN_MANAGE_DEPARTEMENT_ACTUALITE = 'CAN_MANAGE_DEPARTEMENT_ACTUALITE';
 
@@ -132,7 +130,7 @@ class StructureVoter extends Voter
         return match ($attribute) {
             self::CAN_MANAGE_DEPARTEMENT_ACTUALITE => $user instanceof Personnel && $subject instanceof DepartementActualite
                 && $this->effectivePermissionService->hasAnyPermissionInDepartment(
-                    $user, ['ROLE_ADMIN', 'ROLE_CHEF_DEPT', 'ROLE_RELAI_COMM'], $subject->getDepartement(),
+                    $user, ['ROLE_CHEF_DEPARTEMENT', 'ROLE_RELAI_COMM'], $subject->getDepartement(),
                 ),
             // Département
             self::CAN_VIEW_DEPARTEMENT => $this->canViewDepartement($user),
@@ -206,8 +204,7 @@ class StructureVoter extends Voter
     {
         return $user instanceof Personnel && $this->effectivePermissionService->hasAnyPermissionForResource($user, [
             'SUPER_ADMIN',
-            'ROLE_ADMIN',
-            'ROLE_CHEF_DEPT'
+            'ROLE_CHEF_DEPARTEMENT',
         ], $subject);
     }
 
@@ -234,8 +231,7 @@ class StructureVoter extends Voter
         // Rôles avec accès complet
         if ($this->effectivePermissionService->hasAnyPermissionForResource($user, [
             'SUPER_ADMIN',
-            'ROLE_ADMIN',
-            'ROLE_CHEF_DEPT'
+            'ROLE_CHEF_DEPARTEMENT',
         ], $subject)) {
             return true;
         }
@@ -257,7 +253,7 @@ class StructureVoter extends Voter
     {
         return $user instanceof Personnel && $this->effectivePermissionService->hasAnyPermissionForResource($user, [
             'SUPER_ADMIN',
-            'ROLE_ADMIN'
+            'ROLE_CHEF_DEPARTEMENT'
         ], $subject);
     }
 
@@ -278,8 +274,7 @@ class StructureVoter extends Voter
         // Rôles avec accès complet
         if ($this->effectivePermissionService->hasAnyPermissionForResource($user, [
             'SUPER_ADMIN',
-            'ROLE_ADMIN',
-            'ROLE_CHEF_DEPT',
+            'ROLE_CHEF_DEPARTEMENT',
             'ROLE_RESP_PARCOURS',
             'ROLE_DIRECTEUR_ETUDES'
         ], $subject)) {
@@ -293,7 +288,7 @@ class StructureVoter extends Voter
     {
         return $user instanceof Personnel && $this->effectivePermissionService->hasAnyPermissionForResource($user, [
             'SUPER_ADMIN',
-            'ROLE_ADMIN'
+            'ROLE_CHEF_DEPARTEMENT'
         ], $subject);
     }
 
@@ -310,9 +305,7 @@ class StructureVoter extends Voter
         return $user instanceof Personnel && $subject instanceof StructureGroupe
             && $this->hasGroupPermissions($user, $subject, [
             'SUPER_ADMIN',
-            'ROLE_ADMIN',
-            'ROLE_CHEF_DEPT',
-            'ROLE_SCOLARITE',
+            'ROLE_CHEF_DEPARTEMENT',
             'ROLE_ASSISTANT',
             'ROLE_DIRECTEUR_ETUDES'
         ]);
@@ -330,8 +323,7 @@ class StructureVoter extends Voter
         return $user instanceof Personnel && $subject instanceof StructureGroupe
             && $this->hasGroupPermissions($user, $subject, [
             'SUPER_ADMIN',
-            'ROLE_ADMIN',
-            'ROLE_CHEF_DEPT'
+            'ROLE_CHEF_DEPARTEMENT',
         ]);
     }
 
@@ -369,8 +361,7 @@ class StructureVoter extends Voter
     {
         return $user instanceof Personnel && $this->effectivePermissionService->hasAnyPermissionForResource($user, [
             'SUPER_ADMIN',
-            'ROLE_ADMIN',
-            'ROLE_CHEF_DEPT',
+            'ROLE_CHEF_DEPARTEMENT',
             'ROLE_RESP_PARCOURS'
         ], $subject);
     }
@@ -379,7 +370,7 @@ class StructureVoter extends Voter
     {
         return $user instanceof Personnel && $this->effectivePermissionService->hasAnyPermissionForResource($user, [
             'SUPER_ADMIN',
-            'ROLE_ADMIN'
+            'ROLE_CHEF_DEPARTEMENT'
         ], $subject);
     }
 
@@ -395,8 +386,7 @@ class StructureVoter extends Voter
     {
         return $user instanceof Personnel && $this->effectivePermissionService->hasAnyPermissionForResource($user, [
             'SUPER_ADMIN',
-            'ROLE_ADMIN',
-            'ROLE_CHEF_DEPT'
+            'ROLE_CHEF_DEPARTEMENT',
         ], $subject);
     }
 
@@ -404,7 +394,7 @@ class StructureVoter extends Voter
     {
         return $user instanceof Personnel && $this->effectivePermissionService->hasAnyPermissionForResource($user, [
             'SUPER_ADMIN',
-            'ROLE_ADMIN'
+            'ROLE_CHEF_DEPARTEMENT'
         ], $subject);
     }
 
@@ -419,8 +409,7 @@ class StructureVoter extends Voter
     {
         return $user instanceof Personnel && $this->effectivePermissionService->hasAnyPermissionForResource($user, [
             'SUPER_ADMIN',
-            'ROLE_ADMIN',
-            'ROLE_CHEF_DEPT',
+            'ROLE_CHEF_DEPARTEMENT',
             'ROLE_DIRECTEUR_ETUDES'
         ], $subject);
     }
@@ -429,7 +418,7 @@ class StructureVoter extends Voter
     {
         return $user instanceof Personnel && $this->effectivePermissionService->hasAnyPermissionForResource($user, [
             'SUPER_ADMIN',
-            'ROLE_ADMIN'
+            'ROLE_CHEF_DEPARTEMENT'
         ], $subject);
     }
 

@@ -107,8 +107,7 @@ class ScolariteVoter extends Voter
     {
         return $user instanceof Personnel && $subject instanceof ScolEnseignement
             && $this->effectivePermissionService->hasAnyPermissionForTeaching($user, $subject, [
-                'ROLE_ADMIN',
-                'ROLE_CHEF_DEPT',
+                'ROLE_CHEF_DEPARTEMENT',
                 'ROLE_RESP_PARCOURS',
                 'ROLE_DIRECTEUR_ETUDES',
             ]);
@@ -117,7 +116,7 @@ class ScolariteVoter extends Voter
     private function canDeleteEnseignement(Personnel|Etudiant $user, mixed $subject): bool
     {
         return $user instanceof Personnel && $subject instanceof ScolEnseignement
-            && $this->effectivePermissionService->hasAnyPermissionForTeaching($user, $subject, ['ROLE_ADMIN']);
+            && $this->effectivePermissionService->hasAnyPermissionForTeaching($user, $subject, ['ROLE_CHEF_DEPARTEMENT']);
     }
 
     // ========== EnseignementUe ==========
@@ -131,8 +130,7 @@ class ScolariteVoter extends Voter
     {
         return $user instanceof Personnel && $this->effectivePermissionService->hasAnyPermissionForResource($user, [
             'SUPER_ADMIN',
-            'ROLE_ADMIN',
-            'ROLE_CHEF_DEPT',
+            'ROLE_CHEF_DEPARTEMENT',
             'ROLE_RESP_PARCOURS'
         ], $subject);
     }
@@ -141,7 +139,7 @@ class ScolariteVoter extends Voter
     {
         return $user instanceof Personnel && $this->effectivePermissionService->hasAnyPermissionForResource($user, [
             'SUPER_ADMIN',
-            'ROLE_ADMIN'
+            'ROLE_CHEF_DEPARTEMENT'
         ], $subject);
     }
 

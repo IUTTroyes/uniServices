@@ -16,63 +16,27 @@ export { ROLE_MAP, AVAILABLE_ROLES } from './roleCatalog';
  * Chaque clé est un nom de permission composite, et sa valeur est un tableau des rôles qui possèdent cette permission
  */
 const compositePermissions = {
-  canViewAdministration: [
-    'isChefDepartement',
-    'isRespParcours',
-    'isDirecteurEtudes',
-    'isAssistant',
-    'isScolarite',
-    'isNote',
-
-  ],
-  canViewEtudiantDetails: [
-    'isScolarite',
-    'isDirection',
-    'isChefDepartement',
-    'isRespParcours',
-    'isDirecteurEtudes'
-  ],
-  canEditEtudiantDetails: [
-    'isScolarite',
-    'isDirection',
-    'isAssistant',
-    'isChefDepartement',
-    'isDirecteurEtudes'
-  ],
-  canViewPersonnelDetails: [
-    'isDirection',
-    'isAssistant',
-    'isChefDepartement',
-    'isDirecteurEtudes'
-  ],
-  canEditPersonnelDetails: [
-    'isDirection'
-  ],
-  canViewNotes: [
-    'isNote',
-    'isScolarite',
-    'isDirection',
-    'isChefDepartement',
-    'isRespParcours',
-    'isDirecteurEtudes'
-  ],
+  canViewAdministration: ['isChefDepartement', 'isRespParcours', 'isDirecteurEtudes', 'isAssistant', 'isScolarite', 'isNote'],
+  canViewEtudiantDetails: ['isScolarite', 'isChefDepartement', 'isRespParcours', 'isDirecteurEtudes'],
+  // ROLE_SCOLARITE : lecture seule des dossiers étudiants (pas d'écriture, ni notes, ni prévisionnel).
+  canEditEtudiantDetails: ['isChefDepartement', 'isAssistant', 'isDirecteurEtudes'],
+  canViewPersonnelDetails: ['isChefDepartement', 'isAssistant', 'isDirecteurEtudes'],
+  canEditPersonnelDetails: ['isChefDepartement'],
+  canViewNotes: ['isNote', 'isChefDepartement', 'isRespParcours', 'isDirecteurEtudes'],
   // Gestion des membres d'une structure : direction du département ou du service (contrôlé aussi par le serveur).
   canManageStructureMembers: ['isChefDepartement', 'isRespService'],
+  // Menu Configuration : super administrateur ou administrateur d'établissement (ROLE_ETAB_ADMIN) ; le serveur limite à son établissement.
+  canAccessConfiguration: ['isSuperAdmin', 'isEtabAdmin'],
   canEditAbsences: ['isAbsence'],
   canManageParcauto: ['isChefServicesAdministratifs', 'isSuperAdmin'],
-  canMaintainParcauto: ['isChefServiceGeneral', 'isChefServicesAdministratifs', 'isSuperAdmin'],
+  canMaintainParcauto: ['ROLE_PARCAUTO_ENTRETIEN', 'isChefServicesAdministratifs', 'isSuperAdmin'],
   canManageStages: ['isStage'],
   canManageEdt: ['isEdt'],
   canManageNotes: ['isNote'],
   canUseEdusign: ['isEdusign'],
-  canCoordinateUniservices: ['isReferent'],
-  canCoordinateIntranet: ['isReferentIntranet'],
   canCoordinatePortfolio: ['isReferentPortfolio'],
-  canCoordinateProjet: ['isReferentProjet'],
-  canManageCommunication: ['isRelaiComm'],
-  canAccessInformatique: ['isInformatique'],
-  canAccessComptabilite: ['isCompta'],
-  canAccessQualite: ['isQualite'],
+  // Actualités du département : mêmes rôles que StructureVoter::CAN_MANAGE_DEPARTEMENT_ACTUALITE.
+  canManageActualites: ['isChefDepartement', 'isRelaiComm'],
   // Les rôles propres à un module (hors catalogue de simulation) s'écrivent tels quels (ROLE_…).
   canCreateFinanceDemande: ['ROLE_FINANCE_DEMANDEUR'],
   // Questionnaires : mêmes rôles que côté serveur (QuestionnaireVoter::ROLES_GESTION / ROLES_RESULTATS).
@@ -81,11 +45,12 @@ const compositePermissions = {
   // Liste et résultats : gestionnaire, direction du département (chef, directeur des études) et responsable de
   // parcours (le serveur limite ce dernier aux sections de ses diplômes ; l'auteur est autorisé par le serveur).
   canViewQuestionnaireResults: ['ROLE_QUESTIONNAIRE_MANAGER', 'isChefDepartement', 'isDirecteurEtudes', 'isRespParcours', 'isSuperAdmin'],
-  canViewAllQuestionnaires: ['isQualite', 'isDirection', 'isSuperAdmin'],
+  // Vue « tous départements » : gestionnaire au niveau de l'établissement seulement (le serveur filtre la liste).
+  canViewAllQuestionnaires: ['etablissement:ROLE_QUESTIONNAIRE_MANAGER', 'isSuperAdmin'],
   canCoordinateStages: ['isStage', 'isChefDepartement', 'isSuperAdmin'],
   canViewAllDepartements: ['isSuperAdmin'],
   // Écart entre heures saisies et maquette du PN : signalé aux gestionnaires de formation.
-  canManagePrevisionnel: ['isDirection', 'isScolarite', 'isAssistant', 'isChefDepartement', 'isDirecteurEtudes']
+  canManagePrevisionnel: ['isChefDepartement', 'isAssistant', 'isDirecteurEtudes']
 };
 
 const roleDeComposite = (roleKey) => ROLE_MAP[roleKey]
@@ -158,9 +123,7 @@ const contextualHandlers = {
       return false;
     }
 
-    return userStore.isDirection
-      || userStore.isChefDepartement
-      || userStore.hasRole('ROLE_CHEF_DEPT')
+    return userStore.isChefDepartement
       || userStore.isNote
       || userStore.isResponsableParcours(evaluation.diplomeId);
   },
@@ -256,6 +219,11 @@ function checkSinglePermission(permission, userStore, context = {}) {
     return security.hasInstancePermission(permission.slice(9));
   }
 
+  // Permission du rattachement à l'établissement courant, ex: 'etablissement:ROLE_QUESTIONNAIRE_MANAGER'
+  if (typeof permission === 'string' && permission.startsWith('etablissement:')) {
+    return security.hasEtablissementPermission(permission.slice(14));
+  }
+
   // Vérifier les types d'utilisateurs
   if (permission === 'isPersonnel') {
     return userStore.isPersonnel;
@@ -295,6 +263,7 @@ function checkSinglePermission(permission, userStore, context = {}) {
   if (permission in compositePermissions) {
     // Vérifier si l'utilisateur possède l'un des rôles qui accordent cette permission
     return compositePermissions[permission].some(roleKey => {
+      if (roleKey.startsWith('etablissement:') || roleKey.startsWith('instance:')) return checkSinglePermission(roleKey, userStore, context);
       const mappedRole = roleDeComposite(roleKey);
       return mappedRole ? userStore.hasRole(mappedRole, context?.diplome) : false;
     });
@@ -334,8 +303,8 @@ function checkSinglePermission(permission, userStore, context = {}) {
  *
  * Utilisation:
  * <div v-permission="'isScolarite'">Visible uniquement pour les utilisateurs de la scolarité</div>
- * <div v-permission="['isScolarite', 'isDirection']">Visible pour les utilisateurs de la scolarité ou de la direction</div>
- * <div v-permission="{permissions: ['isScolarite', 'isDirection'], requireAll: true}">Visible uniquement si l'utilisateur possède les deux permissions</div>
+ * <div v-permission="['isScolarite', 'isChefDepartement']">Visible pour les utilisateurs de la scolarité ou chefs de département</div>
+ * <div v-permission="{permissions: ['isScolarite', 'isChefDepartement'], requireAll: true}">Visible uniquement si l'utilisateur possède les deux permissions</div>
  */
 export const permissionDirective = {
   mounted(el, binding) {

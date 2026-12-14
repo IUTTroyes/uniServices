@@ -108,8 +108,7 @@ class PrevisionnelVoter extends Voter
         // Rôles avec accès complet
         if ($this->hasAnyRole($user, [
             'SUPER_ADMIN',
-            'ROLE_ADMIN',
-            'ROLE_CHEF_DEPT',
+            'ROLE_CHEF_DEPARTEMENT',
             'ROLE_DIRECTEUR_ETUDES',
             'ROLE_RESP_PARCOURS',
             'ROLE_ASSISTANT'
@@ -122,25 +121,20 @@ class PrevisionnelVoter extends Voter
             return true;
         }
 
-        // Tous les permanents peuvent voir les prévisionnels
-        if ($this->hasAnyRole($user, ['ROLE_PERMANENT'], $subject)) {
-            return true;
-        }
-
         return false;
     }
 
     private function canEditPrevisionnel(mixed $subject, Personnel|Etudiant $user): bool
     {
         return $this->hasPrevisionnelPermissions($subject, $user, [
-            'ROLE_ADMIN', 'ROLE_CHEF_DEPT', 'ROLE_DIRECTEUR_ETUDES', 'ROLE_RESP_PARCOURS',
+            'ROLE_CHEF_DEPARTEMENT', 'ROLE_DIRECTEUR_ETUDES', 'ROLE_RESP_PARCOURS',
         ]);
     }
 
     private function canDeletePrevisionnel(mixed $subject, Personnel|Etudiant $user): bool
     {
         return $this->hasPrevisionnelPermissions($subject, $user, [
-            'ROLE_ADMIN', 'ROLE_CHEF_DEPT', 'ROLE_DIRECTEUR_ETUDES',
+            'ROLE_CHEF_DEPARTEMENT', 'ROLE_DIRECTEUR_ETUDES',
         ]);
     }
 
@@ -161,30 +155,23 @@ class PrevisionnelVoter extends Voter
         }
 
         // Rôles avec accès complet
-        if ($this->hasAnyRole($user, [
+        return $this->hasAnyRole($user, [
             'SUPER_ADMIN',
-            'ROLE_ADMIN',
-            'ROLE_CHEF_DEPT',
+            'ROLE_CHEF_DEPARTEMENT',
             'ROLE_DIRECTEUR_ETUDES',
             'ROLE_RESP_PARCOURS',
             'ROLE_ASSISTANT',
-            'ROLE_COMPTABILITE'
-        ], $subject)) {
-            return true;
-        }
-
-        // Un personnel peut voir ses propres heures
-        return $this->hasAnyRole($user, ['ROLE_PERMANENT'], $subject);
+            'ROLE_PREVISIONNEL_HRS'
+        ], $subject);
     }
 
     private function canEditHrs(Personnel|Etudiant $user): bool
     {
         return $user instanceof Personnel && $this->hasAnyRole($user, [
             'SUPER_ADMIN',
-            'ROLE_ADMIN',
-            'ROLE_CHEF_DEPT',
+            'ROLE_CHEF_DEPARTEMENT',
             'ROLE_DIRECTEUR_ETUDES',
-            'ROLE_COMPTABILITE'
+            'ROLE_PREVISIONNEL_HRS'
         ]);
     }
 
@@ -192,8 +179,7 @@ class PrevisionnelVoter extends Voter
     {
         return $user instanceof Personnel && $this->hasAnyRole($user, [
             'SUPER_ADMIN',
-            'ROLE_ADMIN',
-            'ROLE_CHEF_DEPT'
+            'ROLE_CHEF_DEPARTEMENT',
         ]);
     }
 }

@@ -16,8 +16,6 @@ class DepartmentPermissionChecker
 
     public function checkPermission(Personnel|Etudiant $user, StructureDepartement $departement, string $permission): bool
     {
-        if (in_array($permission, ['ROLE_PERSONNEL', 'ROLE_ETUDIANT'], true)) return false;
-
         if (!$user instanceof Personnel) {
             return false;
         }

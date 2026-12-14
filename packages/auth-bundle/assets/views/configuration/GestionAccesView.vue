@@ -3,7 +3,6 @@ import { ref, onMounted, computed } from 'vue'
 import { EmptyState, ErrorState, HeaderComponent, ButtonEdit, PhotoUser, PermissionGuard } from '@components'
 import { getPersonnelsService, getPermissionsParModuleService, updateDepartementPersonnelAccesService, updatePersonnelService } from '@requests'
 import { useEtablissementStore, useAnneeUnivStore, useUsersStore } from '@stores'
-import { normalizeIutDirectionRoles } from '@utils/roleCatalog'
 import AccessPersonnelDialog from "./components/AccessPersonnelDialog.vue";
 import CreatePersonnelDialog from "./components/CreatePersonnelDialog.vue";
 import { usePersonnelFilters } from '@composables/filters/usersFilters/usePersonnelFilters.ts';
@@ -78,7 +77,6 @@ const saveAccess = async () => {
   isSaving.value = true
 
   try {
-    normalizeIutDirectionRoles(selectedPersonnel.value.departements ?? [])
     const categorie = selectedPersonnel.value.categorie ?? null
     if (selectedPersonnel.value.id && categorie !== selectedPersonnel.value._categorieInitiale) {
       await updatePersonnelService(selectedPersonnel.value.id, { categorie }, false)

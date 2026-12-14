@@ -9,6 +9,7 @@ use App\Entity\Structure\StructureDepartement;
 use App\Entity\Structure\StructureDepartementPersonnel;
 use App\Entity\Structure\StructureService;
 use App\Entity\Users\Personnel;
+use App\Security\PermissionDefinition;
 use App\Security\PermissionRegistry;
 use App\Security\UserEffectivePermissionService;
 use Doctrine\ORM\EntityManagerInterface;
@@ -27,14 +28,12 @@ final class StructureMembres
 {
     public const ROLE_DIRECTION_DEPARTEMENT = 'ROLE_CHEF_DEPARTEMENT';
     public const ROLE_DIRECTION_SERVICE = 'ROLE_RESP_SERVICE';
-    /** Rôles reconnus comme direction d'un département (ROLE_CHEF_DEPT est l'ancien nom). */
-    public const ROLES_DIRECTION_DEPARTEMENT = ['ROLE_CHEF_DEPARTEMENT', 'ROLE_CHEF_DEPT'];
+    /** Rôle reconnu comme direction d'un département. */
+    public const ROLES_DIRECTION_DEPARTEMENT = [self::ROLE_DIRECTION_DEPARTEMENT];
 
     /** Rôles qu'une direction de structure ne peut ni attribuer ni retirer. */
     public const ROLES_RESERVES = [
-        'SUPER_ADMIN', 'ROLE_SUPER_ADMIN', 'ROLE_ADMIN', 'ROLE_DIRECTION', 'ROLE_RESP_PARCOURS',
-        'ROLE_CHEF_DEPARTEMENT', 'ROLE_CHEF_DEPT', 'ROLE_RESP_SERVICE',
-        ...UserEffectivePermissionService::IUT_DIRECTION_ROLES,
+        ...UserEffectivePermissionService::ROLES_SUPER_ADMIN_SEUL, 'ROLE_RESP_PARCOURS', self::ROLE_DIRECTION_DEPARTEMENT, self::ROLE_DIRECTION_SERVICE,
     ];
 
     public function __construct(
@@ -95,7 +94,7 @@ final class StructureMembres
     }
 
     /**
-     * La direction se lit sur l'affectation directe à la structure : un rôle hérité (ROLE_ADMIN) ou porté au niveau
+     * La direction se lit sur l'affectation directe à la structure : un rôle hérité (de ROLE_ETAB_ADMIN) ou porté au niveau
      * de l'établissement ne fait pas d'un personnel la direction d'une structure.
      */
     public function estDirection(Personnel $personnel, StructureDepartement|StructureService $structure): bool
@@ -182,44 +181,52 @@ final class StructureMembres
     }
 
     /**
-     * Ajoute ou modifie un membre. Hors super administrateur : le personnel doit déjà être rattaché à
-     * l'établissement, et ni les rôles réservés ni les membres de la direction ne peuvent être modifiés.
+     * Ajoute ou modifie un membre.
+     * - Direction de la structure : personnel déjà rattaché à l'établissement, ni rôles réservés ni membres de la direction.
+     * - Administrateur de l'établissement ($adminEtablissement) : tous les membres de ses structures, personnel déjà rattaché,
+     *   sans attribuer ni modifier UserEffectivePermissionService::ROLES_SUPER_ADMIN_SEUL.
+     * - Super administrateur : tout, et rattache le personnel à l'établissement si nécessaire.
+     * Seuls les rôles qui déclarent le niveau département (ou service) sont acceptés.
      *
      * @param list<string> $permissions
      * @param list<string> $packages
      */
-    public function enregistrerMembre(StructureDepartement|StructureService $structure, Personnel $personnel, array $permissions, array $packages, bool $superAdmin): void
+    public function enregistrerMembre(StructureDepartement|StructureService $structure, Personnel $personnel, array $permissions, array $packages, bool $superAdmin, bool $adminEtablissement = false): void
     {
         $etablissement = $structure->getEtablissement() ?? throw new BadRequestHttpException('Structure sans établissement.');
+        $gestion = $superAdmin || $adminEtablissement;
         $this->validerListes($permissions, $packages);
-        // Les rôles calculés (catégorie, prévisionnel) ne s'attribuent pas.
-        $permissions = array_values(array_diff($permissions, $this->registry->getRolesCalcules()));
-        if (!$superAdmin) {
+        // Niveaux déclarés par chaque rôle (PermissionDefinition) ; rôles calculés retirés.
+        $permissions = $this->registry->rolesAttribuables($permissions, $structure instanceof StructureService ? PermissionDefinition::SERVICE : PermissionDefinition::DEPARTEMENT);
+        if (!$gestion) {
             if (!$personnel->appartientAEtablissement($etablissement)) throw new BadRequestHttpException('Ce personnel n’est pas rattaché à l’établissement.');
             if (array_intersect($permissions, self::ROLES_RESERVES) !== []) throw new AccessDeniedHttpException('Ce rôle est attribué par le super administrateur.');
-        } elseif (array_intersect($permissions, ['SUPER_ADMIN', 'ROLE_SUPER_ADMIN', 'ROLE_RESP_PARCOURS']) !== []) {
-            throw new BadRequestHttpException('Cette habilitation exige un autre périmètre.');
-        }
-        $existante = $this->affectationDe($structure, $personnel);
-        if (!$superAdmin && $existante !== null) {
-            if (self::estAffectationDeDirection($existante, $structure) || array_intersect($existante->getPermissions(), self::ROLES_RESERVES) !== []) {
-                throw new AccessDeniedHttpException('Ce membre est géré par le super administrateur.');
+        } else {
+            // ROLE_RESP_PARCOURS exige des diplômes : il se donne par la gestion des accès.
+            if (in_array('ROLE_RESP_PARCOURS', $permissions, true)) throw new BadRequestHttpException('Cette habilitation exige un autre périmètre.');
+            if (!$superAdmin) {
+                if (!$personnel->appartientAEtablissement($etablissement)) throw new BadRequestHttpException('Ce personnel n’est pas rattaché à l’établissement.');
+                if (array_intersect($permissions, UserEffectivePermissionService::ROLES_SUPER_ADMIN_SEUL) !== []) throw new AccessDeniedHttpException('Ce rôle est attribué par le super administrateur.');
             }
         }
+        $existante = $this->affectationDe($structure, $personnel);
+        if ($existante !== null && !$this->peutModifier($existante, $structure, $superAdmin, $adminEtablissement)) {
+            throw new AccessDeniedHttpException('Ce membre est géré par le super administrateur.');
+        }
         $affectation = $existante ?? $this->affecter($structure, $personnel, $etablissement, $superAdmin);
-        // Le super administrateur conserve la direction par cet écran : elle se modifie dans la fiche de l'établissement.
-        if ($superAdmin && self::estAffectationDeDirection($affectation, $structure)) {
+        // La direction se conserve par cet écran : elle se modifie par la désignation de la direction.
+        if ($gestion && self::estAffectationDeDirection($affectation, $structure)) {
             $permissions = array_values(array_unique([...$permissions, ...array_intersect($affectation->getPermissions(), self::rolesDirection($structure))]));
-        } elseif ($superAdmin) {
+        } elseif ($gestion) {
             $permissions = array_values(array_diff($permissions, self::rolesDirection($structure)));
         }
         $affectation->setPermissions(array_values(array_unique($permissions)))->setPackages(array_values(array_unique($packages)));
     }
 
-    public function retirerMembre(StructureDepartement|StructureService $structure, Personnel $personnel, bool $superAdmin): void
+    public function retirerMembre(StructureDepartement|StructureService $structure, Personnel $personnel, bool $superAdmin, bool $adminEtablissement = false): void
     {
         $affectation = $this->affectationDe($structure, $personnel) ?? throw new NotFoundHttpException('Ce personnel n’est pas membre de la structure.');
-        if (!$superAdmin && (self::estAffectationDeDirection($affectation, $structure) || array_intersect($affectation->getPermissions(), self::ROLES_RESERVES) !== [])) {
+        if (!$this->peutModifier($affectation, $structure, $superAdmin, $adminEtablissement)) {
             throw new AccessDeniedHttpException('Ce membre est géré par le super administrateur.');
         }
         if ($affectation instanceof PersonnelService) {
@@ -229,6 +236,14 @@ final class StructureMembres
             $personnel->removeDepartementPersonnel($affectation);
         }
         $this->em->remove($affectation);
+    }
+
+    /** Une direction ne touche ni la direction ni les rôles réservés ; un administrateur d'établissement ne touche pas les rôles du super administrateur. */
+    private function peutModifier(StructureDepartementPersonnel|PersonnelService $affectation, StructureDepartement|StructureService $structure, bool $superAdmin, bool $adminEtablissement): bool
+    {
+        if ($superAdmin) return true;
+        if ($adminEtablissement) return array_intersect($affectation->getPermissions(), UserEffectivePermissionService::ROLES_SUPER_ADMIN_SEUL) === [];
+        return !self::estAffectationDeDirection($affectation, $structure) && array_intersect($affectation->getPermissions(), self::ROLES_RESERVES) === [];
     }
 
     /** @return list<array{id: int, libelle: string}> */
@@ -282,7 +297,7 @@ final class StructureMembres
     {
         if (!array_is_list($permissions) || !array_is_list($packages)) throw new BadRequestHttpException('Listes attendues.');
         foreach ($permissions as $role) {
-            if (!is_string($role) || ($role !== 'ROLE_SUPER_ADMIN' && $this->registry->getPermissionByRole($role) === null)) throw new BadRequestHttpException('Permission inconnue.');
+            if (!is_string($role) || $this->registry->getPermissionByRole($role) === null) throw new BadRequestHttpException('Permission inconnue.');
         }
         foreach ($packages as $package) {
             if (!is_string($package) || !$this->modules->existe($package)) throw new BadRequestHttpException('Module invalide.');

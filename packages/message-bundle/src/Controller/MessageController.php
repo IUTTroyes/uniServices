@@ -2,7 +2,6 @@
 
 namespace MessageBundle\Controller;
 
-use App\Enum\CategoriePersonnelEnum;
 use App\Entity\Structure\StructureDepartement;
 use App\Entity\Structure\StructureDepartementPersonnel;
 use App\Entity\Structure\StructureGroupe;
@@ -533,15 +532,8 @@ class MessageController extends AbstractController
         $personnels = [];
         foreach ($this->personnelsDuPerimetre($departement, $etablissement) as ['personnel' => $p, 'permissions' => $permissions]) {
             $statutVal = $p->getStatut()?->value;
-            $isNonTeacher = in_array(mb_strtoupper(trim((string) $statutVal)), ['ADM', 'TEC', 'ASS', 'BIATSS'], true);
-            $isTeacher = !$isNonTeacher && (
-                $p->getCategorie() === CategoriePersonnelEnum::ENSEIGNANT
-                || in_array('ROLE_PERMANENT', $permissions, true)
-                || in_array('ROLE_RESP_PARCOURS', $permissions, true)
-                || in_array('ROLE_DIRECTEUR_ETUDES', $permissions, true)
-                || in_array('ROLE_CHEF_DEPARTEMENT', $permissions, true)
-                || $this->isTeacherStatut($statutVal)
-            );
+            // Enseignant = rôle calculé ROLE_TEACHER (catégorie ou activité d'enseignement), jamais déduit d'un rôle attribué.
+            $isTeacher = $this->estEnseignant($p);
             $isVacataire = $this->isVacataireStatut($statutVal);
             $statutLibelle = $p->getStatut()?->getLibelle() ?? $statutVal ?? 'Personnel';
 
@@ -723,7 +715,7 @@ class MessageController extends AbstractController
             $enseignantsType = (string) ($payload['enseignantsType'] ?? 'ALL'); // ALL, PERMANENT, VACATAIRE, NOMINATIF
             $deptTeachers = [];
             foreach ($this->personnelsDuPerimetre($departement, $departement?->getEtablissement() ?? $this->contexte->courant()) as ['personnel' => $p, 'permissions' => $permissions]) {
-                if ($p->getCategorie() === CategoriePersonnelEnum::ENSEIGNANT || $this->isTeacherStatut($p->getStatut()?->value)) {
+                if ($this->estEnseignant($p)) {
                     $deptTeachers[$p->getId()] = $p;
                 }
             }
@@ -926,15 +918,11 @@ class MessageController extends AbstractController
         }
     }
 
-    private function isTeacherStatut(?string $statut): bool
+    private function estEnseignant(Personnel $personnel): bool
     {
-        if (null === $statut) {
-            return false;
-        }
-        $s = mb_strtoupper(trim($statut));
-
-        return in_array($s, self::PERMANENTS_STATUTS, true) || in_array($s, self::VACATAIRES_STATUTS, true);
+        return in_array('ROLE_TEACHER', $this->permissions->getRolesCalcules($personnel), true);
     }
+
 
     private function isVacataireStatut(?string $statut): bool
     {

@@ -132,10 +132,11 @@ final class DepartmentCollectionAccessExtension implements QueryCollectionExtens
             $finance => ['ROLE_FINANCE_VIEW'],
             $invitation => QuestionnaireVoter::ROLES_GESTION,
             $questionnaire => QuestionnaireVoter::ROLES_RESULTATS,
-            $period => ['ROLE_STAGE_MANAGER', 'ROLE_ADMIN', 'ROLE_CHEF_DEPT', 'ROLE_SCOLARITE'],
-            $resourceClass === EtudiantNote::class => ['ROLE_ADMIN', 'ROLE_CHEF_DEPT', 'ROLE_NOTES_MANAGER', 'ROLE_PERMANENT'],
-            $studentRecord => ['ROLE_ADMIN', 'ROLE_CHEF_DEPT', 'ROLE_SCOLARITE', 'ROLE_ASSISTANT', 'ROLE_DIRECTEUR_ETUDES', 'ROLE_PERMANENT'],
-            default => ['ROLE_STAGE_VIEW', 'ROLE_ADMIN', 'ROLE_CHEF_DEPT', 'ROLE_SCOLARITE'],
+            $period => ['ROLE_STAGE_MANAGER', 'ROLE_CHEF_DEPARTEMENT'],
+            $resourceClass === EtudiantNote::class => ['ROLE_CHEF_DEPARTEMENT', 'ROLE_NOTES_MANAGER', 'ROLE_DIRECTEUR_ETUDES'],
+            // Dossiers étudiants : ROLE_SCOLARITE (établissement) y a accès en lecture seule.
+            $studentRecord => ['ROLE_CHEF_DEPARTEMENT', 'ROLE_SCOLARITE', 'ROLE_ASSISTANT', 'ROLE_DIRECTEUR_ETUDES'],
+            default => ['ROLE_STAGE_VIEW', 'ROLE_CHEF_DEPARTEMENT'],
         };
         $departmentIds = [];
         if ($user instanceof Personnel) {
