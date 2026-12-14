@@ -2,6 +2,8 @@
 
 namespace App\Migration\IntranetV3\Users;
 
+use App\Entity\Etablissement;
+use App\Entity\Personnel\PersonnelEtablissement;
 use App\Entity\Users\Personnel;
 use App\Enum\StatutEnum;
 use App\Migration\IntranetV3\AbstractMigrator;
@@ -21,6 +23,11 @@ final class PersonnelMigrator extends AbstractMigrator
         $messages = [];
         $unknownStatuses = [];
         $deletedCount = 0;
+
+        // Cible explicitement choisie pour la reprise V3.
+        if (null === $this->entityManager->find(Etablissement::class, 1)) {
+            throw new \RuntimeException('L’établissement #1 doit exister avant la migration des personnels.');
+        }
 
         $sql = <<<'SQL'
 SELECT
@@ -58,6 +65,7 @@ SQL;
                     ->setNbHeuresService(null !== $row['nb_heures_service'] ? (int) round((float) $row['nb_heures_service']) : null)
                     ->setSitePerso($row['site_perso'])
                     ->setSiteUniv($row['site_univ'])
+                    ->setCategorie(null !== $row['statut'] && '' !== trim((string) $row['statut']) ? \App\Enum\CategoriePersonnelEnum::depuisStatut($this->mapStatut($row['statut'])) : null)
                     ->setDomaines($this->legacyTextToArray($row['domaines']));
 
                 $statut = $this->mapStatut($row['statut']);
@@ -84,6 +92,18 @@ SQL;
 
                 if (method_exists($entity, 'setMailPerso')) {
                     $entity->setMailPerso($row['mail_perso']);
+                }
+
+                // Recharger après les clear() effectués entre les lots.
+                $etablissement = $this->entityManager->find(Etablissement::class, 1);
+                if (null === $etablissement) {
+                    throw new \RuntimeException('L’établissement #1 est introuvable.');
+                }
+
+                if (!$entity->appartientAEtablissement($etablissement)) {
+                    $rattachement = (new PersonnelEtablissement())->setEtablissement($etablissement);
+                    $entity->addEtablissementPersonnel($rattachement);
+                    $this->entityManager->persist($rattachement);
                 }
 
                 if ($isNew) {
