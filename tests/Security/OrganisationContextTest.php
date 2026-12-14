@@ -82,18 +82,18 @@ final class OrganisationContextTest extends TestCase
         $b = new Etablissement(); (new \ReflectionProperty($b, 'id'))->setValue($b, 2);
         $p = new Personnel();
         $p->addEtablissementPersonnel((new PersonnelEtablissement())->setEtablissement($a)->setPackages(['intranet'])->setPermissions(['ROLE_SCOLARITE']));
-        $p->addEtablissementPersonnel((new PersonnelEtablissement())->setEtablissement($b)->setPackages(['intranet'])->setPermissions(['ROLE_ASSISTANT']));
+        $p->addEtablissementPersonnel((new PersonnelEtablissement())->setEtablissement($b)->setPackages(['intranet'])->setPermissions(['ROLE_RELAI_COMM']));
         $security = $this->createMock(Security::class); $security->method('getUser')->willReturn($p);
         $requests = new RequestStack(); $requests->push(new Request());
         $permissions = new UserEffectivePermissionService(new PermissionResolver(new PermissionRegistry([new CorePermissionProvider()])), $requests);
         $context = new ContexteEtablissement($security, $requests, $this->createMock(EntityManagerInterface::class), $permissions);
         self::assertSame($a, $context->courant());
         self::assertTrue($permissions->hasPermission($p, 'ROLE_SCOLARITE'));
-        self::assertFalse($permissions->hasPermission($p, 'ROLE_ASSISTANT'));
+        self::assertFalse($permissions->hasPermission($p, 'ROLE_RELAI_COMM'));
         $requests->getCurrentRequest()->headers->set('X-Etablissement', '2');
         self::assertSame($b, $context->courant());
         self::assertFalse($permissions->hasPermission($p, 'ROLE_SCOLARITE'));
-        self::assertTrue($permissions->hasPermission($p, 'ROLE_ASSISTANT'));
+        self::assertTrue($permissions->hasPermission($p, 'ROLE_RELAI_COMM'));
     }
 
     public function testHabilitationDeServiceNeVautPasPourLeServiceVoisin(): void

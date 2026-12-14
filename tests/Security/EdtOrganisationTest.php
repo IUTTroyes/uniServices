@@ -36,7 +36,7 @@ final class EdtOrganisationTest extends TestCase
     {
         $a = new Etablissement(); $b = new Etablissement();
         $user = new Personnel();
-        $user->addEtablissementPersonnel((new PersonnelEtablissement())->setEtablissement($a)->setPermissions(['ROLE_CHEF_DEPARTEMENT'])->setPackages(['intranet']));
+        $user->addEtablissementPersonnel((new PersonnelEtablissement())->setEtablissement($a)->setPermissions(['ROLE_ETAB_ADMIN'])->setPackages(['intranet']));
         $permissions = new UserEffectivePermissionService(new PermissionResolver(new PermissionRegistry([new CorePermissionProvider()])));
         $voter = new EdtVoter($permissions);
         $token = new UsernamePasswordToken($user, 'main', []);
