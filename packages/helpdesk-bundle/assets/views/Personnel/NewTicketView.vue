@@ -1,6 +1,7 @@
 <script setup>
 import {ValidatedInput, validationRules} from "@components";
-import {getServicesService,createTicketService} from "@requests";
+import { getServicesService } from "@requests";
+import { createTicketService } from "@/service/ticketService.js";
 import {ref,onMounted,computed} from "vue";
 import {useRouter} from "vue-router";
 import CascadeSelect from 'primevue/cascadeselect';

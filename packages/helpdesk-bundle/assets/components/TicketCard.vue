@@ -1,7 +1,7 @@
 <script setup>
 import {ref} from 'vue';
 import {PermissionGuard, ValidatedInput} from "@components";
-import { updateTicketStatutService} from '@requests';
+import { updateTicketStatutService } from '@/service/ticketService.js';
 import {getStatutsClasses,getPriorityClasses,priorities} from "@/utils";
 
 const props = defineProps({

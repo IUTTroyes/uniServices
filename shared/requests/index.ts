@@ -29,8 +29,6 @@ export * from './etudiant_services/etudiantScolariteSemestreService.js';
 
 
 
-export * from './helpdesk_services/ticketService.js'
-export * from './helpdesk_services/messageService.js'
 export * from './structure_services/serviceService.js'
 export * from './structure_services/structureMembresService.js'
 

@@ -1,4 +1,4 @@
-import {updateTicketStatutService} from "@requests";
+import { updateTicketStatutService } from "@/service/ticketService.js";
 
 const updatePriority = async (id,newPriority) => {
     try{

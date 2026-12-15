@@ -8,7 +8,7 @@ import AccordeonMessages from "@/components/AccordeonMessages.vue";
 import StatsDashboards from "@/components/StatsDashboards.vue";
 import { EmptyState, ErrorState, ListSkeleton, PermissionGuard } from "@components";
 import { useRouter } from 'vue-router';
-import { getTicketsService } from '@requests';
+import { getTicketsService } from '@/service/ticketService.js';
 
 const router = useRouter();
 const userStore = useUsersStore();

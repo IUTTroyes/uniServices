@@ -6,7 +6,7 @@ import ButtonDelete from '@components/components/Buttons/ButtonDelete.vue'
 import EmptyState from '@components/components/EmptyState.vue'
 import ErrorState from '@components/components/ErrorState.vue'
 import ListSkeleton from '@components/loader/ListSkeleton.vue'
-import {getTicketsService,deleteTicketService} from '@requests';
+import { getTicketsService, deleteTicketService } from '@/service/ticketService.js';
 import {getStatutsClasses,getPriorityClasses,priorities,updatePriority} from "@/utils";
 
 

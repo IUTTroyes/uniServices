@@ -2,7 +2,8 @@
 import { ref, onMounted, computed } from 'vue';
 import { useRouter } from 'vue-router';
 import { ErrorState, ListSkeleton, ValidatedInput,PermissionGuard} from "@components";
-import {getMessagesService,createMessageService,getTicketService,updateTicketStatutService} from '@requests';
+import { getMessagesService, createMessageService } from '@/service/messageService.js';
+import { getTicketService, updateTicketStatutService } from '@/service/ticketService.js';
 import {useConfirm} from 'primevue/useconfirm';
 import {getStatutsClasses,getPriorityClasses,priorities,updatePriority} from "@/utils";
 
