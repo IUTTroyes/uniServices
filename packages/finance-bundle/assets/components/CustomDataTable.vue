@@ -1,5 +1,5 @@
 <script setup>
-import EmptyState from './EmptyState.vue';
+import EmptyState from '@components/components/EmptyState.vue';
 import { ref, onMounted, computed, watch, useSlots } from 'vue'
 import DataTable from 'primevue/datatable'
 import Column from 'primevue/column'
@@ -13,7 +13,7 @@ import ButtonInfo from '@components/components/Buttons/ButtonInfo.vue'
 import ButtonEdit from '@components/components/Buttons/ButtonEdit.vue'
 import ButtonDelete from '@components/components/Buttons/ButtonDelete.vue'
 import { FilterMatchMode } from '@primevue/core/api'
-import { getCollectionService } from '@requests/collectionService.js'
+import { getCollectionService } from '@/service/collectionService.js'
 
 /**
  * Tableau générique.
