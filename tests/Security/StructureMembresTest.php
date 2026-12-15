@@ -12,6 +12,11 @@ use App\Entity\Users\Personnel;
 use App\Organisation\ModuleCatalog;
 use App\Organisation\StructureMembres;
 use App\Security\CorePermissionProvider;
+use App\Security\PermissionResolver;
+use App\Security\StructureMembresVoter;
+use App\Security\UserEffectivePermissionService;
+use Symfony\Component\Security\Core\Authentication\Token\UsernamePasswordToken;
+use Symfony\Component\Security\Core\Authorization\Voter\VoterInterface;
 use FinanceBundle\Security\FinancePermissionProvider;
 use App\Security\PermissionRegistry;
 use Doctrine\ORM\EntityManagerInterface;
@@ -157,5 +162,61 @@ final class StructureMembresTest extends TestCase
         $affectation = $this->affecterService($chef, $s, ['ROLE_RESP_SERVICE']);
         $this->service([$affectation])->enregistrerMembre($s, $chef, ['ROLE_FINANCE_DEMANDEUR'], [], true);
         self::assertEqualsCanonicalizing(['ROLE_FINANCE_DEMANDEUR', 'ROLE_RESP_SERVICE'], $affectation->getPermissions());
+    }
+    // ---------- Ajout d'une affectation depuis la gestion des accès (même contrôle que l'ajout de membres) ----------
+
+    private function departement(Etablissement $etablissement, int $id): StructureDepartement
+    {
+        return self::avecId((new StructureDepartement())->setEtablissement($etablissement)->setLibelle('Dépt '.$id)->setActif(true), $id);
+    }
+
+    private function peutGerer(Personnel $user, StructureDepartement $dept, StructureMembres $membres): bool
+    {
+        $registry = new PermissionRegistry([new CorePermissionProvider(), new FinancePermissionProvider()]);
+        $voter = new StructureMembresVoter(new UserEffectivePermissionService(new PermissionResolver($registry)), $membres);
+        return $voter->vote(new UsernamePasswordToken($user, 'main', []), $dept, [StructureMembresVoter::GERER_MEMBRES]) === VoterInterface::ACCESS_GRANTED;
+    }
+
+    public function testLAdministrateurDEtablissementAjouteDansSonEtablissementSeulement(): void
+    {
+        $autre = self::avecId(new Etablissement(), 2);
+        $admin = self::avecId(new Personnel(), 9);
+        $admin->addEtablissementPersonnel((new PersonnelEtablissement())->setEtablissement($this->etablissement)->setPermissions(['ROLE_ETAB_ADMIN'])->setPackages(['intranet']));
+        $membres = $this->service();
+        $dept = $this->departement($this->etablissement, 10);
+        self::assertTrue($this->peutGerer($admin, $dept, $membres));
+        self::assertFalse($this->peutGerer($admin, $this->departement($autre, 11), $membres));
+
+        // Le personnel a déjà un département, sans département par défaut : le nouveau le devient.
+        $agent = $this->personnel(3);
+        $agent->addDepartementPersonnel((new StructureDepartementPersonnel())->setDepartement($this->departement($this->etablissement, 12))->setDefaut(false));
+        $membres->enregistrerMembre($dept, $agent, ['ROLE_ASSISTANT'], ['intranet'], false, true);
+        $nouvelle = $agent->getDepartementsPersonnel()->last();
+        self::assertSame($dept, $nouvelle->getDepartement());
+        self::assertTrue($nouvelle->isDefaut());
+        self::assertSame(['ROLE_ASSISTANT'], $nouvelle->getPermissions());
+    }
+
+    public function testLaDirectionDuDepartementAjouteDansSaStructure(): void
+    {
+        $dept = $this->departement($this->etablissement, 10);
+        $chef = $this->personnel(1);
+        $direction = (new StructureDepartementPersonnel())->setDepartement($dept)->setPermissions(['ROLE_CHEF_DEPARTEMENT'])->setPackages(['intranet'])->setDefaut(true);
+        $chef->addDepartementPersonnel($direction);
+        $membres = $this->service([$direction]);
+        self::assertTrue($this->peutGerer($chef, $dept, $membres));
+        self::assertFalse($this->peutGerer($chef, $this->departement($this->etablissement, 11), $membres));
+
+        $agent = $this->personnel(3);
+        $membres->enregistrerMembre($dept, $agent, ['ROLE_NOTES_MANAGER'], ['intranet'], false);
+        self::assertSame(['ROLE_NOTES_MANAGER'], $agent->getDepartementsPersonnel()->first()->getPermissions());
+        self::assertTrue($agent->getDepartementsPersonnel()->first()->isDefaut(), 'Premier département : par défaut.');
+    }
+
+    public function testUnPersonnelSansDroitNAjoutePersonne(): void
+    {
+        $simple = $this->personnel(4);
+        $simple->getEtablissementsPersonnel()->first()->setPackages(['intranet']);
+        self::assertFalse($this->peutGerer($simple, $this->departement($this->etablissement, 10), $this->service()));
     }
 }

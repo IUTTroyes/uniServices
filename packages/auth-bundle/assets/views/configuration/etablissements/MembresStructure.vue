@@ -40,9 +40,9 @@ const superAdmin = computed(() => hasPermission('isSuperAdmin'));
 const adminEtablissement = computed(() => !superAdmin.value && !!donnees.value.adminEtablissement);
 const interdits = computed(() => adminEtablissement.value ? (donnees.value.rolesSuperAdminSeul ?? []) : []);
 const roles = computed(() => rolesAttribuables(catalogue.value, props.type === 'services' ? 'service' : 'departement', donnees.value.rolesReserves, superAdmin.value || adminEtablissement.value, interdits.value));
-// Rôles du niveau de la structure (service ou département), regroupés par module.
-const optionsRoles = computed(() => (grouperRolesParNiveau(roles.value, [props.type === 'services' ? 'service' : 'departement'])[0]?.modules ?? [])
-  .map(m => ({ label: m.libelle, items: m.roles.map(r => ({ label: r.label, value: r.role })) })));
+// Rôles du niveau de la structure (service ou département), regroupés par fonction métier.
+const optionsRoles = computed(() => (grouperRolesParNiveau(roles.value, [props.type === 'services' ? 'service' : 'departement'])[0]?.groupes ?? [])
+  .map(g => ({ label: g.libelle, items: g.roles.map(r => ({ label: r.label, value: r.role })) })));
 const optionsModules = computed(() => donnees.value.modules.map(m => ({ label: m.libelle, value: m.cle })));
 const libelleRole = (role) => catalogue.value.find(r => r.role === role)?.label ?? role;
 const modifiable = (membre) => superAdmin.value

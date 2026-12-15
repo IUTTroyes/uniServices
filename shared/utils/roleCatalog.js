@@ -39,26 +39,80 @@ export const NIVEAUX_ATTRIBUTION = [
   { cle: 'departement', libelle: 'Rôles de département' },
 ];
 
+/** Clés de package des rôles qui diffèrent de la clé de module de l'établissement (UserPackageResolver::ALIAS). */
+const MODULE_DU_PACKAGE = { stages: 'stage' };
+
 /**
- * Regroupe les rôles du catalogue serveur (`{ role, label, package, niveaux, calcule }`) par niveau d'attribution,
- * puis par module à l'intérieur. Seuls les niveaux demandés sont retenus ; les rôles calculés n'apparaissent jamais.
- * Le serveur refuse de toute façon un rôle attribué à un niveau qu'il ne déclare pas.
+ * Le module d'un rôle est-il actif ? `modulesEffectifs` : objet `{ cleModule: bool }` de l'établissement
+ * (`/api/organisation/administration`) ; absent, tout est considéré actif. Le socle (`auth`) l'est toujours.
+ */
+export const moduleActif = (pkg, modulesEffectifs) => {
+  if (!modulesEffectifs || pkg === 'auth') return true;
+  return modulesEffectifs[MODULE_DU_PACKAGE[pkg] ?? pkg] !== false;
+};
+
+/**
+ * Regroupe les rôles du catalogue serveur (`{ role, label, package, niveaux, calcule, groupe, groupeLibelle, groupeOrdre }`)
+ * par niveau d'attribution, puis par fonction métier (`groupe`, déclaré par PermissionDefinition::GROUPES et trié dans
+ * son ordre). Seuls les niveaux demandés sont retenus ; les rôles calculés n'apparaissent jamais. Le serveur refuse de
+ * toute façon un rôle attribué à un niveau qu'il ne déclare pas.
  *
  * @param {Array|Object} roles liste, ou objet `{ module: roles[] }` (catalogue par module)
  * @param {string[]} niveaux clés de NIVEAUX_ATTRIBUTION
  * @param {(role: object) => boolean} [garder] filtre supplémentaire (rôles réservés, etc.)
- * @returns {{ cle: string, libelle: string, modules: { module: string, libelle: string, roles: object[] }[] }[]}
+ * @returns {{ cle: string, libelle: string, groupes: { cle: string, libelle: string, roles: object[] }[] }[]}
  */
 export const grouperRolesParNiveau = (roles, niveaux, garder = () => true) => {
   const liste = Array.isArray(roles) ? roles : Object.values(roles ?? {}).flat();
   return NIVEAUX_ATTRIBUTION.filter(({ cle }) => niveaux.includes(cle)).map(({ cle, libelle }) => {
-    const parModule = new Map();
+    const parGroupe = new Map();
     for (const role of liste) {
       if (role.calcule || !(role.niveaux ?? []).includes(cle) || !garder(role)) continue;
-      if (!parModule.has(role.package)) parModule.set(role.package, []);
-      parModule.get(role.package).push(role);
+      // Un rôle sans groupe (catalogue ancien) retombe sur son module, après les fonctions déclarées.
+      const cleGroupe = role.groupe ?? role.package;
+      if (!parGroupe.has(cleGroupe)) {
+        parGroupe.set(cleGroupe, {
+          cle: cleGroupe,
+          libelle: role.groupeLibelle ?? getApplicationMeta(role.package).shortLabel,
+          ordre: role.groupeOrdre ?? Number.MAX_SAFE_INTEGER,
+          roles: [],
+        });
+      }
+      parGroupe.get(cleGroupe).roles.push(role);
     }
-    const modules = [...parModule].map(([module, rolesDuModule]) => ({ module, libelle: getApplicationMeta(module).shortLabel, roles: rolesDuModule }));
-    return { cle, libelle, modules };
-  }).filter(groupe => groupe.modules.length > 0);
+    const groupes = [...parGroupe.values()].sort((a, b) => a.ordre - b.ordre).map(({ ordre, ...groupe }) => groupe);
+    return { cle, libelle, groupes };
+  }).filter(niveau => niveau.groupes.length > 0);
+};
+
+/** Rôles inclus par héritage (transitif) dans `role`, d'après `inheritedRoles` du catalogue. */
+export const rolesInclus = (role, roles) => {
+  const liste = Array.isArray(roles) ? roles : Object.values(roles ?? {}).flat();
+  const parRole = new Map(liste.map(r => [r.role, r]));
+  const inclus = new Set();
+  const parcourir = (code) => {
+    for (const herite of parRole.get(code)?.inheritedRoles ?? []) {
+      if (inclus.has(herite)) continue;
+      inclus.add(herite);
+      parcourir(herite);
+    }
+  };
+  parcourir(role);
+  return [...inclus];
+};
+
+/**
+ * Rôles couverts par l'héritage des rôles cochés : `Map(rôle couvert → libellé du rôle coché qui l'inclut)`.
+ * Un rôle couvert n'a pas à être coché en plus.
+ */
+export const rolesCouverts = (coches, roles) => {
+  const liste = Array.isArray(roles) ? roles : Object.values(roles ?? {}).flat();
+  const libelle = (code) => liste.find(r => r.role === code)?.label ?? code;
+  const couverts = new Map();
+  for (const code of coches ?? []) {
+    for (const inclus of rolesInclus(code, liste)) {
+      if (!couverts.has(inclus)) couverts.set(inclus, libelle(code));
+    }
+  }
+  return couverts;
 };

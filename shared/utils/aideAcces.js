@@ -28,17 +28,17 @@ export const ROLES = [
     { groupe: 'direction', role: 'ROLE_ETAB_ADMIN', libelle: 'Administrateur de l\'établissement', portee: 'Établissement', permet: 'Configuration de son établissement : identité, départements et services, direction, membres, rattachements et habilitations (hors rôles réservés au super administrateur), applications et intégrations (hors URL et clés API). Vaut aussi Chef de département sur tout l\'établissement et Gestion des documents.' },
     { groupe: 'direction', role: 'ROLE_DIRECTEUR_IUT', libelle: 'Directeur de l\'IUT', portee: 'Établissement', permet: 'Inclut Administrateur de l\'établissement. Section « IUT » du tableau de bord ; parc automobile : arbitre les demandes des enseignants, ses propres demandes sont validées d\'office.' },
     { groupe: 'direction', role: 'ROLE_CHEF_SERVICES_ADMINISTRATIFS', libelle: 'Chef des services administratifs', portee: 'Établissement', permet: 'Inclut Administrateur de l\'établissement. Section « IUT » du tableau de bord ; parc automobile : gestion, entretien et arbitrage des demandes des BIATSS.' },
-    { groupe: 'direction', role: 'ROLE_CHEF_DEPARTEMENT', libelle: 'Chef de département', portee: 'Département ou établissement', permet: 'Dirige et gère le département : structure, personnel, étudiants, scolarité, enseignements, prévisionnel, évaluations, stages, documents, actualités, suppressions. Inclut directeur des études, assistant, notes, absences et emplois du temps. Consulte les questionnaires du département et leurs résultats.' },
-    { groupe: 'direction', role: 'ROLE_DIRECTEUR_ETUDES', libelle: 'Directeur des études', portee: 'Département ou établissement', permet: 'Scolarité, absences, emplois du temps, prévisionnel, plans de cours ; consulte les notes du département. Consulte les questionnaires du département et leurs résultats.' },
+    { groupe: 'direction', role: 'ROLE_CHEF_DEPARTEMENT', libelle: 'Chef de département', portee: 'Département', permet: 'Dirige et gère le département : structure, personnel, étudiants, scolarité, enseignements, prévisionnel, évaluations, stages, documents, actualités, suppressions. Inclut directeur des études, assistant, notes, absences et emplois du temps. Consulte les questionnaires du département et leurs résultats.' },
+    { groupe: 'direction', role: 'ROLE_DIRECTEUR_ETUDES', libelle: 'Directeur des études', portee: 'Département', permet: 'Scolarité, absences, emplois du temps, prévisionnel, plans de cours ; consulte les notes du département. Consulte les questionnaires du département et leurs résultats.' },
     { groupe: 'direction', role: 'ROLE_RESP_PARCOURS', libelle: 'Responsable de parcours', portee: 'Diplômes désignés', permet: 'Scolarité, référentiels APC, notes, évaluations, prévisionnel et plans de cours, uniquement pour ses diplômes. Consulte les résultats des questionnaires qui évaluent des enseignements de ses diplômes.' },
     { groupe: 'direction', role: 'ROLE_RESP_SERVICE', libelle: 'Responsable de service', portee: 'Service', permet: 'Dirige son service : gère ses membres. Désigné par le super administrateur ou l\'administrateur de l\'établissement.' },
 
     { groupe: 'scolarite', role: 'ROLE_SCOLARITE', libelle: 'Scolarité', portee: 'Établissement', permet: 'Consulte, sans les modifier, les dossiers des étudiants de tous les départements de l\'établissement : fiche, scolarité, inscriptions, groupes, absences et justificatifs. Ni notes, ni sous-commissions, ni écriture.' },
-    { groupe: 'scolarite', role: 'ROLE_ASSISTANT', libelle: 'Assistant de formation', portee: 'Département ou établissement', permet: 'Consulte et complète la scolarité et les absences, consulte le prévisionnel.' },
-    { groupe: 'scolarite', role: 'ROLE_NOTES_MANAGER', libelle: 'Responsable des notes', portee: 'Département ou établissement', permet: 'Voit et saisit toutes les évaluations et notes du département.' },
-    { groupe: 'scolarite', role: 'ROLE_ABSENCE', libelle: 'Responsable des absences', portee: 'Département ou établissement', permet: 'Consulte, saisit et modifie les absences et les justificatifs de son département, sans pouvoir les supprimer.' },
-    { groupe: 'scolarite', role: 'ROLE_EDT', libelle: 'Responsable des emplois du temps', portee: 'Département ou établissement', permet: 'Crée et modifie les cours, contraintes, créneaux et progression de l\'emploi du temps.' },
-    { groupe: 'scolarite', role: 'ROLE_EDUSIGN', libelle: 'Référent Edusign', portee: 'Département ou établissement', permet: 'Repère de référent, sans droit propre aujourd\'hui. La configuration d\'Edusign relève de l\'administration de l\'établissement.' },
+    { groupe: 'scolarite', role: 'ROLE_ASSISTANT', libelle: 'Assistant de formation', portee: 'Département', permet: 'Consulte et complète la scolarité et les absences, consulte le prévisionnel.' },
+    { groupe: 'scolarite', role: 'ROLE_NOTES_MANAGER', libelle: 'Responsable des notes', portee: 'Département', permet: 'Voit et saisit toutes les évaluations et notes du département.' },
+    { groupe: 'scolarite', role: 'ROLE_ABSENCE', libelle: 'Responsable des absences', portee: 'Département', permet: 'Consulte, saisit et modifie les absences et les justificatifs de son département, sans pouvoir les supprimer.' },
+    { groupe: 'scolarite', role: 'ROLE_EDT', libelle: 'Responsable des emplois du temps', portee: 'Département', permet: 'Crée et modifie les cours, contraintes, créneaux et progression de l\'emploi du temps.' },
+    { groupe: 'scolarite', role: 'ROLE_EDUSIGN', libelle: 'Référent Edusign', portee: 'Département', permet: 'Repère de référent, sans droit propre aujourd\'hui. La configuration d\'Edusign relève de l\'administration de l\'établissement.' },
     { groupe: 'scolarite', role: 'ROLE_TEACHER', libelle: 'Enseignant (calculé)', portee: 'Personnel', permet: 'Saisit les notes de ses évaluations, consulte son service et ses plans de cours. Non attribuable : catégorie Enseignant ou prévisionnel sur l\'année active.' },
     { groupe: 'scolarite', role: 'ROLE_BIATSS', libelle: 'BIATSS (calculé)', portee: 'Personnel', permet: 'Personnel administratif et technique (repère de profil). Non attribuable : catégorie BIATSS du personnel.' },
 
@@ -82,6 +82,12 @@ export const FINANCE_ACTIONS = [
 
 export const libelleRole = (role) => ROLES.find(r => r.role === role)?.libelle ?? role;
 
+/** Info-bulle d'un rôle dans les écrans d'attribution : première phrase de « ce qu'il permet ». */
+export const resumeRole = (role) => {
+  const permet = ROLES.find(r => r.role === role)?.permet ?? '';
+  return permet.match(/^.*?[.;](?=\s|$)/)?.[0] ?? permet;
+};
+
 /** Rôles du catalogue, filtrés par texte (libellé, identifiant, description). */
 export function filtrerRoles(texte) {
     const q = String(texte ?? '').trim().toLowerCase();
@@ -121,4 +127,5 @@ export const POINTS_VIGILANCE = [
     '« Heures du prévisionnel (HRS) » et « service financier » (demandes d\'achat) sont deux notions distinctes.',
     'Le super administrateur ne s\'attribue qu\'au niveau de l\'instance ; chaque rôle ne s\'attribue qu\'aux niveaux indiqués dans sa portée.',
     'Scolarité et Référent communication s\'attribuent sur le rattachement à l\'établissement et valent dans tous ses départements.',
+    'Chef de département, directeur des études, assistant et responsables (notes, absences, EDT) ne s\'attribuent qu\'à un département. Pour agir sur tous les départements d\'un établissement, il faut le rôle Administrateur de l\'établissement.',
 ];

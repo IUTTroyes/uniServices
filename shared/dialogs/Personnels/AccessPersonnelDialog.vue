@@ -1,6 +1,6 @@
 <script setup>
 import { computed } from 'vue'
-import { grouperRolesParNiveau } from '@utils/roleCatalog'
+import HabilitationRoles from '../../components/components/Permission/HabilitationRoles.vue'
 
 const props = defineProps({
   isVisible: Boolean,
@@ -13,14 +13,12 @@ const props = defineProps({
 
 const emit = defineEmits(['update:isVisible', 'save'])
 
-// Affectations de département : seuls les rôles qui déclarent ce niveau, par module ; le serveur refuse les autres.
-const groupesRoles = computed(() => grouperRolesParNiveau(props.permissionCatalog, ['departement']))
+// Affectations de département : seuls les rôles qui déclarent ce niveau, par fonction métier ; le serveur refuse les autres.
 const packageNames = computed(() => Object.keys(props.permissionCatalog || {}))
 const departments = computed(() => props.personnel?.departements ?? [])
 
 const flattenUnique = (values = []) => [...new Set((Array.isArray(values) ? values : []).filter(Boolean))]
 const hasPackage = (department, packageName) => (department?.packages ?? []).includes(packageName)
-const hasPermission = (department, permissionName) => (department?.permissions ?? []).includes(permissionName)
 
 const togglePackage = (department, packageName, enabled) => {
   const packages = new Set(department.packages ?? [])
@@ -29,12 +27,6 @@ const togglePackage = (department, packageName, enabled) => {
   department.packages = [...packages]
 }
 
-const togglePermission = (department, permissionName, enabled) => {
-  const permissions = new Set(department.permissions ?? [])
-  if (enabled) permissions.add(permissionName)
-  else permissions.delete(permissionName)
-  department.permissions = [...permissions]
-}
 
 const closeDialog = () => emit('update:isVisible', false)
 const save = () => {
@@ -112,24 +104,14 @@ const save = () => {
               <div v-if="Object.keys(props.permissionCatalog || {}).length === 0" class="text-sm text-muted-color">
                 Aucun catalogue de permissions disponible.
               </div>
-              <div v-else class="permission-list">
-                <p v-for="groupe in groupesRoles" :key="groupe.cle" class="text-sm font-semibold mb-2">{{ groupe.libelle }}</p>
-                <div v-for="module in groupesRoles.flatMap(groupe => groupe.modules)" :key="module.module" class="mb-3">
-                  <p class="text-xs uppercase text-muted-color mb-2">{{ module.libelle }}</p>
-                  <div class="flex flex-wrap gap-3">
-                    <div v-for="role in module.roles" :key="`${department.id ?? department.departementId}-${role.role}`" class="permission-item">
-                      <!-- Exception ValidatedInput : matrice d'accès (cases par département, module et rôle), modèle calculé par fonctions. -->
-                      <Checkbox
-                          :input-id="`permission-${department.id ?? department.departementId}-${role.role}`"
-                          :model-value="hasPermission(department, role.role)"
-                          :binary="true"
-                          @update:model-value="togglePermission(department, role.role, $event)"
-                      />
-                      <label :for="`permission-${department.id ?? department.departementId}-${role.role}`">{{ role.label || role.role }}</label>
-                    </div>
-                  </div>
-                </div>
-              </div>
+              <HabilitationRoles
+                  v-else
+                  :catalogue="props.permissionCatalog"
+                  niveau="departement"
+                  :permissions="department.permissions ?? []"
+                  :id-prefix="`permission-${department.id ?? department.departementId}`"
+                  @update:permissions="department.permissions = $event"
+              />
             </div>
           </div>
         </div>

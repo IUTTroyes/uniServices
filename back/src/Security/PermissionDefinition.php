@@ -11,6 +11,24 @@ class PermissionDefinition
     public const NIVEAUX = [self::INSTANCE, self::ETABLISSEMENT, self::SERVICE, self::DEPARTEMENT];
 
     /**
+     * Fonctions métier qui regroupent les rôles dans les écrans d'attribution, dans l'ordre d'affichage. Un rôle attribuable
+     * déclare la sienne ; les rôles calculés n'en ont pas (ils relèvent de la catégorie du personnel).
+     */
+    public const GROUPES = [
+        'direction' => 'Direction',
+        'pedagogie' => 'Pédagogie et scolarité',
+        'communication' => 'Communication',
+        'finance' => 'Finances',
+        'stages' => 'Stages',
+        'helpdesk' => 'Helpdesk',
+        'questionnaires' => 'Questionnaires',
+        'portfolio' => 'Portfolio',
+        'parcauto' => 'Parc auto',
+        'documents' => 'Documents',
+        'previsionnel' => 'Prévisionnel (HRS)',
+    ];
+
+    /**
      * @param list<string> $niveaux niveaux où le rôle s'attribue (NIVEAUX) ; vide pour un rôle calculé, qui ne s'attribue jamais
      */
     public function __construct(
@@ -23,8 +41,11 @@ class PermissionDefinition
         /** Rôle déduit de la personne (catégorie, activité) : jamais attribué ni lu dans une affectation. */
         private readonly bool $calcule = false,
         private readonly array $niveaux = [],
+        /** Clé de GROUPES ; null pour un rôle calculé. */
+        private readonly ?string $groupe = null,
     ) {
         if (array_diff($niveaux, self::NIVEAUX) !== []) throw new \InvalidArgumentException('Niveau d’attribution inconnu pour '.$role.'.');
+        if ($groupe !== null && !isset(self::GROUPES[$groupe])) throw new \InvalidArgumentException('Groupe inconnu pour '.$role.'.');
         if ($calcule && $niveaux !== []) throw new \InvalidArgumentException('Un rôle calculé ne s’attribue pas : '.$role.'.');
     }
 
@@ -69,6 +90,11 @@ class PermissionDefinition
         return $this->niveaux;
     }
 
+    public function getGroupe(): ?string
+    {
+        return $this->groupe;
+    }
+
     public function sAttribueA(string $niveau): bool
     {
         return in_array($niveau, $this->niveaux, true);
@@ -85,6 +111,9 @@ class PermissionDefinition
             'defaultAccess' => $this->defaultAccess,
             'calcule' => $this->calcule,
             'niveaux' => $this->niveaux,
+            'groupe' => $this->groupe,
+            'groupeLibelle' => $this->groupe === null ? null : self::GROUPES[$this->groupe],
+            'groupeOrdre' => $this->groupe === null ? null : array_search($this->groupe, array_keys(self::GROUPES), true),
         ];
     }
 }

@@ -17,6 +17,7 @@ import ScolariteEtudiant from "./components/Etudiant/ProfilEtudiant/ScolariteEtu
 import EtudiantApplicationsDialog from "./components/Etudiant/EtudiantApplicationsDialog.vue";
 import ProfilPersonnel from "./components/Personnel/ProfilPersonnel.vue";
 import PermissionGuard from "./components/Permission/PermissionGuard.vue";
+import HabilitationRoles from "./components/Permission/HabilitationRoles.vue";
 import MessageCard from "./components/Messages/MessageCard.vue";
 import GlobalLoader from "./loader/GlobalLoader.vue";
 import Access from "./pages/Access.vue";
@@ -55,6 +56,7 @@ import DepartementSelect from './components/Structure/DepartementSelect.vue';
 export {
   // Composants utilitaires
   PermissionGuard,
+  HabilitationRoles,
   ApplicationBadge,
 
 

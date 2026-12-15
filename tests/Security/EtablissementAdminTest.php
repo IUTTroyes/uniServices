@@ -118,8 +118,14 @@ final class EtablissementAdminTest extends TestCase
     {
         $admin = $this->rattache($this->a, ['ROLE_ETAB_ADMIN']);
         $deptA = (new StructureDepartement())->setEtablissement($this->a);
+        $deptA2 = (new StructureDepartement())->setEtablissement($this->a);
         $deptB = (new StructureDepartement())->setEtablissement($this->b);
-        self::assertTrue($this->permissions->hasAnyPermissionInDepartment($admin, ['ROLE_CHEF_DEPARTEMENT'], $deptA));
+        // Les rôles de département ne s'attribuent qu'à un département : l'admin d'établissement les hérite pour tous les siens.
+        foreach ([$deptA, $deptA2] as $dept) {
+            foreach (['ROLE_CHEF_DEPARTEMENT', 'ROLE_DIRECTEUR_ETUDES', 'ROLE_ASSISTANT', 'ROLE_NOTES_MANAGER', 'ROLE_ABSENCE', 'ROLE_EDT'] as $role) {
+                self::assertTrue($this->permissions->hasAnyPermissionInDepartment($admin, [$role], $dept), $role);
+            }
+        }
         self::assertFalse($this->permissions->hasAnyPermissionInDepartment($admin, ['ROLE_CHEF_DEPARTEMENT'], $deptB));
         // Sans le module intranet sur le rattachement, ROLE_CHEF_DEPARTEMENT n'est pas hérité ; la Configuration reste ouverte.
         $sansIntranet = $this->rattache($this->a, ['ROLE_ETAB_ADMIN'], []);
@@ -189,7 +195,8 @@ final class EtablissementAdminTest extends TestCase
     public function testHabilitationRefuseeAUnNiveauQueLeRoleNeDeclarePas(): void
     {
         $super = (new Personnel())->setInstancePermissions(['SUPER_ADMIN']);
-        foreach ([[null, 'ROLE_SCOLARITE'], [null, 'ROLE_ETAB_ADMIN'], [1, 'ROLE_RESP_SERVICE'], [1, 'SUPER_ADMIN']] as [$etablissement, $role]) {
+        $departementSeulement = array_map(fn ($r) => [1, $r], ['ROLE_CHEF_DEPARTEMENT', 'ROLE_DIRECTEUR_ETUDES', 'ROLE_ASSISTANT', 'ROLE_NOTES_MANAGER', 'ROLE_ABSENCE', 'ROLE_EDT', 'ROLE_EDUSIGN']);
+        foreach ([[null, 'ROLE_SCOLARITE'], [null, 'ROLE_ETAB_ADMIN'], [1, 'ROLE_RESP_SERVICE'], [1, 'SUPER_ADMIN'], ...$departementSeulement] as [$etablissement, $role]) {
             $cible = $this->rattache($this->a, [], [], 20);
             $controleur = $this->controleur($super, $cible, $cible->getEtablissementsPersonnel()->first(), $em);
             $em->expects(self::never())->method('flush');
@@ -199,6 +206,16 @@ final class EtablissementAdminTest extends TestCase
             } catch (BadRequestHttpException) {
                 self::assertSame([], $cible->getInstancePermissions());
             }
+        }
+    }
+
+    public function testRoleDeDepartementStockeALEtablissementSansEffet(): void
+    {
+        $dept = (new StructureDepartement())->setEtablissement($this->a);
+        foreach (['ROLE_CHEF_DEPARTEMENT', 'ROLE_DIRECTEUR_ETUDES', 'ROLE_ASSISTANT', 'ROLE_NOTES_MANAGER', 'ROLE_ABSENCE', 'ROLE_EDT', 'ROLE_EDUSIGN'] as $role) {
+            $ancien = $this->rattache($this->a, [$role]);
+            self::assertFalse($this->permissions->hasAnyPermissionInDepartment($ancien, [$role], $dept), $role);
+            self::assertFalse($this->permissions->hasAnyPermissionInEtablissement($ancien, [$role], $this->a), $role);
         }
     }
 

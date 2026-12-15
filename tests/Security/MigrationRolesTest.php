@@ -108,6 +108,19 @@ final class MigrationRolesTest extends TestCase
         self::assertSame(['ROLE_SCOLARITE'], array_column($resultat['elargis'], 'role'));
     }
 
+    public function testRoleDeDepartementStockeALEtablissementRetireSansEclatement(): void
+    {
+        $rattachement = (new PersonnelEtablissement())->setEtablissement($this->etablissement)
+            ->setPermissions(['ROLE_CHEF_DEPARTEMENT', 'ROLE_NOTES_MANAGER', 'ROLE_SCOLARITE']);
+        $personnel = (new Personnel())->addEtablissementPersonnel($rattachement);
+
+        $resultat = $this->migration->migrer($personnel, $this->nouveauRattachement());
+        self::assertSame(['ROLE_SCOLARITE'], $rattachement->getPermissions());
+        self::assertCount(0, $personnel->getDepartementsPersonnel(), 'Aucune affectation de département n’est créée.');
+        self::assertEqualsCanonicalizing(['ROLE_CHEF_DEPARTEMENT', 'ROLE_NOTES_MANAGER'], array_column($resultat['retires'], 'role'));
+        self::assertSame([], $resultat['elargis']);
+    }
+
     public function testUneSecondePasseNeChangeRien(): void
     {
         $personnel = $this->personnel(['ROLE_ADMIN', 'ROLE_DIRECTEUR_IUT', 'ROLE_SUPER_ADMIN', 'ROLE_TEACHER', 'ROLE_NOTE', 'ROLE_SCOLARITE', 'ROLE_PERMANENT'], ['ROLE_CHEF_DEPARTEMENT']);

@@ -350,9 +350,13 @@ class SecurityController extends AbstractController
     #[IsGranted('IS_AUTHENTICATED_FULLY')]
     public function getPermissions(PermissionRegistry $registry): JsonResponse
     {
+        // Les indicateurs « réservé » informent l'interface ; OrganisationController et StructureMembres restent seuls juges.
         $grouped = [];
         foreach ($registry->getPermissions() as $definition) {
-            $grouped[$definition->getPackage()][] = $definition->toArray();
+            $grouped[$definition->getPackage()][] = $definition->toArray() + [
+                'reserveSuperAdmin' => in_array($definition->getRole(), UserEffectivePermissionService::ROLES_SUPER_ADMIN_SEUL, true),
+                'reserveDirection' => in_array($definition->getRole(), \App\Organisation\StructureMembres::ROLES_RESERVES, true),
+            ];
         }
         return new JsonResponse($grouped);
     }
