@@ -41,14 +41,12 @@ export * from './absence_services/absenceJustificatifService.js';
 export * from './personnel_services/personnelHrsService.js';
 export * from './personnel_services/typeHrsService.js';
 
-export * from './apc_services/competenceService.js';
 export * from './salleService.js';
 
 export * from './export/exportService.js';
 export * from './export/listingExportService.js';
 
 export * from './helpdesk_services/ticketService.js'
-export * from './helpdesk_services/categorieService.js'
 export * from './helpdesk_services/messageService.js'
 export * from './structure_services/serviceService.js'
 export * from './structure_services/structureMembresService.js'

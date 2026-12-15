@@ -1,5 +1,4 @@
 import LayoutComponent from './components/layout/AppLayout.vue';
-import LoginComponent from './pages/auth/Login.vue';
 import FooterComponent from './components/layout/AppFooter.vue';
 import TopbarComponent from './components/layout/AppTopbar.vue';
 import SimpleSkeleton from './loader/SimpleSkeleton.vue';
@@ -18,7 +17,6 @@ import EtudiantApplicationsDialog from "./components/Etudiant/EtudiantApplicatio
 import ProfilPersonnel from "./components/Personnel/ProfilPersonnel.vue";
 import PermissionGuard from "./components/Permission/PermissionGuard.vue";
 import HabilitationRoles from "./components/Permission/HabilitationRoles.vue";
-import MessageCard from "./components/Messages/MessageCard.vue";
 import GlobalLoader from "./loader/GlobalLoader.vue";
 import Access from "./pages/Access.vue";
 import ButtonDelete from "./components/Buttons/ButtonDelete.vue";
@@ -35,7 +33,6 @@ import Kpi from './Kpi.vue'
 import Card from './components/Card.vue'
 import EmptyState from './components/EmptyState.vue'
 import Alert from './components/Alert.vue'
-import LoadingBar from './components/LoadingBar.vue'
 import QuickActionCard from './components/QuickActionCard.vue'
 import ActionButtonVertical from './components/ActionButtonVertical.vue'
 import UserCard from "./components/User/UserCard.vue";
@@ -47,7 +44,6 @@ import PersonnelsListe from "./components/Personnel/PersonnelsListe.vue";
 import FormValidator from './components/Forms/FormValidator.vue';
 import ValidatedInput from './components/Forms/ValidatedInput.vue';
 import AddressAutocomplete from './components/Forms/AddressAutocomplete.vue';
-import ExampleValidatedForm from './components/Forms/ExampleValidatedForm.vue';
 import { validationRules, validateField } from './utils/formValidation';
 
 import ConfigOptionItem from './components/Configuration/ConfigOptionItem.vue';
@@ -61,7 +57,6 @@ export {
 
 
   // Composants mineurs
-  MessageCard,
   Access,
   GlobalLoader,
   CardSkeleton,
@@ -82,7 +77,6 @@ export {
   // Composants majeurs
   LayoutComponent,
   HeaderComponent,
-  LoginComponent,
   FooterComponent,
   TopbarComponent,
   PersonnelsListe,
@@ -103,7 +97,6 @@ export {
   FormValidator,
   ValidatedInput,
   AddressAutocomplete,
-  ExampleValidatedForm,
   validationRules,
   validateField,
 
@@ -111,7 +104,6 @@ export {
   Card,
   EmptyState,
   Alert,
-  LoadingBar,
   QuickActionCard,
   ActionButtonVertical,
   ConfigOptionItem,

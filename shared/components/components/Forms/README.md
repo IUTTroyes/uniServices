@@ -29,10 +29,6 @@ Composant prêt à l'emploi qui combine un champ de texte avec la validation. Il
 
 Pour conserver une valeur de date sous forme de chaîne, utilisez `type="native-date"` (jour au format `YYYY-MM-DD`) ou `type="datetime-local"` (date et heure locales). Pour une heure à la seconde, passez `:step="1"`. Le type `date` conserve le sélecteur PrimeVue et son modèle `Date`.
 
-### ExampleValidatedForm
-
-Un exemple complet de formulaire utilisant le système de validation. Vous pouvez l'utiliser comme référence pour implémenter vos propres formulaires validés.
-
 ### AddressAutocomplete
 
 Composant d'autocomplétion d'adresses intégré au `ValidatedInput`. Il permet aux utilisateurs de rechercher et sélectionner des adresses à partir de suggestions en temps réel.

@@ -26,7 +26,6 @@ import { isAuthenticated, logout, clearUserCache, getAuthenticatedUser } from '.
 
 // UI Components & Utilities
 import { showInfo, showDanger, showWarn, showSuccess } from './toast.js'
-import { debounce } from './debounce.js'
 import { exportCsv } from './downloadCsv.js'
 
 // Version & Branding
@@ -75,7 +74,6 @@ export {
 
 // UI utilities
 export {
-    debounce,
     exportCsv,
     showInfo,
     showDanger,

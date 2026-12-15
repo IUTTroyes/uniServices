@@ -32,7 +32,6 @@ import {
   FormValidator,
   ValidatedInput,
   AddressAutocomplete,
-  ExampleValidatedForm,
   ApplicationBadge,
   DepartementSelect
 } from '@components';
@@ -2129,11 +2128,6 @@ const deptSelectCode = computed(() => {
   v-model="adresse"
   country="fr"
 /&gt;</code></pre>
-            </div>
-            <div class="border border-slate-200/60 dark:border-slate-700/60 p-5 rounded-2xl bg-slate-50/20">
-              <h3 class="font-bold text-gray-900 dark:text-white text-sm mb-1">ExampleValidatedForm</h3>
-              <p class="text-xs text-gray-500 mb-4">Formulaire complet pré-configuré démontrant l'utilisation du validateur global.</p>
-              <pre class="bg-slate-950 text-slate-200 p-3 rounded-xl overflow-x-auto text-[11px] font-mono leading-relaxed"><code>&lt;ExampleValidatedForm /&gt;</code></pre>
             </div>
           </div>
         </Card>
