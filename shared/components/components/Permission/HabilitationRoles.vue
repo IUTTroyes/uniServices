@@ -29,7 +29,6 @@ const props = defineProps({
 const emit = defineEmits(['update:permissions'])
 
 const liste = computed(() => Array.isArray(props.catalogue) ? props.catalogue : Object.values(props.catalogue ?? {}).flat())
-const libelle = (code) => liste.value.find(r => r.role === code)?.label ?? code
 const groupes = computed(() => grouperRolesParNiveau(liste.value, [props.niveau], r => !props.exclure.includes(r.role))[0]?.groupes ?? [])
 const couverts = computed(() => rolesCouverts(props.permissions, liste.value))
 
@@ -50,7 +49,6 @@ const estReplie = (groupe) => replies.value[groupe.cle] ?? !ouvertsAuMontage.has
 const nbCoches = (groupe) => groupe.roles.filter(r => props.permissions.includes(r.role)).length
 
 const groupeInactif = (groupe) => groupe.roles.every(role => !moduleActif(role.package, props.modulesEffectifs))
-const inclut = (role) => (role.inheritedRoles ?? []).map(libelle).join(', ')
 
 const coche = (code) => props.permissions.includes(code) || couverts.value.has(code)
 
