@@ -21,9 +21,6 @@ import ButtonEdit from "./components/Buttons/ButtonEdit.vue";
 import ButtonInfo from "./components/Buttons/ButtonInfo.vue";
 import ButtonSave from "./components/Buttons/ButtonSave.vue";
 import ButtonDuplicate from "./components/Buttons/ButtonDuplicate.vue";
-import WidgetCard from './components/Dashboard/WidgetCard.vue';
-import DashboardWidgetsConfiguration from './components/Dashboard/DashboardWidgetsConfiguration.vue';
-import PortailEspaceSelect from './components/Dashboard/PortailEspaceSelect.vue';
 import { registerWidgetComponent, resolveWidgetComponent, widgetRegistry } from './components/Dashboard/widgets/widgetRegistry';
 import HeaderComponent from './Header.vue'
 import Kpi from './Kpi.vue'
@@ -74,9 +71,6 @@ export {
   ProfilEtudiant,
   ScolariteEtudiant,
   EtudiantApplicationsDialog,
-  WidgetCard,
-  DashboardWidgetsConfiguration,
-  PortailEspaceSelect,
   registerWidgetComponent,
   resolveWidgetComponent,
   widgetRegistry,

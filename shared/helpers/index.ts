@@ -30,7 +30,6 @@ import { exportCsv } from './downloadCsv.js'
 
 // Version & Branding
 import { useVersion } from './useVersion.js'
-import { resolveLogoEtablissementUrl } from './logo.js'
 
 // ----------------------------------------------------------------------------
 // Re-exports: Grouped by functionality
@@ -83,6 +82,5 @@ export {
 
 // Version & Branding
 export {
-    useVersion,
-    resolveLogoEtablissementUrl
+    useVersion
 }

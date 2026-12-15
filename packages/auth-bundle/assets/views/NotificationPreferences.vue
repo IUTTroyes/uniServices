@@ -4,12 +4,12 @@ import { getNotificationPreferencesService, updateNotificationPreferencesService
 import { formatDateFr } from '@helpers/date';
 import SelectButton from 'primevue/selectbutton';
 import ToggleSwitch from 'primevue/toggleswitch';
-import HeaderComponent from '../Header.vue';
-import EmptyState from '../components/EmptyState.vue';
-import Card from '../components/Card.vue';
-import Alert from '../components/Alert.vue';
-import ListSkeleton from '../loader/ListSkeleton.vue';
-import ErrorState from '../components/ErrorState.vue';
+import HeaderComponent from '@components/Header.vue';
+import EmptyState from '@components/components/EmptyState.vue';
+import Card from '@components/components/Card.vue';
+import Alert from '@components/components/Alert.vue';
+import ListSkeleton from '@components/loader/ListSkeleton.vue';
+import ErrorState from '@components/components/ErrorState.vue';
 
 /**
  * Préférences de notification par e-mail de la personne connectée, pour toute l'application.

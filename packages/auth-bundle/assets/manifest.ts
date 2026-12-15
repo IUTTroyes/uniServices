@@ -68,7 +68,7 @@ export default {
       children: [
         {
           path: 'widgets/:bundle',
-          component: () => import('@components/components/Dashboard/DashboardWidgetsConfiguration.vue'),
+          component: () => import('@/components/Dashboard/DashboardWidgetsConfiguration.vue'),
           name: 'PortailDashboardWidgetsConfig',
         }
       ]
@@ -99,7 +99,7 @@ export default {
         {
           path: '',
           name: 'notifications-preferences',
-          component: () => import('@components/pages/NotificationPreferences.vue'),
+          component: () => import('@/views/NotificationPreferences.vue'),
         }
       ]
     },

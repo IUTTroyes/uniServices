@@ -1,11 +1,15 @@
 <script setup>
 import { computed, onMounted, ref, watch } from 'vue';
 import { useRouter, useRoute } from 'vue-router';
-import { TopbarComponent, WidgetCard, ListSkeleton, ErrorState, HeaderComponent, PermissionGuard, PortailEspaceSelect } from '@components';
+import { TopbarComponent, ListSkeleton, ErrorState, HeaderComponent, PermissionGuard } from '@components';
+import WidgetCard from '@/components/Dashboard/WidgetCard.vue';
+import PortailEspaceSelect from '@/components/Dashboard/PortailEspaceSelect.vue';
 import { getApplicationMeta, normalizeAppSlug } from '@utils';
 import { tools } from '@config/uniServices.js';
-import { getWidgetDataByCodeService, getActualitesService } from '@requests';
-import { useUsersStore, useAnneeUnivStore, useEtablissementStore, usePortailDashboardStore } from "@stores";
+import { getWidgetDataByCodeService } from '@requests';
+import { getActualitesService } from '@/service/siteIutService.js';
+import { useUsersStore, useAnneeUnivStore, useEtablissementStore } from "@stores";
+import { usePortailDashboardStore } from "@/stores/portailDashboardStore.js";
 import { formatDateLong } from "@helpers/date";
 import { hasPermission } from '@utils/permissions';
 

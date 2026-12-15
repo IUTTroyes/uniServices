@@ -1,10 +1,8 @@
 export * from './etablissementService.js';
 export * from './organisationService.js';
-export * from './connexionService.js';
 export * from './notificationService.js';
 export * from './messagerieService.js';
 export * from './collectionService.js';
-export * from './emailTemplateService.js';
 export * from './addressService.js';
 
 export * from './structure_services/departementService.js';
@@ -24,7 +22,6 @@ export * from './user_services/etudiantService.js';
 export * from './user_services/personnelService.js';
 export * from './user_services/userService.js';
 
-export * from './ext_data_services/siteIutService.js';
 
 export * from './etudiant_services/etudiantScolariteService.js';
 export * from './etudiant_services/etudiantScolariteSemestreService.js';
@@ -40,6 +37,5 @@ export * from './structure_services/structureMembresService.js'
 
 export * from './dashboardService.js';
 
-export * from './actu_services/actualiteService.js'
 
 

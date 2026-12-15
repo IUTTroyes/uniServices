@@ -1,7 +1,7 @@
 <script setup>
 import { computed } from 'vue';
-import ValidatedInput from '../Forms/ValidatedInput.vue';
-import { usePortailDashboardStore } from '@stores';
+import ValidatedInput from '@components/components/Forms/ValidatedInput.vue';
+import { usePortailDashboardStore } from '@/stores/portailDashboardStore.js';
 
 // Choix de l'espace du Portail (département actif, services) : affiché seulement s'il y a un choix à faire.
 const emit = defineEmits(['change']);

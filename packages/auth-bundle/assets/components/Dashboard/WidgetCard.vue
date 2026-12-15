@@ -1,7 +1,7 @@
 <script setup>
 import { computed, defineProps, ref } from 'vue';
-import { resolveWidgetComponent } from './widgets/widgetRegistry';
-import ApplicationBadge from '../Application/ApplicationBadge.vue';
+import { resolveWidgetComponent } from '@components/components/Dashboard/widgets/widgetRegistry';
+import ApplicationBadge from '@components/components/Application/ApplicationBadge.vue';
 
 const isEditing = ref(false);
 

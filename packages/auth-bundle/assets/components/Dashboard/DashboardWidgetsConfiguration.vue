@@ -2,9 +2,9 @@
 import { computed, onMounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import { useConfirm } from 'primevue/useconfirm';
-import { usePortailDashboardStore } from '@stores';
-import ApplicationBadge from '../Application/ApplicationBadge.vue';
-import PortailEspaceSelect from './PortailEspaceSelect.vue';
+import { usePortailDashboardStore } from '@/stores/portailDashboardStore.js';
+import ApplicationBadge from '@components/components/Application/ApplicationBadge.vue';
+import PortailEspaceSelect from '@/components/Dashboard/PortailEspaceSelect.vue';
 
 const router = useRouter();
 const confirm = useConfirm();

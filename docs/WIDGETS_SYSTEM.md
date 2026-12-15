@@ -17,7 +17,7 @@ Si aucun composant n’est enregistré pour un nom donné, le fallback `DefaultW
 
 ### Infra partagée
 
-- `shared/components/components/Dashboard/WidgetCard.vue`
+- `packages/auth-bundle/assets/components/Dashboard/WidgetCard.vue` (portail)
   - Résout le composant via `resolveWidgetComponent(widget.component)`
   - Rend le composant avec les props `data` et `widget`
 - `shared/components/components/Dashboard/widgets/widgetRegistry.js`

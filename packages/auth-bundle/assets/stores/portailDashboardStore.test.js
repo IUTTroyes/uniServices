@@ -5,7 +5,7 @@ const api = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn(), patch: vi.fn(), del
 vi.mock('@helpers/axios', () => ({ default: api }));
 vi.mock('@helpers/toast.js', () => ({ showSuccess: vi.fn(), showDanger: vi.fn() }));
 
-import { usePortailDashboardStore } from './portailDashboardStore';
+import { usePortailDashboardStore } from '@/stores/portailDashboardStore';
 
 const catalogue = (overrides = {}) => ({
   status: 200,

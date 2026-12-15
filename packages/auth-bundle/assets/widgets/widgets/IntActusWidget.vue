@@ -1,7 +1,7 @@
 <script setup>
 import {ref, onMounted, computed, watch} from 'vue';
 import { EmptyState, PermissionGuard, ValidatedInput, validationRules, ButtonDelete} from '@components';
-import {createActuService, deleteActuService} from '@requests';
+import { createActuService, deleteActuService } from '@/service/actualiteService.js';
 import {formatDateCourt} from '@helpers/date.js'
 import {useToast} from "primevue/usetoast";
 import {useUsersStore} from '@stores'

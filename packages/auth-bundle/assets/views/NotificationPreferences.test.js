@@ -6,14 +6,14 @@ import PrimeVue from 'primevue/config';
 const api = vi.hoisted(() => ({ get: vi.fn(), put: vi.fn() }));
 vi.mock('@helpers/axios', () => ({ default: api }));
 vi.mock('@helpers/toast', () => ({ showSuccess: vi.fn(), showDanger: vi.fn() }));
-vi.mock('../Header.vue', () => ({ default: { props: ['titre'], template: '<h1>{{ titre }}</h1>' } }));
-vi.mock('../loader/ListSkeleton.vue', () => ({ default: { template: '<div class="squelette"></div>' } }));
-vi.mock('../components/ErrorState.vue', () => ({ default: { props: ['message'], template: '<div class="erreur">{{ message }}</div>' } }));
-vi.mock('../components/EmptyState.vue', () => ({ default: { props: ['title', 'description'], template: '<div class="empty">{{ title }} {{ description }}</div>' } }));
+vi.mock('@components/Header.vue', () => ({ default: { props: ['titre'], template: '<h1>{{ titre }}</h1>' } }));
+vi.mock('@components/loader/ListSkeleton.vue', () => ({ default: { template: '<div class="squelette"></div>' } }));
+vi.mock('@components/components/ErrorState.vue', () => ({ default: { props: ['message'], template: '<div class="erreur">{{ message }}</div>' } }));
+vi.mock('@components/components/EmptyState.vue', () => ({ default: { props: ['title', 'description'], template: '<div class="empty">{{ title }} {{ description }}</div>' } }));
 globalThis.ResizeObserver ??= class { observe() {} unobserve() {} disconnect() {} };
 window.matchMedia ??= (q) => ({ matches: false, media: q, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {}, dispatchEvent: () => false });
 
-import NotificationPreferences from './NotificationPreferences.vue';
+import NotificationPreferences from '@/views/NotificationPreferences.vue';
 import { showDanger } from '@helpers/toast';
 
 const attendre = async () => { for (let i = 0; i < 10; i++) { await nextTick(); await new Promise((r) => setTimeout(r, 0)); } };
