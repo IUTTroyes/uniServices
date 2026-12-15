@@ -1,12 +1,7 @@
 <script setup>
 import { computed, onMounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
-import {
-  getAllTypeDiplomesService,
-  createTypeDiplomeService,
-  updateTypeDiplomeService,
-  deleteTypeDiplomeService
-} from '@requests';
+import { getAllTypeDiplomesService, createTypeDiplomeService, updateTypeDiplomeService, deleteTypeDiplomeService } from '@/service/typeDiplomeService.js';
 import { EmptyState, ErrorState, ListSkeleton, ButtonDelete, ButtonEdit, HeaderComponent, Card, ValidatedInput, validationRules } from '@components';
 import { useToast } from 'primevue/usetoast';
 

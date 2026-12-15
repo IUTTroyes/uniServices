@@ -1,12 +1,7 @@
 <script setup>
 import { computed, onMounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
-import {
-  getAllTypeHrsService,
-  createTypeHrsService,
-  updateTypeHrsService,
-  deleteTypeHrsService
-} from '@requests';
+import { getAllTypeHrsService, createTypeHrsService, updateTypeHrsService, deleteTypeHrsService } from '@/service/typeHrsService.js';
 import { EmptyState, ErrorState, ListSkeleton, ButtonDelete, ButtonEdit, HeaderComponent, Card, ValidatedInput, validationRules } from '@components';
 import { useToast } from 'primevue/usetoast';
 

@@ -9,7 +9,7 @@ import Select from 'primevue/select';
 import { useToast } from 'primevue/usetoast';
 import { DocumentTextIcon, BanknotesIcon, ClockIcon, ShoppingBagIcon, PlusIcon } from '@heroicons/vue/24/outline';
 import { HeaderComponent, Kpi, Card, EmptyState, ErrorState, ActionButtonVertical, DepartementSelect } from '@components';
-import CustomDataTable from '@components/components/CustomDataTable.vue';
+import CustomDataTable from '@/components/CustomDataTable.vue';
 import { hasPermission } from '@utils/permissions';
 import { getFinanceIndicateursService, exportFinanceBonsCommandeExcelService, telechargerBlob } from '@/service/financeService';
 import { formatDate, formatMontant, nomPersonne, estFinalisee, messageErreurApi } from '@/utils/finance';

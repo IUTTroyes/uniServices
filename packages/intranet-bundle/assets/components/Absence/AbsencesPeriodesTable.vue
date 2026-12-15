@@ -1,7 +1,8 @@
 <script setup>
 import {computed, ref, watch} from 'vue';
 import {Button} from 'primevue';
-import {EdtEventRow, ButtonInfo, EmptyState} from '@components';
+import { ButtonInfo, EmptyState } from '@components';
+import EdtEventRow from '@/components/Edt/EdtEventRow.vue';
 
 const props = defineProps({
   absences: {type: Array, default: () => []},

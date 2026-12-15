@@ -195,11 +195,8 @@ const ChartStub = defineComponent({ setup: () => () => h('div') });
 import AbsenceListeView from '../views/Absence/AbsenceListeView.vue';
 
 vi.mock('@requests', async () => {
-  const actual = await vi.importActual('../../../../shared/requests/etudiant_services/etudiantAbsenceService.js');
   return {
     getAnneeService: vi.fn(),
-    getEtudiantAbsencesService: actual.getEtudiantAbsencesService,
-    deleteEtudiantAbsenceService: actual.deleteEtudiantAbsenceService,
     getSemestresService: vi.fn().mockResolvedValue([
       { id: 42, libelle: 'S3 - Dev FI' },
       { id: 43, libelle: 'S4-Dweb-FI' },

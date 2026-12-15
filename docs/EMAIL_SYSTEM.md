@@ -412,7 +412,7 @@ L'éditeur est accessible dans **Portail → Configuration → Communication →
 - **Aperçu** (valeurs d'exemple `[nom_variable]`, dates et liens fictifs) et **envoi d'un test** à soi-même.
 - **Réinitialiser** supprime la personnalisation du niveau : le niveau supérieur reprend la main.
 
-API (`EmailTemplateController`, `shared/requests/emailTemplateService.js`) :
+API (`EmailTemplateController`, `packages/auth-bundle/assets/service/emailTemplateService.js`) :
 
 | Méthode | Route | Rôle |
 |---|---|---|

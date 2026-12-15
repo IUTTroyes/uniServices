@@ -12,13 +12,7 @@ import Button from 'primevue/button';
 import Tag from 'primevue/tag';
 import { CheckIcon, EyeIcon, PaperAirplaneIcon, ArrowUturnLeftIcon } from '@heroicons/vue/24/outline';
 import { ActionButtonVertical, Card, EmptyState, ErrorState, HeaderComponent, ListSkeleton, ValidatedInput, validationRules } from '@components';
-import {
-  getEmailTemplateService,
-  saveEmailTemplateService,
-  deleteEmailTemplateService,
-  previewEmailTemplateService,
-  sendTestEmailTemplateService
-} from '@requests';
+import { getEmailTemplateService, saveEmailTemplateService, deleteEmailTemplateService, previewEmailTemplateService, sendTestEmailTemplateService } from '@/service/emailTemplateService.js';
 
 const route = useRoute();
 const router = useRouter();

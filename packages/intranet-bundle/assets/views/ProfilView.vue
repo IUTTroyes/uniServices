@@ -1,5 +1,6 @@
 <script setup>
-import { ProfilPersonnel, ProfilEtudiant, HeaderComponent } from '@components';
+import { ProfilEtudiant, HeaderComponent } from '@components';
+import ProfilPersonnel from '@/components/Personnel/ProfilPersonnel.vue';
 import {useUsersStore} from "@stores";
 import {computed, onMounted} from "vue";
 

@@ -6,7 +6,8 @@ import EvaluationForm from "./EvaluationForm.vue";
 import EvaluationListeInitForm from "./EvaluationListeInitForm.vue";
 const EvaluationStatistiques = defineAsyncComponent(() => import("./EvaluationStatistiques.vue"));
 import { useConfirm } from 'primevue/useconfirm'
-import { updateEtudiantNoteService, updateEvaluationService, getEtudiantNotesService } from '@requests';
+import { updateEtudiantNoteService, getEtudiantNotesService } from '@/service/etudiantNoteService.js';
+import { updateEvaluationService } from '@/service/evaluationService.js';
 import { useToast } from "primevue/usetoast";
 
 const toast = useToast();

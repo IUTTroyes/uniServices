@@ -1,7 +1,7 @@
 <script setup>
 import { computed, onMounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
-import { getAllBacsService, createBacService, updateBacService, deleteBacService } from '@requests';
+import { getAllBacsService, createBacService, updateBacService, deleteBacService } from '@/service/bacService.js';
 import { EmptyState, ErrorState, ListSkeleton, ButtonDelete, ButtonEdit, HeaderComponent, Card, ValidatedInput, validationRules } from '@components';
 
 const router = useRouter();

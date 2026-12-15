@@ -51,7 +51,6 @@ Les versions de référence sont déclarées dans [les dépendances backend](bac
 | `@components` | `shared/components/` |
 | `@composables` | `shared/composables/` |
 | `@config` | `shared/global-data/` |
-| `@dialogs` | `shared/dialogs/` |
 | `@helpers` | `shared/helpers/` |
 | `@images`, `@common-images` | `shared/images/` |
 | `@requests` | `shared/requests/` |
@@ -62,7 +61,7 @@ Les versions de référence sont déclarées dans [les dépendances backend](bac
 
 ### Filtres PrimeVue et pagination
 
-- Réutiliser [createFilters](shared/composables/filters/createFilters.ts) et les composables métier dans `shared/composables/filters/`, par exemple [useEtudiantFilters](shared/composables/filters/usersFilters/useEtudiantFilters.ts). Déclarer les clés et modes de recherche dans les valeurs initiales. Lier les champs à l’état des filtres et utiliser `watchChanges` pour relancer la recherche serveur, avec un debounce pour la saisie libre si nécessaire.
+- Réutiliser [createFilters](shared/composables/filters/createFilters.ts) et les composables métier dans `shared/composables/filters/`, par exemple [usePersonnelFilters](shared/composables/filters/usersFilters/usePersonnelFilters.ts). Déclarer les clés et modes de recherche dans les valeurs initiales. Lier les champs à l’état des filtres et utiliser `watchChanges` pour relancer la recherche serveur, avec un debounce pour la saisie libre si nécessaire.
 - Garder la structure PrimeVue `{ value, matchMode }` dans l’interface. Adapter les paramètres au contrat de l’opération dans le service. Le [service des inscriptions semestrielles](shared/requests/etudiant_services/etudiantScolariteSemestreService.js) traduit notamment `nom`, `prenom` et `numEtudiant` en paramètres lus par [le filtre backend](back/src/Filter/EtudiantScolariteSemestreFilter.php).
 - Pour un tableau paginé côté serveur, remettre la page à la première quand les critères changent. Utiliser `totalItems` lorsque le service expose la réponse paginée complète. Si le service renvoie seulement `member`, récupérer le total via un contrat qui le fournit et transmettre les mêmes filtres et périmètres à la liste, au comptage et à l’export.
 

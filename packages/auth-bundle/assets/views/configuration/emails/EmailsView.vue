@@ -12,7 +12,7 @@ import InputIcon from 'primevue/inputicon';
 import InputText from 'primevue/inputtext';
 import { EnvelopeIcon, PaintBrushIcon } from '@heroicons/vue/24/outline';
 import { ActionButtonVertical, ApplicationBadge, Card, DepartementSelect, EmptyState, ErrorState, HeaderComponent, Kpi, ListSkeleton } from '@components';
-import { getEmailDefinitionsService, getEmailDepartementsService } from '@requests';
+import { getEmailDefinitionsService, getEmailDepartementsService } from '@/service/emailTemplateService.js';
 
 const route = useRoute();
 const router = useRouter();

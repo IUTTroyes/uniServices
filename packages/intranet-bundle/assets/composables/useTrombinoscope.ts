@@ -1,11 +1,7 @@
 import { ref, type Ref } from 'vue';
-import {
-  getEtudiantsService,
-  getPersonnelsService,
-  exportTrombinoscopeSemestreService,
-  exportListingSemestreService,
-} from '@requests';
-import type { FilterState } from '@types';
+import { getEtudiantsService, getPersonnelsService } from '@requests';
+import { exportTrombinoscopeSemestreService, exportListingSemestreService } from '@/service/listingExportService.js';
+import type { FilterState } from '@/types/FilterState.ts';
 import type { StudentCardItem, StudentSemestreItem, StaffCardItem, GroupesMap, GroupesIdsMap } from '@/types/trombinoscope';
 
 function extractResourceId(value: any): number | string | null {

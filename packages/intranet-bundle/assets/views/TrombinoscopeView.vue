@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { useFilters } from '@composables/useFilters';
+import { useFilters } from '@/composables/useFilters';
 import FilterSidebar from '@/components/Trombinoscope/FilterSidebar.vue';
 import StatisticsPanel from '@/components/Trombinoscope/StatisticsPanel.vue';
 import PersonCard from '@/components/Trombinoscope/PersonCard.vue';
@@ -9,7 +9,7 @@ import { useTrombinoscope } from '@/composables/useTrombinoscope';
 import type { PersonItem } from '@/types/trombinoscope';
 import { useUsersStore, useAnneeUnivStore } from '@stores';
 import { HeaderComponent, ProfilEtudiant, Kpi, ListSkeleton } from '@components';
-import { ViewPersonnelDialog } from '@dialogs';
+import ViewPersonnelDialog from '@/components/Personnel/dialogs/ViewPersonnelDialog.vue';
 import Dialog from 'primevue/dialog';
 import { useToast } from 'primevue/usetoast';
 
