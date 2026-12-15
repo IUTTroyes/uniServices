@@ -4,6 +4,7 @@ import { EmptyState, ErrorState, HeaderComponent, ButtonEdit, PhotoUser, Permiss
 import {
   getPersonnelsService, getPermissionsParModuleService, updateDepartementPersonnelAccesService, updatePersonnelService,
   getOrganisationAdministrationService, getHabilitationsPersonnelService, updateHabilitationsPersonnelService,
+  saveMembreStructureService,
 } from '@requests'
 import { useEtablissementStore, useAnneeUnivStore, useUsersStore } from '@stores'
 import { showDanger } from '@helpers/toast.js'
@@ -111,6 +112,16 @@ const openAccessDialog = (personnel) => {
   if (personnel.id) chargerAcces(personnel)
 }
 
+// Structures actives de l'établissement courant où le personnel n'est pas encore affecté (ajout depuis la modale).
+// `actif` absent ou nul : structure considérée active ; seules celles désactivées explicitement sont écartées.
+const disponibles = (liste, dejaAffectes) => (organisation.value?.[liste] ?? [])
+  .filter(s => s.etablissement === (etablissementStore.etablissement?.id ?? null) && s.actif !== false && !dejaAffectes.has(s.id))
+  .sort((a, b) => a.libelle.localeCompare(b.libelle))
+const departementsDisponibles = computed(() => disponibles('departements',
+  new Set((selectedPersonnel.value?.departements ?? []).filter(d => !d.nouveau).map(d => d.departementId))))
+const servicesDisponibles = computed(() => disponibles('services',
+  new Set((selectedPersonnel.value?.acces?.services ?? []).filter(s => !s.nouveau).map(s => s.id))))
+
 /** Enregistre les niveaux établissement, services et instance modifiés ; un niveau inchangé n'est pas renvoyé. */
 const enregistrerHabilitations = async (personnel) => {
   if (!personnel.acces || copie(personnel.acces) === personnel._accesInitial) return
@@ -125,6 +136,12 @@ const enregistrerHabilitations = async (personnel) => {
     await envoyer({ etablissement: etablissementId }, personnel.acces.etablissement)
   }
   for (const service of personnel.acces.services) {
+    // Nouvelle affectation : ajout de membre du service (StructureMembresVoter), qui rattache au besoin à l'établissement.
+    if (service.nouveau) {
+      await saveMembreStructureService('services', service.id, personnel.id,
+        { permissions: flattenUnique(service.permissions), packages: flattenUnique(service.packages) }, false)
+      continue
+    }
     if (change(service, initial.services.find(s => s.id === service.id))) {
       await envoyer({ etablissement: etablissementId, service: service.id }, service)
     }
@@ -145,7 +162,7 @@ const saveAccess = async () => {
     await enregistrerHabilitations(selectedPersonnel.value)
     await Promise.all(
       selectedPersonnel.value.departements.map(async (department) => {
-        if (!department.id) return
+        if (!department.id || department.nouveau) return
 
         // Un appel par département : pas de toast par appel.
         await updateDepartementPersonnelAccesService(
@@ -161,6 +178,12 @@ const saveAccess = async () => {
         )
       })
     )
+    // Nouveaux départements : ajout de membre (StructureMembresVoter), après les affectations existantes pour que le
+    // serveur sache s'il reste un département par défaut.
+    for (const department of selectedPersonnel.value.departements.filter(d => d.nouveau)) {
+      await saveMembreStructureService('departements', department.departementId, selectedPersonnel.value.id,
+        { permissions: flattenUnique(department.permissions), packages: flattenUnique(department.packages) }, false)
+    }
 
     const userStore = useUsersStore()
     if (String(selectedPersonnel.value.id) === String(userStore.userId)) {
@@ -395,6 +418,8 @@ watchChanges(async() => {
     :acces-loading="accesLoading"
     :acces-error="accesError"
     :is-saving="isSaving"
+    :departements-disponibles="departementsDisponibles"
+    :services-disponibles="servicesDisponibles"
     @retry="chargerAcces(selectedPersonnel)"
     @save="saveAccess"
   />

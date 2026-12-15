@@ -58,7 +58,7 @@ final class OrganisationController extends AbstractController
         if (!$this->estSuperAdmin()) {
             $administres = $this->etablissementsAdministres();
             $ids = array_map(static fn (Etablissement $e) => $e->getId(), $administres);
-            $decrire = static fn (array $liste) => array_map(static fn ($s) => ['id' => $s->getId(), 'libelle' => $s->getLibelle(), 'etablissement' => $s->getEtablissement()?->getId()], $liste);
+            $decrire = static fn (array $liste) => array_map(static fn ($s) => ['id' => $s->getId(), 'libelle' => $s->getLibelle(), 'etablissement' => $s->getEtablissement()?->getId(), 'actif' => $s->isActif()], $liste);
             $criteres = ['etablissement' => $ids ?: [0]];
             return $this->json([
                 'superAdmin' => false,
@@ -86,8 +86,8 @@ final class OrganisationController extends AbstractController
             'integrations' => IntegrationCatalog::DEFINITIONS,
             'masqueSecret' => IntegrationCatalog::MASQUE,
             'chiffrementDisponible' => ($this->cipher ?? new SecretCipher())->disponible(),
-            'services' => array_map(fn ($s) => ['id' => $s->getId(), 'libelle' => $s->getLibelle(), 'etablissement' => $s->getEtablissement()?->getId()], $this->em->getRepository(\App\Entity\Structure\StructureService::class)->findAll()),
-            'departements' => array_map(fn ($d) => ['id' => $d->getId(), 'libelle' => $d->getLibelle(), 'etablissement' => $d->getEtablissement()?->getId()], $this->em->getRepository(\App\Entity\Structure\StructureDepartement::class)->findAll()),
+            'services' => array_map(fn ($s) => ['id' => $s->getId(), 'libelle' => $s->getLibelle(), 'etablissement' => $s->getEtablissement()?->getId(), 'actif' => $s->isActif()], $this->em->getRepository(\App\Entity\Structure\StructureService::class)->findAll()),
+            'departements' => array_map(fn ($d) => ['id' => $d->getId(), 'libelle' => $d->getLibelle(), 'etablissement' => $d->getEtablissement()?->getId(), 'actif' => $d->isActif()], $this->em->getRepository(\App\Entity\Structure\StructureDepartement::class)->findAll()),
             'instance' => ['settings' => (object) IntegrationCatalog::masquer($configuration?->getSettings() ?? []), 'bundles' => (object) ($configuration?->getBundles() ?? [])],
             'etablissements' => array_map(fn (Etablissement $e) => $this->identite($e) + [
                 'settings' => (object) IntegrationCatalog::masquer($e->getSettingsOverrides()),

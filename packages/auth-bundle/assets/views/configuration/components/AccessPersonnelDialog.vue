@@ -4,6 +4,7 @@ import { tools } from '@config/uniServices.js'
 import { ApplicationBadge, ValidatedInput, HabilitationRoles, ErrorState, SimpleSkeleton } from '@components'
 import { CATEGORIES_PERSONNEL } from '@utils'
 import { hasPermission as aLaPermission } from '@utils/permissions'
+import { moduleActif } from '@utils/roleCatalog'
 
 /**
  * Droits et affectations d'un personnel : catégorie (rôles calculés) en en-tête, puis un onglet par niveau
@@ -22,6 +23,9 @@ const props = defineProps({
   accesLoading: Boolean,
   accesError: Boolean,
   isSaving: Boolean,
+  /** Structures actives de l'établissement courant où le personnel n'est pas encore affecté : `{ id, libelle }[]`. */
+  departementsDisponibles: { type: Array, default: () => [] },
+  servicesDisponibles: { type: Array, default: () => [] },
 })
 
 const emit = defineEmits(['update:isVisible', 'save', 'retry'])
@@ -44,7 +48,7 @@ const packageNames = computed(() => {
 })
 
 const departments = computed(() => props.personnel?.departements ?? [])
-const departmentKey = (department) => String(department.id ?? department.departementId)
+const departmentKey = (department) => department.nouveau ? `nouveau-${department.departementId}` : String(department.id ?? department.departementId)
 
 const hasPackage = (cible, packageName) => (cible?.packages ?? []).includes(packageName)
 const hasPermission = (department, permissionName) => (department?.permissions ?? []).includes(permissionName)
@@ -70,6 +74,46 @@ const rolesCalcules = computed(() => catalogue.value.filter(role => role.calcule
 const categorie = computed(() => props.personnel?.categorie ?? null)
 const changerCategorie = (valeur) => { props.personnel.categorie = valeur ?? null }
 
+// Ajout d'une affectation : elle n'est créée qu'à l'enregistrement (ajout de membre de la structure, contrôlé par
+// StructureMembresVoter). Modules par défaut : ceux actifs sur l'établissement.
+const ROLES_APRES_CREATION = {
+  ROLE_CHEF_DEPARTEMENT: 'La direction se désigne depuis la fiche du département',
+  ROLE_RESP_SERVICE: 'La direction se désigne depuis la fiche du service',
+  ROLE_RESP_PARCOURS: 'Attribuable une fois l’affectation enregistrée',
+}
+const modulesParDefaut = () => modulesEffectifs.value
+  ? packageNames.value.filter(pkg => pkg !== 'auth' && moduleActif(pkg, modulesEffectifs.value))
+  : []
+const ajout = reactive({ departements: null, services: null })
+const dejaAjoutes = (liste, cle) => new Set(liste.filter(a => a.nouveau).map(a => a[cle]))
+const departementsProposes = computed(() => {
+  const ajoutes = dejaAjoutes(departments.value, 'departementId')
+  return props.departementsDisponibles.filter(d => !ajoutes.has(d.id)).map(d => ({ label: d.libelle, value: d.id }))
+})
+const servicesProposes = computed(() => {
+  const ajoutes = dejaAjoutes(acces.value?.services ?? [], 'id')
+  return props.servicesDisponibles.filter(s => !ajoutes.has(s.id)).map(s => ({ label: s.libelle, value: s.id }))
+})
+const ajouterDepartement = () => {
+  const choix = props.departementsDisponibles.find(d => d.id === ajout.departements)
+  if (!choix) return
+  props.personnel.departements.push({
+    nouveau: true, departementId: choix.id, libelle: choix.libelle, defaut: !departments.value.some(d => d.defaut),
+    permissions: [], packages: modulesParDefaut(), diplomes: [], responsableParcoursDiplomes: [],
+  })
+  ajout.departements = null
+  onglet.value = 'departements'
+  sousOnglets.departements = `departement-nouveau-${choix.id}`
+}
+const ajouterService = () => {
+  const choix = props.servicesDisponibles.find(s => s.id === ajout.services)
+  if (!choix || !acces.value) return
+  acces.value.services.push({ nouveau: true, id: choix.id, libelle: choix.libelle, permissions: [], packages: modulesParDefaut(), existe: false })
+  ajout.services = null
+  onglet.value = 'services'
+  sousOnglets.services = `service-${choix.id}`
+}
+
 // Départements : le département par défaut en premier.
 const departementsTries = computed(() => [...departments.value].sort((a, b) => Number(!!b.defaut) - Number(!!a.defaut)))
 
@@ -79,9 +123,9 @@ const niveaux = computed(() => {
     { cle: 'etablissement', libelle: 'Établissement', distant: true, vide: '',
       affectations: acces.value ? [{ cle: 'etablissement', titre: 'Établissement', niveau: 'etablissement', cible: acces.value.etablissement }] : [] },
     { cle: 'services', libelle: 'Services', distant: true,
-      vide: 'Aucune affectation de service. Elle se crée depuis la fiche du service (Configuration > Établissements).',
+      vide: 'Aucune affectation de service.', ajout: 'services',
       affectations: (acces.value?.services ?? []).map(s => ({ cle: `service-${s.id}`, titre: s.libelle, niveau: 'service', cible: s })) },
-    { cle: 'departements', libelle: 'Départements', distant: false, vide: 'Aucun département affecté.',
+    { cle: 'departements', libelle: 'Départements', distant: false, vide: 'Aucun département affecté.', ajout: 'departements',
       affectations: departementsTries.value.map(d => ({ cle: `departement-${departmentKey(d)}`, titre: d.libelle, niveau: 'departement', cible: d, departement: true })) },
   ]
   if (superAdmin.value) {
@@ -153,7 +197,7 @@ const save = () => {
           <h2 class="my-1 text-2xl font-semibold">{{ props.personnel.prenom }} {{ props.personnel.nom }}</h2>
           <p class="m-0 text-xs font-semibold uppercase text-muted-color">{{ props.personnel.numeroHarpege }}</p>
         </div>
-        <div class="flex flex-col sm:flex-row sm:items-end gap-3">
+        <div class="flex flex-col">
           <ValidatedInput
               :model-value="categorie"
               name="categorie-personnel"
@@ -197,16 +241,39 @@ const save = () => {
               />
               <Button label="Réessayer" icon="pi pi-refresh" severity="secondary" text @click="emit('retry')" />
             </div>
-            <Message v-else-if="niveau.affectations.length === 0" severity="secondary" :closable="false" data-test="vide">
+            <template v-else>
+            <div v-if="niveau.ajout" class="flex flex-col sm:flex-row sm:items-end gap-2 mb-3" :data-test="`ajout-${niveau.ajout}`">
+              <ValidatedInput
+                  v-model="ajout[niveau.ajout]"
+                  :name="`ajout-${niveau.ajout}`"
+                  :label="niveau.ajout === 'departements' ? 'Ajouter à un département' : 'Ajouter à un service'"
+                  type="select"
+                  :options="niveau.ajout === 'departements' ? departementsProposes : servicesProposes"
+                  placeholder="Choisir"
+                  filter
+                  compact
+                  class="min-w-64"
+              />
+              <Button
+                  :label="niveau.ajout === 'departements' ? 'Ajouter à un département' : 'Ajouter à un service'"
+                  icon="pi pi-plus"
+                  severity="secondary"
+                  :disabled="!ajout[niveau.ajout]"
+                  :data-test="`bouton-ajout-${niveau.ajout}`"
+                  @click="niveau.ajout === 'departements' ? ajouterDepartement() : ajouterService()"
+              />
+            </div>
+            <Message v-if="niveau.affectations.length === 0" severity="secondary" :closable="false" data-test="vide">
               {{ niveau.vide || 'Aucune habilitation à ce niveau.' }}
             </Message>
 
             <Tabs v-else v-model:value="sousOnglets[niveau.cle]">
-              <TabList v-if="niveau.affectations.length > 1">
+              <TabList v-if="niveau.affectations.length > 1 || niveau.affectations.some(a => a.cible.nouveau)">
                 <Tab v-for="affectation in niveau.affectations" :key="affectation.cle" :value="affectation.cle" :data-test="`sous-onglet-${affectation.cle}`">
                   <span class="inline-flex items-center gap-2">
                     <i v-if="affectation.cible.defaut" class="pi pi-star-fill text-xs text-primary" aria-label="Département par défaut" />
                     {{ affectation.titre }}
+                    <Tag v-if="affectation.cible.nouveau" value="nouveau" severity="info" />
                     <Badge v-if="(affectation.cible.permissions ?? []).length" :value="affectation.cible.permissions.length" severity="secondary" size="small" />
                   </span>
                 </Tab>
@@ -214,6 +281,9 @@ const save = () => {
               <TabPanels class="px-0!">
                 <TabPanel v-for="affectation in niveau.affectations" :key="affectation.cle" :value="affectation.cle">
                   <div class="flex flex-col gap-4" :data-test="`affectation-${affectation.cle}`">
+                    <Message v-if="affectation.cible.nouveau" severity="info" :closable="false">
+                      Nouvelle affectation : elle sera créée à l’enregistrement.
+                    </Message>
                     <Message v-if="affectation.niveau === 'etablissement' && !affectation.cible.existe" severity="info" :closable="false">
                       Pas encore rattaché à l’établissement : enregistrer un rôle ou un module crée le rattachement.
                     </Message>
@@ -249,35 +319,43 @@ const save = () => {
                         :permissions="affectation.cible.permissions ?? []"
                         :modules-effectifs="modulesEffectifs"
                         :peut-attribuer-reserves="superAdmin"
+                        :bloques="affectation.cible.nouveau ? ROLES_APRES_CREATION : {}"
                         :id-prefix="`role-${affectation.cle}`"
                         @update:permissions="changerPermissions(affectation.cible, $event)"
-                    />
-
-                    <div v-if="affectation.departement && hasPermission(affectation.cible, 'ROLE_RESP_PARCOURS')">
-                      <label :for="`parcours-diplome-${affectation.cle}`" class="block mb-2 text-sm font-medium">
-                        Diplômes du responsable de parcours (au moins un)
-                      </label>
-                      <!-- Exception ValidatedInput : matrice d'accès (cases par affectation, module et rôle), modèle calculé par fonctions. -->
-                      <MultiSelect
-                          :input-id="`parcours-diplome-${affectation.cle}`"
-                          v-model="affectation.cible.responsableParcoursDiplomes"
-                          :options="affectation.cible.diplomes ?? []"
-                          option-label="libelle"
-                          option-value="iri"
-                          placeholder="Sélectionner les diplômes"
-                          display="chip"
-                          class="w-full"
-                          :invalid="!hasValidParcoursDiplomes(affectation.cible)"
-                          filter
-                      />
-                      <Message v-if="!(affectation.cible.diplomes ?? []).length" severity="warn" class="mt-2">
-                        Aucun diplôme dans ce département : ce rôle ne peut pas être attribué.
-                      </Message>
-                    </div>
+                    >
+                      <!-- Diplômes du responsable de parcours : juste sous la case du rôle, s'il est coché. -->
+                      <template #detail-role="{ role, coche }">
+                        <div v-if="affectation.departement && role.role === 'ROLE_RESP_PARCOURS' && coche" class="mt-1 mb-2 pl-1" data-test="parcours-diplomes">
+                          <label :for="`parcours-diplome-${affectation.cle}`" class="block mb-1 text-sm font-medium">
+                            Diplômes du responsable de parcours (au moins un)
+                          </label>
+                          <!-- Exception ValidatedInput : matrice d'accès (cases par affectation, module et rôle), modèle calculé par fonctions. -->
+                          <MultiSelect
+                              :input-id="`parcours-diplome-${affectation.cle}`"
+                              v-model="affectation.cible.responsableParcoursDiplomes"
+                              :options="affectation.cible.diplomes ?? []"
+                              option-label="libelle"
+                              option-value="iri"
+                              placeholder="Sélectionner les diplômes"
+                              display="chip"
+                              class="w-full"
+                              :invalid="!hasValidParcoursDiplomes(affectation.cible)"
+                              filter
+                          />
+                          <small v-if="!(affectation.cible.diplomes ?? []).length" class="text-orange-600" data-test="parcours-avertissement">
+                            Aucun diplôme dans ce département : ce rôle ne peut pas être attribué.
+                          </small>
+                          <small v-else-if="!hasValidParcoursDiplomes(affectation.cible)" class="text-orange-600" data-test="parcours-avertissement">
+                            Choisissez au moins un diplôme pour enregistrer ce rôle.
+                          </small>
+                        </div>
+                      </template>
+                    </HabilitationRoles>
                   </div>
                 </TabPanel>
               </TabPanels>
             </Tabs>
+            </template>
           </TabPanel>
         </TabPanels>
       </Tabs>

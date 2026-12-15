@@ -21,6 +21,8 @@ const props = defineProps({
   restreindreDirection: { type: Boolean, default: false },
   /** Rôles à ne pas proposer à cet endroit (ex. ROLE_RESP_PARCOURS hors gestion des accès). */
   exclure: { type: Array, default: () => [] },
+  /** Rôles visibles mais désactivés à cet endroit : `{ rôle: raison }`. */
+  bloques: { type: Object, default: () => ({}) },
   idPrefix: { type: String, default: 'role' },
 })
 
@@ -32,6 +34,7 @@ const groupes = computed(() => grouperRolesParNiveau(liste.value, [props.niveau]
 const couverts = computed(() => rolesCouverts(props.permissions, liste.value))
 
 const raisonBlocage = (role) => {
+  if (props.bloques[role.role] && !props.permissions.includes(role.role)) return props.bloques[role.role]
   if (!moduleActif(role.package, props.modulesEffectifs)) return 'Module non activé sur l’établissement'
   if (role.reserveSuperAdmin && !props.peutAttribuerReserves) return 'Attribué par le super administrateur'
   if (role.reserveDirection && props.restreindreDirection) return 'Attribué par le super administrateur ou l’administrateur de l’établissement'
@@ -85,9 +88,8 @@ const basculer = (code, actif) => {
         </span>
       </template>
       <div class="flex flex-wrap gap-2">
+        <template v-for="role in groupe.roles" :key="role.role">
         <div
-            v-for="role in groupe.roles"
-            :key="role.role"
             class="inline-flex items-start gap-2 rounded-lg border border-surface-300 dark:border-surface-600 bg-surface-0 dark:bg-surface-800 px-3 py-1.5"
             :data-test="`role-${role.role}`"
         >
@@ -114,9 +116,13 @@ const basculer = (code, actif) => {
               Inclus par {{ couverts.get(role.role) }}
             </small>
             <small v-else-if="raisonBlocage(role)" class="text-muted-color" data-test="bloque">{{ raisonBlocage(role) }}</small>
-            <small v-if="inclut(role)" class="text-muted-color" data-test="inclut">inclut : {{ inclut(role) }}</small>
           </div>
         </div>
+        <!-- Précision propre à un rôle (ex. diplômes du responsable de parcours), juste sous sa case. -->
+        <div v-if="$slots['detail-role']" class="basis-full empty:hidden" :data-test="`detail-${role.role}`">
+          <slot name="detail-role" :role="role" :coche="props.permissions.includes(role.role)" />
+        </div>
+        </template>
       </div>
     </Panel>
   </div>

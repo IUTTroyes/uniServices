@@ -286,7 +286,9 @@ final class StructureMembres
             $rattachement->addService($affectation);
             $structure->addPersonnel($personnel);
         } else {
-            $affectation = (new StructureDepartementPersonnel())->setDepartement($structure)->setDefaut($personnel->getDepartementsPersonnel()->isEmpty());
+            // Devient le département par défaut si aucune affectation existante ne l'est.
+            $sansDefaut = $personnel->getDepartementsPersonnel()->filter(static fn (StructureDepartementPersonnel $a) => (bool) $a->isDefaut())->isEmpty();
+            $affectation = (new StructureDepartementPersonnel())->setDepartement($structure)->setDefaut($sansDefaut);
             $personnel->addDepartementPersonnel($affectation);
         }
         $this->em->persist($affectation);
