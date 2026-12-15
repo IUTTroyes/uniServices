@@ -2,15 +2,8 @@
 import { ref, computed, onMounted, watch } from 'vue';
 import { useToast } from 'primevue/usetoast';
 import { useUsersStore, useAnneeUnivStore } from '@stores';
-import {
-  getDepartementSemestresService,
-  getSemestresService,
-  getGroupesService,
-  exportListingGroupeService,
-  exportListingSemestreService,
-  exportTrombinoscopeSemestreService,
-  exportPersonnaliseService,
-} from '@requests';
+import { getDepartementSemestresService, getSemestresService, getGroupesService } from '@requests';
+import { exportListingGroupeService, exportListingSemestreService, exportTrombinoscopeSemestreService, exportPersonnaliseService } from '@/service/listingExportService.js';
 import { EmptyState, SimpleSkeleton, ValidatedInput } from '@components';
 
 const props = withDefaults(

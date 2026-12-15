@@ -1,6 +1,6 @@
-import type { ApiResource } from './JsonLd';
-import {Groupe} from "@types";
-import {ScolariteSemestre} from "@types";
+import type { ApiResource } from '@types/entity/JsonLd';
+import { Groupe } from "@/types/Groupe.ts";
+import { ScolariteSemestre } from "@/types/Scolarite.ts";
 
 export interface EtudiantFields {
     id?: number;

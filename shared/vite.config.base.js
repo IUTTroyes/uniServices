@@ -58,7 +58,6 @@ export function getBaseConfig(bundleDir, baseName, customConfig = {}) {
           "@stores": path.resolve(rootDir, "shared/stores"),
           "@utils": path.resolve(rootDir, "shared/utils"),
           "@composables": path.resolve(rootDir, "shared/composables"),
-          "@dialogs": path.resolve(rootDir, "shared/dialogs"),
           "@common-images": path.resolve(rootDir, "shared/images"),
         },
       },

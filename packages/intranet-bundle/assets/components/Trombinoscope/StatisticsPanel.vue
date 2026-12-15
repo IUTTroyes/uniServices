@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue';
-import type { FilterState } from '@types';
+import type { FilterState } from '@/types/FilterState.ts';
 
 interface Props {
   students: any[];

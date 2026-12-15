@@ -1,5 +1,5 @@
 <script setup>
-import EmptyState from '../EmptyState.vue';
+import EmptyState from '@components/components/EmptyState.vue';
 import {ref, onMounted, computed, onUnmounted} from 'vue'
 import { statuts } from '@config/uniServices.js'
 import {getPersonnelsService} from '@requests'
@@ -7,9 +7,9 @@ import ButtonInfo from '@components/components/Buttons/ButtonInfo.vue'
 import ButtonEdit from '@components/components/Buttons/ButtonEdit.vue'
 import ButtonDelete from '@components/components/Buttons/ButtonDelete.vue'
 import { useUsersStore, useAnneeUnivStore } from '@stores';
-import ViewPersonnelDialog from '../../../dialogs/Personnels/ViewPersonnelDialog.vue'
-import EditPersonnelDialog from '../../../dialogs/Personnels/EditPersonnelDialog.vue'
-import AccessPersonnelDialog from '../../../dialogs/Personnels/AccessPersonnelDialog.vue'
+import ViewPersonnelDialog from '@/components/Personnel/dialogs/ViewPersonnelDialog.vue'
+import EditPersonnelDialog from '@/components/Personnel/dialogs/EditPersonnelDialog.vue'
+import AccessPersonnelDialog from '@/components/Personnel/dialogs/AccessPersonnelDialog.vue'
 import { usePersonnelFilters } from '@composables/filters/usersFilters/usePersonnelFilters.ts';
 import { PhotoUser } from "@components";
 

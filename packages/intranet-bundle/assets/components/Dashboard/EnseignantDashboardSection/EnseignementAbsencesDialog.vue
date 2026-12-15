@@ -3,7 +3,7 @@ import {useRouter} from 'vue-router';
 import {useEnseignementPage} from './useEnseignementPage';
 import {computed, ref, watch} from 'vue';
 import AbsencesPeriodesTable from '@/components/Absence/AbsencesPeriodesTable.vue';
-import {getEtudiantAbsencesService} from '@requests';
+import { getEtudiantAbsencesService } from '@/service/etudiantAbsenceService.js';
 import { EmptyState, ListSkeleton, ErrorState} from '@components';
 
 const props = defineProps({

@@ -1,15 +1,9 @@
 <script setup>
 import {onMounted, ref, watch, computed} from 'vue';
 import {ErrorState, ListSkeleton, ValidatedInput, validationRules} from "@components";
-import {
-  createEtudiantNoteService,
-  updateEtudiantNoteService,
-  getEtudiantNotesService,
-  getEtudiantScolariteSemestresService,
-  getEtudiantsService,
-  getEvaluationService,
-  getGroupesService
-} from "@requests";
+import { getEtudiantScolariteSemestresService, getEtudiantsService, getGroupesService } from "@requests";
+import { createEtudiantNoteService, updateEtudiantNoteService, getEtudiantNotesService } from "@/service/etudiantNoteService.js";
+import { getEvaluationService } from "@/service/evaluationService.js";
 import {v4 as uuidv4} from 'uuid';
 import { useToast } from "primevue/usetoast";
 

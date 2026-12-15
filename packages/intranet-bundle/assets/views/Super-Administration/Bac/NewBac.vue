@@ -1,7 +1,7 @@
 <script setup>
 import { computed, ref } from 'vue';
 import { useRouter } from 'vue-router';
-import { createBacService } from '@requests';
+import { createBacService } from '@/service/bacService.js';
 import { ErrorState, HeaderComponent, Card, ValidatedInput, validationRules } from '@components';
 import { useToast } from 'primevue/usetoast';
 

@@ -1,4 +1,4 @@
-import { createFilters } from '../createFilters';
+import { createFilters } from '@composables/filters/createFilters';
 import { FilterMatchMode } from '@primevue/core/api';
 
 const defaultEtudiantFilters = {

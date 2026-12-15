@@ -9,7 +9,7 @@ vi.mock('@requests', () => ({
 }));
 
 import { mapEtudiantToStudentCard } from '@/composables/useTrombinoscope';
-import { useFilters } from '@composables/useFilters';
+import { useFilters } from '@/composables/useFilters';
 
 describe('Trombinoscope - filtrage par semestre', () => {
   it('conserve toutes les inscriptions semestrielles et filtre correctement sur S1 même si S2 est présent ou a des groupes', () => {

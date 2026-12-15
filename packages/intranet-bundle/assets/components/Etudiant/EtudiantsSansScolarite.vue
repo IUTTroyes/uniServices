@@ -14,7 +14,7 @@ import {
   updateEtudiantScolariteSemestreService,
 } from '@requests';
 import { useUsersStore } from '@stores';
-import { useEtudiantFilters } from '../../../../../shared/composables/filters/usersFilters/useEtudiantFilters.ts';
+import { useEtudiantFilters } from '@/composables/useEtudiantFilters.ts';
 
 const toast = useToast();
 const userStore = useUsersStore();

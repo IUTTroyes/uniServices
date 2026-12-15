@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { onMounted, ref, watch } from 'vue';
 import ApcCompetence from "@/components/Pn/ApcCompetence.vue";
-import { getReferentielCompetencesComplet } from '@requests';
+import { getReferentielCompetencesComplet } from '@/service/referentielCompetenceService.js';
 import { SimpleSkeleton } from '@components';
 
 interface Props {

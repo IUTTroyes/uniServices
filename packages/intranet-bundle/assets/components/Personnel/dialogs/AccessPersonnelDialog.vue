@@ -1,6 +1,6 @@
 <script setup>
 import { computed } from 'vue'
-import HabilitationRoles from '../../components/components/Permission/HabilitationRoles.vue'
+import HabilitationRoles from '@components/components/Permission/HabilitationRoles.vue'
 
 const props = defineProps({
   isVisible: Boolean,

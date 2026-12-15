@@ -1,7 +1,7 @@
 <script setup>
 import { computed, ref } from 'vue';
 import { useRouter } from 'vue-router';
-import { createTypeDiplomeService } from '@requests';
+import { createTypeDiplomeService } from '@/service/typeDiplomeService.js';
 import { ErrorState, HeaderComponent, Card, ValidatedInput, validationRules } from '@components';
 import { useToast } from 'primevue/usetoast';
 

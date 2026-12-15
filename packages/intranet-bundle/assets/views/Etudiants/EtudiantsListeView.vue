@@ -9,7 +9,7 @@ import { getEtudiantsScolariteService, demissionEtudiantScolariteService, getAnn
 import { useToast } from 'primevue/usetoast';
 import { useUsersStore, useAnneeUnivStore } from '@stores';
 import { getAppTagInfo } from '@utils';
-import { useEtudiantFilters } from '@composables/filters/usersFilters/useEtudiantFilters';
+import { useEtudiantFilters } from '@/composables/useEtudiantFilters';
 import { Button } from 'primevue';
 import ToggleSwitch from 'primevue/toggleswitch';
 

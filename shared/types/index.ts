@@ -42,11 +42,7 @@ export type ViewMode = 'grid' | 'list';
 
 // API Platform JSON-LD entities
 export * from './entity/JsonLd';
-export * from './entity/User';
-export * from './entity/Groupe';
-export * from './entity/Scolarite';
 
-export * from './FilterState';
 export * from './survey';
 
 

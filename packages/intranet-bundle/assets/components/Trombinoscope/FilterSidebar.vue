@@ -2,7 +2,7 @@
 import { computed, onMounted, ref, watch } from 'vue';
 import InputText from 'primevue/inputtext';
 import Select from 'primevue/select';
-import type { FilterState } from '@types';
+import type { FilterState } from '@/types/FilterState.ts';
 import { getSemestresService, getGroupesService } from '@requests';
 import { useUsersStore, useAnneeUnivStore } from '@stores';
 

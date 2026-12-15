@@ -1,6 +1,6 @@
 <script setup>
 import { computed, ref, watch } from 'vue'
-import { createPlanCoursService } from '@requests'
+import { createPlanCoursService } from '@/service/planCoursService.js'
 import { ValidatedInput, validationRules } from '@components'
 import { showSuccess, showDanger } from '@helpers/toast'
 

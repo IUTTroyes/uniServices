@@ -1,6 +1,7 @@
 import { ref, computed } from 'vue';
 import type { Ref } from 'vue';
-import type { FilterState, Etudiant, Personnel } from '@types';
+import type { FilterState } from '@/types/FilterState.ts';
+import type { Etudiant, Personnel } from '@/types/User.ts';
 
 export function useFilters(students: Ref<Etudiant[]>, staff: Ref<Personnel[]>) {
     const filters = ref<FilterState>({
