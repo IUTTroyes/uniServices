@@ -1,3 +1,9 @@
+parameters:
+  # Pièces jointes des tickets (hors webroot, téléchargées via HelpdeskFichierController) ; HELPDESK_TICKETS_UPLOAD_DIR
+  # pour un volume persistant dédié. Une variable d'environnement ne résout pas %kernel.project_dir% : chemin absolu attendu.
+  helpdesk.tickets_dir_defaut: '%kernel.project_dir%/var/helpdesk/tickets'
+  helpdesk.tickets_dir: '%env(default:helpdesk.tickets_dir_defaut:HELPDESK_TICKETS_UPLOAD_DIR)%'
+
 services:
   _defaults:
     autowire: true

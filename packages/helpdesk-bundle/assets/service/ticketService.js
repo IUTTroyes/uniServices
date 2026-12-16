@@ -37,7 +37,10 @@ const getTicketService = async (id,params, scope='',showToast=false) => {
     }
 }
 
-export { getTicketsService,getTicketService };
+/** URL de téléchargement d'une pièce jointe (lien : le navigateur envoie le cookie de session ; contrôle par le voter du ticket). */
+const ticketFichierUrl = (ticketId, index) => `/api/helpdesk_tickets/${ticketId}/fichiers/${index}`;
+
+export { getTicketsService,getTicketService,ticketFichierUrl };
 
 
 

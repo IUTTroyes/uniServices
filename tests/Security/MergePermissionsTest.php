@@ -3,8 +3,11 @@
 namespace App\Tests\Security;
 
 use ApiPlatform\Metadata\ApiResource;
+use ApiPlatform\Metadata\Get;
+use ApiPlatform\Metadata\GetCollection;
 use ApiPlatform\Metadata\Patch;
 use App\Entity\Structure\StructureDepartement;
+use App\Entity\Personnel\PersonnelEnseignantHrs;
 use App\Entity\Structure\StructureDepartementPersonnel;
 use App\Entity\Users\Etudiant;
 use App\Entity\Users\Personnel;
@@ -17,6 +20,7 @@ use FinanceBundle\Entity\FinanceBonCommande;
 use FinanceBundle\Security\FinanceAccess;
 use FinanceBundle\Security\FinancePermissionProvider;
 use FinanceBundle\Security\FinanceVoter;
+use IntranetBundle\Entity\Previsionnel\Previsionnel;
 use PHPUnit\Framework\TestCase;
 use QuestionnaireBundle\Entity\Questionnaires\Questionnaire;
 use QuestionnaireBundle\Security\QuestionnairePermissionProvider;
@@ -264,5 +268,23 @@ final class MergePermissionsTest extends TestCase
         self::assertFalse($voter->allows(QuestionnaireVoter::CAN_EDIT_QUESTIONNAIRE, $q, $gestionnaire));
         $this->expectException(\Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException::class);
         $processor->process(new \QuestionnaireBundle\Entity\Questionnaires\QuestionnaireSection(), new \ApiPlatform\Metadata\Post(), ['questionnaireId' => (string) $q->getUuid()]);
+    }
+
+    /** Audit du 16/12/2026 : ces lectures ne s'appuient plus sur le seul défaut « authentifié », ouvert aux étudiants. */
+    public function testLesLecturesDuPersonnelNeSontPasOuvertesAuxEtudiants(): void
+    {
+        foreach ([Personnel::class, StructureDepartementPersonnel::class, Previsionnel::class, PersonnelEnseignantHrs::class] as $class) {
+            $lectures = 0;
+            foreach ((new \ReflectionClass($class))->getAttributes(ApiResource::class) as $attribute) {
+                foreach ($attribute->newInstance()->getOperations() as $operation) {
+                    if ($operation instanceof Get || $operation instanceof GetCollection) {
+                        ++$lectures;
+                        self::assertNotNull($operation->getSecurity(), sprintf('%s %s', $class, $operation->getUriTemplate() ?? ''));
+                        self::assertStringNotContainsString('IS_AUTHENTICATED', $operation->getSecurity());
+                    }
+                }
+            }
+            self::assertGreaterThan(0, $lectures, $class);
+        }
     }
 }

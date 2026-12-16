@@ -25,15 +25,17 @@ use Symfony\Component\Validator\Context\ExecutionContextInterface;
 #[ORM\Entity(repositoryClass: StructureDepartementPersonnelRepository::class)]
 #[ApiResource(
     operations: [
-        new Get(normalizationContext: ['groups' => ['departement_personnel:read']]),
-        new GetCollection(normalizationContext: ['groups' => ['departement_personnel:read']]),
+        // Affectations et rôles du personnel : jamais lisibles par un étudiant.
+        new Get(normalizationContext: ['groups' => ['departement_personnel:read']], security: "is_granted('CAN_VIEW_DEPT_PERSONNEL')"),
+        new GetCollection(normalizationContext: ['groups' => ['departement_personnel:read']], security: "is_granted('CAN_VIEW_DEPT_PERSONNEL')"),
         new GetCollection(
             uriTemplate: '/structure_departement_personnels/by_departement/{departementId}',
             uriVariables: [
                 'departementId' => new Link(fromClass: StructureDepartement::class, identifiers: ['id'], toProperty: 'departement')
             ],
             paginationEnabled: false,
-            normalizationContext: ['groups' => ['departement_personnel:read']]
+            normalizationContext: ['groups' => ['departement_personnel:read']],
+            security: "is_granted('CAN_VIEW_DEPT_PERSONNEL')",
         ),
         new Post(
             uriTemplate: '/structure_departement_personnels/{id}/change_departement',

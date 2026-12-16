@@ -3,7 +3,8 @@
 namespace IntranetBundle\Security\Voter;
 
 use IntranetBundle\Entity\Previsionnel\Previsionnel;
-use App\Security\CorePermissionProvider;
+use App\Security\DepartmentScope;
+use App\Entity\Personnel\PersonnelEnseignantHrs;
 use App\Entity\Users\Etudiant;
 use App\Entity\Users\Personnel;
 use App\Security\UserEffectivePermissionService;
@@ -26,6 +27,18 @@ class PrevisionnelVoter extends Voter
     public const CAN_VIEW_HRS = 'CAN_VIEW_HRS';
     public const CAN_EDIT_HRS = 'CAN_EDIT_HRS';
     public const CAN_DELETE_HRS = 'CAN_DELETE_HRS';
+
+    /**
+     * Lecture du prévisionnel de tous les enseignants du département (décision du 16/12/2026) : direction
+     * (chef et administrateur de département par héritage, directeur des études) et assistant ; le responsable
+     * de parcours pour ses diplômes ; le gestionnaire des HRS (établissement). L'administrateur de l'intranet n'y a pas
+     * accès ; un enseignant ne lit que le sien.
+     */
+    public const ROLES_LECTURE = ['ROLE_DIRECTEUR_ETUDES', 'ROLE_ASSISTANT', 'ROLE_RESP_PARCOURS', 'ROLE_PREVISIONNEL_HRS'];
+    private const ROLES_MODIFICATION = ['ROLE_DIRECTEUR_ETUDES', 'ROLE_ASSISTANT', 'ROLE_RESP_PARCOURS'];
+    private const ROLES_SUPPRESSION = ['ROLE_DIRECTEUR_ETUDES', 'ROLE_ASSISTANT'];
+    private const ROLES_EDITION_HRS = ['ROLE_DIRECTEUR_ETUDES', 'ROLE_ASSISTANT', 'ROLE_PREVISIONNEL_HRS'];
+    private const ROLES_SUPPRESSION_HRS = ['ROLE_ADMIN_DEPARTEMENT', 'ROLE_ASSISTANT'];
 
     private const SUPPORTED_ATTRIBUTES = [
         self::CAN_VIEW_PREVISIONNEL,
@@ -78,9 +91,9 @@ class PrevisionnelVoter extends Voter
             self::CAN_DELETE_PREVISIONNEL => $this->canDeletePrevisionnel($subject, $user),
 
             // Heures complémentaires
-            self::CAN_VIEW_HRS => $this->canViewHrs($user, $subject),
-            self::CAN_EDIT_HRS => $this->canEditHrs($user),
-            self::CAN_DELETE_HRS => $this->canDeleteHrs($user),
+            self::CAN_VIEW_HRS => $this->canAccessHrs($user, self::ROLES_LECTURE, $subject, true),
+            self::CAN_EDIT_HRS => $this->canAccessHrs($user, self::ROLES_EDITION_HRS, $subject),
+            self::CAN_DELETE_HRS => $this->canAccessHrs($user, self::ROLES_SUPPRESSION_HRS, $subject),
 
             default => false,
         };
@@ -102,23 +115,22 @@ class PrevisionnelVoter extends Voter
 
     private function canViewPrevisionnel(mixed $subject, Personnel|Etudiant $user): bool
     {
-        if (!$user instanceof Personnel) {
+        if (!$user instanceof Personnel || !$subject instanceof Previsionnel) {
             return false;
         }
 
-        // Rôles avec accès complet
-        if ($this->hasAnyRole($user, [
-            'SUPER_ADMIN',
-            ...CorePermissionProvider::ROLES_ADMINISTRATION_INTRANET,
-            'ROLE_DIRECTEUR_ETUDES',
-            'ROLE_RESP_PARCOURS'
-        ], $subject)) {
+        // Un personnel voit son propre prévisionnel.
+        if ($subject->getPersonnel() === $user) {
             return true;
         }
 
-        // Un personnel peut voir son propre prévisionnel
-        if ($subject instanceof Previsionnel && $subject->getPersonnel() === $user) {
-            return true;
+        // Une ligne partagée entre plusieurs départements est visible depuis chacun d'eux.
+        foreach ($subject->getEnseignement()?->getEnseignementUes() ?? [] as $link) {
+            if ($this->effectivePermissionService->hasAnyPermissionInDepartment(
+                $user, self::ROLES_LECTURE, DepartmentScope::fromSubject($link), $link,
+            )) {
+                return true;
+            }
         }
 
         return false;
@@ -126,16 +138,12 @@ class PrevisionnelVoter extends Voter
 
     private function canEditPrevisionnel(mixed $subject, Personnel|Etudiant $user): bool
     {
-        return $this->hasPrevisionnelPermissions($subject, $user, [
-            ...CorePermissionProvider::ROLES_ADMINISTRATION_INTRANET, 'ROLE_DIRECTEUR_ETUDES', 'ROLE_RESP_PARCOURS',
-        ]);
+        return $this->hasPrevisionnelPermissions($subject, $user, self::ROLES_MODIFICATION);
     }
 
     private function canDeletePrevisionnel(mixed $subject, Personnel|Etudiant $user): bool
     {
-        return $this->hasPrevisionnelPermissions($subject, $user, [
-            ...CorePermissionProvider::ROLES_ADMINISTRATION_INTRANET, 'ROLE_DIRECTEUR_ETUDES',
-        ]);
+        return $this->hasPrevisionnelPermissions($subject, $user, self::ROLES_SUPPRESSION);
     }
 
     /** @param string[] $roles */
@@ -148,38 +156,26 @@ class PrevisionnelVoter extends Voter
 
     // ========== Heures Complémentaires (HRS) ==========
 
-    private function canViewHrs(Personnel|Etudiant $user, mixed $subject = null): bool
+    /**
+     * Ligne HRS : rôle dans le département de son diplôme (ou l'établissement) ; une ligne sans diplôme reste au super
+     * administrateur. Sans ligne (contrôle d'écran), le rôle suffit.
+     *
+     * @param string[] $roles
+     */
+    private function canAccessHrs(Personnel|Etudiant $user, array $roles, mixed $subject, bool $lecture = false): bool
     {
         if (!$user instanceof Personnel) {
             return false;
         }
+        if (!$subject instanceof PersonnelEnseignantHrs) {
+            return $this->hasAnyRole($user, $roles, $subject);
+        }
+        if ($lecture && $subject->getPersonnel() === $user) {
+            return true;
+        }
+        $diplome = $subject->getDiplome();
 
-        // Rôles avec accès complet
-        return $this->hasAnyRole($user, [
-            'SUPER_ADMIN',
-            ...CorePermissionProvider::ROLES_ADMINISTRATION_INTRANET,
-            'ROLE_DIRECTEUR_ETUDES',
-            'ROLE_RESP_PARCOURS',
-            'ROLE_PREVISIONNEL_HRS'
-        ], $subject);
-    }
-
-    private function canEditHrs(Personnel|Etudiant $user): bool
-    {
-        return $user instanceof Personnel && $this->hasAnyRole($user, [
-            'SUPER_ADMIN',
-            ...CorePermissionProvider::ROLES_ADMINISTRATION_INTRANET,
-            'ROLE_DIRECTEUR_ETUDES',
-            'ROLE_PREVISIONNEL_HRS'
-        ]);
-    }
-
-    private function canDeleteHrs(Personnel|Etudiant $user): bool
-    {
-        return $user instanceof Personnel && $this->hasAnyRole($user, [
-            'SUPER_ADMIN',
-            ...CorePermissionProvider::ROLES_ADMINISTRATION_INTRANET,
-        ]);
+        return $diplome !== null
+            && $this->effectivePermissionService->hasAnyPermissionInDepartment($user, $roles, $diplome->getDepartement(), $diplome);
     }
 }
-

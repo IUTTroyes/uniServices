@@ -47,16 +47,19 @@ use Symfony\Component\Serializer\Attribute\Groups;
 #[UniqueEntity(fields: ['numeroHarpege'], message: 'Ce code RH est déjà utilisé par un autre personnel.')]
 #[ApiResource(
     operations: [
-        new Get(normalizationContext: ['groups' => ['personnel:detail']]),
+        // Les étudiants ne lisent pas les fiches du personnel (PersonnelVoter::canViewPersonnel).
+        new Get(normalizationContext: ['groups' => ['personnel:detail']], security: "is_granted('CAN_VIEW_PERSONNEL')"),
         new Get(
             uriTemplate: '/count/personnels',
             paginationEnabled: false,
+            security: "is_granted('CAN_VIEW_PERSONNEL')",
             provider: PersonnelCountProvider::class,
         ),
-        new GetCollection(normalizationContext: ['groups' => ['personnel:detail']]),
+        new GetCollection(normalizationContext: ['groups' => ['personnel:detail']], security: "is_granted('CAN_VIEW_PERSONNEL')"),
         new GetCollection(
             uriTemplate: '/liste/personnels',
-            normalizationContext: ['groups' => ['personnel:liste']]
+            normalizationContext: ['groups' => ['personnel:liste']],
+            security: "is_granted('CAN_VIEW_PERSONNEL')",
         ),
         new GetCollection(
             uriTemplate: '/config/personnels',
@@ -144,6 +147,8 @@ class Personnel implements UserInterface, PasswordAuthenticatedUserInterface, Ti
     #[Groups(['personnel:detail', 'personnel:config'])]
     private Collection $assistantDiplome;
 
+    // Coordonnées personnelles : la personne elle-même et ceux qui peuvent modifier sa fiche.
+    #[ApiProperty(security: "is_granted('CAN_EDIT_PERSONNEL', object)")]
     #[ORM\Column(type: Types::JSON, nullable: true)]
     #[Groups(['personnel:detail'])]
     private ?array $adressePersonnelle = null;
@@ -203,6 +208,8 @@ class Personnel implements UserInterface, PasswordAuthenticatedUserInterface, Ti
     #[Groups(['personnel:detail', 'previsionnel_personnel:read', 'previsionnel_all_personnels:read'])]
     private ?int $nbHeuresService = null;
 
+    // Coordonnées personnelles : la personne elle-même et ceux qui peuvent modifier sa fiche.
+    #[ApiProperty(security: "is_granted('CAN_EDIT_PERSONNEL', object)")]
     #[ORM\Column(length: 255, nullable: true)]
     #[Groups(['personnel:detail'])]
     private ?string $mailPerso = null;

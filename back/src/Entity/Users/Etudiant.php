@@ -3,6 +3,7 @@
 namespace App\Entity\Users;
 
 use ApiPlatform\Doctrine\Orm\Filter\SearchFilter;
+use ApiPlatform\Metadata\ApiProperty;
 use ApiPlatform\Metadata\ApiResource;
 use ApiPlatform\Metadata\Get;
 use ApiPlatform\Metadata\GetCollection;
@@ -82,6 +83,7 @@ class Etudiant implements UserInterface, PasswordAuthenticatedUserInterface, Tim
     #[Groups(['etudiant:detail', 'etudiant:light'])]
     private string $mailUniv;
 
+    #[ApiProperty(security: "is_granted('CAN_VIEW_ETUDIANT_SENSIBLE', object)")]
     #[ORM\Column(length: 255, nullable: true)]
     #[Groups(['etudiant:detail', 'etudiant:light', 'etudiant:write'])]
     private ?string $mailPerso = null;
@@ -113,10 +115,12 @@ class Etudiant implements UserInterface, PasswordAuthenticatedUserInterface, Tim
     #[MaxDepth(1)]
     private Collection $scolarites;
 
+    #[ApiProperty(security: "is_granted('CAN_VIEW_ETUDIANT_SENSIBLE', object)")]
     #[ORM\Column(type: Types::JSON, nullable: true)]
     #[Groups(['etudiant:detail', 'etudiant:write'])]
     private ?array $adresseEtudiante = null; //faire un valueobject ?
 
+    #[ApiProperty(security: "is_granted('CAN_VIEW_ETUDIANT_SENSIBLE', object)")]
     #[ORM\Column(type: Types::JSON, nullable: true)]
     #[Groups(['etudiant:detail', 'etudiant:write'])]
     private ?array $adresseParentale = null; //faire un valueobject ?
@@ -133,6 +137,7 @@ class Etudiant implements UserInterface, PasswordAuthenticatedUserInterface, Tim
     #[Groups(['etudiant:detail', 'scolarite-semestre:manage-groupes', 'etudiant:scolarite', 'etudiant:light'])]
     private ?string $num_etudiant = null;
 
+    #[ApiProperty(security: "is_granted('CAN_VIEW_ETUDIANT_SENSIBLE', object)")]
     #[ORM\Column(length: 20, nullable: true)]
     #[Groups(['etudiant:detail', 'etudiant:scolarite'])]
     private ?string $num_ine = null;
@@ -141,10 +146,12 @@ class Etudiant implements UserInterface, PasswordAuthenticatedUserInterface, Tim
     #[Groups(['etudiant:detail'])]
     private ?int $annee_bac = null;
 
+    #[ApiProperty(security: "is_granted('CAN_VIEW_ETUDIANT_SENSIBLE', object)")]
     #[ORM\Column]
     #[Groups(['etudiant:detail'])]
     private ?bool $boursier = null;
 
+    #[ApiProperty(security: "is_granted('CAN_VIEW_ETUDIANT_SENSIBLE', object)")]
     #[ORM\Column(type: Types::TEXT, nullable: true)]
     #[Groups(['etudiant:detail'])]
     private ?string $amenagements_particuliers = null;
@@ -157,18 +164,22 @@ class Etudiant implements UserInterface, PasswordAuthenticatedUserInterface, Tim
     #[Groups(['etudiant:detail'])]
     private ?int $annee_sortie = 0;
 
+    #[ApiProperty(security: "is_granted('CAN_VIEW_ETUDIANT_SENSIBLE', object)")]
     #[ORM\Column(type: Types::DATE_MUTABLE, nullable: true)]
     #[Groups(['etudiant:detail'])]
     private ?\DateTimeInterface $date_naissance = null;
 
+    #[ApiProperty(security: "is_granted('CAN_VIEW_ETUDIANT_SENSIBLE', object)")]
     #[ORM\Column(length: 20, nullable: true)]
     #[Groups(['etudiant:detail', 'etudiant:write', 'etudiant:light'])]
     private ?string $tel1 = null;
 
+    #[ApiProperty(security: "is_granted('CAN_VIEW_ETUDIANT_SENSIBLE', object)")]
     #[ORM\Column(length: 20, nullable: true)]
     #[Groups(['etudiant:detail', 'etudiant:write', 'etudiant:light'])]
     private ?string $tel2 = null;
 
+    #[ApiProperty(security: "is_granted('CAN_VIEW_ETUDIANT_SENSIBLE', object)")]
     #[ORM\Column(length: 150, nullable: true)]
     #[Groups(['etudiant:detail'])]
     private ?string $lieu_naissance = null;

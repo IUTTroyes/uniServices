@@ -3,7 +3,7 @@ import { ref, onMounted, computed } from 'vue';
 import { useRouter } from 'vue-router';
 import { ErrorState, ListSkeleton, ValidatedInput,PermissionGuard} from "@components";
 import { getMessagesService, createMessageService } from '@/service/messageService.js';
-import { getTicketService, updateTicketStatutService } from '@/service/ticketService.js';
+import { getTicketService, updateTicketStatutService, ticketFichierUrl } from '@/service/ticketService.js';
 import {useConfirm} from 'primevue/useconfirm';
 import {getStatutsClasses,getPriorityClasses,priorities,updatePriority} from "@/utils";
 
@@ -170,9 +170,13 @@ onMounted(async () => {
         {{ ticket.description }}
       </div>
 
-      <div v-if="ticket.pieceJointe" class="inline-flex items-center gap-2 px-4 py-2 bg-blue-50 border border-blue-100 rounded text-base text-blue-800">
-        <i class="pi pi-file text-sm"></i>
-        <span>{{ ticket.pieceJointe }}</span>
+      <div v-if="ticket.files_names?.length" class="flex flex-wrap gap-2 mb-6">
+        <a v-for="(fichier, index) in ticket.files_names" :key="fichier" :href="ticketFichierUrl(ticket.id, index)"
+           class="inline-flex items-center gap-2 px-4 py-2 bg-blue-50 border border-blue-100 rounded text-base text-blue-800 hover:underline"
+           :title="`Télécharger ${fichier}`">
+          <i class="pi pi-file text-sm" aria-hidden="true"></i>
+          <span>{{ fichier }}</span>
+        </a>
       </div>
 
       <p>{{ticket.helpdeskMessages?.content}}</p>

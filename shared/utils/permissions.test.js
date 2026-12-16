@@ -31,4 +31,19 @@ describe('permissions composites liées au niveau', () => {
     etat.roles = ['ROLE_CHEF_DEPARTEMENT', 'ROLE_ADMIN_DEPARTEMENT'];
     expect(hasPermission('canManageActualites')).toBe(true);
   });
+
+  it('réserve le prévisionnel du département à la direction et à l’assistant, pas à l’administrateur de l’intranet', () => {
+    etat.roles = ['ROLE_INTRANET_ADMIN'];
+    expect(hasPermission('canViewPrevisionnel')).toBe(false);
+    expect(hasPermission('canManagePrevisionnel')).toBe(false);
+    for (const role of ['ROLE_ASSISTANT', 'ROLE_DIRECTEUR_ETUDES', 'ROLE_ADMIN_DEPARTEMENT']) {
+      etat.roles = [role];
+      expect(hasPermission('canViewPrevisionnel')).toBe(true);
+      expect(hasPermission('canManagePrevisionnel')).toBe(true);
+    }
+    etat.roles = [];
+    etat.etablissement = ['ROLE_PREVISIONNEL_HRS'];
+    expect(hasPermission('canViewPrevisionnel')).toBe(true);
+    expect(hasPermission('canManagePrevisionnel')).toBe(false);
+  });
 });

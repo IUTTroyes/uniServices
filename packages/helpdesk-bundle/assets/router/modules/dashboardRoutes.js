@@ -12,6 +12,6 @@ export default [
         path: 'service',
         component: () => import('@/views/PersonnelService/DashboardServiceView.vue'),
         name: 'DashboardService',
-        meta: { breadcrumb: [{ label: 'DashboardService', route: null}] },
+        meta: { permission: 'isPersonnelService', breadcrumb: [{ label: 'DashboardService', route: null}] },
     },
 ];

@@ -23,6 +23,8 @@ class PostVoter extends Voter
 {
     // Permissions Etudiant
     public const CAN_VIEW_ETUDIANT = 'CAN_VIEW_ETUDIANT';
+    /** Coordonnées, naissance, INE, bourse et aménagements : données que la liste des étudiants ne montre pas à tout le personnel. */
+    public const CAN_VIEW_ETUDIANT_SENSIBLE = 'CAN_VIEW_ETUDIANT_SENSIBLE';
     public const CAN_EDIT_ETUDIANT = 'CAN_EDIT_ETUDIANT';
     public const CAN_DELETE_ETUDIANT = 'CAN_DELETE_ETUDIANT';
 
@@ -66,6 +68,7 @@ class PostVoter extends Voter
 
     private const SUPPORTED_ATTRIBUTES = [
         self::CAN_VIEW_ETUDIANT,
+        self::CAN_VIEW_ETUDIANT_SENSIBLE,
         self::CAN_EDIT_ETUDIANT,
         self::CAN_DELETE_ETUDIANT,
         self::CAN_VIEW_ETUDIANT_SCOLARITE,
@@ -130,6 +133,7 @@ class PostVoter extends Voter
         return match($attribute) {
             // Etudiant
             self::CAN_VIEW_ETUDIANT => $this->canViewEtudiant($subject, $user),
+            self::CAN_VIEW_ETUDIANT_SENSIBLE => $this->canViewEtudiantSensible($subject, $user),
             self::CAN_EDIT_ETUDIANT => $this->canEditEtudiant($subject, $user),
             self::CAN_DELETE_ETUDIANT => $this->canDeleteEtudiant($user),
 
@@ -194,6 +198,29 @@ class PostVoter extends Voter
 
         // Un étudiant peut voir son propre profil
         return $user instanceof Etudiant && $user === $subject;
+    }
+
+    /**
+     * Données sensibles : l'étudiant lui-même, la scolarité et l'administration de l'intranet d'un département
+     * où il a été inscrit (décision du 16/12/2026).
+     */
+    private function canViewEtudiantSensible(mixed $subject, Personnel|Etudiant $user): bool
+    {
+        if (!$subject instanceof Etudiant) {
+            return false;
+        }
+        if ($user instanceof Etudiant) {
+            return $user === $subject;
+        }
+        foreach ($subject->getScolarites() as $scolarite) {
+            if ($this->effectivePermissionService->hasAnyPermissionInDepartment(
+                $user, [...CorePermissionProvider::ROLES_ADMINISTRATION_INTRANET, 'ROLE_SCOLARITE'], $scolarite->getDepartement(),
+            )) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private function canEditEtudiant(mixed $subject, Personnel|Etudiant $user): bool
