@@ -118,7 +118,7 @@ export const RESERVE_SUPER_ADMIN = [
     'Import CSV d\'étudiants et opérations globales.',
     'Suppression des ressources institutionnelles sans département.',
     'Simulation de rôles (aide à la vérification : le serveur applique toujours les droits réels).',
-    'Habilitations d\'instance, attribution des rôles Super administrateur, Administrateur de l\'établissement, Directeur de l\'IUT et Chef des services administratifs, gestion des accès transversale (Configuration → Gestion des accès).',
+    'Habilitations d\'instance, attribution des rôles Super administrateur, Administrateur de l\'établissement, Directeur de l\'IUT et Chef des services administratifs. La Gestion des accès est aussi ouverte à l\'administrateur de l\'établissement, pour son établissement seulement.',
 ];
 
 export const POINTS_VIGILANCE = [
@@ -128,4 +128,6 @@ export const POINTS_VIGILANCE = [
     'Le super administrateur ne s\'attribue qu\'au niveau de l\'instance ; chaque rôle ne s\'attribue qu\'aux niveaux indiqués dans sa portée.',
     'Scolarité et Référent communication s\'attribuent sur le rattachement à l\'établissement et valent dans tous ses départements.',
     'Chef de département, directeur des études, assistant et responsables (notes, absences, EDT) ne s\'attribuent qu\'à un département. Pour agir sur tous les départements d\'un établissement, il faut le rôle Administrateur de l\'établissement.',
+    'Dans les membres d\'une structure, cocher Chef de département ou Responsable de service désigne la direction de la structure. Responsable de parcours exige d\'y choisir au moins un diplôme du département.',
+    'Le chef, le directeur des études et l\'assistant d\'un département attribuent tous les rôles de ce département dans « Ma structure », y compris à eux-mêmes : un assistant peut se nommer chef de département. Ils peuvent aussi retirer du département n\'importe quel membre, direction comprise, même le dernier chef.',
 ];
