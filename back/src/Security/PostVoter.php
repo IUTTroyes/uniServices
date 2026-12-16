@@ -211,7 +211,7 @@ class PostVoter extends Voter
 
             foreach ($departments as $department) {
                 if (!$this->effectivePermissionService->hasAnyPermissionInDepartment(
-                    $user, ['ROLE_CHEF_DEPARTEMENT'], $department,
+                    $user, [...CorePermissionProvider::ROLES_ADMINISTRATION_INTRANET], $department,
                 )) {
                     return false;
                 }
@@ -228,7 +228,7 @@ class PostVoter extends Voter
     {
         return $user instanceof Personnel && $this->hasAnyRole($user, [
             'SUPER_ADMIN',
-            'ROLE_CHEF_DEPARTEMENT'
+            ...CorePermissionProvider::ROLES_ADMINISTRATION_INTRANET
         ]);
     }
 
@@ -240,9 +240,8 @@ class PostVoter extends Voter
         if ($user instanceof Personnel) {
             return $this->effectivePermissionService->hasAnyPermissionInDepartment($user, [
                 'SUPER_ADMIN',
-                'ROLE_CHEF_DEPARTEMENT',
+                ...CorePermissionProvider::ROLES_ADMINISTRATION_INTRANET,
                 'ROLE_SCOLARITE',
-                'ROLE_ASSISTANT',
                 'ROLE_DIRECTEUR_ETUDES',
                 'ROLE_RESP_PARCOURS'
             ], DepartmentScope::fromSubject($subject), $subject);
@@ -262,8 +261,7 @@ class PostVoter extends Voter
         if ($user instanceof Personnel) {
             return $this->effectivePermissionService->hasAnyPermissionForResource($user, [
                 'SUPER_ADMIN',
-                'ROLE_CHEF_DEPARTEMENT',
-                'ROLE_ASSISTANT',
+                ...CorePermissionProvider::ROLES_ADMINISTRATION_INTRANET,
                 'ROLE_DIRECTEUR_ETUDES',
                 'ROLE_RESP_PARCOURS'
             ], $subject);
@@ -276,7 +274,7 @@ class PostVoter extends Voter
     {
         return $user instanceof Personnel && $this->effectivePermissionService->hasAnyPermissionForResource($user, [
             'SUPER_ADMIN',
-            'ROLE_CHEF_DEPARTEMENT'
+            ...CorePermissionProvider::ROLES_ADMINISTRATION_INTRANET
         ], $subject);
     }
 
@@ -288,7 +286,7 @@ class PostVoter extends Voter
         if ($user instanceof Personnel) {
             if ($this->hasAnyRole($user, [
                 'SUPER_ADMIN',
-                'ROLE_CHEF_DEPARTEMENT',
+                ...CorePermissionProvider::ROLES_ADMINISTRATION_INTRANET,
                 'ROLE_RESP_PARCOURS',
                 'ROLE_NOTES_MANAGER',
                 'ROLE_DIRECTEUR_ETUDES'
@@ -327,7 +325,7 @@ class PostVoter extends Voter
 
         return $departmentId !== null && $departmentId === $activeDepartmentId
             && $this->hasAnyRole($user, [
-                'ROLE_CHEF_DEPARTEMENT',
+                ...CorePermissionProvider::ROLES_ADMINISTRATION_INTRANET,
                 'ROLE_RESP_PARCOURS',
                 'ROLE_NOTES_MANAGER',
             ], $subject);
@@ -341,7 +339,7 @@ class PostVoter extends Voter
 
         return $this->effectivePermissionService->hasAnyPermissionForResource($user, [
             'SUPER_ADMIN',
-            'ROLE_CHEF_DEPARTEMENT',
+            ...CorePermissionProvider::ROLES_ADMINISTRATION_INTRANET,
             'ROLE_NOTES_MANAGER'
         ], $subject);
     }
@@ -353,7 +351,7 @@ class PostVoter extends Voter
         if ($user instanceof Personnel) {
             if ($this->effectivePermissionService->hasAnyPermissionInDepartment($user, [
                 'SUPER_ADMIN',
-                'ROLE_CHEF_DEPARTEMENT',
+                ...CorePermissionProvider::ROLES_ADMINISTRATION_INTRANET,
                 'ROLE_RESP_PARCOURS',
                 'ROLE_NOTES_MANAGER',
                 'ROLE_DIRECTEUR_ETUDES'
@@ -392,7 +390,7 @@ class PostVoter extends Voter
         // Rôles avec accès complet
         if ($this->effectivePermissionService->hasAnyPermissionForResource($user, [
             'SUPER_ADMIN',
-            'ROLE_CHEF_DEPARTEMENT',
+            ...CorePermissionProvider::ROLES_ADMINISTRATION_INTRANET,
             'ROLE_RESP_PARCOURS',
             'ROLE_NOTES_MANAGER'
         ], $subject)) {
@@ -414,7 +412,7 @@ class PostVoter extends Voter
     {
         return $user instanceof Personnel && $this->effectivePermissionService->hasAnyPermissionForResource($user, [
             'SUPER_ADMIN',
-            'ROLE_CHEF_DEPARTEMENT',
+            ...CorePermissionProvider::ROLES_ADMINISTRATION_INTRANET,
             'ROLE_NOTES_MANAGER'
         ], $subject);
     }
@@ -427,9 +425,8 @@ class PostVoter extends Voter
             // Département de la ressource : ROLE_SCOLARITE (établissement) lit ceux de son établissement seulement.
             return $this->effectivePermissionService->hasAnyPermissionForResource($user, [
                 'SUPER_ADMIN',
-                'ROLE_CHEF_DEPARTEMENT',
+                ...CorePermissionProvider::ROLES_ADMINISTRATION_INTRANET,
                 'ROLE_SCOLARITE',
-                'ROLE_ASSISTANT',
                 'ROLE_DIRECTEUR_ETUDES'
             ], $subject) || $this->gereAbsencesDuDepartement($user, $subject);
         }
@@ -450,7 +447,7 @@ class PostVoter extends Voter
     {
         return $user instanceof Personnel && $subject instanceof EtudiantAbsence
             && $this->effectivePermissionService->hasAnyPermissionForResource($user, [
-                'ROLE_CHEF_DEPARTEMENT', 'ROLE_DIRECTEUR_ETUDES', 'ROLE_ABSENCE',
+                ...CorePermissionProvider::ROLES_ADMINISTRATION_INTRANET, 'ROLE_DIRECTEUR_ETUDES', 'ROLE_ABSENCE',
             ], $subject);
     }
 
@@ -468,7 +465,7 @@ class PostVoter extends Voter
     {
         return $user instanceof Personnel && $subject instanceof EtudiantAbsence
             && $this->effectivePermissionService->hasAnyPermissionForResource(
-                $user, ['ROLE_CHEF_DEPARTEMENT'], $subject,
+                $user, [...CorePermissionProvider::ROLES_ADMINISTRATION_INTRANET], $subject,
             );
     }
 
@@ -480,9 +477,8 @@ class PostVoter extends Voter
             // Département de la ressource : ROLE_SCOLARITE (établissement) lit ceux de son établissement seulement.
             return $this->effectivePermissionService->hasAnyPermissionForResource($user, [
                 'SUPER_ADMIN',
-                'ROLE_CHEF_DEPARTEMENT',
+                ...CorePermissionProvider::ROLES_ADMINISTRATION_INTRANET,
                 'ROLE_SCOLARITE',
-                'ROLE_ASSISTANT',
                 'ROLE_DIRECTEUR_ETUDES'
             ], $subject) || $this->gereAbsencesDuDepartement($user, $subject);
         }
@@ -512,7 +508,7 @@ class PostVoter extends Voter
 
         if ($user instanceof Personnel) {
             return $this->effectivePermissionService->hasAnyPermissionForResource($user, [
-                'ROLE_CHEF_DEPARTEMENT', 'ROLE_DIRECTEUR_ETUDES', 'ROLE_ABSENCE',
+                ...CorePermissionProvider::ROLES_ADMINISTRATION_INTRANET, 'ROLE_DIRECTEUR_ETUDES', 'ROLE_ABSENCE',
             ], $subject);
         }
 
@@ -524,7 +520,7 @@ class PostVoter extends Voter
     {
         return $user instanceof Personnel && $subject instanceof EtudiantAbsenceJustificatif
             && $this->effectivePermissionService->hasAnyPermissionForResource(
-                $user, ['ROLE_CHEF_DEPARTEMENT'], $subject,
+                $user, [...CorePermissionProvider::ROLES_ADMINISTRATION_INTRANET], $subject,
             );
     }
 
@@ -535,9 +531,8 @@ class PostVoter extends Voter
         if ($user instanceof Personnel) {
             return $this->effectivePermissionService->hasAnyPermissionInDepartment($user, [
                 'SUPER_ADMIN',
-                'ROLE_CHEF_DEPARTEMENT',
+                ...CorePermissionProvider::ROLES_ADMINISTRATION_INTRANET,
                 'ROLE_SCOLARITE',
-                'ROLE_ASSISTANT',
                 'ROLE_DIRECTEUR_ETUDES',
                 'ROLE_RESP_PARCOURS'
             ], DepartmentScope::fromSubject($subject), $subject);
@@ -555,7 +550,7 @@ class PostVoter extends Voter
     {
         return $user instanceof Personnel && $this->effectivePermissionService->hasAnyPermissionForResource($user, [
             'SUPER_ADMIN',
-            'ROLE_CHEF_DEPARTEMENT',
+            ...CorePermissionProvider::ROLES_ADMINISTRATION_INTRANET,
         ], $subject);
     }
 
@@ -563,7 +558,7 @@ class PostVoter extends Voter
     {
         return $user instanceof Personnel && $this->effectivePermissionService->hasAnyPermissionForResource($user, [
             'SUPER_ADMIN',
-            'ROLE_CHEF_DEPARTEMENT'
+            ...CorePermissionProvider::ROLES_ADMINISTRATION_INTRANET
         ], $subject);
     }
 

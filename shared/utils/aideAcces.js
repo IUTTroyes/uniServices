@@ -28,13 +28,15 @@ export const ROLES = [
     { groupe: 'direction', role: 'ROLE_ETAB_ADMIN', libelle: 'Administrateur de l\'établissement', portee: 'Établissement', permet: 'Configuration de son établissement : identité, départements et services, direction, membres, rattachements et habilitations (hors rôles réservés au super administrateur), applications et intégrations (hors URL et clés API). Vaut aussi Chef de département sur tout l\'établissement et Gestion des documents.' },
     { groupe: 'direction', role: 'ROLE_DIRECTEUR_IUT', libelle: 'Directeur de l\'IUT', portee: 'Établissement', permet: 'Inclut Administrateur de l\'établissement. Section « IUT » du tableau de bord ; parc automobile : arbitre les demandes des enseignants, ses propres demandes sont validées d\'office.' },
     { groupe: 'direction', role: 'ROLE_CHEF_SERVICES_ADMINISTRATIFS', libelle: 'Chef des services administratifs', portee: 'Établissement', permet: 'Inclut Administrateur de l\'établissement. Section « IUT » du tableau de bord ; parc automobile : gestion, entretien et arbitrage des demandes des BIATSS.' },
-    { groupe: 'direction', role: 'ROLE_CHEF_DEPARTEMENT', libelle: 'Chef de département', portee: 'Département', permet: 'Dirige et gère le département : structure, personnel, étudiants, scolarité, enseignements, prévisionnel, évaluations, stages, documents, actualités, suppressions. Inclut directeur des études, assistant, notes, absences et emplois du temps. Consulte les questionnaires du département et leurs résultats.' },
+    { groupe: 'direction', role: 'ROLE_CHEF_DEPARTEMENT', libelle: 'Chef de département', portee: 'Département', permet: 'Direction du département. Inclut Administrateur de département (structure, personnel, étudiants, scolarité, enseignements, prévisionnel, évaluations, stages, documents, actualités, suppressions). Consulte les questionnaires du département et leurs résultats.' },
+    { groupe: 'direction', role: 'ROLE_ADMIN_DEPARTEMENT', libelle: 'Administrateur de département', portee: 'Département', permet: 'Administration du département déléguée par le chef, sans être la direction : structure, personnel, étudiants, scolarité, enseignements, prévisionnel, évaluations, stages, documents, actualités, suppressions, rôles du département dans « Ma structure ». Inclut directeur des études, assistant, notes, absences et emplois du temps.' },
     { groupe: 'direction', role: 'ROLE_DIRECTEUR_ETUDES', libelle: 'Directeur des études', portee: 'Département', permet: 'Scolarité, absences, emplois du temps, prévisionnel, plans de cours ; consulte les notes du département. Consulte les questionnaires du département et leurs résultats.' },
     { groupe: 'direction', role: 'ROLE_RESP_PARCOURS', libelle: 'Responsable de parcours', portee: 'Diplômes désignés', permet: 'Scolarité, référentiels APC, notes, évaluations, prévisionnel et plans de cours, uniquement pour ses diplômes. Consulte les résultats des questionnaires qui évaluent des enseignements de ses diplômes.' },
     { groupe: 'direction', role: 'ROLE_RESP_SERVICE', libelle: 'Responsable de service', portee: 'Service', permet: 'Dirige son service : gère ses membres. Désigné par le super administrateur ou l\'administrateur de l\'établissement.' },
 
     { groupe: 'scolarite', role: 'ROLE_SCOLARITE', libelle: 'Scolarité', portee: 'Établissement', permet: 'Consulte, sans les modifier, les dossiers des étudiants de tous les départements de l\'établissement : fiche, scolarité, inscriptions, groupes, absences et justificatifs. Ni notes, ni sous-commissions, ni écriture.' },
-    { groupe: 'scolarite', role: 'ROLE_ASSISTANT', libelle: 'Assistant de formation', portee: 'Département', permet: 'Consulte et complète la scolarité et les absences, consulte le prévisionnel.' },
+    { groupe: 'scolarite', role: 'ROLE_ASSISTANT', libelle: 'Assistant de formation', portee: 'Département', permet: 'Poste administratif du département. Administre l\'intranet du département : maquette, configuration, actualités, fiches des étudiants et des personnels, scolarité, groupes, enseignements, notes, absences, emplois du temps, prévisionnel ; lance les synchronisations ORéOF. Attribue tous les rôles du département dans « Ma structure ». Ni stages, ni documents, ni résultats des questionnaires.' },
+    { groupe: 'scolarite', role: 'ROLE_INTRANET_ADMIN', libelle: 'Administrateur de l\'intranet', portee: 'Département', permet: 'Fonction facultative d\'un enseignant, mêmes droits que l\'assistant de formation dans l\'intranet du département. Dans « Ma structure », n\'attribue que les rôles de l\'intranet : ni la direction, ni l\'administrateur de département, ni les rôles des autres modules.' },
     { groupe: 'scolarite', role: 'ROLE_NOTES_MANAGER', libelle: 'Responsable des notes', portee: 'Département', permet: 'Voit et saisit toutes les évaluations et notes du département.' },
     { groupe: 'scolarite', role: 'ROLE_ABSENCE', libelle: 'Responsable des absences', portee: 'Département', permet: 'Consulte, saisit et modifie les absences et les justificatifs de son département, sans pouvoir les supprimer.' },
     { groupe: 'scolarite', role: 'ROLE_EDT', libelle: 'Responsable des emplois du temps', portee: 'Département', permet: 'Crée et modifie les cours, contraintes, créneaux et progression de l\'emploi du temps.' },
@@ -96,27 +98,28 @@ export function filtrerRoles(texte) {
 }
 
 /** Vue d'ensemble (super administrateur) : domaines x rôles. ● écriture, ○ lecture, — aucun accès. */
-export const MATRICE_COLONNES = ['Chef dépt', 'Dir. études', 'Resp. parcours', 'Scolarité (étab.)', 'Assistant', 'Notes', 'Enseignant'];
+export const MATRICE_COLONNES = ['Chef dépt', 'Dir. études', 'Resp. parcours', 'Scolarité (étab.)', 'Assistant, admin. intranet', 'Notes', 'Enseignant'];
 export const MATRICE = [
-    { domaine: 'Structure du département', valeurs: ['●', '● années, semestres, groupes', '● ses diplômes', '○', '● groupes', '○', '○'] },
-    { domaine: 'Fiche d\'un personnel', valeurs: ['●', '—', '—', '—', '—', '—', '—'] },
-    { domaine: 'Étudiants (fiche)', valeurs: ['●', '○', '○', '○', '○', '○', '○'] },
+    { domaine: 'Structure du département', valeurs: ['●', '● années, semestres, groupes', '● ses diplômes', '○', '●', '○', '○'] },
+    { domaine: 'Fiche d\'un personnel', valeurs: ['●', '—', '—', '—', '● sans catégorie', '—', '—'] },
+    { domaine: 'Étudiants (fiche)', valeurs: ['●', '○', '○', '○', '●', '○', '○'] },
     { domaine: 'Scolarité', valeurs: ['●', '●', '●', '○', '●', '—', '—'] },
-    { domaine: 'Évaluations', valeurs: ['●', '○', '●', '—', '—', '●', 'les siennes'] },
-    { domaine: 'Notes', valeurs: ['●', '○', '●', '—', '—', '●', 'les siennes'] },
-    { domaine: 'Absences et justificatifs', valeurs: ['●', '●', '—', '○', '○', '—', '—'] },
-    { domaine: 'Enseignements, UE', valeurs: ['●', '●', '●', '—', '—', '—', '—'] },
-    { domaine: 'APC (référentiels)', valeurs: ['●', '—', '●', '—', '—', '—', '—'] },
-    { domaine: 'Prévisionnel', valeurs: ['●', '●', '●', '—', '○', '—', 'ses heures'] },
-    { domaine: 'Plans de cours', valeurs: ['●', '●', '●', '—', '—', '—', 'les siens'] },
+    { domaine: 'Évaluations', valeurs: ['●', '○', '●', '—', '●', '●', 'les siennes'] },
+    { domaine: 'Notes', valeurs: ['●', '○', '●', '—', '●', '●', 'les siennes'] },
+    { domaine: 'Absences et justificatifs', valeurs: ['●', '●', '—', '○', '●', '—', '—'] },
+    { domaine: 'Enseignements, UE', valeurs: ['●', '●', '●', '—', '●', '—', '—'] },
+    { domaine: 'APC (référentiels)', valeurs: ['●', '—', '●', '—', '●', '—', '—'] },
+    { domaine: 'Prévisionnel', valeurs: ['●', '●', '●', '—', '●', '—', 'ses heures'] },
+    { domaine: 'Plans de cours', valeurs: ['●', '●', '●', '—', '●', '—', 'les siens'] },
     { domaine: 'Questionnaires (résultats)', valeurs: ['○', '○', '○ ses diplômes', '—', '—', '—', '—'] },
-    { domaine: 'Documents et actualités', valeurs: ['●', '—', '—', '—', '—', '—', '—'] },
+    { domaine: 'Documents', valeurs: ['●', '—', '—', '—', '—', '—', '—'] },
+    { domaine: 'Actualités du département', valeurs: ['●', '—', '—', '—', '●', '—', '—'] },
 ];
 
 export const RESERVE_SUPER_ADMIN = [
     'Configuration commune à tous les établissements, création et suppression d\'établissements, URL et clés API des intégrations, années universitaires, modèles de mails, planificateur.',
     'Import CSV d\'étudiants et opérations globales.',
-    'Suppression des ressources institutionnelles sans département.',
+    'Suppression des ressources institutionnelles sans département, et du contenu alimenté par la synchronisation avec les outils externes : diplômes, PN, années, semestres, UE, enseignements, groupes, référentiels de compétences.',
     'Simulation de rôles (aide à la vérification : le serveur applique toujours les droits réels).',
     'Habilitations d\'instance, attribution des rôles Super administrateur, Administrateur de l\'établissement, Directeur de l\'IUT et Chef des services administratifs. La Gestion des accès est aussi ouverte à l\'administrateur de l\'établissement, pour son établissement seulement.',
 ];
@@ -129,5 +132,5 @@ export const POINTS_VIGILANCE = [
     'Scolarité et Référent communication s\'attribuent sur le rattachement à l\'établissement et valent dans tous ses départements.',
     'Chef de département, directeur des études, assistant et responsables (notes, absences, EDT) ne s\'attribuent qu\'à un département. Pour agir sur tous les départements d\'un établissement, il faut le rôle Administrateur de l\'établissement.',
     'Dans les membres d\'une structure, cocher Chef de département ou Responsable de service désigne la direction de la structure. Responsable de parcours exige d\'y choisir au moins un diplôme du département.',
-    'Le chef, le directeur des études et l\'assistant d\'un département attribuent tous les rôles de ce département dans « Ma structure », y compris à eux-mêmes : un assistant peut se nommer chef de département. Ils peuvent aussi retirer du département n\'importe quel membre, direction comprise, même le dernier chef.',
+    'Le chef, l\'administrateur de département, le directeur des études et l\'assistant d\'un département attribuent tous les rôles de ce département dans « Ma structure », y compris à eux-mêmes : un assistant peut se nommer chef de département. Ils peuvent aussi retirer du département n\'importe quel membre, direction comprise, même le dernier chef. L\'administrateur de l\'intranet n\'y attribue que les rôles de l\'intranet.',
 ];

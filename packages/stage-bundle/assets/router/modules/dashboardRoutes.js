@@ -81,7 +81,7 @@ export default [
         component: () => import('@/views/Configuration/StageConfigurationView.vue'),
         name: 'StageConfiguration',
         meta: {
-            permission: 'isChefDepartement',
+            permission: 'isAdminDepartement',
             breadcrumb: [
                 { label: 'Dashboard', route: '/stage' },
                 { label: 'Configuration', route: null, icon: 'pi pi-sliders-h' }

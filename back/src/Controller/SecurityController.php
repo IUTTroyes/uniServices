@@ -3,6 +3,7 @@
 namespace App\Controller;
 
 use App\ApiDto\Security\ResetPasswordDto;
+use App\Security\CorePermissionProvider;
 use App\Entity\ResetToken;
 use App\Repository\EtudiantRepository;
 use App\Repository\PersonnelRepository;
@@ -297,7 +298,7 @@ class SecurityController extends AbstractController
             }
             if ($selected !== null) {
                 foreach ($departementsRepository->findBy(['etablissement' => $selected]) as $department) {
-                    if ($effectivePermissionService->isSuperAdmin($user) || $effectivePermissionService->hasAnyPermissionInDepartment($user, ['ROLE_CHEF_DEPARTEMENT', 'ROLE_SCOLARITE', 'ROLE_ASSISTANT', 'ROLE_NOTES_MANAGER', 'ROLE_EDT', 'ROLE_REFERENT_PORTFOLIO', 'ROLE_STAGE_MANAGER'], $department)) {
+                    if ($effectivePermissionService->isSuperAdmin($user) || $effectivePermissionService->hasAnyPermissionInDepartment($user, [...CorePermissionProvider::ROLES_ADMINISTRATION_INTRANET, 'ROLE_SCOLARITE', 'ROLE_NOTES_MANAGER', 'ROLE_EDT', 'ROLE_REFERENT_PORTFOLIO', 'ROLE_STAGE_MANAGER'], $department)) {
                         if (!in_array($department->getId(), array_column($departmentsData, 'id'), true)) $departmentsData[] = ['id' => $department->getId(), 'libelle' => $department->getLibelle(), 'couleur' => $department->getCouleur(), 'actif' => $department->isActif(), 'defaut' => false];
                     }
                 }

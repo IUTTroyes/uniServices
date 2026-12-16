@@ -216,12 +216,12 @@ class EdtVoter extends Voter
 
     private function canEditProgression(mixed $subject, Personnel|Etudiant $user): bool
     {
-        return $this->progressionPermission($subject, $user, ['ROLE_CHEF_DEPARTEMENT', 'ROLE_DIRECTEUR_ETUDES', 'ROLE_EDT']);
+        return $this->progressionPermission($subject, $user, [...CorePermissionProvider::ROLES_ADMINISTRATION_INTRANET, 'ROLE_DIRECTEUR_ETUDES', 'ROLE_EDT']);
     }
 
     private function canDeleteProgression(mixed $subject, Personnel|Etudiant $user): bool
     {
-        return $this->progressionPermission($subject, $user, ['ROLE_CHEF_DEPARTEMENT']);
+        return $this->progressionPermission($subject, $user, [...CorePermissionProvider::ROLES_ADMINISTRATION_INTRANET]);
     }
 
     private function progressionPermission(mixed $subject, Personnel|Etudiant $user, array $roles): bool

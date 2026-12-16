@@ -148,16 +148,16 @@ const actions = [
     <PermissionGuard permission="isEnseignant">
       <EnseignantDashboardSection />
     </PermissionGuard>
-    <PermissionGuard :permission="['isAbsence', 'isChefDepartement', 'isDirecteurEtudes']">
+    <PermissionGuard :permission="['isAbsence', 'isAdminDepartement', 'isDirecteurEtudes']">
       <AbsencesDashboardSection />
     </PermissionGuard>
-    <PermissionGuard :permission="['isNote', 'isChefDepartement', 'isDirecteurEtudes']">
+    <PermissionGuard :permission="['isNote', 'isAdminDepartement', 'isDirecteurEtudes']">
       <NotesDashboardSection />
     </PermissionGuard>
     <PermissionGuard permission="isEdusign">
       <EdusignDashboardSection />
     </PermissionGuard>
-    <PermissionGuard :permission="['isChefDepartement', 'isDirecteurEtudes', 'isScolarite', 'isAssistant']">
+    <PermissionGuard :permission="['canAdministrerIntranet', 'isDirecteurEtudes', 'isScolarite']">
       <IntranetDashboardSection section="formations" title="Les formations du département" icon="pi pi-graduation-cap" />
     </PermissionGuard>
     <PermissionGuard permission="isDirectionIut">

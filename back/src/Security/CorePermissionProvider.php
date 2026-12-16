@@ -11,6 +11,14 @@ use App\Security\PermissionDefinition as D;
  */
 class CorePermissionProvider implements PermissionProviderInterface
 {
+    /**
+     * Administration de l'intranet d'un département (décision du 16/12/2026) : l'administrateur de département (et le chef,
+     * qui en hérite), l'assistant de formation et l'administrateur de l'intranet. Les voters de l'intranet testent cette
+     * liste ; les autres modules (stages, documents, questionnaires…) testent ROLE_ADMIN_DEPARTEMENT seul.
+     * L'assistant et l'administrateur de l'intranet sont deux rôles distincts, aux droits identiques pour l'instant.
+     */
+    public const ROLES_ADMINISTRATION_INTRANET = ['ROLE_ADMIN_DEPARTEMENT', 'ROLE_ASSISTANT', 'ROLE_INTRANET_ADMIN'];
+
     public function getPermissions(): array
     {
         return [
@@ -25,14 +33,30 @@ class CorePermissionProvider implements PermissionProviderInterface
 
             // Département uniquement (décision du 14/12/2026). Le chef n'hérite pas de SCOLARITE
             // (lecture d'établissement) : les écritures sur les dossiers étudiants lui sont accordées nommément par les voters.
+            // La direction du département (StructureMembres::ROLE_DIRECTION_DEPARTEMENT) : tous les droits de
+            // l'administrateur de département, plus la qualité de direction.
             new D('intranet.chef_departement', 'ROLE_CHEF_DEPARTEMENT', 'Chef de département', 'intranet', [
+                'ROLE_ADMIN_DEPARTEMENT',
+            ], niveaux: [D::DEPARTEMENT], groupe: 'direction'),
+            // Administration du département déléguée par le chef (décision du 16/12/2026) : mêmes droits que le chef,
+            // sans être la direction. Les voters testent ce rôle pour les droits d'administration du département.
+            new D('intranet.admin_departement', 'ROLE_ADMIN_DEPARTEMENT', 'Administrateur de département', 'intranet', [
                 'ROLE_DIRECTEUR_ETUDES', 'ROLE_ASSISTANT', 'ROLE_NOTES_MANAGER', 'ROLE_ABSENCE', 'ROLE_EDT',
             ], niveaux: [D::DEPARTEMENT], groupe: 'direction'),
             // Lectures du département (scolarité, notes, absences, prévisionnel, progression EDT) : reprises de l'ancien ROLE_PERMANENT.
             new D('intranet.directeur_etudes', 'ROLE_DIRECTEUR_ETUDES', 'Directeur des études', 'intranet', niveaux: [D::DEPARTEMENT], groupe: 'direction'),
             // Limité aux diplômes désignés sur l'affectation de département.
             new D('intranet.resp_parcours', 'ROLE_RESP_PARCOURS', 'Responsable de parcours', 'intranet', niveaux: [D::DEPARTEMENT], groupe: 'direction'),
-            new D('intranet.assistant', 'ROLE_ASSISTANT', 'Assistant de formation', 'intranet', niveaux: [D::DEPARTEMENT], groupe: 'pedagogie'),
+            // Administration de l'intranet du département (ROLES_ADMINISTRATION_INTRANET) : poste BIATSS du département.
+            // Attribue tous les rôles du département dans « Ma structure ».
+            new D('intranet.assistant', 'ROLE_ASSISTANT', 'Assistant de formation', 'intranet', [
+                'ROLE_NOTES_MANAGER', 'ROLE_ABSENCE', 'ROLE_EDT',
+            ], niveaux: [D::DEPARTEMENT], groupe: 'pedagogie'),
+            // Administration de l'intranet du département (ROLES_ADMINISTRATION_INTRANET) : fonction facultative d'un enseignant.
+            // N'attribue dans « Ma structure » que les rôles de l'intranet, hors direction et administrateur de département.
+            new D('intranet.intranet_admin', 'ROLE_INTRANET_ADMIN', 'Administrateur de l’intranet', 'intranet', [
+                'ROLE_NOTES_MANAGER', 'ROLE_ABSENCE', 'ROLE_EDT',
+            ], niveaux: [D::DEPARTEMENT], groupe: 'pedagogie'),
             new D('intranet.notes_manager', 'ROLE_NOTES_MANAGER', 'Responsable des notes', 'intranet', niveaux: [D::DEPARTEMENT], groupe: 'pedagogie'),
             new D('intranet.absences', 'ROLE_ABSENCE', 'Responsable des absences', 'intranet', niveaux: [D::DEPARTEMENT], groupe: 'pedagogie'),
             new D('intranet.edt', 'ROLE_EDT', 'Responsable des emplois du temps', 'intranet', niveaux: [D::DEPARTEMENT], groupe: 'pedagogie'),
