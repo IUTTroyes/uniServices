@@ -5,7 +5,7 @@ import { hasPermission } from "@utils/permissions";
 
 // Accès : super administrateur ou administrateur d'établissement (ROLE_ETAB_ADMIN, limité par le serveur à ses établissements).
 // Restent au super administrateur les écrans communs à l'installation : configuration commune, années universitaires,
-// gestion des accès transversale, modèles de mails et planificateur.
+// modèles de mails et planificateur. La gestion des accès personnels est ouverte à l'administrateur, pour son établissement.
 const isSuperAdmin = computed(() => hasPermission('isSuperAdmin'));
 
 const panelMenuEtablissementItems = computed(() => [
@@ -14,7 +14,7 @@ const panelMenuEtablissementItems = computed(() => [
 ]);
 
 const panelMenuUserItems = computed(() => [
-  ...(isSuperAdmin.value ? [{ label: 'Gestion des accès personnels', icon: 'pi pi-users', route: '/auth/configuration/gestion-acces' }] : []),
+  { label: 'Gestion des accès personnels', icon: 'pi pi-users', route: '/auth/configuration/gestion-acces' },
   { label: 'Gestion des accès étudiants', icon: 'pi pi-graduation-cap', route: '/auth/configuration/gestion-acces-etudiants' },
   { label: 'Rôles et accès (aide)', icon: 'pi pi-question-circle', route: '/auth/configuration/aide-acces' },
 ]);

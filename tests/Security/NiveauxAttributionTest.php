@@ -77,7 +77,7 @@ final class NiveauxAttributionTest extends TestCase
     {
         $persist = $this->createMock(ProcessorInterface::class);
         $persist->expects(self::once())->method('process')->willReturnArgument(0);
-        $processeur = new AffectationDepartementWriteProcessor($this->registry, $persist);
+        $processeur = new AffectationDepartementWriteProcessor($this->registry, $persist, $this->createMock(\Symfony\Bundle\SecurityBundle\Security::class), $this->permissions, new \App\Organisation\ModuleCatalog(array_fill_keys(array_keys(\App\Organisation\ModuleCatalog::MODULES), true)));
         $affectation = (new StructureDepartementPersonnel())->setPermissions(['ROLE_EDT', 'ROLE_TEACHER']);
         $processeur->process($affectation, new Patch());
         self::assertSame(['ROLE_EDT'], $affectation->getPermissions());
@@ -90,6 +90,11 @@ final class NiveauxAttributionTest extends TestCase
                 self::assertTrue(true);
             }
         }
+
+        // Packages : seuls les modules installés, comme pour les membres d'une structure.
+        $this->expectException(BadRequestHttpException::class);
+        $this->expectExceptionMessage('Module invalide.');
+        $processeur->process((new StructureDepartementPersonnel())->setPackages(['intranet', 'inconnu']), new Patch());
     }
 
     public function testHeuresDuPrevisionnelSurLeRattachementDEtablissement(): void

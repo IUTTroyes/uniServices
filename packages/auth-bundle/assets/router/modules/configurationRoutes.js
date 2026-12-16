@@ -118,7 +118,8 @@ export default [
     component: GestionAccesView,
     name: 'gestion-acces',
     meta: {
-      permission: 'isSuperAdmin',
+      // Super administrateur, ou administrateur de l'établissement (limité par le serveur à son établissement).
+      permission: 'canAccessConfiguration',
       breadcrumb: [{ label: 'Portail', route: '/portail' }, {
         label: 'Configuration',
         route: '/configuration'

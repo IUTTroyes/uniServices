@@ -50,8 +50,11 @@ use Symfony\Component\Validator\Context\ExecutionContextInterface;
             denormalizationContext: ['groups' => ['departement_personnel:write']],
             processor: \App\State\Processor\Structure\AffectationDepartementWriteProcessor::class,
         ),
+        // Super administrateur, ou ROLE_ETAB_ADMIN de l'établissement du département, avant et après dénormalisation ;
+        // AffectationDepartementWriteProcessor protège les rôles réservés au super administrateur.
         new Patch(
-            security: "is_granted('SUPER_ADMIN')",
+            security: "is_granted('SUPER_ADMIN') or (object.getDepartement() !== null and is_granted('ETABLISSEMENT_CONFIGURER', object.getDepartement().getEtablissement()))",
+            securityPostDenormalize: "is_granted('SUPER_ADMIN') or (object.getDepartement() !== null and is_granted('ETABLISSEMENT_CONFIGURER', object.getDepartement().getEtablissement()) and object.getPersonnel() === previous_object.getPersonnel())",
             normalizationContext: ['groups' => ['departement_personnel:read']],
             denormalizationContext: ['groups' => ['departement_personnel:write']],
             processor: \App\State\Processor\Structure\AffectationDepartementWriteProcessor::class,
