@@ -23,8 +23,9 @@ const compositePermissions = {
   canViewPersonnelDetails: ['isChefDepartement', 'isAssistant', 'isDirecteurEtudes'],
   canEditPersonnelDetails: ['isChefDepartement'],
   canViewNotes: ['isNote', 'isChefDepartement', 'isRespParcours', 'isDirecteurEtudes'],
-  // Gestion des membres d'une structure : direction du département ou du service (contrôlé aussi par le serveur).
-  canManageStructureMembers: ['isChefDepartement', 'isRespService'],
+  // « Ma structure » : direction d'une structure, gestionnaires d'un département (chef, directeur des études, assistant)
+  // et administrateur de l'établissement ; le serveur (StructureMembresVoter) vérifie la structure.
+  canManageStructureMembers: ['isChefDepartement', 'isDirecteurEtudes', 'isAssistant', 'isRespService', 'isEtabAdmin'],
   // Menu Configuration : super administrateur ou administrateur d'établissement (ROLE_ETAB_ADMIN) ; le serveur limite à son établissement.
   canAccessConfiguration: ['isSuperAdmin', 'isEtabAdmin'],
   canEditAbsences: ['isAbsence'],

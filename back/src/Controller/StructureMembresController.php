@@ -36,12 +36,13 @@ final class StructureMembresController extends AbstractController
     {
         $user = $this->getUser();
         if (!$user instanceof Personnel) return $this->json([]);
+        $structures = $this->membres->structuresGerees($user, $this->permissions->etablissementsAdministres($user));
         return $this->json(array_map(static fn ($s) => [
             'id' => $s->getId(),
             'type' => StructureMembres::type($s),
             'libelle' => $s->getLibelle(),
             'etablissement' => ['id' => $s->getEtablissement()?->getId(), 'libelle' => $s->getEtablissement()?->getLibelle()],
-        ], $this->membres->structuresDirigees($user)));
+        ], $structures));
     }
 
     #[Route('/api/organisation/structures/{type}/{id}/membres', methods: ['GET'], requirements: ['type' => self::TYPE, 'id' => '\d+'])]
@@ -57,6 +58,10 @@ final class StructureMembresController extends AbstractController
             'adminEtablissement' => $this->administre($structure),
             'rolesSuperAdminSeul' => UserEffectivePermissionService::ROLES_SUPER_ADMIN_SEUL,
             'membres' => $this->membres->membres($structure),
+            // Diplômes du département, proposés au responsable de parcours.
+            'diplomes' => $structure instanceof \App\Entity\Structure\StructureDepartement
+                ? array_values(array_map(static fn ($d) => ['id' => $d->getId(), 'libelle' => $d->getLibelle()], $structure->getStructureDiplomes()->toArray()))
+                : [],
         ]);
     }
 
@@ -77,8 +82,9 @@ final class StructureMembresController extends AbstractController
         $data = $request->toArray();
         $permissions = $data['permissions'] ?? [];
         $packages = $data['packages'] ?? [];
-        if (!is_array($permissions) || !is_array($packages)) throw new \Symfony\Component\HttpKernel\Exception\BadRequestHttpException('Listes attendues.');
-        $this->membres->enregistrerMembre($structure, $membre, $permissions, $packages, $this->estSuperAdmin(), $this->administre($structure));
+        $diplomes = $data['responsableParcoursDiplomes'] ?? [];
+        if (!is_array($permissions) || !is_array($packages) || !is_array($diplomes)) throw new \Symfony\Component\HttpKernel\Exception\BadRequestHttpException('Listes attendues.');
+        $this->membres->enregistrerMembre($structure, $membre, $permissions, $packages, $this->estSuperAdmin(), $this->administre($structure), $diplomes);
         $this->em->flush();
         return $this->json($this->membres->membres($structure));
     }
@@ -123,11 +129,16 @@ final class StructureMembresController extends AbstractController
         ));
     }
 
-    /** ROLE_ETAB_ADMIN sur l'établissement de la structure (hors super administrateur). */
+    /**
+     * Gestionnaire de la structure (hors super administrateur) : ROLE_ETAB_ADMIN de son établissement, ou pour un
+     * département, chef, directeur des études ou assistant de ce département (StructureMembres::gereDepartement()).
+     * Il attribue tous les rôles du niveau, sauf ceux du super administrateur.
+     */
     private function administre(\App\Entity\Structure\StructureDepartement|\App\Entity\Structure\StructureService $structure): bool
     {
         $user = $this->getUser();
-        return $user instanceof Personnel && $this->permissions->estAdminEtablissement($user, $structure->getEtablissement());
+        return $user instanceof Personnel && ($this->permissions->estAdminEtablissement($user, $structure->getEtablissement())
+            || ($structure instanceof \App\Entity\Structure\StructureDepartement && $this->membres->gereDepartement($user, $structure)));
     }
 
     private function estSuperAdmin(): bool
