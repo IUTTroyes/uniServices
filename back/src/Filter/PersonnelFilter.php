@@ -7,6 +7,7 @@ use ApiPlatform\Doctrine\Orm\Util\QueryNameGeneratorInterface;
 use ApiPlatform\Metadata\BackwardCompatibleFilterDescriptionTrait;
 use ApiPlatform\Metadata\Operation;
 use Doctrine\ORM\QueryBuilder;
+use App\Entity\Structure\StructureDepartementPersonnel;
 use App\Enum\CategoriePersonnelEnum;
 use IntranetBundle\Entity\Previsionnel\Previsionnel;
 
@@ -44,6 +45,13 @@ class PersonnelFilter implements FilterInterface
 
         $alias = $queryBuilder->getRootAliases()[0];
 
+        if ('departement' === $property && 'aucun' === $value) {
+            // Personnels sans aucune affectation de département (Gestion des accès, « Sans département »).
+            $sansAlias = $queryNameGenerator->generateJoinAlias('sansDepartement');
+            $queryBuilder->andWhere(sprintf('NOT EXISTS (SELECT 1 FROM %s %s WHERE %s.personnel = %s)',
+                StructureDepartementPersonnel::class, $sansAlias, $sansAlias, $alias));
+            return;
+        }
         if ('departement' === $property) {
             $departementPersonnelAlias = $queryNameGenerator->generateJoinAlias('departementPersonnels');
             $departementAlias = $queryNameGenerator->generateJoinAlias('departement');

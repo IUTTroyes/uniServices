@@ -25,6 +25,9 @@ const getPersonnelsService = async (params, scope = '', showToast = false) => {
             if (apiParams.filters.username) {
                 apiParams['username'] = apiParams.filters.username.value;
             }
+            if (apiParams.filters.departement?.value != null) {
+                apiParams['departement'] = apiParams.filters.departement.value;
+            }
         }
 
         if (Array.isArray(apiParams.sort) && apiParams.sort.length > 0) {
