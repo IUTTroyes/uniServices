@@ -20,7 +20,7 @@ const helpdeskMenu = {
       label: 'Configuration',
       icon: 'pi pi-fw pi-sliders-h',
       to: '/helpdesk/configuration',
-      permission: 'isChefDepartement'
+      permission: 'isAdminDepartement'
     }
   ]
 };
@@ -96,7 +96,7 @@ export default {
           name: 'helpdesk_configuration',
           component: () => import('./views/Configuration/HelpdeskConfigurationView.vue'),
           meta: {
-            permission: 'isChefDepartement',
+            permission: 'isAdminDepartement',
             breadcrumb: [{ label: 'Dashboard', route: '/helpdesk/' }, {
               label: 'Configuration',
               route: null,

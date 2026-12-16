@@ -74,7 +74,7 @@ class PersonnelVoter extends Voter
             self::CAN_VIEW_PERSONNEL => $this->canViewPersonnel($subject, $user),
             self::CAN_EDIT_PERSONNEL => $this->canEditPersonnel($subject, $user),
             self::CAN_EDIT_PERSONNEL_CATEGORIE => $user instanceof Personnel && $subject instanceof Personnel
-                && $this->hasPersonnelPermissions($user, $subject, ['ROLE_CHEF_DEPARTEMENT']),
+                && $this->hasPersonnelPermissions($user, $subject, ['ROLE_ADMIN_DEPARTEMENT']),
             self::CAN_DELETE_PERSONNEL => $this->canDeletePersonnel($subject, $user),
 
             // Département-Personnel
@@ -110,13 +110,15 @@ class PersonnelVoter extends Voter
     private function canEditPersonnel(mixed $subject, Personnel|Etudiant $user): bool
     {
         return $user instanceof Personnel && $subject instanceof Personnel
-            && ($subject === $user || $this->hasPersonnelPermissions($user, $subject, ['ROLE_CHEF_DEPARTEMENT']));
+            // Fiche du personnel dans ses départements : administration de l'intranet. Catégorie et suppression du
+            // compte restent à l'administrateur de département.
+            && ($subject === $user || $this->hasPersonnelPermissions($user, $subject, CorePermissionProvider::ROLES_ADMINISTRATION_INTRANET));
     }
 
     private function canDeletePersonnel(mixed $subject, Personnel|Etudiant $user): bool
     {
         return $user instanceof Personnel && $subject instanceof Personnel
-            && $this->hasPersonnelPermissions($user, $subject, ['ROLE_CHEF_DEPARTEMENT']);
+            && $this->hasPersonnelPermissions($user, $subject, ['ROLE_ADMIN_DEPARTEMENT']);
     }
 
     /** @param string[] $roles */

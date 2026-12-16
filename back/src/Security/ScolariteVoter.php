@@ -107,16 +107,16 @@ class ScolariteVoter extends Voter
     {
         return $user instanceof Personnel && $subject instanceof ScolEnseignement
             && $this->effectivePermissionService->hasAnyPermissionForTeaching($user, $subject, [
-                'ROLE_CHEF_DEPARTEMENT',
+                ...CorePermissionProvider::ROLES_ADMINISTRATION_INTRANET,
                 'ROLE_RESP_PARCOURS',
                 'ROLE_DIRECTEUR_ETUDES',
             ]);
     }
 
+    /** Contenu de la maquette synchronisé avec les outils externes : super administrateur seulement (décision du 16/12/2026). */
     private function canDeleteEnseignement(Personnel|Etudiant $user, mixed $subject): bool
     {
-        return $user instanceof Personnel && $subject instanceof ScolEnseignement
-            && $this->effectivePermissionService->hasAnyPermissionForTeaching($user, $subject, ['ROLE_CHEF_DEPARTEMENT']);
+        return $this->isSuperAdmin($user);
     }
 
     // ========== EnseignementUe ==========
@@ -130,17 +130,15 @@ class ScolariteVoter extends Voter
     {
         return $user instanceof Personnel && $this->effectivePermissionService->hasAnyPermissionForResource($user, [
             'SUPER_ADMIN',
-            'ROLE_CHEF_DEPARTEMENT',
+            ...CorePermissionProvider::ROLES_ADMINISTRATION_INTRANET,
             'ROLE_RESP_PARCOURS'
         ], $subject);
     }
 
+    /** Contenu de la maquette synchronisé avec les outils externes : super administrateur seulement (décision du 16/12/2026). */
     private function canDeleteEnseignementUe(Personnel|Etudiant $user, mixed $subject): bool
     {
-        return $user instanceof Personnel && $this->effectivePermissionService->hasAnyPermissionForResource($user, [
-            'SUPER_ADMIN',
-            'ROLE_CHEF_DEPARTEMENT'
-        ], $subject);
+        return $this->isSuperAdmin($user);
     }
 
     // ========== Bac ==========

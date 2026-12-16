@@ -19,7 +19,7 @@ const stageMenu = {
       label: 'Configuration',
       icon: 'pi pi-fw pi-sliders-h',
       to: '/stage/configuration',
-      permission: 'isChefDepartement'
+      permission: 'isAdminDepartement'
     }
   ]
 };

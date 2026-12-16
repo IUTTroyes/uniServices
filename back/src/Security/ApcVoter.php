@@ -108,16 +108,19 @@ class ApcVoter extends Voter
             self::CAN_EDIT_APC_AC => $user instanceof Personnel
                 && $this->effectivePermissionService->hasAnyPermissionForResource($user, [
                     'SUPER_ADMIN',
-                    'ROLE_CHEF_DEPARTEMENT',
+                    ...CorePermissionProvider::ROLES_ADMINISTRATION_INTRANET,
                     'ROLE_RESP_PARCOURS',
                 ], $subject),
 
+            // Référentiel, compétences, niveaux et apprentissages critiques viennent de la synchronisation OréBut :
+            // suppression réservée au super administrateur, déjà accordée plus haut (décision du 16/12/2026).
             self::CAN_DELETE_APC_REFERENTIEL,
             self::CAN_DELETE_APC_COMPETENCE,
             self::CAN_DELETE_APC_NIVEAU,
-            self::CAN_DELETE_APC_PARCOURS,
-            self::CAN_DELETE_APC_AC => $user instanceof Personnel
-                && $this->effectivePermissionService->hasAnyPermissionForResource($user, ['ROLE_CHEF_DEPARTEMENT'], $subject),
+            self::CAN_DELETE_APC_AC => false,
+
+            self::CAN_DELETE_APC_PARCOURS => $user instanceof Personnel
+                && $this->effectivePermissionService->hasAnyPermissionForResource($user, [...CorePermissionProvider::ROLES_ADMINISTRATION_INTRANET], $subject),
 
             default => false,
         };

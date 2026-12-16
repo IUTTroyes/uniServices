@@ -3,6 +3,7 @@
 namespace App\Doctrine;
 
 use ApiPlatform\Doctrine\Orm\Extension\QueryCollectionExtensionInterface;
+use App\Security\CorePermissionProvider;
 use ApiPlatform\Doctrine\Orm\Util\QueryNameGeneratorInterface;
 use ApiPlatform\Metadata\Operation;
 use App\Entity\Etudiant\EtudiantNote;
@@ -70,8 +71,8 @@ final class DepartmentCollectionAccessExtension implements QueryCollectionExtens
         }
 
         $roles = $resourceClass === EtudiantNote::class
-            ? ['ROLE_CHEF_DEPARTEMENT', 'ROLE_NOTES_MANAGER', 'ROLE_DIRECTEUR_ETUDES']
-            : ['ROLE_CHEF_DEPARTEMENT', 'ROLE_SCOLARITE', 'ROLE_ASSISTANT', 'ROLE_DIRECTEUR_ETUDES'];
+            ? [...CorePermissionProvider::ROLES_ADMINISTRATION_INTRANET, 'ROLE_NOTES_MANAGER', 'ROLE_DIRECTEUR_ETUDES']
+            : [...CorePermissionProvider::ROLES_ADMINISTRATION_INTRANET, 'ROLE_SCOLARITE', 'ROLE_DIRECTEUR_ETUDES'];
 
         if ($user instanceof Personnel && $this->permissions->hasAnyInstancePermission($user, $roles)) {
             return;

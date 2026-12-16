@@ -31,10 +31,12 @@ Le catalogue des propriétés côté Vue est centralisé dans `roleCatalog.js`. 
 | BIATSS | `isBiatss` | `ROLE_BIATSS` | Rôle calculé (catégorie BIATSS), cumulable avec Enseignant |
 | Directeur de l’IUT | `isDirecteurIut` | `ROLE_DIRECTEUR_IUT` | Rattachement d’établissement ; inclut Administrateur de l’établissement |
 | Chef des services administratifs | `isChefServicesAdministratifs` | `ROLE_CHEF_SERVICES_ADMINISTRATIFS` | Rattachement d’établissement ; inclut Administrateur de l’établissement |
-| Chef de département | `isChefDepartement` | `ROLE_CHEF_DEPARTEMENT` | Département (ou tout l’établissement), direction et gestion complète du département |
+| Chef de département | `isChefDepartement` | `ROLE_CHEF_DEPARTEMENT` | Département (ou tout l’établissement), direction du département ; inclut l’administrateur de département |
+| Administrateur de département | `isAdminDepartement` | `ROLE_ADMIN_DEPARTEMENT` | Département, gestion complète du département sans être la direction ; les permissions d’administration testent ce rôle |
 | Directeur des études | `isDirecteurEtudes` | `ROLE_DIRECTEUR_ETUDES` | Département, fonctions pédagogiques prévues par les voters |
 | Responsable de parcours | `isRespParcours` | `ROLE_RESP_PARCOURS` | **Un ou plusieurs diplômes du département**, contrôle de chaque ressource |
-| Assistant de formation | `isAssistant` | `ROLE_ASSISTANT` | Département, fonctions administratives existantes |
+| Assistant de formation | `isAssistant` | `ROLE_ASSISTANT` | Département, administration de l’intranet (`canAdministrerIntranet`) ; attribue tous les rôles du département |
+| Administrateur de l’intranet | `isIntranetAdmin` | `ROLE_INTRANET_ADMIN` | Département, administration de l’intranet (`canAdministrerIntranet`) ; n’attribue que les rôles de l’intranet |
 | Administrateur de l’établissement | `isEtabAdmin` | `ROLE_ETAB_ADMIN` | Établissements listés dans `etablissementsAdministres` du contexte de sécurité ; ouvre `canAccessConfiguration` (le serveur limite à ces établissements) |
 | Référent Edusign | `isEdusign` | `ROLE_EDUSIGN` | Aucun effet serveur aujourd’hui, conservé pour la fonctionnalité Edusign |
 | Responsable des absences | `isAbsence` | `ROLE_ABSENCE` | Absences et justificatifs du département (lecture, saisie, modification ; pas de suppression) |

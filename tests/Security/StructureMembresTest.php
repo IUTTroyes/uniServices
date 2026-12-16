@@ -413,4 +413,69 @@ final class StructureMembresTest extends TestCase
         $this->expectExceptionMessage('Module invalide.');
         $this->service()->enregistrerMembre($a, $this->personnel(9), [], ['intranet', 'inconnu'], true);
     }
+
+    public function testLAdministrateurDeDepartementGereLesRolesSansEtreLaDirection(): void
+    {
+        $a = $this->departement($this->etablissement, 10);
+        $b = $this->departement($this->etablissement, 11);
+        $admin = $this->membreDe($a, 40, ['ROLE_ADMIN_DEPARTEMENT']);
+        $membres = $this->service([$admin->getDepartementsPersonnel()->first()]);
+        self::assertTrue($membres->gereDepartement($admin, $a));
+        self::assertTrue($this->peutGerer($admin, $a, $membres));
+        self::assertFalse($this->peutGerer($admin, $b, $membres));
+        // Ce n'est pas la direction (réservée au chef de département).
+        self::assertFalse($membres->estDirection($admin, $a));
+        // Il désigne un chef comme le chef lui-même.
+        $cible = $this->personnel(50);
+        $membres->enregistrerMembre($a, $cible, ['ROLE_CHEF_DEPARTEMENT'], ['intranet'], false, true);
+        self::assertSame(['ROLE_CHEF_DEPARTEMENT'], $cible->getDepartementsPersonnel()->first()->getPermissions());
+    }
+
+    public function testLAdministrateurDeLIntranetNAttribueQueLesRolesDeLIntranet(): void
+    {
+        $a = $this->departement($this->etablissement, 20);
+        $b = $this->departement($this->etablissement, 21);
+        $admin = $this->membreDe($a, 60, ['ROLE_INTRANET_ADMIN']);
+        $chef = $this->membreDe($a, 61, ['ROLE_CHEF_DEPARTEMENT']);
+        $finance = $this->membreDe($a, 62, ['ROLE_ABSENCE', 'ROLE_FINANCE_VALIDEUR']);
+        $simple = $this->membreDe($a, 63, ['ROLE_EDT']);
+        $membres = $this->service(array_map(static fn (Personnel $p) => $p->getDepartementsPersonnel()->first(), [$admin, $chef, $finance, $simple]));
+
+        self::assertFalse($membres->gereDepartement($admin, $a));
+        self::assertTrue($membres->gereIntranetDepartement($admin, $a));
+        self::assertTrue($this->peutGerer($admin, $a, $membres));
+        self::assertFalse($this->peutGerer($admin, $b, $membres));
+        self::assertContains($a, $membres->structuresDirigees($admin));
+
+        $roles = $membres->rolesIntranet();
+        foreach (['ROLE_DIRECTEUR_ETUDES', 'ROLE_ASSISTANT', 'ROLE_INTRANET_ADMIN', 'ROLE_NOTES_MANAGER', 'ROLE_RESP_PARCOURS'] as $role) self::assertContains($role, $roles);
+        foreach (['ROLE_CHEF_DEPARTEMENT', 'ROLE_ADMIN_DEPARTEMENT', 'ROLE_FINANCE_VALIDEUR', 'ROLE_ETAB_ADMIN'] as $role) self::assertNotContains($role, $roles);
+
+        // Rôles de l'intranet : attribués à un nouveau membre ; les autres rôles d'un membre restent tels quels.
+        $nouveau = $this->personnel(64);
+        $membres->enregistrerMembre($a, $nouveau, ['ROLE_NOTES_MANAGER'], ['intranet'], false, false, [], true);
+        self::assertSame(['ROLE_NOTES_MANAGER'], $nouveau->getDepartementsPersonnel()->first()->getPermissions());
+        $membres->enregistrerMembre($a, $finance, ['ROLE_EDT', 'ROLE_FINANCE_VALIDEUR'], ['intranet'], false, false, [], true);
+        self::assertSame(['ROLE_EDT', 'ROLE_FINANCE_VALIDEUR'], $finance->getDepartementsPersonnel()->first()->getPermissions());
+
+        $refus = [
+            'nommer un chef' => fn () => $membres->enregistrerMembre($a, $this->personnel(65), ['ROLE_CHEF_DEPARTEMENT'], ['intranet'], false, false, [], true),
+            'nommer un administrateur de département' => fn () => $membres->enregistrerMembre($a, $this->personnel(66), ['ROLE_ADMIN_DEPARTEMENT'], ['intranet'], false, false, [], true),
+            'attribuer un rôle d’un autre module' => fn () => $membres->enregistrerMembre($a, $simple, ['ROLE_EDT', 'ROLE_FINANCE_VALIDEUR'], ['intranet'], false, false, [], true),
+            'retirer un rôle d’un autre module' => fn () => $membres->enregistrerMembre($a, $finance, ['ROLE_EDT'], ['intranet'], false, false, [], true),
+            'modifier la direction' => fn () => $membres->enregistrerMembre($a, $chef, ['ROLE_CHEF_DEPARTEMENT', 'ROLE_EDT'], ['intranet'], false, false, [], true),
+            'retirer la direction' => fn () => $membres->retirerMembre($a, $chef, false, false, true),
+            'retirer un membre qui a un rôle d’un autre module' => fn () => $membres->retirerMembre($a, $finance, false, false, true),
+        ];
+        foreach ($refus as $cas => $action) {
+            try {
+                $action();
+                self::fail($cas.' : refus attendu');
+            } catch (AccessDeniedHttpException) {
+                self::addToAssertionCount(1);
+            }
+        }
+        $membres->retirerMembre($a, $simple, false, false, true);
+        self::assertCount(0, $simple->getDepartementsPersonnel());
+    }
 }

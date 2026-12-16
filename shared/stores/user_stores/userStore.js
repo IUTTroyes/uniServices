@@ -388,7 +388,9 @@ export const useUsersStore = defineStore('users', () => {
         if (userType.value !== 'personnels') return false;
         if (role === 'ROLE_RESP_PARCOURS') return isResponsableParcours(diplome);
         if (role === 'ROLE_RESP_SERVICE') return isResponsableService();
-        if (isSimulatingRoles.value) return temporaryRoles.value.includes(role);
+        // Simulation : le chef simulé garde les droits d'administration du département qu'il hérite côté serveur.
+        if (isSimulatingRoles.value) return temporaryRoles.value.includes(role)
+            || (role === 'ROLE_ADMIN_DEPARTEMENT' && temporaryRoles.value.includes('ROLE_CHEF_DEPARTEMENT'));
         return rolesActifs.value.includes(role);
     };
 
@@ -399,11 +401,14 @@ export const useUsersStore = defineStore('users', () => {
     const isBiatss = computed(() => isPersonnel.value && hasRole('ROLE_BIATSS'));
 
     const isAssistant = computed(() => hasRole('ROLE_ASSISTANT'));
+    const isIntranetAdmin = computed(() => hasRole('ROLE_INTRANET_ADMIN'));
     const isScolarite = computed(() => hasRole('ROLE_SCOLARITE'));
     const isDirecteurIut = computed(() => hasRole('ROLE_DIRECTEUR_IUT'));
     const isChefServicesAdministratifs = computed(() => hasRole('ROLE_CHEF_SERVICES_ADMINISTRATIFS'));
     const isDirectionIut = computed(() => isPersonnel.value && IUT_DIRECTION_ROLES.some(role => hasRole(role)));
     const isChefDepartement = computed(() => hasRole('ROLE_CHEF_DEPARTEMENT'));
+    // Hérité par le chef : droits d'administration du département (sans la qualité de direction).
+    const isAdminDepartement = computed(() => hasRole('ROLE_ADMIN_DEPARTEMENT'));
     const isRespService = computed(() => isResponsableService());
     const isRespParcours = computed(() => isResponsableParcours(useSecurity().scopedPermissions?.ROLE_RESP_PARCOURS?.diplomeIds?.[0]));
     const isDirecteurEtudes = computed(() => hasRole('ROLE_DIRECTEUR_ETUDES'));
@@ -451,11 +456,13 @@ export const useUsersStore = defineStore('users', () => {
         isEnseignant,
         isBiatss,
         isAssistant,
+        isIntranetAdmin,
         isScolarite,
         isDirectionIut,
         isDirecteurIut,
         isChefServicesAdministratifs,
         isChefDepartement,
+        isAdminDepartement,
         isRespParcours,
         isRespService,
         isResponsableService,

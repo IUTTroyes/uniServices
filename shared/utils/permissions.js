@@ -16,16 +16,16 @@ export { ROLE_MAP, AVAILABLE_ROLES } from './roleCatalog';
  * Chaque clé est un nom de permission composite, et sa valeur est un tableau des rôles qui possèdent cette permission
  */
 const compositePermissions = {
-  canViewAdministration: ['isChefDepartement', 'isRespParcours', 'isDirecteurEtudes', 'isAssistant', 'isScolarite', 'isNote'],
-  canViewEtudiantDetails: ['isScolarite', 'isChefDepartement', 'isRespParcours', 'isDirecteurEtudes'],
+  canViewAdministration: ['isAdminDepartement', 'isAssistant', 'isIntranetAdmin', 'isRespParcours', 'isDirecteurEtudes', 'isScolarite', 'isNote'],
+  canViewEtudiantDetails: ['isScolarite', 'isAdminDepartement', 'isAssistant', 'isIntranetAdmin', 'isRespParcours', 'isDirecteurEtudes'],
   // ROLE_SCOLARITE : lecture seule des dossiers étudiants (pas d'écriture, ni notes, ni prévisionnel).
-  canEditEtudiantDetails: ['isChefDepartement', 'isAssistant', 'isDirecteurEtudes'],
-  canViewPersonnelDetails: ['isChefDepartement', 'isAssistant', 'isDirecteurEtudes'],
-  canEditPersonnelDetails: ['isChefDepartement'],
-  canViewNotes: ['isNote', 'isChefDepartement', 'isRespParcours', 'isDirecteurEtudes'],
+  canEditEtudiantDetails: ['isAdminDepartement', 'isAssistant', 'isIntranetAdmin', 'isDirecteurEtudes'],
+  canViewPersonnelDetails: ['isAdminDepartement', 'isAssistant', 'isIntranetAdmin', 'isDirecteurEtudes'],
+  canEditPersonnelDetails: ['isAdminDepartement', 'isAssistant', 'isIntranetAdmin'],
+  canViewNotes: ['isNote', 'isAdminDepartement', 'isAssistant', 'isIntranetAdmin', 'isRespParcours', 'isDirecteurEtudes'],
   // « Ma structure » : direction d'une structure, gestionnaires d'un département (chef, directeur des études, assistant)
   // et administrateur de l'établissement ; le serveur (StructureMembresVoter) vérifie la structure.
-  canManageStructureMembers: ['isChefDepartement', 'isDirecteurEtudes', 'isAssistant', 'isRespService', 'isEtabAdmin'],
+  canManageStructureMembers: ['isAdminDepartement', 'isDirecteurEtudes', 'isAssistant', 'isIntranetAdmin', 'isRespService', 'isEtabAdmin'],
   // Menu Configuration : super administrateur ou administrateur d'établissement (ROLE_ETAB_ADMIN) ; le serveur limite à son établissement.
   canAccessConfiguration: ['isSuperAdmin', 'isEtabAdmin'],
   canEditAbsences: ['isAbsence'],
@@ -37,7 +37,7 @@ const compositePermissions = {
   canUseEdusign: ['isEdusign'],
   canCoordinatePortfolio: ['isReferentPortfolio'],
   // Actualités du département : mêmes rôles que StructureVoter::CAN_MANAGE_DEPARTEMENT_ACTUALITE.
-  canManageActualites: ['isChefDepartement', 'isRelaiComm'],
+  canManageActualites: ['isAdminDepartement', 'isAssistant', 'isIntranetAdmin', 'isRelaiComm'],
   // Les rôles propres à un module (hors catalogue de simulation) s'écrivent tels quels (ROLE_…).
   canCreateFinanceDemande: ['ROLE_FINANCE_DEMANDEUR'],
   // Questionnaires : mêmes rôles que côté serveur (QuestionnaireVoter::ROLES_GESTION / ROLES_RESULTATS).
@@ -48,10 +48,13 @@ const compositePermissions = {
   canViewQuestionnaireResults: ['ROLE_QUESTIONNAIRE_MANAGER', 'isChefDepartement', 'isDirecteurEtudes', 'isRespParcours', 'isSuperAdmin'],
   // Vue « tous départements » : gestionnaire au niveau de l'établissement seulement (le serveur filtre la liste).
   canViewAllQuestionnaires: ['etablissement:ROLE_QUESTIONNAIRE_MANAGER', 'isSuperAdmin'],
-  canCoordinateStages: ['isStage', 'isChefDepartement', 'isSuperAdmin'],
+  canCoordinateStages: ['isStage', 'isAdminDepartement', 'isSuperAdmin'],
   canViewAllDepartements: ['isSuperAdmin'],
   // Écart entre heures saisies et maquette du PN : signalé aux gestionnaires de formation.
-  canManagePrevisionnel: ['isChefDepartement', 'isAssistant', 'isDirecteurEtudes']
+  canManagePrevisionnel: ['isAdminDepartement', 'isAssistant', 'isIntranetAdmin', 'isDirecteurEtudes'],
+  // Administration de l'intranet du département (CorePermissionProvider::ROLES_ADMINISTRATION_INTRANET côté serveur) :
+  // maquette, configuration du département, fiches, scolarité, notes, absences, EDT, prévisionnel.
+  canAdministrerIntranet: ['isAdminDepartement', 'isAssistant', 'isIntranetAdmin']
 };
 
 const roleDeComposite = (roleKey) => ROLE_MAP[roleKey]
@@ -124,7 +127,7 @@ const contextualHandlers = {
       return false;
     }
 
-    return userStore.isChefDepartement
+    return userStore.isAdminDepartement || userStore.isAssistant || userStore.isIntranetAdmin
       || userStore.isNote
       || userStore.isResponsableParcours(evaluation.diplomeId);
   },

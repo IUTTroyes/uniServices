@@ -20,11 +20,11 @@ final class StructureVoterDepartementTest extends TestCase
         $permissions->method('isSuperAdmin')->willReturn($superAdmin);
         $departements = $this->createMock(DepartmentPermissionChecker::class);
         $departements->method('checkPermission')->willReturnCallback(
-            fn ($user, StructureDepartement $d, string $role) => $d === $ouChef && $role === 'ROLE_CHEF_DEPARTEMENT'
+            fn ($user, StructureDepartement $d, string $role) => $d === $ouChef && $role === 'ROLE_ADMIN_DEPARTEMENT'
         );
 
         $permissions->method('hasAnyPermissionForResource')->willReturnCallback(
-            fn ($user, array $roles, $subject) => $subject === $ouChef && in_array('ROLE_CHEF_DEPARTEMENT', $roles, true)
+            fn ($user, array $roles, $subject) => $subject === $ouChef && in_array('ROLE_ADMIN_DEPARTEMENT', $roles, true)
         );
         return new StructureVoter($permissions);
     }

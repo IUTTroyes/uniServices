@@ -48,7 +48,8 @@ Règles appliquées à chaque enregistrement :
 - `ROLE_RESP_PARCOURS` ne s'attribue que sur une affectation de département avec au moins un diplôme de ce département (Gestion des accès, ou membres de la structure avec `responsableParcoursDiplomes`), par le super administrateur ou le `ROLE_ETAB_ADMIN` de l'établissement ; les habilitations d'établissement le refusent ;
 - dans les membres d'une structure, le super administrateur et le `ROLE_ETAB_ADMIN` attribuent tous les rôles du niveau : y cocher ou décocher le rôle de direction désigne ou retire la direction, avec les mêmes effets que la désignation (module `intranet` ajouté au chef de département) ;
 - un administrateur d'établissement n'attribue, ne retire et ne modifie aucun des rôles de `UserEffectivePermissionService::ROLES_SUPER_ADMIN_SEUL` (`SUPER_ADMIN`, `ROLE_ETAB_ADMIN`, `ROLE_DIRECTEUR_IUT`, `ROLE_CHEF_SERVICES_ADMINISTRATIFS`), et ne touche pas une habilitation qui en porte déjà un ; il ne travaille que sur des personnels déjà rattachés à son établissement ;
-- pour un département, `ROLE_CHEF_DEPARTEMENT`, `ROLE_DIRECTEUR_ETUDES` ou `ROLE_ASSISTANT` portés sur l'affectation directe à ce département (`StructureMembres::ROLES_GESTION_DEPARTEMENT`, `gereDepartement()`) donnent les mêmes droits sur ses membres que `ROLE_ETAB_ADMIN` : tous les rôles de niveau département, direction et responsable de parcours (avec ses diplômes) compris, y compris sur sa propre affectation, sans les rôles du super administrateur ni ceux d'un autre niveau ou d'un autre département. Choix assumé du 16/12 : un assistant ou un directeur des études peut ainsi se nommer chef de département. Ils voient ces départements dans « Ma structure » et y retirent tout membre, direction et eux-mêmes compris (`DELETE …/membres/{personnel}`). Le retrait supprime seulement l'affectation au département : ni le compte ni le rattachement à l'établissement. Aucun contrôle n'empêche de retirer le dernier chef du département ;
+- pour un département, `ROLE_CHEF_DEPARTEMENT`, `ROLE_ADMIN_DEPARTEMENT`, `ROLE_DIRECTEUR_ETUDES` ou `ROLE_ASSISTANT` portés sur l'affectation directe à ce département (`StructureMembres::ROLES_GESTION_DEPARTEMENT`, `gereDepartement()`) donnent les mêmes droits sur ses membres que `ROLE_ETAB_ADMIN` : tous les rôles de niveau département, direction et responsable de parcours (avec ses diplômes) compris, y compris sur sa propre affectation, sans les rôles du super administrateur ni ceux d'un autre niveau ou d'un autre département. Choix assumé du 16/12 : un assistant ou un directeur des études peut ainsi se nommer chef de département. Ils voient ces départements dans « Ma structure » et y retirent tout membre, direction et eux-mêmes compris (`DELETE …/membres/{personnel}`). Le retrait supprime seulement l'affectation au département : ni le compte ni le rattachement à l'établissement. Aucun contrôle n'empêche de retirer le dernier chef du département ;
+- pour un département, `ROLE_INTRANET_ADMIN` porté sur l'affectation directe (`StructureMembres::gereIntranetDepartement()`) ouvre « Ma structure » de ce département, limitée aux rôles de l'intranet (`StructureMembres::rolesIntranet()` : rôles de département du module `intranet`, sauf `ROLE_CHEF_DEPARTEMENT` et `ROLE_ADMIN_DEPARTEMENT`). Les autres rôles d'un membre restent tels quels (403 s'ils changent) ; il ne modifie ni la direction ni un administrateur de département, et ne retire qu'un membre qui n'a que des rôles de l'intranet. C'est la seule différence avec `ROLE_ASSISTANT` (décision du 16/12/2026) ;
 - la direction d'un service (`ROLE_RESP_SERVICE`) ne peut ni attribuer ni retirer les rôles de `StructureMembres::ROLES_RESERVES` (les précédents, `ROLE_RESP_PARCOURS`, `ROLE_CHEF_DEPARTEMENT`, `ROLE_RESP_SERVICE`), ni modifier un membre de la direction ou un membre qui porte un rôle réservé. Elle n'ajoute que des personnels déjà rattachés à l'établissement.
 
 La direction d'une structure se lit sur l'affectation directe : un rôle hérité (`ROLE_CHEF_DEPARTEMENT` par `ROLE_ETAB_ADMIN`) ou porté au niveau de l'établissement ne fait pas d'une personne la direction (`StructureMembres::estDirection()`).
@@ -218,11 +219,13 @@ Ce catalogue reprend une à une les `PermissionDefinition` des providers : 34 r�
 | `ROLE_ETAB_ADMIN` | Administrateur de l’établissement | auth | `ROLE_CHEF_DEPARTEMENT`, `ROLE_DOCUMENT_MANAGER` | Établissement | Établissement | Configuration de son établissement (§2.2) ; par héritage, chef de département sur tous ses départements et gestion des documents d'établissement. |
 | `ROLE_DIRECTEUR_IUT` | Directeur de l’IUT | intranet | `ROLE_ETAB_ADMIN` | Établissement | Établissement ; liste plate pour le parc automobile | Administration de l'établissement ; `isDirectionIut()`, section « IUT » du tableau de bord ; parc automobile : arbitrage des demandes des enseignants, validation automatique de ses demandes. |
 | `ROLE_CHEF_SERVICES_ADMINISTRATIFS` | Chef des services administratifs | intranet | `ROLE_ETAB_ADMIN` | Établissement | Établissement ; liste plate pour le parc automobile | Administration de l'établissement ; `isDirectionIut()` ; parc automobile : gestion, entretien, arbitrage des demandes des BIATSS. |
-| `ROLE_CHEF_DEPARTEMENT` | Chef de département | intranet | `ROLE_DIRECTEUR_ETUDES`, `ROLE_ASSISTANT`, `ROLE_NOTES_MANAGER`, `ROLE_ABSENCE`, `ROLE_EDT` | Département | Dépt | Direction du département (gestion des membres) ; gestion complète du département, suppressions comprises (structure, personnel, étudiants, scolarité, absences, justificatifs, évaluations, APC…), nommé dans chaque voter ; sous-commissions et export des listings (`CAN_EDIT_SEMESTRE`) ; documents et actualités du département ; résultats des questionnaires. N'hérite pas de `ROLE_SCOLARITE`. |
+| `ROLE_CHEF_DEPARTEMENT` | Chef de département | intranet | `ROLE_ADMIN_DEPARTEMENT` | Département | Dépt | Direction du département (gestion des membres, `StructureMembres::estDirection()`) ; tous les droits de l'administrateur de département ; résultats des questionnaires (direction : chef et directeur des études). N'hérite pas de `ROLE_SCOLARITE`. |
+| `ROLE_ADMIN_DEPARTEMENT` | Administrateur de département | intranet | `ROLE_DIRECTEUR_ETUDES`, `ROLE_ASSISTANT`, `ROLE_NOTES_MANAGER`, `ROLE_ABSENCE`, `ROLE_EDT` | Département | Dépt | Administration du département déléguée par le chef (décision du 16/12/2026), sans être la direction : gestion complète du département, suppressions comprises (structure, personnel, étudiants, scolarité, absences, justificatifs, évaluations, APC…), nommé dans chaque voter ; sous-commissions et export des listings (`CAN_EDIT_SEMESTRE`) ; documents, stages et actualités du département ; gestion des membres dans « Ma structure ». |
 | `ROLE_DIRECTEUR_ETUDES` | Directeur des études | intranet | — | Département | Dépt | Scolarité, absences, justificatifs, structure (années, semestres, groupes), enseignements, prévisionnel, plans de cours, progression EDT, résultats des questionnaires ; lecture des évaluations et des notes (reprise de l'ancien rôle « Personnel permanent », §5.3). |
 | `ROLE_RESP_PARCOURS` | Responsable de parcours | intranet | — | Département, avec au moins un diplôme du département (Gestion des accès ou membres de la structure) | Dépt, diplômes désignés | Comme le directeur des études et la gestion des notes, limité aux ressources de ses diplômes (§3.7). |
 | `ROLE_SCOLARITE` | Scolarité | intranet | — | Établissement | Tous les départements de l'établissement | Lecture seule des dossiers étudiants : fiche, scolarité, inscriptions (qui exposent moyenne et décision), groupes, absences, justificatifs ; export des listings et émargements ; section « Formations » du tableau de bord. Ni notes, ni sous-commissions, ni stages, ni écriture. |
-| `ROLE_ASSISTANT` | Assistant de formation | intranet | — | Département | Dépt | Scolarité, groupes ; lecture des absences, justificatifs, prévisionnel et heures. |
+| `ROLE_ASSISTANT` | Assistant de formation | intranet | `ROLE_NOTES_MANAGER`, `ROLE_ABSENCE`, `ROLE_EDT` | Département | Dépt | Poste BIATSS du département. Administration de l'intranet du département (`CorePermissionProvider::ROLES_ADMINISTRATION_INTRANET`, décision du 16/12/2026) : maquette, configuration et actualités du département, fiches étudiants, fiche des personnels du département (ni catégorie ni suppression du compte), scolarité, groupes, enseignements, plans de cours, APC, notes, absences, EDT, prévisionnel et heures, suppressions de l'intranet hors contenu synchronisé ; lance les synchronisations ORéOF. Attribue tous les rôles du département dans « Ma structure ». Ni stages, ni documents, ni résultats des questionnaires. |
+| `ROLE_INTRANET_ADMIN` | Administrateur de l’intranet | intranet | `ROLE_NOTES_MANAGER`, `ROLE_ABSENCE`, `ROLE_EDT` | Département | Dépt | Fonction facultative d'un enseignant (décision du 16/12/2026). Mêmes droits que `ROLE_ASSISTANT`, déclarés à part pour évoluer indépendamment, sauf dans « Ma structure » : n'attribue que les rôles de l'intranet, ni la direction, ni l'administrateur de département, ni les rôles des autres modules (§2.1). |
 | `ROLE_NOTES_MANAGER` | Responsable des notes | intranet | — | Département | Dépt | Toutes les évaluations et notes du département ; suppression des évaluations et notes. |
 | `ROLE_ABSENCE` | Responsable des absences | intranet | — | Département | Dépt de la ressource | Absences et justificatifs : lecture, saisie et modification, sans suppression (`PostVoter`). |
 | `ROLE_EDT` | Responsable des emplois du temps | intranet | — | Département | Dépt | Crée, modifie et supprime les cours de l'EDT ; progression. |
@@ -288,38 +291,39 @@ Imputation : une demande est imputée à un **département** (rempli d'après la
 
 ## 7. Matrice par domaine
 
-`●` écriture · `○` lecture · `—` aucun accès au titre de ce rôle. Le super administrateur a tout. Les droits valent dans le département de la ressource ; « Resp. parcours » se limite aux ressources de ses diplômes. `ROLE_CHEF_DEPARTEMENT` cumule en plus les droits des rôles qu'il hérite (directeur des études, assistant, notes, absences, emplois du temps). « Scolarité » est attribuée à l'établissement et vaut dans tous ses départements, en lecture seule.
+`●` écriture · `○` lecture · `—` aucun accès au titre de ce rôle. Le super administrateur a tout. Les droits valent dans le département de la ressource ; « Resp. parcours » se limite aux ressources de ses diplômes. `ROLE_CHEF_DEPARTEMENT` cumule en plus les droits des rôles qu'il hérite (administrateur de département, directeur des études, assistant, notes, absences, emplois du temps) ; la colonne « Chef dépt » vaut aussi pour `ROLE_ADMIN_DEPARTEMENT`, hors qualité de direction et résultats des questionnaires. La colonne « Assistant » vaut aussi pour `ROLE_INTRANET_ADMIN`. Suppression du contenu alimenté par la synchronisation avec les outils externes (diplômes, PN, années, semestres, UE, enseignements, groupes, référentiels de compétences APC) : super administrateur seulement (décision du 16/12/2026). « Scolarité » est attribuée à l'établissement et vaut dans tous ses départements, en lecture seule.
 
-| Domaine | Chef dépt | Dir. études | Resp. parcours | Scolarité (étab.) | Assistant | Notes |
+| Domaine | Chef dépt | Dir. études | Resp. parcours | Scolarité (étab.) | Assistant, admin. intranet | Notes |
 | --- | :-: | :-: | :-: | :-: | :-: | :-: |
-| Structure (diplômes, PN, années, semestres, UE, groupes) — lecture ouverte | ● | ● années, semestres, groupes | ● diplômes, semestres, UE | — | ● groupes | — |
-| Fiche d'un personnel | ● | — | — | — | — | — |
-| Étudiants (fiche) — lecture : tout personnel | ● | — | — | ○ | — | — |
+| Structure (diplômes, PN, années, semestres, UE, groupes) — lecture ouverte ; suppression : super admin | ● | ● années, semestres, groupes | ● diplômes, semestres, UE | — | ● | — |
+| Fiche d'un personnel (catégorie et suppression du compte : chef dépt seul) | ● | — | — | — | ● | — |
+| Étudiants (fiche) — lecture : tout personnel | ● | — | — | ○ | ● | — |
 | Scolarité (dossiers, inscriptions) | ● | ● | ● | ○ | ● | — |
-| Évaluations | ● | ○ | ● | — | — | ● |
-| Notes | ● | ○ | ● | — | — | ● |
-| Absences | ● | ● | — | ○ | ○ | — |
-| Justificatifs | ● | ● | — | ○ | ○ | — |
-| Enseignements — lecture ouverte | ● | ● | ● | — | — | — |
-| APC (référentiels) — lecture ouverte | ● | — | ● | — | — | — |
-| Prévisionnel | ● | ● | ● | — | ○ | — |
-| Heures (HRS) | ● | ● | ○ | — | ○ | — |
-| Plans de cours | ● | ● | ● | — | — | — |
-| Progression EDT | ● | ● | — | — | — | — |
+| Évaluations | ● | ○ | ● | — | ● | ● |
+| Notes | ● | ○ | ● | — | ● | ● |
+| Absences | ● | ● | — | ○ | ● | — |
+| Justificatifs | ● | ● | — | ○ | ● | — |
+| Enseignements — lecture ouverte ; suppression : super admin | ● | ● | ● | — | ● | — |
+| APC (référentiels) — lecture ouverte ; suppression (hors parcours) : super admin | ● | — | ● | — | ● | — |
+| Prévisionnel | ● | ● | ● | — | ● | — |
+| Heures (HRS) | ● | ● | ○ | — | ● | — |
+| Plans de cours | ● | ● | ● | — | ● | — |
+| Progression EDT | ● | ● | — | — | ● | — |
 | Questionnaires (résultats) | ○ | ○ | ○ ses diplômes | — | — | — |
 | Stages | ● | — | — | — | — | — |
 | Documents du département | ● | — | — | — | — | — |
-| Actualités du département | ● | — | — | — | — | — |
+| Actualités du département | ● | — | — | — | ● | — |
 
 Droits portés par un autre rôle ou par une désignation :
 
-- cours de l'EDT : `ROLE_EDT` (hérité par `ROLE_CHEF_DEPARTEMENT`) en écriture ; tout personnel les lit, un étudiant ceux de ses groupes ;
+- cours de l'EDT : `ROLE_EDT` (hérité par `ROLE_CHEF_DEPARTEMENT`, `ROLE_ASSISTANT` et `ROLE_INTRANET_ADMIN`) en écriture ; tout personnel les lit, un étudiant ceux de ses groupes ;
 - questionnaires : création, modification, publication et suppression par `ROLE_QUESTIONNAIRE_MANAGER` ; l'auteur lit le sien ;
 - absences et justificatifs : `ROLE_ABSENCE` les lit, les saisit et les modifie dans son département, sans les supprimer ;
 - stages : `ROLE_STAGE_MANAGER` gère (périodes comprises : modification et suppression dans le département de la période), `ROLE_STAGE_VIEW` lit ;
 - heures (HRS) : `ROLE_PREVISIONNEL_HRS` lit et modifie dans son établissement ;
 - actualités : `ROLE_RELAI_COMM` (établissement) gère celles de tous les départements de son établissement ;
-- affectations et rôles : super administrateur, administrateur d'établissement dans son établissement, ou direction de la structure pour ses membres (§2.1, §2.2) ;
+- affectations et rôles : super administrateur, administrateur d'établissement dans son établissement, ou direction de la structure pour ses membres (§2.1, §2.2) ; l'administrateur de l'intranet pour les seuls rôles de l'intranet ;
+- synchronisations ORéOF (programme et référentiel de compétences, `/api/oreof/*/synchronisation`) : `CAN_EDIT_DIPLOME`, donc administration de l'intranet du département et responsable de parcours pour ses diplômes ;
 - évaluations et notes : le personnel désigné sur l'évaluation (`personnelAutorise`, intervenants) la lit, la modifie et saisit ses notes ; la modification d'une évaluation par un rôle de gestion exige en plus que le département actif soit celui de l'évaluation ;
 - prévisionnel : chaque personnel lit le sien ; plans de cours : responsables du plan et intervenants du prévisionnel écrivent.
 

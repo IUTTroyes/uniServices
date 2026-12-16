@@ -14,8 +14,10 @@ import {
 
 /**
  * Membres d'un département ou d'un service. Les gestionnaires (super administrateur, administrateur de l'établissement
- * et, pour un département, chef, directeur des études ou assistant de ce département, indiqués par `adminEtablissement`)
- * attribuent tous les rôles du niveau, direction et responsable de parcours compris. Pour la direction d'un service,
+ * et, pour un département, chef, administrateur, directeur des études ou assistant de ce département, indiqués par
+ * `adminEtablissement`) attribuent tous les rôles du niveau, direction et responsable de parcours compris.
+ * L'administrateur de l'intranet (`rolesIntranet`) n'attribue que ces rôles, ne modifie ni la direction ni l'administrateur
+ * de département, et ne retire qu'un membre qui n'a que des rôles de l'intranet. Pour la direction d'un service,
  * les rôles réservés restent visibles mais désactivés.
  * Le serveur applique les mêmes règles.
  */
@@ -41,6 +43,11 @@ const superAdmin = computed(() => hasPermission('isSuperAdmin'));
 const adminEtablissement = computed(() => !superAdmin.value && !!donnees.value.adminEtablissement);
 const interdits = computed(() => adminEtablissement.value ? (donnees.value.rolesSuperAdminSeul ?? []) : []);
 const gestion = computed(() => superAdmin.value || adminEtablissement.value);
+// Administrateur de l'intranet du département : liste des rôles qu'il attribue, indiquée par le serveur.
+const rolesIntranet = computed(() => gestion.value ? null : (donnees.value.rolesIntranet ?? null));
+const intranetSeul = computed(() => Array.isArray(rolesIntranet.value));
+const rolesExclus = computed(() => intranetSeul.value
+  ? catalogue.value.map(r => r.role).filter(role => !rolesIntranet.value.includes(role)) : []);
 const niveau = computed(() => props.type === 'services' ? 'service' : 'departement');
 const optionsDiplomes = computed(() => (donnees.value.diplomes ?? []).map(d => ({ label: d.libelle, value: d.id })));
 const parcoursSansDiplome = computed(() => form.value.permissions.includes('ROLE_RESP_PARCOURS') && !form.value.responsableParcoursDiplomes.length);
@@ -50,9 +57,16 @@ const changerRoles = (permissions) => {
 };
 const optionsModules = computed(() => donnees.value.modules.map(m => ({ label: m.libelle, value: m.cle })));
 const libelleRole = (role) => catalogue.value.find(r => r.role === role)?.label ?? role;
-const modifiable = (membre) => superAdmin.value
-  || (adminEtablissement.value && !membre.permissions.some(r => interdits.value.includes(r)))
-  || (!membre.direction && !membre.permissions.some(r => donnees.value.rolesReserves.includes(r)));
+const modifiable = (membre) => {
+  if (superAdmin.value) return true;
+  if (adminEtablissement.value) return !membre.permissions.some(r => interdits.value.includes(r));
+  if (intranetSeul.value) return !membre.direction && !membre.permissions.some(r => r === 'ROLE_ADMIN_DEPARTEMENT'
+    || (donnees.value.rolesSuperAdminSeul ?? []).includes(r));
+  return !membre.direction && !membre.permissions.some(r => donnees.value.rolesReserves.includes(r));
+};
+const retirable = (membre) => intranetSeul.value
+  ? membre.permissions.every(r => rolesIntranet.value.includes(r))
+  : gestion.value || !membre.direction;
 
 const charger = async () => {
   chargement.value = true; hasError.value = false;
@@ -103,7 +117,7 @@ const retirer = async (membre) => {
   <div class="flex flex-col gap-3">
     <ErrorState v-if="hasError" compact :show-navigation="false" message="Impossible de charger les membres de la structure." />
     <div class="flex justify-between items-center gap-3">
-      <p class="m-0 text-muted-color">Le super administrateur, l’administrateur de l’établissement et, pour un département, son chef, son directeur des études ou son assistant attribuent tous les rôles, direction comprise. Seuls les personnels rattachés à l’établissement peuvent être ajoutés.</p>
+      <p class="m-0 text-muted-color">Le super administrateur, l’administrateur de l’établissement et, pour un département, son chef, son administrateur, son directeur des études ou son assistant attribuent tous les rôles, direction comprise ; l’administrateur de l’intranet, les seuls rôles de l’intranet. Seuls les personnels rattachés à l’établissement peuvent être ajoutés.</p>
       <Button label="Ajouter un membre" icon="pi pi-user-plus" size="small" :disabled="chargement || enregistrement" @click="ouvrir()" />
     </div>
     <ListSkeleton v-if="chargement" />
@@ -125,7 +139,7 @@ const retirer = async (membre) => {
         <template #body="{ data }">
           <div v-if="modifiable(data)" class="flex gap-2 justify-end">
             <Button icon="pi pi-pencil" text rounded size="small" :aria-label="`Modifier ${data.libelle}`" @click="ouvrir(data)" />
-            <ButtonDelete v-if="gestion || !data.direction" :tooltip="`Retirer ${data.libelle} de la structure`" @confirm-delete="retirer(data)" />
+            <ButtonDelete v-if="retirable(data)" :tooltip="`Retirer ${data.libelle} de la structure`" @confirm-delete="retirer(data)" />
           </div>
         </template>
       </Column>
@@ -145,7 +159,8 @@ const retirer = async (membre) => {
               :niveau="niveau"
               :permissions="form.permissions"
               :peut-attribuer-reserves="superAdmin"
-              :restreindre-direction="!gestion"
+              :restreindre-direction="!gestion && !intranetSeul"
+              :exclure="rolesExclus"
               id-prefix="membre-role"
               @update:permissions="changerRoles"
           >

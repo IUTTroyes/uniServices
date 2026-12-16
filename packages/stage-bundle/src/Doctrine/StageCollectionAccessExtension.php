@@ -52,8 +52,8 @@ final readonly class StageCollectionAccessExtension implements QueryCollectionEx
         }
 
         $roles = $period
-            ? ['ROLE_STAGE_MANAGER', 'ROLE_CHEF_DEPARTEMENT']
-            : ['ROLE_STAGE_VIEW', 'ROLE_CHEF_DEPARTEMENT'];
+            ? ['ROLE_STAGE_MANAGER', 'ROLE_ADMIN_DEPARTEMENT']
+            : ['ROLE_STAGE_VIEW', 'ROLE_ADMIN_DEPARTEMENT'];
 
         if ($user instanceof Personnel && $this->permissions->hasAnyInstancePermission($user, $roles)) {
             return;

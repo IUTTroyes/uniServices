@@ -21,11 +21,14 @@ describe('permissions composites liées au niveau', () => {
     expect(hasPermission('canViewAllQuestionnaires')).toBe(true);
   });
 
-  it('ouvre la gestion des actualités au chef de département et au référent communication', () => {
+  it('ouvre la gestion des actualités à l’administrateur de département (donc au chef) et au référent communication', () => {
     expect(hasPermission('canManageActualites')).toBe(false);
     etat.roles = ['ROLE_RELAI_COMM'];
     expect(hasPermission('canManageActualites')).toBe(true);
-    etat.roles = ['ROLE_CHEF_DEPARTEMENT'];
+    etat.roles = ['ROLE_ADMIN_DEPARTEMENT'];
+    expect(hasPermission('canManageActualites')).toBe(true);
+    // Les permissions résolues par le serveur incluent les rôles hérités.
+    etat.roles = ['ROLE_CHEF_DEPARTEMENT', 'ROLE_ADMIN_DEPARTEMENT'];
     expect(hasPermission('canManageActualites')).toBe(true);
   });
 });

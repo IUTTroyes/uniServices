@@ -3,6 +3,7 @@
 namespace IntranetBundle\Security\Voter;
 
 use IntranetBundle\Entity\Previsionnel\Previsionnel;
+use App\Security\CorePermissionProvider;
 use App\Entity\Users\Etudiant;
 use App\Entity\Users\Personnel;
 use App\Security\UserEffectivePermissionService;
@@ -108,10 +109,9 @@ class PrevisionnelVoter extends Voter
         // Rôles avec accès complet
         if ($this->hasAnyRole($user, [
             'SUPER_ADMIN',
-            'ROLE_CHEF_DEPARTEMENT',
+            ...CorePermissionProvider::ROLES_ADMINISTRATION_INTRANET,
             'ROLE_DIRECTEUR_ETUDES',
-            'ROLE_RESP_PARCOURS',
-            'ROLE_ASSISTANT'
+            'ROLE_RESP_PARCOURS'
         ], $subject)) {
             return true;
         }
@@ -127,14 +127,14 @@ class PrevisionnelVoter extends Voter
     private function canEditPrevisionnel(mixed $subject, Personnel|Etudiant $user): bool
     {
         return $this->hasPrevisionnelPermissions($subject, $user, [
-            'ROLE_CHEF_DEPARTEMENT', 'ROLE_DIRECTEUR_ETUDES', 'ROLE_RESP_PARCOURS',
+            ...CorePermissionProvider::ROLES_ADMINISTRATION_INTRANET, 'ROLE_DIRECTEUR_ETUDES', 'ROLE_RESP_PARCOURS',
         ]);
     }
 
     private function canDeletePrevisionnel(mixed $subject, Personnel|Etudiant $user): bool
     {
         return $this->hasPrevisionnelPermissions($subject, $user, [
-            'ROLE_CHEF_DEPARTEMENT', 'ROLE_DIRECTEUR_ETUDES',
+            ...CorePermissionProvider::ROLES_ADMINISTRATION_INTRANET, 'ROLE_DIRECTEUR_ETUDES',
         ]);
     }
 
@@ -157,10 +157,9 @@ class PrevisionnelVoter extends Voter
         // Rôles avec accès complet
         return $this->hasAnyRole($user, [
             'SUPER_ADMIN',
-            'ROLE_CHEF_DEPARTEMENT',
+            ...CorePermissionProvider::ROLES_ADMINISTRATION_INTRANET,
             'ROLE_DIRECTEUR_ETUDES',
             'ROLE_RESP_PARCOURS',
-            'ROLE_ASSISTANT',
             'ROLE_PREVISIONNEL_HRS'
         ], $subject);
     }
@@ -169,7 +168,7 @@ class PrevisionnelVoter extends Voter
     {
         return $user instanceof Personnel && $this->hasAnyRole($user, [
             'SUPER_ADMIN',
-            'ROLE_CHEF_DEPARTEMENT',
+            ...CorePermissionProvider::ROLES_ADMINISTRATION_INTRANET,
             'ROLE_DIRECTEUR_ETUDES',
             'ROLE_PREVISIONNEL_HRS'
         ]);
@@ -179,7 +178,7 @@ class PrevisionnelVoter extends Voter
     {
         return $user instanceof Personnel && $this->hasAnyRole($user, [
             'SUPER_ADMIN',
-            'ROLE_CHEF_DEPARTEMENT',
+            ...CorePermissionProvider::ROLES_ADMINISTRATION_INTRANET,
         ]);
     }
 }
