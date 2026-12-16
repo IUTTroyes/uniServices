@@ -35,10 +35,14 @@ const catalogue = computed(() => Object.values(props.permissionCatalog || {}).fl
 const acces = computed(() => props.personnel?.acces ?? null)
 const modulesEffectifs = computed(() => acces.value?.modulesEffectifs ?? null)
 
+// Modules installés (clés de `modulesEffectifs`, ModuleCatalog côté serveur) : un outil du portail qui n'est pas un
+// module, ou un ancien package resté sur une affectation, est refusé par le serveur (« Module invalide. »).
+const estModule = (pkg) => !modulesEffectifs.value || Object.hasOwn(modulesEffectifs.value, pkg)
+
 const packageNames = computed(() => {
   const realPackages = (tools || [])
       .map((bundle) => bundle?.urlSlug)
-      .filter(Boolean)
+      .filter((pkg) => pkg && estModule(pkg))
 
   const fromDepartments = (props.personnel?.departements ?? [])
       .flatMap((department) => department?.packages ?? [])
@@ -82,7 +86,7 @@ const ROLES_APRES_CREATION = {
   ROLE_RESP_PARCOURS: 'Attribuable une fois l’affectation enregistrée',
 }
 const modulesParDefaut = () => modulesEffectifs.value
-  ? packageNames.value.filter(pkg => pkg !== 'auth' && moduleActif(pkg, modulesEffectifs.value))
+  ? packageNames.value.filter(pkg => pkg !== 'auth' && estModule(pkg) && moduleActif(pkg, modulesEffectifs.value))
   : []
 const ajout = reactive({ departements: null, services: null })
 const dejaAjoutes = (liste, cle) => new Set(liste.filter(a => a.nouveau).map(a => a[cle]))

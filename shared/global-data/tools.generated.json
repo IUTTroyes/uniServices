@@ -136,17 +136,5 @@
         ],
         "isDefault": false,
         "showInPortal": true
-    },
-    {
-        "name": "Correcto",
-        "description": "Plateforme de correction des travaux et des examens.",
-        "urlSlug": "correcto",
-        "url": "/correcto",
-        "shortLabel": "Correcto",
-        "primaryColor": "rose",
-        "icon": "pi pi-pencil",
-        "aliases": [],
-        "isDefault": false,
-        "showInPortal": true
     }
 ]
