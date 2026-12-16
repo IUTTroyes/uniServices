@@ -123,7 +123,7 @@ export default [
     path: 'administration/previsionnel',
     component: () => import('@/views/Previsionnel/PrevisionnelView.vue'),
     meta: {
-      permission: 'canViewAdministration',
+      permission: 'canViewPrevisionnel',
       breadcrumb: [
         { label: 'Dashboard', route: '/' },
         { label: 'Administration', route: '/intranet/administration', icon: 'pi pi-wrench' },

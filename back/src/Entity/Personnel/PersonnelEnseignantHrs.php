@@ -21,10 +21,11 @@ use Symfony\Component\Serializer\Attribute\Groups;
 #[ORM\Entity(repositoryClass: PersonnelEnseignantHrsRepository::class)]
 #[ApiResource(
     operations: [
-        new Get(normalizationContext: ['groups' => ['enseignant_hrs:read']]),
-        new GetCollection(normalizationContext: ['groups' => ['enseignant_hrs:read']]),
-        new Post(securityPostDenormalize: "object.getDiplome() ? is_granted('CAN_EDIT_DIPLOME', object.getDiplome()) : is_granted('IS_SUPER_ADMIN')", normalizationContext: ['groups' => ['enseignant_hrs:write']],),
-        new Delete(security: "object.getDiplome() ? is_granted('CAN_EDIT_DIPLOME', object.getDiplome()) : is_granted('IS_SUPER_ADMIN')", normalizationContext: ['groups' => ['enseignant_hrs:write']],)
+        // Règles du prévisionnel (PrevisionnelVoter, décision du 16/12/2026) ; collection restreinte par PrevisionnelCollectionAccessExtension.
+        new Get(normalizationContext: ['groups' => ['enseignant_hrs:read']], security: "is_granted('CAN_VIEW_HRS', object)"),
+        new GetCollection(normalizationContext: ['groups' => ['enseignant_hrs:read']], security: "is_granted('IS_PERSONNEL')"),
+        new Post(securityPostDenormalize: "is_granted('CAN_EDIT_HRS', object)", normalizationContext: ['groups' => ['enseignant_hrs:write']],),
+        new Delete(security: "is_granted('CAN_DELETE_HRS', object)", normalizationContext: ['groups' => ['enseignant_hrs:write']],)
     ],
     parameters: [
         'personnel' => new QueryParameter(filter: PersonnelEnseignantHrsFilter::class),
