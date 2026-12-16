@@ -56,6 +56,8 @@ final class StructureMembresController extends AbstractController
             'modules' => $this->modules->modules(),
             'superAdmin' => $this->estSuperAdmin(),
             'adminEtablissement' => $this->administre($structure),
+            // Administrateur de l'intranet : seuls rôles qu'il attribue ou retire (null pour les autres gestionnaires).
+            'rolesIntranet' => $this->intranetSeul($structure) ? $this->membres->rolesIntranet() : null,
             'rolesSuperAdminSeul' => UserEffectivePermissionService::ROLES_SUPER_ADMIN_SEUL,
             'membres' => $this->membres->membres($structure),
             // Diplômes du département, proposés au responsable de parcours.
@@ -84,7 +86,7 @@ final class StructureMembresController extends AbstractController
         $packages = $data['packages'] ?? [];
         $diplomes = $data['responsableParcoursDiplomes'] ?? [];
         if (!is_array($permissions) || !is_array($packages) || !is_array($diplomes)) throw new \Symfony\Component\HttpKernel\Exception\BadRequestHttpException('Listes attendues.');
-        $this->membres->enregistrerMembre($structure, $membre, $permissions, $packages, $this->estSuperAdmin(), $this->administre($structure), $diplomes);
+        $this->membres->enregistrerMembre($structure, $membre, $permissions, $packages, $this->estSuperAdmin(), $this->administre($structure), $diplomes, $this->intranetSeul($structure));
         $this->em->flush();
         return $this->json($this->membres->membres($structure));
     }
@@ -95,7 +97,7 @@ final class StructureMembresController extends AbstractController
         $structure = $this->membres->trouver($type, $id);
         $this->denyAccessUnlessGranted(StructureMembresVoter::GERER_MEMBRES, $structure);
         $membre = $this->em->find(Personnel::class, $personnel) ?? throw new NotFoundHttpException('Personnel introuvable.');
-        $this->membres->retirerMembre($structure, $membre, $this->estSuperAdmin(), $this->administre($structure));
+        $this->membres->retirerMembre($structure, $membre, $this->estSuperAdmin(), $this->administre($structure), $this->intranetSeul($structure));
         $this->em->flush();
         return $this->json($this->membres->membres($structure));
     }
@@ -131,7 +133,7 @@ final class StructureMembresController extends AbstractController
 
     /**
      * Gestionnaire de la structure (hors super administrateur) : ROLE_ETAB_ADMIN de son établissement, ou pour un
-     * département, chef, directeur des études ou assistant de ce département (StructureMembres::gereDepartement()).
+     * département, chef, administrateur, directeur des études ou assistant de ce département (StructureMembres::gereDepartement()).
      * Il attribue tous les rôles du niveau, sauf ceux du super administrateur.
      */
     private function administre(\App\Entity\Structure\StructureDepartement|\App\Entity\Structure\StructureService $structure): bool
@@ -139,6 +141,14 @@ final class StructureMembresController extends AbstractController
         $user = $this->getUser();
         return $user instanceof Personnel && ($this->permissions->estAdminEtablissement($user, $structure->getEtablissement())
             || ($structure instanceof \App\Entity\Structure\StructureDepartement && $this->membres->gereDepartement($user, $structure)));
+    }
+
+    /** Administrateur de l'intranet du département, sans être gestionnaire (StructureMembres::gereIntranetDepartement()). */
+    private function intranetSeul(\App\Entity\Structure\StructureDepartement|\App\Entity\Structure\StructureService $structure): bool
+    {
+        $user = $this->getUser();
+        return $user instanceof Personnel && !$this->estSuperAdmin() && !$this->administre($structure)
+            && $structure instanceof \App\Entity\Structure\StructureDepartement && $this->membres->gereIntranetDepartement($user, $structure);
     }
 
     private function estSuperAdmin(): bool

@@ -30,6 +30,7 @@ final class StructureMembresVoter extends Voter
         $user = $token->getUser();
         if (!$user instanceof Personnel) return false;
         return $this->permissions->administreEtablissement($user, $subject->getEtablissement()) || $this->membres->estDirection($user, $subject)
-            || ($subject instanceof StructureDepartement && $this->membres->gereDepartement($user, $subject));
+            || ($subject instanceof StructureDepartement && ($this->membres->gereDepartement($user, $subject)
+                || $this->membres->gereIntranetDepartement($user, $subject)));
     }
 }
