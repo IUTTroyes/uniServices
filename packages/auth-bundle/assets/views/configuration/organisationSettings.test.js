@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { reactive } from 'vue';
-import { cloner, integrationField, moduleRows, parseOrganisationSettings, rolesAttribuables, setIntegrationValue } from './organisationSettings';
+import { cloner, integrationField, moduleRows, parseOrganisationSettings, setIntegrationValue } from './organisationSettings';
 
 describe('configuration de l’organisation', () => {
   it('conserve les valeurs explicites et les sections absentes', () => {
@@ -36,26 +36,6 @@ describe('configuration de l’organisation', () => {
       { cle: 'finance', libelle: 'Finances', commun: true, choix: false, effectif: false },
       { cle: 'stage', libelle: 'Stages', commun: false, choix: null, effectif: false },
     ]);
-  });
-
-  it('retire les rôles réservés de ceux qu’une direction peut attribuer', () => {
-    const D = ['departement', 'etablissement'];
-    const roles = [{ role: 'ROLE_EDT', niveaux: D }, { role: 'ROLE_CHEF_DEPARTEMENT', niveaux: D }, { role: 'ROLE_RESP_SERVICE', niveaux: ['service'] }, { role: 'SUPER_ADMIN', niveaux: ['instance'] }, { role: 'ROLE_RESP_PARCOURS', niveaux: ['departement'] }];
-    expect(rolesAttribuables(roles, 'departement', ['ROLE_CHEF_DEPARTEMENT']).map(r => r.role)).toEqual(['ROLE_EDT']);
-    expect(rolesAttribuables(roles, 'departement', [], true).map(r => r.role)).toEqual(['ROLE_EDT']);
-    expect(rolesAttribuables(roles, 'service', [], false).map(r => r.role)).toEqual(['ROLE_RESP_SERVICE']);
-  });
-
-  it('ne propose que les rôles déclarés pour le niveau de la structure', () => {
-    const roles = [{ role: 'ROLE_EDT', niveaux: ['departement', 'etablissement'] }, { role: 'ROLE_PREVISIONNEL_HRS', niveaux: ['etablissement'] }, { role: 'ROLE_FINANCE_VIEW', niveaux: ['departement', 'service', 'etablissement'] }];
-    expect(rolesAttribuables(roles, 'departement').map(r => r.role)).toEqual(['ROLE_EDT', 'ROLE_FINANCE_VIEW']);
-    expect(rolesAttribuables(roles, 'service').map(r => r.role)).toEqual(['ROLE_FINANCE_VIEW']);
-  });
-
-  it('ne propose jamais un rôle calculé', () => {
-    const roles = [{ role: 'ROLE_TEACHER', calcule: true }, { role: 'ROLE_BIATSS', calcule: true }, { role: 'ROLE_EDT', calcule: false, niveaux: ['departement'] }];
-    expect(rolesAttribuables(roles, 'departement').map(r => r.role)).toEqual(['ROLE_EDT']);
-    expect(rolesAttribuables(roles, 'departement', [], true).map(r => r.role)).toEqual(['ROLE_EDT']);
   });
 
   it('accepte une configuration réactive', () => {

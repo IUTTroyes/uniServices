@@ -61,6 +61,8 @@ use Symfony\Component\Serializer\Attribute\Groups;
         new GetCollection(
             uriTemplate: '/config/personnels',
             normalizationContext: ['groups' => ['personnel:config']],
+            // Gestion des accès : super administrateur, ou ROLE_ETAB_ADMIN de l'établissement du contexte (PersonnelConfigProvider).
+            security: "is_granted('CONFIGURATION_ACCES')",
             provider: PersonnelConfigProvider::class
         ),
         // Les affectations et leurs permissions ont des opérations dédiées.

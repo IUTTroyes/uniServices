@@ -1,6 +1,7 @@
 <script setup>
-import { ref, onMounted, computed } from 'vue'
-import { EmptyState, ErrorState, HeaderComponent, ButtonEdit, PhotoUser, PermissionGuard } from '@components'
+import { ref, onMounted, computed, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
+import { EmptyState, ErrorState, HeaderComponent, ButtonEdit, PhotoUser, PermissionGuard, DepartementSelect } from '@components'
 import {
   getPersonnelsService, getPermissionsParModuleService, updateDepartementPersonnelAccesService, updatePersonnelService,
   getOrganisationAdministrationService, getHabilitationsPersonnelService, updateHabilitationsPersonnelService,
@@ -31,6 +32,10 @@ const limit = ref(rowOptions[0])
 const offset = computed(() => Number(limit.value * page.value))
 const multiSortMeta = ref([])
 const expandedRows = ref({})
+
+const route = useRoute()
+const router = useRouter()
+const optionsDepartementSpeciales = [{ label: 'Sans département', value: 'aucun' }]
 
 const flattenUnique = (values = []) => [...new Set((Array.isArray(values) ? values : []).filter(Boolean))]
 
@@ -220,7 +225,19 @@ const FILTERS_DEBOUNCE_MS = 250;
 let filtersDebounceTimeout = null;
 
 //watch filters
-const {filters, watchChanges} = usePersonnelFilters();
+const {filters, updateFilters, watchChanges} = usePersonnelFilters();
+
+// Filtre par département (null : tous), gardé dans l'URL (?departement=12 ou ?departement=aucun) et relu au chargement.
+const lireDepartement = (valeur) => valeur === 'aucun' ? 'aucun' : (/^\d+$/.test(String(valeur ?? '')) ? Number(valeur) : null)
+const choisirDepartement = (valeur) => updateFilters({ departement: { ...filters.value.departement, value: valeur } })
+choisirDepartement(lireDepartement(route.query.departement))
+const departementFiltre = computed({
+  get: () => filters.value.departement.value ?? 'tous',
+  set: (valeur) => choisirDepartement(valeur === 'tous' ? null : valeur),
+})
+watch(() => filters.value.departement.value, (valeur) => {
+  router.replace({ query: { ...route.query, departement: valeur === null ? undefined : String(valeur) } })
+})
 watchChanges(async() => {
   page.value = 0;
   if (filtersDebounceTimeout) {
@@ -239,7 +256,7 @@ watchChanges(async() => {
     description="Visualisez et gérez les rôles, permissions et packages par affectation départementale."
   />
 
-  <PermissionGuard permission="isSuperAdmin">
+  <PermissionGuard permission="canAccessConfiguration">
   <div class="flex justify-end mb-3">
     <Button as="router-link" to="/auth/configuration/aide-acces" label="Rôles et accès : aide globale" icon="pi pi-question-circle" severity="secondary" text size="small" data-test="lien-aide-acces" />
   </div>
@@ -262,6 +279,21 @@ watchChanges(async() => {
       <Message severity="info" :closable="false" icon="pi pi-info-circle" class="mb-2">
       Maintenez Ctrl ou Cmd et cliquez sur plusieurs colonnes pour trier par plusieurs champs à la fois.
       </Message>
+      <div class="flex flex-wrap items-center gap-2 mb-3">
+        <label for="filtre-departement" class="text-sm font-medium">Département</label>
+        <DepartementSelect
+          v-model="departementFiltre"
+          input-id="filtre-departement"
+          source="administration"
+          include-all
+          all-label="Tous"
+          all-value="tous"
+          :extra-options="optionsDepartementSpeciales"
+          filter
+          class="w-full sm:w-72"
+          data-test="filtre-departement"
+        />
+      </div>
       <ErrorState v-if="hasError" compact />
       <DataTable
         v-else
@@ -328,14 +360,6 @@ watchChanges(async() => {
           </template>
           <template #filter="{ filterModel, filterCallback }">
             <InputText size="small" v-model="filterModel.value" type="text" @input="filterCallback()" placeholder="Filtrer par ID RH"/>
-          </template>
-        </Column>
-        <Column field="mailUniv" :showFilterMenu="false" header="Mail Univ" :sortable="true" style="min-width: 14rem">
-          <template #body="{ data }">
-            <span class="text-xs text-surface-700 dark:text-surface-300">{{ data.mailUniv }}</span>
-          </template>
-          <template #filter="{ filterModel, filterCallback }">
-            <InputText size="small" v-model="filterModel.value" type="text" @input="filterCallback()" placeholder="Filtrer par mail"/>
           </template>
         </Column>
         <Column header="Départements autorisés" style="min-width: 16rem">

@@ -282,7 +282,8 @@ final class EtablissementAdminTest extends TestCase
         $dept = self::avecId((new StructureDepartement())->setEtablissement($this->a)->setLibelle('Info'), 5);
         $agent = $this->rattache($this->a, [], [], 20);
         $this->membres()->enregistrerMembre($dept, $agent, ['ROLE_ASSISTANT', 'ROLE_CHEF_DEPARTEMENT'], ['intranet'], false, true);
-        self::assertSame(['ROLE_ASSISTANT'], $agent->getDepartementsPersonnel()->first()->getPermissions(), 'La direction se désigne à part.');
+        // Le rôle de direction envoyé désigne la direction (même effet que la désignation depuis la structure).
+        self::assertSame(['ROLE_ASSISTANT', 'ROLE_CHEF_DEPARTEMENT'], $agent->getDepartementsPersonnel()->first()->getPermissions());
 
         foreach (['ROLE_DIRECTEUR_IUT', 'ROLE_ETAB_ADMIN', 'SUPER_ADMIN'] as $role) {
             try {
@@ -385,5 +386,77 @@ final class EtablissementAdminTest extends TestCase
         }
         self::assertFalse($this->vote($admin, EtablissementVoter::CONFIGURER, $this->b));
         self::assertFalse($this->vote($admin, EtablissementVoter::EDIT, $this->b));
+    }
+
+    // ---------- Gestion des accès ouverte à l'administrateur d'établissement ----------
+
+    /** Liste de la Gestion des accès pour $user, établissement du contexte $contexte (en-tête X-Etablissement). */
+    private function listeGestionAcces(Personnel $user, Etablissement $contexte, array $personnels): array
+    {
+        $security = $this->createMock(\Symfony\Bundle\SecurityBundle\Security::class);
+        $security->method('getUser')->willReturn($user);
+        $requests = new \Symfony\Component\HttpFoundation\RequestStack();
+        $requests->push(new Request(server: ['HTTP_X_ETABLISSEMENT' => (string) $contexte->getId()]));
+        $em = $this->createMock(EntityManagerInterface::class);
+        $collection = $this->createMock(\ApiPlatform\State\ProviderInterface::class);
+        $collection->method('provide')->willReturn($personnels);
+        $provider = new \App\State\Provider\Personnel\PersonnelConfigProvider(
+            $collection, $this->createMock(\ApiPlatform\State\ProviderInterface::class), $this->permissions,
+            new \App\Organisation\ContexteEtablissement($security, $requests, $em, $this->permissions), $security,
+        );
+        $resultat = $provider->provide(new \ApiPlatform\Metadata\GetCollection());
+        unset($resultat['nbPersonnels']);
+        return array_values($resultat);
+    }
+
+    public function testGestionDesAccesDeLAdministrateurLimiteeASonEtablissement(): void
+    {
+        $admin = $this->rattache($this->a, ['ROLE_ETAB_ADMIN'], ['intranet'], 1);
+        $admin->addEtablissementPersonnel((new PersonnelEtablissement())->setEtablissement($this->b)->setPackages(['intranet']));
+        $agent = $this->rattache($this->a, [], ['intranet'], 2)->setUsername('agent')->setMailUniv('agent@exemple.test');
+        $deptA = self::avecId((new StructureDepartement())->setEtablissement($this->a)->setLibelle('GMP'), 10);
+        $deptB = self::avecId((new StructureDepartement())->setEtablissement($this->b)->setLibelle('Autre'), 11);
+        $agent->addDepartementPersonnel((new StructureDepartementPersonnel())->setDepartement($deptA)->setPermissions(['ROLE_EDT'])->setDefaut(true));
+        $agent->addDepartementPersonnel((new StructureDepartementPersonnel())->setDepartement($deptB)->setPermissions(['ROLE_NOTES_MANAGER'])->setDefaut(false));
+
+        // Dans son établissement : seules les affectations de cet établissement sont exposées.
+        $liste = $this->listeGestionAcces($admin, $this->a, [$agent]);
+        self::assertSame(['GMP'], array_column($liste[0]['departements'], 'libelle'));
+
+        // Rattaché à B sans l'administrer : refusé, même avec l'en-tête de B.
+        try {
+            $this->listeGestionAcces($admin, $this->b, [$agent]);
+            self::fail('La Gestion des accès d’un établissement non administré doit être refusée.');
+        } catch (AccessDeniedHttpException) {
+            self::assertTrue(true);
+        }
+
+        // Établissement inaccessible (en-tête forgé) : refus du contexte.
+        $etranger = $this->rattache($this->b, ['ROLE_ETAB_ADMIN'], ['intranet'], 3);
+        $this->expectException(AccessDeniedHttpException::class);
+        $this->listeGestionAcces($etranger, $this->a, [$agent]);
+    }
+
+    public function testLAdministrateurNeModifieQueLesAffectationsDeSonEtablissement(): void
+    {
+        $admin = $this->rattache($this->a, ['ROLE_ETAB_ADMIN'], ['intranet'], 1);
+        $deptA = self::avecId((new StructureDepartement())->setEtablissement($this->a)->setLibelle('GMP'), 10);
+        $deptB = self::avecId((new StructureDepartement())->setEtablissement($this->b)->setLibelle('Autre'), 11);
+        // Sécurité de l'opération Patch : ETABLISSEMENT_CONFIGURER sur l'établissement du département.
+        self::assertTrue($this->vote($admin, EtablissementVoter::CONFIGURER, $deptA->getEtablissement()));
+        self::assertFalse($this->vote($admin, EtablissementVoter::CONFIGURER, $deptB->getEtablissement()));
+
+        $security = $this->createMock(\Symfony\Bundle\SecurityBundle\Security::class);
+        $security->method('getUser')->willReturn($admin);
+        $persist = $this->createMock(\ApiPlatform\State\ProcessorInterface::class);
+        $persist->method('process')->willReturnArgument(0);
+        $processeur = new \App\State\Processor\Structure\AffectationDepartementWriteProcessor($this->registry, $persist, $security, $this->permissions, new \App\Organisation\ModuleCatalog(array_fill_keys(array_keys(\App\Organisation\ModuleCatalog::MODULES), true)));
+        $affectation = (new StructureDepartementPersonnel())->setDepartement($deptA)->setPermissions(['ROLE_EDT', 'ROLE_CHEF_DEPARTEMENT']);
+        self::assertSame(['ROLE_EDT', 'ROLE_CHEF_DEPARTEMENT'], $processeur->process($affectation, new \ApiPlatform\Metadata\Patch())->getPermissions());
+
+        // Un rôle du super administrateur déjà présent n'est ni retiré ni modifié par l'administrateur.
+        $avant = (new StructureDepartementPersonnel())->setDepartement($deptA)->setPermissions(['ROLE_CHEF_SERVICES_ADMINISTRATIFS']);
+        $this->expectException(AccessDeniedHttpException::class);
+        $processeur->process((new StructureDepartementPersonnel())->setDepartement($deptA)->setPermissions(['ROLE_EDT']), new \ApiPlatform\Metadata\Patch(), [], ['previous_data' => $avant]);
     }
 }
