@@ -3,10 +3,9 @@
 namespace App\Controller;
 
 use App\Entity\Users\Etudiant;
-use Doctrine\ORM\EntityManagerInterface;
 use Gesdinet\JWTRefreshTokenBundle\Model\RefreshTokenManagerInterface;
-use Symfony\Component\DependencyInjection\ParameterBag\ParameterBagInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\HttpFoundation\Cookie;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -19,48 +18,31 @@ class AuthController extends AbstractController
 {
     public function __construct(
         private RefreshTokenManagerInterface $refreshTokenManager,
-        private EntityManagerInterface $entityManager,
-        private ParameterBagInterface $parameterBag
+        #[Autowire(env: 'bool:JWT_COOKIE_SECURE')]
+        private bool $cookieSecure,
     ) {
     }
 
+    /**
+     * Hors pare-feu JWT (firewall « logout » de security.yaml) : un cookie BEARER expiré ne doit pas
+     * empêcher la suppression du refresh token et des cookies.
+     */
     #[Route('/logout', name: 'api_logout', methods: ['POST'])]
     public function logout(Request $request): JsonResponse
     {
-        $response = new JsonResponse(['message' => 'Logged out successfully']);
-
-        // Récupérer et invalider le refresh token
         $refreshToken = $request->cookies->get('refresh_token');
-        if ($refreshToken) {
+        if (is_string($refreshToken) && '' !== $refreshToken) {
             $token = $this->refreshTokenManager->get($refreshToken);
-            if ($token) {
-                $this->entityManager->remove($token);
-                $this->entityManager->flush();
+            if (null !== $token) {
+                $this->refreshTokenManager->delete($token);
             }
         }
 
-        $secure = $this->parameterBag->get('JWT_COOKIE_SECURE') === 'true' || $this->parameterBag->get('JWT_COOKIE_SECURE') === true;
-        
-        // Supprimer les cookies
-        $response->headers->setCookie(
-            Cookie::create('BEARER')
-                ->withValue('')
-                ->withExpires(new \DateTime('-1 hour'))
-                ->withPath('/')
-                ->withSecure($secure)
-                ->withHttpOnly(true)
-                ->withSameSite(Cookie::SAMESITE_LAX)
-        );
-
-        $response->headers->setCookie(
-            Cookie::create('refresh_token')
-                ->withValue('')
-                ->withExpires(new \DateTime('-1 hour'))
-                ->withPath('/')
-                ->withSecure($secure)
-                ->withHttpOnly(true)
-                ->withSameSite(Cookie::SAMESITE_LAX)
-        );
+        // Mêmes attributs que les cookies posés par lexik_jwt_authentication et gesdinet_jwt_refresh_token.
+        $response = new JsonResponse(['message' => 'Logged out successfully']);
+        foreach (['BEARER', 'refresh_token'] as $cookie) {
+            $response->headers->clearCookie($cookie, '/', null, $this->cookieSecure, true, Cookie::SAMESITE_LAX);
+        }
 
         return $response;
     }

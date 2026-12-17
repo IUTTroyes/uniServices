@@ -43,6 +43,12 @@ security:
             pattern: ^/api/installation(?:/|$)
             security: false
 
+        # Déconnexion : doit aboutir même avec un cookie BEARER expiré, que l'authentificateur JWT rejetterait (401)
+        # avant le contrôleur. AuthController::logout n'agit que sur le refresh token présenté et les cookies.
+        logout:
+            pattern: ^/api/logout$
+            security: false
+
         api:
             pattern: ^/api
             stateless: true
