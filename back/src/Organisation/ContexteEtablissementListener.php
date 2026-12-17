@@ -34,6 +34,9 @@ final class ContexteEtablissementListener
             }
         }
         if ($bundle !== null) {
+            $user = $this->security->getUser();
+            // Le super administrateur accède à tous les modules, même désactivés.
+            if ($user instanceof Personnel && $this->permissions->isSuperAdmin($user)) return;
             $e = $this->contexte->courant();
             if ($e !== null && !$this->settings->bundleActif($e, $bundle)) {
                 throw new \Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException('Application désactivée pour cet établissement.');

@@ -3,7 +3,8 @@ import { useLayout } from './composables/layout.js';
 import { computed, onMounted, onBeforeUnmount, ref, watch } from 'vue';
 import { AVAILABLE_ROLES } from "@utils/permissions";
 import Logo from '@components/components/Logo.vue';
-import { useUsersStore } from "@stores";
+import { useUsersStore, useSecurity } from "@stores";
+import Tag from 'primevue/tag';
 import { useRoute, useRouter } from 'vue-router';
 import { tools } from '@config/uniServices.js';
 import noImage from "@images/photos_etudiants/noimage.png";
@@ -88,6 +89,7 @@ const { onMenuToggle, toggleDarkMode, isDarkTheme } = useLayout();
 const search = ref('');
 
 const toolsMenu = ref();
+const security = useSecurity();
 const profileMenu = ref();
 const deptMenu = ref();
 const rolesMenu = ref();
@@ -162,7 +164,7 @@ const initiales = computed(() => {
 const isEnabled = (item) => {
   const userApps = (userStore.applications || []).map(normalizeAppSlug);
   const slug = normalizeAppSlug(item.urlSlug || item.name || item);
-  return slug === 'intranet' || userApps.includes(slug);
+  return userApps.includes(slug);
 };
 
 const activeTools = computed(() => {
@@ -223,6 +225,8 @@ const showRolesMenu = computed(() => userStore.isPersonnel && userStore.rolesAct
             <template #item="{ item, props }">
               <a v-if="item.url && isEnabled(item)" :href="item.url" v-ripple v-bind="props.action" class="flex items-center w-full">
                 <ApplicationBadge :app="item.urlSlug || item" show-icon full-width />
+                <Tag v-if="security.isPackageDesactive(normalizeAppSlug(item.urlSlug || item.name))" value="Désactivé" severity="secondary"
+                  class="ml-2 shrink-0 text-[10px]" v-tooltip.left="'Module désactivé : visible car vous êtes super administrateur'" />
               </a>
             </template>
           </Menu>

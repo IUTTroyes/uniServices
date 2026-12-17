@@ -7,6 +7,8 @@ export const useSecurity = defineStore('security', () => {
   const currentDepartment = ref<any>(null);
   const departments = ref<any[]>([]);
   const activePackages = ref<string[]>([]);
+  /** Modules accordés au super administrateur bien que désactivés (établissement courant ou installation). */
+  const packagesDesactives = ref<string[]>([]);
   const instancePermissions = ref<string[]>([]);
   /** Rôles du rattachement à l'établissement courant, calculés par le serveur. */
   const etablissementPermissions = ref<string[]>([]);
@@ -27,6 +29,7 @@ export const useSecurity = defineStore('security', () => {
         currentDepartment.value = response.currentDepartment || null;
         departments.value = response.departments || [];
         activePackages.value = response.packages || [];
+        packagesDesactives.value = response.packagesDesactives || [];
         instancePermissions.value = response.instancePermissions || [];
         etablissementPermissions.value = response.etablissementPermissions || [];
         resolvedPermissions.value = response.permissions || [];
@@ -64,11 +67,18 @@ export const useSecurity = defineStore('security', () => {
     return activePackages.value.some(name => (aliases[name] || name) === normalized);
   };
 
+  const isPackageDesactive = (packageName: string): boolean => {
+    const aliases: Record<string, string> = { stages: 'stage', document: 'documents' };
+    const normalized = aliases[packageName] || packageName;
+    return packagesDesactives.value.some(name => (aliases[name] || name) === normalized);
+  };
+
   const reset = () => {
     user.value = null;
     currentDepartment.value = null;
     departments.value = [];
     activePackages.value = [];
+    packagesDesactives.value = [];
     resolvedPermissions.value = [];
     instancePermissions.value = [];
     etablissementPermissions.value = [];
@@ -82,6 +92,8 @@ export const useSecurity = defineStore('security', () => {
     currentDepartment,
     departments,
     activePackages,
+    packagesDesactives,
+    isPackageDesactive,
     resolvedPermissions,
     instancePermissions,
     hasInstancePermission: (role: string) => resolvedPermissions.value.includes('SUPER_ADMIN') || instancePermissions.value.includes(role),
