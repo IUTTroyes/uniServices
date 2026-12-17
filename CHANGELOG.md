@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.17.0](https://github.com/IUTTroyes/uniServices/compare/v0.16.0...v0.17.0) (2026-12-17)
+
+
+### ✨ Fonctionnalités
+
+* **auth:** retirer un personnel d'un département depuis les droits et affectations ([#312](https://github.com/IUTTroyes/uniServices/issues/312)) ([d0f6e06](https://github.com/IUTTroyes/uniServices/commit/d0f6e06aabe76c50c53a032c57fbafde26c1cc64))
+
+
+### ♻️ Refactoring
+
+* **permissions:** accorder l'accès de base des modules sans rôle à cocher ([#310](https://github.com/IUTTroyes/uniServices/issues/310)) ([1b8bbe5](https://github.com/IUTTroyes/uniServices/commit/1b8bbe549ffc6e5dedf67c1f7ee35d419c887797))
+
 ## [0.16.0](https://github.com/IUTTroyes/uniServices/compare/v0.15.1...v0.16.0) (2026-12-17)
 
 
