@@ -118,10 +118,9 @@ const profileItems = ref([
         label: 'Déconnexion',
         icon: 'pi pi-sign-out',
         command: () => {
-          localStorage.removeItem('token');
           localStorage.removeItem('selectedAnneeUniv');
-          document.cookie = 'token=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/;';
-          window.location.replace(`${window.location.origin}/?logout=true`);
+          // Invalide le refresh token et supprime les cookies côté serveur, puis redirige vers la connexion.
+          userStore.logout();
         }
       }
     ]
