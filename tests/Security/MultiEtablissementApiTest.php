@@ -272,6 +272,40 @@ final class MultiEtablissementApiTest extends TestCase
         $this->get('/api/organisation/administration', $this->a->getId(), 200);
     }
 
+    public function testModuleDesactiveRefuseSaufAuSuperAdministrateur(): void
+    {
+        // B est administratif : l'intranet y est désactivé par défaut.
+        $this->a->setBundles(['helpdesk' => false]);
+        $annee = (new \App\Entity\Structure\StructureAnneeUniversitaire())->setLibelle('2026/2027')->setAnnee(2026)->setActif(true);
+        $this->em->persist($annee);
+        $this->em->flush();
+        $securiteA = $this->get('/api/me/security-context', $this->a->getId(), 200);
+        self::assertNotContains('helpdesk', $securiteA['packages']);
+        self::assertSame([], $securiteA['packagesDesactives'], 'Indicateur réservé au super administrateur');
+        $this->get('/api/edt_events', $this->b->getId(), 403, annee: $annee->getId());
+        $this->get('/api/helpdesk_tickets', $this->a->getId(), 403);
+
+        $this->em->getConnection()->update('personnel', ['instance_permissions' => json_encode(['SUPER_ADMIN'])], ['id' => $this->user->getId()]);
+        $this->em->clear();
+        $securite = $this->get('/api/me/security-context', $this->b->getId(), 200);
+        self::assertContains('intranet', $securite['packages'], 'Limite de l’établissement ignorée pour le super administrateur');
+        self::assertContains('intranet', $securite['packagesDesactives'], 'Module signalé comme désactivé pour B');
+        self::assertContains('helpdesk', $this->get('/api/me/security-context', $this->a->getId(), 200)['packagesDesactives']);
+        $this->get('/api/edt_events', $this->b->getId(), 200, annee: $annee->getId());
+        $this->get('/api/helpdesk_tickets', $this->a->getId(), 200);
+
+        // Un module désactivé pour toute l'installation reste accessible au super administrateur.
+        $instance = $this->em->find(\App\Entity\InstanceConfiguration::class, 1);
+        if ($instance === null) {
+            $instance = new \App\Entity\InstanceConfiguration();
+            $this->em->persist($instance);
+        }
+        $instance->setBundles(['helpdesk' => false]);
+        $this->em->flush();
+        self::assertContains('helpdesk', $this->get('/api/me/security-context', $this->a->getId(), 200)['packages']);
+        $this->get('/api/helpdesk_tickets', $this->a->getId(), 200);
+    }
+
     public function testEcritureDepuisUnAutreEtablissementRefusee(): void
     {
         $departementB = (new StructureDepartement())->setLibelle('Département B')->setActif(true)->setEtablissement($this->b);

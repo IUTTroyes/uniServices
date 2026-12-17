@@ -337,6 +337,8 @@ class SecurityController extends AbstractController
             'currentDepartment' => $currentDepartment,
             'departments' => $departmentsData,
             'packages' => $activePackages,
+            // Modules visibles du seul super administrateur alors qu'ils sont désactivés : signalés dans l'interface.
+            'packagesDesactives' => $packageResolver->packagesDesactives($user),
             'permissions' => $resolvedPermissions,
             'instancePermissions' => $user instanceof Personnel ? $resolver->resolve($user->getInstancePermissions(), $user->getInstancePackages(), \App\Security\PermissionDefinition::INSTANCE) : [],
             // Rôles portés par le rattachement à l'établissement courant (fonctions transversales à l'établissement).
