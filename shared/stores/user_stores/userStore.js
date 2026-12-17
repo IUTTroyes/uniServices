@@ -243,9 +243,12 @@ export const useUsersStore = defineStore('users', () => {
                     .filter(departement => departement.actif === true)
                     .map(departement => String(departement.id)));
                 departements.value = departements.value.filter(departement => accessibleIds.has(String(departement.id)));
-                departementDefaut.value = departements.value.find(departement =>
-                    String(departement.id) === String(security.currentDepartment?.id)
-                ) || {};
+                const estCourant = departement => String(departement.id) === String(security.currentDepartment?.id);
+                // Département courant retenu par le serveur, même sans affectation (super administrateur, administration
+                // d'établissement) : sinon rolesActifs, qui compare les deux, masquerait tous les rôles.
+                departementDefaut.value = departements.value.find(estCourant)
+                    || security.departments.find(departement => departement.actif === true && estCourant(departement))
+                    || {};
                 departementsNotDefaut.value = departements.value.filter(d => d.id !== departementDefaut.value.id);
                 departementPersonnelDefaut.value = departementDefaut.value.departementPersonnel || {};
                 departementsPersonnelNotDefaut.value = departementsNotDefaut.value

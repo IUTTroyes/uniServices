@@ -248,6 +248,30 @@ final class MultiEtablissementApiTest extends TestCase
         $this->get('/api/etudiant_scolarites/'.$scolarites['b']->getId(), $this->a->getId(), 404, annee: $annee->getId());
     }
 
+    public function testSuperAdministrateurSansAucuneAffectation(): void
+    {
+        $login = 'super-admin-'.bin2hex(random_bytes(3));
+        $this->user = (new Personnel())->setUsername($login)->setNom('Admin')->setPrenom('Super')->setMailUniv($login.'@example.invalid')
+            ->setInstancePermissions(['SUPER_ADMIN']);
+        $this->em->persist($this->user);
+        $this->em->flush();
+
+        $sansContexte = $this->get('/api/me/security-context', null, 200);
+        self::assertContains('SUPER_ADMIN', $sansContexte['permissions']);
+        self::assertContains('SUPER_ADMIN', $sansContexte['user']['roles']);
+        self::assertContains('intranet', $sansContexte['packages']);
+
+        // Département choisi dans la barre de contexte, sans affectation : le serveur le retient et garde SUPER_ADMIN.
+        $avecDepartement = $this->get('/api/me/security-context', $this->a->getId(), 200, $this->departement->getId());
+        self::assertSame($this->departement->getId(), $avecDepartement['currentDepartment']['id'] ?? null);
+        self::assertContains($this->departement->getId(), array_column($avecDepartement['departments'], 'id'));
+        self::assertContains('SUPER_ADMIN', $avecDepartement['permissions']);
+
+        $contexte = $this->get('/api/organisation/contexte', null, 200);
+        self::assertContains($this->a->getId(), array_column($contexte['etablissements'], 'id'));
+        $this->get('/api/organisation/administration', $this->a->getId(), 200);
+    }
+
     public function testEcritureDepuisUnAutreEtablissementRefusee(): void
     {
         $departementB = (new StructureDepartement())->setLibelle('Département B')->setActif(true)->setEtablissement($this->b);
