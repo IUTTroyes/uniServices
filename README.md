@@ -21,7 +21,7 @@ Le backend est développé avec Symfony 8.1 et PHP 8.4. L'architecture a évolu�
 
 Le projet `back/` sert de noyau et utilise ces bundles. Les responsabilités sont réparties comme suit :
 
-- **Bundles (`packages/`)** : Contiennent la logique métier spécifique à chaque application (Auth, Edt, Intranet), incluant leurs propres contrôleurs API et assets Vue.js.
+- **Bundles (`packages/`)** : Contiennent la logique métier spécifique à chaque application (Auth, Intranet, Stage…), incluant leurs propres contrôleurs API et assets Vue.js.
 - **Entities (`back/src/Entity`)** : Représentent les modèles de données partagés.
 - **Repositories (`back/src/Repository`)** : Accès aux données.
 - **ApiResource (`back/src/ApiResource`)** : Définitions API Platform.
@@ -33,7 +33,6 @@ Le frontend est intégré au sein des Symfony Bundles dans `packages/{app}-bundl
 
 #### Bundles Applicatifs (`packages/`)
 - **auth-bundle** : Gestion de l'authentification.
-- **edt-bundle** : Gestion des emplois du temps.
 - **intranet-bundle** : Application principale de l'intranet.
 
 #### Ressources Partagées (`shared/`)
@@ -54,7 +53,6 @@ Les ressources communes sont centralisées dans le dossier `shared/` et importé
 uniServices/
 ├── packages/               # Bundles Symfony indépendants
 │   ├── auth-bundle/        # Bundle d'authentification
-│   ├── edt-bundle/         # Bundle emploi du temps
 │   └── intranet-bundle/    # Bundle intranet principal
 │       ├── assets/         # Code source Vue.js du bundle
 │       ├── src/            # Code PHP (Bundle, DI, Controllers)
