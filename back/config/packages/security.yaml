@@ -85,9 +85,13 @@ security:
         # Les invitations externes sont autorisées par leur jeton dans les providers/processors.
         - { path: '^/api/invitations/[^/]+(?:/sections/[^/]+|/answers|/submit)?$', roles: PUBLIC_ACCESS }
         - { path: '^/api/(actualites|agenda)$', roles: PUBLIC_ACCESS, methods: [GET, HEAD] }
-        # Protéger les ressources API Platform avant toute lecture de la base.
-        - { path: '^/api(?:/|$)', attributes: { _api_resource_class: '.+' }, roles: IS_AUTHENTICATED_FULLY }
-        - { path: ^/api,       roles: PUBLIC_ACCESS }
+        # Évaluation de stage par l'entreprise : autorisée par le jeton dans StageEvaluationEntrepriseController.
+        - { path: '^/api/stage/evaluation-entreprise/[^/]+$', roles: PUBLIC_ACCESS, methods: [GET, HEAD, POST] }
+        # Portfolios publiés (publics ou partagés par lien) : visibilité contrôlée dans PublicPortfolioController.
+        - { path: '^/api/unifolio/(public|partage)/', roles: PUBLIC_ACCESS, methods: [GET, HEAD] }
+        # Refus par défaut : toute autre route /api (ressources API Platform, contrôleurs, documentation) exige une
+        # connexion. Une nouvelle route publique doit être ajoutée explicitement ci-dessus.
+        - { path: '^/api(?:/|$)', roles: IS_AUTHENTICATED_FULLY }
         # - { path: ^/admin, roles: ROLE_ADMIN }
         # - { path: ^/profile, roles: ROLE_USER }
 
