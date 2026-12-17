@@ -26,6 +26,8 @@ describe('départements proposés à l’utilisateur', () => {
     beforeEach(() => {
         setActivePinia(createPinia());
         mocks.security.currentDepartment = { id: 1, actif: true };
+        mocks.security.isLoaded = false;
+        mocks.security.resolvedPermissions = [];
         mocks.security.departments = [
             { id: 1, actif: true },
             { id: 2, actif: false },
@@ -47,12 +49,34 @@ describe('départements proposés à l’utilisateur', () => {
         expect(store.departementsNotDefaut).toEqual([]);
     });
 
-    it('reste vide si aucun département du personnel n’est accessible', async () => {
+    it('n’affecte pas le personnel au département courant retenu par le serveur', async () => {
         mocks.security.departments = [{ id: 3, actif: true }];
         mocks.security.currentDepartment = { id: 3, actif: true };
         const store = useUsersStore();
         await store.getUser();
         expect(store.departements).toEqual([]);
+        expect(store.departementDefaut).toEqual({ id: 3, actif: true });
+        expect(store.departementDefaut.departementPersonnel).toBeUndefined();
+    });
+
+    it('reste vide sans département courant', async () => {
+        mocks.getDepartementsPersonnel.mockResolvedValue([]);
+        mocks.security.departments = [];
+        mocks.security.currentDepartment = null;
+        const store = useUsersStore();
+        await store.getUser();
+        expect(store.departements).toEqual([]);
         expect(store.departementDefaut).toEqual({});
+    });
+
+    it('garde les rôles d’un super administrateur sans affectation dans le département choisi', async () => {
+        mocks.getDepartementsPersonnel.mockResolvedValue([]);
+        mocks.security.departments = [{ id: 3, libelle: 'Info', actif: true }];
+        mocks.security.currentDepartment = { id: 3, libelle: 'Info', actif: true };
+        mocks.security.isLoaded = true;
+        mocks.security.resolvedPermissions = ['SUPER_ADMIN'];
+        const store = useUsersStore();
+        await store.getUser();
+        expect(store.isSuperAdmin).toBe(true);
     });
 });
