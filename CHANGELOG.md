@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.15.1](https://github.com/IUTTroyes/uniServices/compare/v0.15.0...v0.15.1) (2026-12-17)
+
+
+### 🐛 Corrections
+
+* permissions et accès - gestion et application ([#301](https://github.com/IUTTroyes/uniServices/issues/301)) ([e15201c](https://github.com/IUTTroyes/uniServices/commit/e15201c5231b80b6b2b88fd6621c251aee6b8e9c))
+
 ## [0.15.0](https://github.com/IUTTroyes/uniServices/compare/v0.14.1...v0.15.0) (2026-12-15)
 
 
