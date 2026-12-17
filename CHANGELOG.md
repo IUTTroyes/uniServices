@@ -1,5 +1,26 @@
 # Changelog
 
+## [0.16.0](https://github.com/IUTTroyes/uniServices/compare/v0.15.1...v0.16.0) (2026-12-17)
+
+
+### ✨ Fonctionnalités
+
+* **auth:** retirer un personnel d'un département depuis les droits et affectations ([#309](https://github.com/IUTTroyes/uniServices/issues/309)) ([b8e5467](https://github.com/IUTTroyes/uniServices/commit/b8e54678ecce4ca0b0badc3994481ee2f7e6fd1f))
+
+
+### 🐛 Corrections
+
+* **auth:** pointer le lien de réinitialisation du mot de passe vers /app ([#306](https://github.com/IUTTroyes/uniServices/issues/306)) ([d6148b4](https://github.com/IUTTroyes/uniServices/commit/d6148b4f987f4b3ad63b3493ba9f29cb179fe26d))
+* **auth:** rétablir la déconnexion depuis la topbar ([#308](https://github.com/IUTTroyes/uniServices/issues/308)) ([2d88d64](https://github.com/IUTTroyes/uniServices/commit/2d88d64df865f7589c04943d953506b80740cb0f))
+* **MessageWidget:** adjust indentation and formatting for improved readability ([80fb1fd](https://github.com/IUTTroyes/uniServices/commit/80fb1fd7dec725427f57f0f0c88b726702dd4263))
+* **migrations:** ne créer personnel.categorie qu'une fois ([b01f954](https://github.com/IUTTroyes/uniServices/commit/b01f9549cdca3d7972cf8ab593b6c52272db302f))
+
+
+### 📚 Documentation
+
+* **readme:** mettre à jour l'installation, le processus de contribution, les tests et le déploiement ([d457897](https://github.com/IUTTroyes/uniServices/commit/d457897366b567bcfc820506f84db7f47741b312))
+* **readme:** retirer edt-bundle, qui n'existe plus ([5521bb3](https://github.com/IUTTroyes/uniServices/commit/5521bb3500453fdc92189217ab35921e28df02a3))
+
 ## [0.15.1](https://github.com/IUTTroyes/uniServices/compare/v0.15.0...v0.15.1) (2026-12-17)
 
 
