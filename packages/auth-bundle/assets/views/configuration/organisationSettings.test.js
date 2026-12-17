@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { reactive } from 'vue';
-import { cloner, integrationField, moduleRows, parseOrganisationSettings, setIntegrationValue } from './organisationSettings';
+import { cloner, definirModule, integrationField, moduleRows, parseOrganisationSettings, setIntegrationValue } from './organisationSettings';
 
 describe('configuration de l’organisation', () => {
   it('conserve les valeurs explicites et les sections absentes', () => {
@@ -30,12 +30,22 @@ describe('configuration de l’organisation', () => {
     expect(integrationField({}, {}, 'edusign', 'scope', [])).toMatchObject({ herite: true, valeur: [] });
   });
 
-  it('construit les lignes de modules avec le choix local et la valeur effective', () => {
-    const rows = moduleRows([{ cle: 'finance', libelle: 'Finances' }, { cle: 'stage', libelle: 'Stages' }], { stage: false }, { finance: false }, { finance: false, stage: false });
+  it('construit les lignes de modules avec le choix local et la valeur par défaut', () => {
+    const modules = [{ cle: 'finance', libelle: 'Finances' }, { cle: 'stage', libelle: 'Stages' }, { cle: 'intranet', libelle: 'Intranet' }, { cle: 'unifolio', libelle: 'Unifolio' }];
+    const rows = moduleRows(modules, { stage: false }, { finance: false, stage: true, intranet: true, unifolio: false }, { intranet: false, unifolio: false });
     expect(rows).toEqual([
-      { cle: 'finance', libelle: 'Finances', commun: true, choix: false, effectif: false },
-      { cle: 'stage', libelle: 'Stages', commun: false, choix: null, effectif: false },
+      { cle: 'finance', libelle: 'Finances', disponible: true, parDefaut: true, actif: false, modifie: true },
+      { cle: 'stage', libelle: 'Stages', disponible: false, parDefaut: true, actif: false, modifie: false },
+      { cle: 'intranet', libelle: 'Intranet', disponible: true, parDefaut: false, actif: true, modifie: true },
+      { cle: 'unifolio', libelle: 'Unifolio', disponible: true, parDefaut: false, actif: false, modifie: false },
     ]);
+  });
+
+  it('ne conserve un choix d’application que s’il diffère de la valeur par défaut', () => {
+    expect(definirModule({}, {}, 'finance', false)).toEqual({ finance: false });
+    expect(definirModule({ finance: false }, {}, 'finance', true)).toEqual({});
+    expect(definirModule([], { intranet: false }, 'intranet', true)).toEqual({ intranet: true });
+    expect(definirModule({ intranet: true, stage: false }, { intranet: false }, 'intranet', false)).toEqual({ stage: false });
   });
 
   it('accepte une configuration réactive', () => {

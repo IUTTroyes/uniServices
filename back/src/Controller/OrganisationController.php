@@ -73,7 +73,7 @@ final class OrganisationController extends AbstractController
                 'etablissements' => array_map(fn (Etablissement $e) => $this->identite($e) + [
                     'settings' => (object) IntegrationCatalog::masquer($e->getSettingsOverrides()),
                     'bundles' => (object) $e->getBundles(),
-                    'modulesEffectifs' => (object) array_combine(array_column($modules, 'cle'), array_map(fn ($m) => $settings->bundleActif($e, $m['cle']), $modules) ?: []),
+                    ...$this->modulesEtablissement($e, $modules, $settings),
                     'departements' => $this->em->getRepository(\App\Entity\Structure\StructureDepartement::class)->count(['etablissement' => $e]),
                     'services' => $this->em->getRepository(\App\Entity\Structure\StructureService::class)->count(['etablissement' => $e]),
                 ], $administres),
@@ -92,7 +92,7 @@ final class OrganisationController extends AbstractController
             'etablissements' => array_map(fn (Etablissement $e) => $this->identite($e) + [
                 'settings' => (object) IntegrationCatalog::masquer($e->getSettingsOverrides()),
                 'bundles' => (object) $e->getBundles(),
-                'modulesEffectifs' => (object) array_combine(array_column($modules, 'cle'), array_map(fn ($m) => $settings->bundleActif($e, $m['cle']), $modules) ?: []),
+                ...$this->modulesEtablissement($e, $modules, $settings),
                 'departements' => $this->em->getRepository(\App\Entity\Structure\StructureDepartement::class)->count(['etablissement' => $e]),
                 'services' => $this->em->getRepository(\App\Entity\Structure\StructureService::class)->count(['etablissement' => $e]),
             ], $this->em->getRepository(Etablissement::class)->findBy([], ['libelle' => 'ASC'])),
@@ -324,6 +324,21 @@ final class OrganisationController extends AbstractController
     private function catalogue(): ModuleCatalog
     {
         return $this->modules ?? new ModuleCatalog(array_fill_keys(array_keys(ModuleCatalog::MODULES), true));
+    }
+
+    /**
+     * Activation effective des applications et activation par défaut (sans choix de l'établissement).
+     *
+     * @param list<array{cle: string, libelle: string}> $modules
+     */
+    private function modulesEtablissement(Etablissement $e, array $modules, EtablissementSettingsService $settings): array
+    {
+        $cles = array_column($modules, 'cle');
+        $calculer = static fn (callable $f) => (object) ($cles ? array_combine($cles, array_map($f, $cles)) : []);
+        return [
+            'modulesEffectifs' => $calculer(fn (string $cle) => $settings->bundleActif($e, $cle)),
+            'modulesParDefaut' => $calculer(fn (string $cle) => $settings->bundleParDefaut($e, $cle)),
+        ];
     }
 
     private function identite(Etablissement $e): array
