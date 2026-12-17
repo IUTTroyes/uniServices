@@ -28,7 +28,11 @@ final class Version20261210150000 extends AbstractMigration
 
     public function up(Schema $schema): void
     {
-        $this->addSql('ALTER TABLE personnel ADD categorie VARCHAR(15) DEFAULT NULL');
+        // La colonne est aussi créée par Version20261210143108 : ne l'ajouter que si elle manque encore
+        // (installation depuis zéro ou base où seule l'une des deux migrations a été jouée).
+        if (!$schema->getTable('personnel')->hasColumn('categorie')) {
+            $this->addSql('ALTER TABLE personnel ADD categorie VARCHAR(15) DEFAULT NULL');
+        }
 
         $teacher = $this->aRole('ROLE_TEACHER');
         $biatss = $this->aRole('ROLE_BIATSS');
@@ -48,7 +52,9 @@ final class Version20261210150000 extends AbstractMigration
 
     public function down(Schema $schema): void
     {
-        $this->addSql('ALTER TABLE personnel DROP categorie');
+        if ($schema->getTable('personnel')->hasColumn('categorie')) {
+            $this->addSql('ALTER TABLE personnel DROP categorie');
+        }
     }
 
     private function aRole(string $role): string

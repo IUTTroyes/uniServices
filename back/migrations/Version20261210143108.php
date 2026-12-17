@@ -19,13 +19,16 @@ final class Version20261210143108 extends AbstractMigration
 
     public function up(Schema $schema): void
     {
-        // this up() migration is auto-generated, please modify it to your needs
-        $this->addSql('ALTER TABLE personnel ADD categorie VARCHAR(15) DEFAULT NULL');
+        // Version20261210150000 ajoute aussi cette colonne : chacune ne la crée que si elle manque.
+        if (!$schema->getTable('personnel')->hasColumn('categorie')) {
+            $this->addSql('ALTER TABLE personnel ADD categorie VARCHAR(15) DEFAULT NULL');
+        }
     }
 
     public function down(Schema $schema): void
     {
-        // this down() migration is auto-generated, please modify it to your needs
-        $this->addSql('ALTER TABLE personnel DROP categorie');
+        if ($schema->getTable('personnel')->hasColumn('categorie')) {
+            $this->addSql('ALTER TABLE personnel DROP categorie');
+        }
     }
 }
