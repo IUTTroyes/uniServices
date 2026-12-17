@@ -111,7 +111,7 @@ public function someMethod(ScolEvaluation $evaluation): void
 
 ## Protection des routes API
 
-L’accès anonyme aux opérations API Platform est bloqué dans le pare-feu avant la lecture des ressources. Les contrôleurs Symfony portent leurs propres exigences d’authentification ou de rôle. La règle générique `PUBLIC_ACCESS` reste en place pour la transition prévue vers la production.
+Toute route `/api` exige une connexion dans `access_control` (refus par défaut), avant la lecture des ressources, y compris la documentation de l’API. Les routes publiques sont listées explicitement dans `back/config/packages/security.yaml` (connexion, mot de passe, liens à jeton, portfolios publiés, flux RSS…) ; une nouvelle route publique doit y être ajoutée. Les contrôleurs Symfony gardent leurs propres contrôles d’autorisation : le pare-feu ne vérifie que l’authentification.
 
 Les exceptions explicites couvrent la connexion, le renouvellement de session, la déconnexion, la réinitialisation du mot de passe, les flux RSS et les routes d’invitation qui vérifient leur jeton. Conserver ces exceptions avant la règle générale lors du passage à une API authentifiée.
 
