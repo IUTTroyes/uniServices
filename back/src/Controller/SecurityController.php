@@ -127,11 +127,11 @@ class SecurityController extends AbstractController
 
             $this->resetTokenRepository->save($tokenEntity, true);
 
-            $url_front = $_ENV['URL_FRONTEND'];
-            // Construire le mail de réinitialisation
+            // Construire le mail de réinitialisation (le front est servi sous /app/)
             $resetUrl = sprintf(
-                $url_front.'/auth/reset-password/confirm?token=%s',
-                $resetToken
+                '%s/app/auth/reset-password/confirm?token=%s',
+                rtrim((string) ($_ENV['URL_FRONTEND'] ?? ''), '/'),
+                urlencode($resetToken)
             );
 
             // Déterminer l'adresse email à utiliser (mail universitaire en priorité, sinon mail personnel)
