@@ -39,7 +39,8 @@ class PermissionRegistry
 
     /**
      * Rôles prêts à être enregistrés sur une habilitation du niveau donné (PermissionDefinition::NIVEAUX).
-     * Un rôle inconnu, ou attribué à un niveau qu'il ne déclare pas, est refusé (400). Les rôles calculés sont retirés.
+     * Un rôle inconnu, ou attribué à un niveau qu'il ne déclare pas, est refusé (400). Les rôles calculés et les accès de
+     * base d'un module (`defaultAccess`, accordés avec le module) sont retirés.
      *
      * @param list<string> $roles
      * @return list<string>
@@ -50,7 +51,7 @@ class PermissionRegistry
         foreach ($roles as $role) {
             $definition = is_string($role) ? $this->getPermissionByRole($role) : null;
             if ($definition === null) throw new \Symfony\Component\HttpKernel\Exception\BadRequestHttpException('Permission inconnue.');
-            if ($definition->isCalcule()) continue;
+            if ($definition->isCalcule() || $definition->isDefaultAccess()) continue;
             if (!$definition->sAttribueA($niveau)) {
                 throw new \Symfony\Component\HttpKernel\Exception\BadRequestHttpException(sprintf('« %s » ne s’attribue pas à ce niveau (%s).', $definition->getLabel(), implode(', ', $definition->getNiveaux())));
             }

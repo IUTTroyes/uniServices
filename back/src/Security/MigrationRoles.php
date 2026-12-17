@@ -92,8 +92,8 @@ final readonly class MigrationRoles
             foreach ($h['roles'] as $role) {
                 $cible = is_string($role) && array_key_exists($role, self::CORRESPONDANCES) ? self::CORRESPONDANCES[$role] : $role;
                 $definition = is_string($cible) ? $this->registry->getPermissionByRole($cible) : null;
-                if ($cible === null || $definition === null || $definition->isCalcule()) {
-                    $retires[] = ['role' => (string) $role, 'niveau' => $h['libelle'], 'motif' => $cible === null ? 'sans équivalent' : ($definition === null ? 'inconnu du registre' : 'rôle calculé')];
+                if ($cible === null || $definition === null || $definition->isCalcule() || $definition->isDefaultAccess()) {
+                    $retires[] = ['role' => (string) $role, 'niveau' => $h['libelle'], 'motif' => $cible === null ? 'sans équivalent' : ($definition === null ? 'inconnu du registre' : ($definition->isCalcule() ? 'rôle calculé' : 'accordé avec le module'))];
                     continue;
                 }
                 $destination = null;
