@@ -55,6 +55,22 @@ final class NiveauxAttributionTest extends TestCase
         }
     }
 
+    public function testLAccesDeBaseDUnModuleSeDonneParLeModuleEtNonParUnRole(): void
+    {
+        $registry = new PermissionRegistry([new CorePermissionProvider(), new \FinanceBundle\Security\FinancePermissionProvider(), new \StageBundle\Security\StagePermissionProvider()]);
+        foreach (['ROLE_FINANCE_VIEW', 'ROLE_STAGE_VIEW', 'ROLE_PARCAUTO_VIEW'] as $role) {
+            self::assertSame([], $registry->getPermissionByRole($role)->getNiveaux(), $role.' ne s’attribue à aucun niveau.');
+        }
+        // Une liste enregistrée qui le contient encore reste acceptée : le rôle en est retiré.
+        self::assertSame(['ROLE_FINANCE_DEMANDEUR'], $registry->rolesAttribuables(['ROLE_FINANCE_DEMANDEUR', 'ROLE_FINANCE_VIEW'], PermissionDefinition::DEPARTEMENT));
+        self::assertSame([], $registry->rolesAttribuables(['ROLE_PARCAUTO_VIEW'], PermissionDefinition::ETABLISSEMENT));
+        // Le module suffit à l'accorder, à tous les niveaux ; sans le module, rien.
+        $resolver = new PermissionResolver($registry);
+        self::assertContains('ROLE_FINANCE_VIEW', $resolver->resolve([], ['finance'], PermissionDefinition::DEPARTEMENT));
+        self::assertContains('ROLE_PARCAUTO_VIEW', $resolver->resolve([], ['parcauto'], PermissionDefinition::ETABLISSEMENT));
+        self::assertNotContains('ROLE_FINANCE_VIEW', $resolver->resolve(['ROLE_FINANCE_VIEW'], ['intranet'], PermissionDefinition::DEPARTEMENT));
+    }
+
     public function testUnNiveauInconnuOuUnRoleCalculeAvecNiveauxEstRefuse(): void
     {
         $this->expectException(\InvalidArgumentException::class);

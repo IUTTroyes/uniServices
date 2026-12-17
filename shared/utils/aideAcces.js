@@ -48,12 +48,12 @@ export const ROLES = [
     { groupe: 'services', role: 'ROLE_PREVISIONNEL_HRS', libelle: 'Heures du prévisionnel (HRS)', portee: 'Établissement', permet: 'Consulte et corrige les heures du prévisionnel de l\'établissement. À ne pas confondre avec le service financier du module Finances.' },
     { groupe: 'services', role: 'ROLE_DOCUMENT_MANAGER', libelle: 'Gestion des documents', portee: 'Établissement', permet: 'Gère les documents de l\'établissement.' },
 
-    { groupe: 'finance', role: 'ROLE_FINANCE_VIEW', libelle: 'Accès aux finances', portee: 'Département, service ou établissement', permet: 'Ouvre le module et permet de suivre ses propres demandes.' },
+    { groupe: 'finance', role: 'ROLE_FINANCE_VIEW', libelle: 'Accès aux finances', portee: 'Avec le module', permet: 'Accordé avec le module Finances, non attribuable : ouvre le module et permet de suivre ses propres demandes.' },
     { groupe: 'finance', role: 'ROLE_FINANCE_DEMANDEUR', libelle: 'Demandeur', portee: 'Département, service ou établissement', permet: 'Crée des demandes d\'achat dans son département (ou pour un service), dépose le PDF signé, constate le service fait avec le bon de livraison, supprime son brouillon.' },
     { groupe: 'finance', role: 'ROLE_FINANCE_VALIDEUR', libelle: 'Valideur', portee: 'Département ou établissement', permet: 'Voit les demandes de son département et rend l\'avis de l\'étape 1.' },
     { groupe: 'finance', role: 'ROLE_FINANCE_MANAGER', libelle: 'Gestionnaire (service financier)', portee: 'Tout l\'établissement', permet: 'Voit et traite toutes les demandes, quel que soit le département ou le service : vérification, engagement, visa des réceptions (code MIGO), facture, paiement, clôture, suppression. Gère les fournisseurs et la TVA.' },
 
-    { groupe: 'stages', role: 'ROLE_STAGE_VIEW', libelle: 'Voir les stages', portee: 'Département ou établissement', permet: 'Consulte les stages du département.' },
+    { groupe: 'stages', role: 'ROLE_STAGE_VIEW', libelle: 'Voir les stages', portee: 'Avec le module', permet: 'Accordé avec le module Stages, non attribuable : consulte les stages du département.' },
     { groupe: 'stages', role: 'ROLE_STAGE_MANAGER', libelle: 'Responsable des stages', portee: 'Département ou établissement', permet: 'Gère périodes, dossiers, avenants et soutenances de son département.' },
 
     { groupe: 'helpdesk', role: 'ROLE_HELPDESK_AGENT', libelle: 'Agent de support', portee: 'Département, service ou établissement', permet: 'Traite les tickets. Tout compte connecté peut créer un ticket.' },
@@ -65,7 +65,7 @@ export const ROLES = [
     { groupe: 'portfolio', role: 'ROLE_PORTFOLIO_CORRECTOR', libelle: 'Correcteur de portfolios', portee: 'Département ou établissement', permet: 'Évalue les portfolios.' },
     { groupe: 'portfolio', role: 'ROLE_PORTFOLIO_PUBLISHER', libelle: 'Responsable publication', portee: 'Département ou établissement', permet: 'Publie les portfolios.' },
 
-    { groupe: 'parcauto', role: 'ROLE_PARCAUTO_VIEW', libelle: 'Accès au parc automobile', portee: 'Établissement', permet: 'Accordé avec le module : consulte les véhicules et fait ses demandes de réservation.' },
+    { groupe: 'parcauto', role: 'ROLE_PARCAUTO_VIEW', libelle: 'Accès au parc automobile', portee: 'Avec le module', permet: 'Accordé avec le module Parc auto, non attribuable : consulte les véhicules et fait ses demandes de réservation.' },
     { groupe: 'parcauto', role: 'ROLE_PARCAUTO_MANAGER', libelle: 'Gestionnaire du parc automobile', portee: 'Établissement', permet: 'Gestion complète du parc : véhicules, réservations, entretien.' },
     { groupe: 'parcauto', role: 'ROLE_PARCAUTO_ENTRETIEN', libelle: 'Entretien du parc automobile', portee: 'Établissement', permet: 'Suit l\'entretien des véhicules.' },
 ];

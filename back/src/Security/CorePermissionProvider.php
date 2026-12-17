@@ -75,7 +75,8 @@ class CorePermissionProvider implements PermissionProviderInterface
             new D('structure.resp_service', 'ROLE_RESP_SERVICE', 'Responsable de service', 'auth', niveaux: [D::SERVICE], groupe: 'direction'),
 
             // Parc automobile (établissement)
-            new D('parcauto.acces', 'ROLE_PARCAUTO_VIEW', 'Accès au parc automobile', 'parcauto', [], true, niveaux: [D::ETABLISSEMENT], groupe: 'parcauto'),
+            // Accès de base : accordé avec le module (packages de l'habilitation), jamais coché.
+            new D('parcauto.acces', 'ROLE_PARCAUTO_VIEW', 'Accès au parc automobile', 'parcauto', [], true, groupe: 'parcauto'),
             new D('parcauto.gestion', 'ROLE_PARCAUTO_MANAGER', 'Gestionnaire du parc automobile', 'parcauto', ['ROLE_PARCAUTO_VIEW'], niveaux: [D::ETABLISSEMENT], groupe: 'parcauto'),
             new D('parcauto.entretien', 'ROLE_PARCAUTO_ENTRETIEN', 'Entretien du parc automobile', 'parcauto', ['ROLE_PARCAUTO_VIEW'], niveaux: [D::ETABLISSEMENT], groupe: 'parcauto'),
 

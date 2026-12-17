@@ -107,7 +107,7 @@ Pour une liste de rôles attribués et une liste de modules :
 
 1. `auth` est ajouté aux modules ; `stage` est lu comme `stages`.
 2. `ROLE_RESP_PARCOURS` et les rôles calculés sont retirés de la liste attribuée, ainsi que, si le niveau est indiqué, les rôles qui ne s'attribuent pas à ce niveau. Aucun ancien nom n'est converti : les données sont migrées par `app:roles:migrer` (§10).
-3. Les rôles `defaultAccess` des modules actifs sont accordés (`ROLE_FINANCE_VIEW`, `ROLE_STAGE_VIEW`, `ROLE_PARCAUTO_VIEW`).
+3. Les rôles `defaultAccess` des modules actifs sont accordés (`ROLE_FINANCE_VIEW`, `ROLE_STAGE_VIEW`, `ROLE_PARCAUTO_VIEW`). Ils ne s'attribuent à aucun niveau (décision du 17/12/2026) : l'accès de base se donne par les modules (`packages`) de l'habilitation, et `PermissionRegistry::rolesAttribuables()` les retire d'une liste enregistrée.
 4. Chaque rôle attribué est accordé si son module est actif.
 5. L'héritage est déroulé récursivement. Un rôle hérité n'est accordé que si son module est actif ; il n'est jamais `ROLE_RESP_PARCOURS` ni un rôle calculé.
 
@@ -234,7 +234,7 @@ Ce catalogue reprend une à une les `PermissionDefinition` des providers : 34 r�
 | `ROLE_PREVISIONNEL_HRS` | Heures du prévisionnel (HRS) | intranet | — | Établissement | Établissement | Lecture du prévisionnel et lecture, création et modification des heures (HRS) de l'établissement, sans suppression ni modification du prévisionnel (`PrevisionnelVoter`, décision du 16/12/2026). Distinct du service financier. |
 | `ROLE_DOCUMENT_MANAGER` | Gestion des documents | documents | — | Établissement | Établissement | Gestion des documents d'établissement (`DocumentVoter`). |
 | `ROLE_RESP_SERVICE` | Responsable de service | auth | — | Service ; désigné comme direction d'un service (§2.1) | Service | Direction du service (§3.6). Désigné par le super administrateur ou l'administrateur d'établissement. |
-| `ROLE_PARCAUTO_VIEW` | Accès au parc automobile | parcauto | — | Accordé par défaut avec le module ; Établissement | Liste plate | Accès au parc automobile. |
+| `ROLE_PARCAUTO_VIEW` | Accès au parc automobile | parcauto | — | Accordé par défaut avec le module, non attribuable | Liste plate | Accès au parc automobile. |
 | `ROLE_PARCAUTO_MANAGER` | Gestionnaire du parc automobile | parcauto | `ROLE_PARCAUTO_VIEW` | Établissement | Liste plate | Gestion complète du parc. |
 | `ROLE_PARCAUTO_ENTRETIEN` | Entretien du parc automobile | parcauto | `ROLE_PARCAUTO_VIEW` | Établissement | Liste plate | Entretien des véhicules. |
 | `ROLE_TEACHER` | Enseignant | intranet | — | Calculé, jamais attribué | Personnel | §3.5 |
@@ -244,11 +244,11 @@ Ce catalogue reprend une à une les `PermissionDefinition` des providers : 34 r�
 
 | Rôle | Libellé (registre) | Module | Hérite de | Attribution | Portée lue par le serveur | Effet serveur |
 | --- | --- | --- | --- | --- | --- | --- |
-| `ROLE_FINANCE_VIEW` | Accéder aux finances et suivre ses demandes | finance | — | Accordé par défaut avec le module ; Département, service, établissement | — | Accès au module, suivi de ses demandes. |
+| `ROLE_FINANCE_VIEW` | Accéder aux finances et suivre ses demandes | finance | — | Accordé par défaut avec le module, non attribuable | — | Accès au module, suivi de ses demandes. |
 | `ROLE_FINANCE_DEMANDEUR` | Créer des demandes d’achat | finance | `ROLE_FINANCE_VIEW` | Département, service, établissement | Dépt (service : tous) | Crée des demandes dans ses départements (ou pour un service, dans n'importe lequel). |
 | `ROLE_FINANCE_VALIDEUR` | Donner un avis sur les demandes d’achat du département | finance | `ROLE_FINANCE_VIEW` | Département, établissement | Dépt | Voit les demandes de ses départements et rend l'avis de l'étape 1. |
 | `ROLE_FINANCE_MANAGER` | Gestionnaire financier (établissement ou service : toutes les demandes de l’établissement ; département : celles du département) | finance | `ROLE_FINANCE_VIEW`, `ROLE_FINANCE_DEMANDEUR` | Département, service, établissement | Selon affectation | Service financier (§6). |
-| `ROLE_STAGE_VIEW` | Voir les stages | stages | — | Accordé par défaut avec le module ; Département, établissement | Dépt | Lecture des stages du département. |
+| `ROLE_STAGE_VIEW` | Voir les stages | stages | — | Accordé par défaut avec le module, non attribuable | Dépt | Lecture des stages du département. |
 | `ROLE_STAGE_MANAGER` | Responsable des stages | stages | `ROLE_STAGE_VIEW` | Département, établissement | Dépt de la ressource | Périodes, dossiers, avenants, soutenances du département. |
 | `ROLE_HELPDESK_AGENT` | Agent de support | helpdesk | — | Département, service, établissement | Établissement, service ou dépt | Traite les tickets de son périmètre. |
 | `ROLE_HELPDESK_ADMIN` | Administrateur Helpdesk | helpdesk | `ROLE_HELPDESK_AGENT` | Département, service, établissement | Idem | Administration du helpdesk. |
@@ -369,7 +369,7 @@ Détails : [shared/utils/PERMISSIONS.md](../shared/utils/PERMISSIONS.md).
 
 ## 10. Ajouter ou modifier un rôle
 
-1. **Définition** : ajouter une `PermissionDefinition` dans le provider du bundle (`CorePermissionProvider` ou `packages/<module>/src/Security/*PermissionProvider.php`) : code, rôle, libellé, module, rôles hérités, `defaultAccess` si le rôle est accordé à tous ceux qui ont le module, `calcule` si le rôle se déduit de la personne. Un rôle calculé se calcule dans `UserEffectivePermissionService::getRolesCalcules()` ; il n'est alors ni attribuable ni lu dans les habilitations.
+1. **Définition** : ajouter une `PermissionDefinition` dans le provider du bundle (`CorePermissionProvider` ou `packages/<module>/src/Security/*PermissionProvider.php`) : code, rôle, libellé, module, rôles hérités, `defaultAccess` si le rôle est accordé à tous ceux qui ont le module (il ne déclare alors aucun niveau d'attribution), `calcule` si le rôle se déduit de la personne. Un rôle calculé se calcule dans `UserEffectivePermissionService::getRolesCalcules()` ; il n'est alors ni attribuable ni lu dans les habilitations.
 2. **Niveau** : déclarer dans `niveaux` où le rôle s'attribue (instance, établissement, service, département) et prévoir le contrôle qui le lira (§3.6) ; un rôle qu'aucun contrôle serveur ne lit ne doit pas être créé. Un rôle de service n'aura d'effet que si un contrôle appelle `hasAnyPermissionInService()`.
 3. **Attribution** : si une direction de structure ne doit pas pouvoir le donner, l'ajouter à `StructureMembres::ROLES_RESERVES`. Les niveaux non déclarés sont refusés partout par `PermissionRegistry::rolesAttribuables()`.
 4. **Décision** : ajouter l'attribut ou le rôle dans le voter du domaine, avec le contrôle ciblé adapté ; appliquer le même périmètre aux collections, comptages, exports et notifications concernés.

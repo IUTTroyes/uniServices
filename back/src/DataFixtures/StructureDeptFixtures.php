@@ -84,7 +84,7 @@ class StructureDeptFixtures extends Fixture implements OrderedFixtureInterface
             $assistanteDept->setPersonnel($assistante)
                 ->setDepartement($departement1)
                 ->setPackages(['intranet', 'stages', 'edt', 'helpdesk', 'questionnaire', 'unifolio', 'finance'])
-                ->setPermissions(['ROLE_ASSISTANT', 'ROLE_FINANCE_DEMANDEUR', 'ROLE_FINANCE_VIEW'])
+                ->setPermissions(['ROLE_ASSISTANT', 'ROLE_FINANCE_DEMANDEUR'])
                 ->setDefaut(true);
             $manager->persist($assistanteDept);
         }
@@ -96,7 +96,7 @@ class StructureDeptFixtures extends Fixture implements OrderedFixtureInterface
             $financeDept->setPersonnel($finance)
                 ->setDepartement($departement1)
                 ->setPackages(['intranet', 'helpdesk', 'finance'])
-                ->setPermissions(['ROLE_FINANCE_MANAGER', 'ROLE_FINANCE_DEMANDEUR', 'ROLE_FINANCE_VIEW'])
+                ->setPermissions(['ROLE_FINANCE_MANAGER', 'ROLE_FINANCE_DEMANDEUR'])
                 ->setDefaut(true);
             $manager->persist($financeDept);
         }
