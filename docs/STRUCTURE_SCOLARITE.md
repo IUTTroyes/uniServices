@@ -145,7 +145,7 @@ La page `SousCommissionView.vue` charge les semestres de l’année de formation
 GET /api/intranet/commissions/semestre/{semestreId}
 ```
 
-L’accès exige un utilisateur authentifié et soit `CAN_EDIT_SEMESTRE` sur le semestre, soit `ROLE_SCOLARITE` dans son département.
+L’accès exige un utilisateur authentifié et `CAN_EDIT_SEMESTRE` sur le semestre (chef de département, directeur des études, responsable de parcours). `ROLE_SCOLARITE`, en lecture seule, n’y a pas accès.
 
 ### Chaîne de traitement
 

@@ -10,6 +10,8 @@
     </php>
     <testsuites>
         <testsuite name="Core">
+            <directory>tests/AnneeUniversitaire</directory>
+            <directory>tests/Filter</directory>
             <directory>tests/Notification</directory>
             <directory>tests/Email</directory>
             <directory>tests/Security</directory>

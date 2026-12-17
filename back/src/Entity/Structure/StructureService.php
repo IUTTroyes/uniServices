@@ -38,21 +38,23 @@ use Symfony\Component\Validator\Constraints as Assert;
         new Get(
             normalizationContext: ['groups' => ['service:light']],
         ),
-        // Gestion de la liste (Configuration du portail) : super administrateur uniquement.
+        // Gestion de la liste (Configuration) : super administrateur ou ROLE_ETAB_ADMIN de l'établissement du service.
         new Post(
             processor: StructureWriteProcessor::class,
             normalizationContext: ['groups' => ['service:light']],
             denormalizationContext: ['groups' => ['service:write']],
-            security: "is_granted('SUPER_ADMIN')",
+            security: "is_granted('CONFIGURATION_ACCES')",
+            securityPostDenormalize: "is_granted('ETABLISSEMENT_CONFIGURER', object.getEtablissement())",
         ),
         new Patch(
             processor: StructureWriteProcessor::class,
             normalizationContext: ['groups' => ['service:light']],
             denormalizationContext: ['groups' => ['service:write']],
-            security: "is_granted('SUPER_ADMIN')",
+            security: "is_granted('ETABLISSEMENT_CONFIGURER', object.getEtablissement())",
+            securityPostDenormalize: "is_granted('ETABLISSEMENT_CONFIGURER', object.getEtablissement())",
         ),
         new Delete(
-            security: "is_granted('SUPER_ADMIN')",
+            security: "is_granted('ETABLISSEMENT_CONFIGURER', object.getEtablissement())",
             processor: StructureDeleteProcessor::class,
         ),
     ]
@@ -63,7 +65,7 @@ class StructureService
 {
     #[ORM\ManyToOne(targetEntity: \App\Entity\Etablissement::class)]
     #[ORM\JoinColumn(nullable: false, onDelete: 'RESTRICT')]
-    #[\ApiPlatform\Metadata\ApiProperty(securityPostDenormalize: "is_granted('SUPER_ADMIN')")]
+    #[\ApiPlatform\Metadata\ApiProperty(securityPostDenormalize: "is_granted('ETABLISSEMENT_CONFIGURER', object.getEtablissement())")]
     #[Groups(['service:read', 'service:light', 'service:administration', 'service:write'])]
     private ?\App\Entity\Etablissement $etablissement = null;
 
@@ -98,9 +100,9 @@ class StructureService
     /**
      * @var Collection<int, HelpdeskCategorie>
      */
-    #[ORM\OneToMany(targetEntity: HelpdeskCategorie::class, mappedBy: 'service', orphanRemoval: true)]
+    // Relation inverse déclarée par HelpdeskBundle (Doctrine\AssociationsNoyauListener) quand le module est actif.
     #[Groups(['service:read','service:form_ticket'])]
-    private Collection $helpdeskCategories;
+    private ?Collection $helpdeskCategories = null;
 
     /**
      * @var Collection<int, Personnel>
@@ -163,13 +165,13 @@ class StructureService
      */
     public function getHelpdeskCategories(): Collection
     {
-        return $this->helpdeskCategories;
+        return $this->helpdeskCategories ??= new ArrayCollection();
     }
 
     public function addHelpdeskCategory(HelpdeskCategorie $helpdeskCategory): static
     {
-        if (!$this->helpdeskCategories->contains($helpdeskCategory)) {
-            $this->helpdeskCategories->add($helpdeskCategory);
+        if (!$this->getHelpdeskCategories()->contains($helpdeskCategory)) {
+            $this->getHelpdeskCategories()->add($helpdeskCategory);
             $helpdeskCategory->setService($this);
         }
 
@@ -178,7 +180,7 @@ class StructureService
 
     public function removeHelpdeskCategory(HelpdeskCategorie $helpdeskCategory): static
     {
-        if ($this->helpdeskCategories->removeElement($helpdeskCategory)) {
+        if ($this->getHelpdeskCategories()->removeElement($helpdeskCategory)) {
             // set the owning side to null (unless already changed)
             if ($helpdeskCategory->getService() === $this) {
                 $helpdeskCategory->setService(null);

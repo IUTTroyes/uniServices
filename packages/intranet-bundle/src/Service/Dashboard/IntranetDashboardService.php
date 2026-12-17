@@ -3,6 +3,7 @@
 namespace IntranetBundle\Service\Dashboard;
 
 use App\Entity\Users\{Etudiant, Personnel};
+use App\Security\CorePermissionProvider;
 use App\Security\UserEffectivePermissionService;
 use Symfony\Component\HttpKernel\Exception\{AccessDeniedHttpException, NotFoundHttpException};
 
@@ -26,7 +27,7 @@ final class IntranetDashboardService
         }
         $roles = match ($section) {
             'activite' => ['ROLE_TEACHER'],
-            'formations' => ['ROLE_CHEF_DEPARTEMENT', 'ROLE_CHEF_DEPT', 'ROLE_DIRECTEUR_ETUDES', 'ROLE_SCOLARITE', 'ROLE_ASSISTANT'],
+            'formations' => [...CorePermissionProvider::ROLES_ADMINISTRATION_INTRANET, 'ROLE_DIRECTEUR_ETUDES', 'ROLE_SCOLARITE'],
             'iut' => UserEffectivePermissionService::IUT_DIRECTION_ROLES,
             'parcours' => ['ROLE_RESP_PARCOURS'],
             default => throw new NotFoundHttpException('Section inconnue.'),

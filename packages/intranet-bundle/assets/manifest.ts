@@ -61,7 +61,7 @@ const intranetMenu = {
       label: 'Configuration',
       icon: 'pi pi-fw pi-sliders-h',
       to: '/intranet/configuration',
-      permission: 'isChefDepartement'
+      permission: 'canAdministrerIntranet'
     }
   ]
 };

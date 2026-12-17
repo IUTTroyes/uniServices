@@ -9,9 +9,14 @@ import Dialog from 'primevue/dialog';
 import Tag from 'primevue/tag';
 import { getOrganisationAdministrationService, createEtablissementService } from '@requests';
 import { regleNonVide } from '../organisationSettings';
+import { hasPermission } from '@utils/permissions';
 
-/** Établissements de l'installation. Super administrateur uniquement. */
+/**
+ * Établissements de l'installation (super administrateur) ou établissements administrés (ROLE_ETAB_ADMIN) :
+ * le serveur ne renvoie que ceux-ci ; création et configuration commune restent au super administrateur.
+ */
 const router = useRouter();
+const isSuperAdmin = hasPermission('isSuperAdmin');
 const organisation = ref({ etablissements: [], modules: [] });
 const chargement = ref(true), hasError = ref(false), dialogue = ref(false), enregistrement = ref(false);
 const form = ref({ libelle: '', pedagogique: true });
@@ -46,7 +51,7 @@ const creer = async () => {
   <ErrorState v-if="hasError" message="Impossible de charger les établissements." />
   <div v-else class="card flex flex-col gap-4">
     <div class="card-header">
-      <div class="flex flex-wrap gap-2 justify-end">
+      <div v-if="isSuperAdmin" class="flex flex-wrap gap-2 justify-end">
         <Button label="Configuration commune" icon="pi pi-sliders-h" severity="secondary" outlined @click="ouvrir('commune')" />
         <Button label="Créer un établissement" icon="pi pi-plus" @click="form = { libelle: '', pedagogique: true }; dialogue = true" />
       </div>
@@ -67,7 +72,7 @@ const creer = async () => {
         <Column header="Applications actives">
           <template #body="{ data }">{{ modulesActifs(data) }} / {{ organisation.modules.length }}</template>
         </Column>
-        <Column header="Intégrations propres">
+        <Column v-if="isSuperAdmin" header="Intégrations propres">
           <template #body="{ data }">{{ integrationsPropres(data) }}</template>
         </Column>
         <Column header="" class="w-16">

@@ -25,8 +25,8 @@ use Symfony\Component\Uid\Uuid;
 #[ApiResource(
     uriTemplate: '/questionnaire_sections/{questionnaireSectionId}/questionnaire_questions',
     operations: [
-        // Accès défini par les règles locales ; invitations filtrées par DepartmentCollectionAccessExtension.
-        new GetCollection(),
+        // Personnels seulement ; questions des seuls questionnaires visibles (QuestionnaireCollectionAccessExtension).
+        new GetCollection(security: "is_granted('IS_PERSONNEL')"),
         // La section parente (URL) et le droit de gérer le questionnaire sont contrôlés par le processeur.
         new Post(security: "is_granted('IS_PERSONNEL')", read: false,  processor: QuestionnaireStructureProcessor::class),
     ],
@@ -140,19 +140,22 @@ class QuestionnaireQuestion
 
     public function configureOptions(OptionsResolver $resolver): void
     {
-        // You can define default options here if needed
+        // Échelle (min, max), longueur des réponses texte, lignes et colonnes d'une grille.
         $resolver->setDefaults([
-            'min' => 0,
-            'max' => 100,
+            'min' => 1,
+            'max' => 5,
             'minLength' => 1,
             'maxLength' => 255,
+            'rows' => [],
+            'columns' => [],
         ]);
 
-        // You can also set allowed types for options
         $resolver->setAllowedTypes('min', 'int');
         $resolver->setAllowedTypes('max', 'int');
         $resolver->setAllowedTypes('minLength', 'int');
         $resolver->setAllowedTypes('maxLength', 'int');
+        $resolver->setAllowedTypes('rows', 'string[]');
+        $resolver->setAllowedTypes('columns', 'string[]');
     }
 
     public function getId(): ?int

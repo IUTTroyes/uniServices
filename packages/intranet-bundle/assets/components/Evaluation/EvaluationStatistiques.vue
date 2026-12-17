@@ -1,13 +1,9 @@
 <script setup>
 import {computed, onMounted, ref, watch} from 'vue';
 import {ErrorState, ListSkeleton, SimpleSkeleton} from "@components";
-import {
-  getEvaluationService,
-  updateEvaluationService,
-  getGroupesService,
-  getEtudiantsService,
-  getEtudiantNotesService
-} from "@requests";
+import { getGroupesService, getEtudiantsService } from "@requests";
+import { getEvaluationService, updateEvaluationService } from "@/service/evaluationService.js";
+import { getEtudiantNotesService } from "@/service/etudiantNoteService.js";
 import EvaluationNotesRepartitionChart from "./EvaluationNotesRepartitionChart.vue";
 import EvaluationCard from "@/components/Evaluation/EvaluationCard.vue";
 

@@ -4,7 +4,7 @@ export default [
     name: 'intranet-configuration',
     component: () => import('@/views/Administration/Configuration/IntranetConfigurationView.vue'),
     meta: {
-      permission: 'isChefDepartement',
+      permission: 'canAdministrerIntranet',
       breadcrumb: [
         { label: 'Dashboard', route: '/' },
         { label: 'Administration', route: '/intranet/administration' },

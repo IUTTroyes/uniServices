@@ -2,12 +2,12 @@
 import { onMounted, ref, computed } from 'vue';
 import Logo from '@components/components/Logo.vue';
 import LogoIut from '@images/logo/logo_iut.png';
-import { loginService, getLoginBrandingService } from '@requests';
+import { loginService, getLoginBrandingService } from '@/service/connexionService.js';
 import { tools } from '@config/uniServices.js';
 import {ValidatedInput, validationRules} from "@components";
 import UniLogo from '@components/components/Brand/UniLogo.vue';
 import { useLayout } from '@components/components/layout/composables/layout.js';
-import {resolveLogoEtablissementUrl} from "@helpers";
+import { resolveLogoEtablissementUrl } from "@/utils/logo.js";
 import { useRouter } from 'vue-router';
 import { getEtatInstallationService } from '@/service/installationService';
 

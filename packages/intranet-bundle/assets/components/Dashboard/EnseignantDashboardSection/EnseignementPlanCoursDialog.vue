@@ -2,7 +2,7 @@
 import {useEnseignementPage} from './useEnseignementPage';
 import {ref, watch} from 'vue';
 import {useRouter} from 'vue-router';
-import {getPlansCoursService, getPlanCoursService} from '@requests';
+import { getPlansCoursService, getPlanCoursService } from '@/service/planCoursService.js';
 import { EmptyState, ErrorState, ListSkeleton} from '@components';
 import PlanCoursShowDialog from '@/components/PlanCours/PlanCoursShowDialog.vue';
 const router = useRouter();

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { EmptyState, ErrorState, HeaderComponent, ListSkeleton, ValidatedInput } from '@components';
 import { showDanger } from '@helpers/toast.js';
-import { ref, computed, onMounted, onUnmounted } from 'vue';
+import { ref, computed, nextTick, onMounted, onUnmounted } from 'vue';
 import { useRoute } from 'vue-router';
 import {
   ExclamationTriangleIcon,
@@ -13,6 +13,7 @@ import {
   Bars3Icon
 } from '@heroicons/vue/24/outline';
 import { VueDraggableNext as draggable } from 'vue-draggable-next';
+import Slider from 'primevue/slider';
 import { useSurveyStore } from '@/stores/survey';
 import { useResponseStore } from '@/stores/responses';
 import type { Survey, Question } from '@/types/survey';
@@ -275,14 +276,39 @@ function getSectionQuestionNumber(questionIndex: number): number {
   return totalQuestions + questionIndex + 1;
 }
 
+// Sauvegarde automatique : différée (pas une requête par frappe) et sérialisée (les envois partent dans l'ordre,
+// la dernière saisie l'emporte toujours).
+const DELAI_SAUVEGARDE = 800;
+let minuteurSauvegarde: ReturnType<typeof setTimeout> | null = null;
+let fileSauvegarde: Promise<void> = Promise.resolve();
+const modificationsEnAttente = ref(false);
+
+function planifierSauvegarde() {
+  if (!survey.value?.settings.autoSave) return;
+  modificationsEnAttente.value = true;
+  if (minuteurSauvegarde) clearTimeout(minuteurSauvegarde);
+  minuteurSauvegarde = setTimeout(() => { minuteurSauvegarde = null; void sauvegarderMaintenant(); }, DELAI_SAUVEGARDE);
+}
+
+/** Enregistre la section courante maintenant (annule l'envoi différé), après les envois déjà partis. */
+function sauvegarderMaintenant(): Promise<void> {
+  if (minuteurSauvegarde) { clearTimeout(minuteurSauvegarde); minuteurSauvegarde = null; }
+  modificationsEnAttente.value = false;
+  fileSauvegarde = fileSauvegarde.then(() => saveCurrentSectionProgress());
+  return fileSauvegarde;
+}
+
+/** Fermeture de l'onglet avec une saisie non envoyée : le navigateur demande confirmation. */
+function avantFermeture(event: BeforeUnloadEvent) {
+  if (!modificationsEnAttente.value) return;
+  event.preventDefault();
+  event.returnValue = '';
+}
+
 function setAnswer(questionId: string, value: any) {
   answers.value[questionId] = value;
   delete errors.value[questionId];
-
-  // Auto-save if enabled
-  if (survey.value?.settings.autoSave) {
-    saveCurrentSectionProgress();
-  }
+  planifierSauvegarde();
 }
 
 function toggleMultipleChoice(questionId: string, option: string) {
@@ -297,30 +323,42 @@ function toggleMultipleChoice(questionId: string, option: string) {
 
   answers.value[questionId] = [...currentAnswers];
   delete errors.value[questionId];
-
-  if (survey.value?.settings.autoSave) {
-    saveCurrentSectionProgress();
-  }
+  planifierSauvegarde();
 }
 
 function setMatrixAnswer(questionId: string, row: string, value: string) {
-  if (!answers.value[questionId]) {
-    answers.value[questionId] = {};
-  }
-  answers.value[questionId][row] = value;
-
-  if (survey.value?.settings.autoSave) {
-    saveCurrentSectionProgress();
-  }
+  answers.value[questionId] = { ...(answers.value[questionId] || {}), [row]: value };
+  delete errors.value[questionId];
+  planifierSauvegarde();
 }
 
 function updateRanking(questionId: string) {
   answers.value[questionId] = [...(rankingItems.value[questionId] || [])];
-
-  if (survey.value?.settings.autoSave) {
-    saveCurrentSectionProgress();
-  }
+  delete errors.value[questionId];
+  planifierSauvegarde();
 }
+
+/** Classement au clavier : monte (-1) ou descend (+1) un élément. */
+function deplacerClassement(questionId: string, index: number, sens: -1 | 1) {
+  const liste = [...(rankingItems.value[questionId] || [])];
+  const cible = index + sens;
+  if (cible < 0 || cible >= liste.length) return;
+  [liste[index], liste[cible]] = [liste[cible], liste[index]];
+  rankingItems.value[questionId] = liste;
+  updateRanking(questionId);
+  void nextTick(() => document.getElementById(`classement-${questionId}-${cible}-${sens < 0 ? 'haut' : 'bas'}`)?.focus());
+}
+
+/** Valeurs proposées par une échelle (une échelle peut commencer à 0). */
+function valeursEchelle(question: Question): number[] {
+  const min = Number.isFinite(question.validation?.min) ? Number(question.validation.min) : 1;
+  const max = Number.isFinite(question.validation?.max) ? Number(question.validation.max) : 5;
+  return max >= min ? Array.from({ length: max - min + 1 }, (_, i) => min + i) : [];
+}
+
+/** Au-delà de ce nombre de valeurs (ex. 0 à 100), un curseur remplace les boutons. */
+const VALEURS_BOUTONS_MAX = 11;
+const echelleEnCurseur = (question: Question): boolean => valeursEchelle(question).length > VALEURS_BOUTONS_MAX;
 
 function validateCurrentSection(): boolean {
   errors.value = {};
@@ -339,6 +377,17 @@ function validateCurrentSection(): boolean {
           }
         }
       });
+    }
+
+    // Classement laissé dans l'ordre proposé : cet ordre est la réponse.
+    if (question.type === 'ranking' && answers.value[question.id] === undefined && (rankingItems.value[question.id] || []).length) {
+      answers.value[question.id] = [...rankingItems.value[question.id]];
+    }
+    // Grille : une réponse par ligne.
+    if (question.type === 'matrix' && isRequired && (question.rows || []).some((r: string) => !answers.value[question.id]?.[r])) {
+      errors.value[question.id] = 'Répondez pour chaque ligne';
+      isValid = false;
+      return;
     }
 
     if (isRequired) {
@@ -368,6 +417,12 @@ function validateCurrentSection(): boolean {
     }
   });
 
+  if (!isValid) {
+    // Lecteurs d'écran et clavier : aller à la première question en erreur.
+    const premiere = visibleQuestions.value.find(q => errors.value[q.id]);
+    if (premiere) void nextTick(() => document.getElementById(`question-${premiere.id}`)?.focus());
+  }
+
   return isValid;
 }
 
@@ -388,7 +443,13 @@ async function loadSectionQuestions(index: number) {
       description: '',
       required: q.required,
       options: q.choices ? q.choices.map((c: any) => ({ id: c.id, text: c.text || c.label, value: c.value })) : [],
-      validation: q.scale ? { min: q.scale.min, max: q.scale.max } : {},
+      validation: {
+        ...(q.scale ? { min: q.scale.min, max: q.scale.max } : {}),
+        ...(q.options?.minLength ? { minLength: q.options.minLength } : {}),
+        ...(q.options?.maxLength ? { maxLength: q.options.maxLength } : {}),
+      },
+      rows: q.options?.rows || [],
+      columns: q.options?.columns || [],
       visibility: q.visibility,
       conditionalRules: q.conditionalRules || []
     }));
@@ -413,7 +474,7 @@ async function handleNext() {
     return;
   }
 
-  await saveCurrentSectionProgress();
+  await sauvegarderMaintenant();
 
   // Check for early survey termination
   if (shouldEndSurvey.value) {
@@ -439,6 +500,7 @@ async function handleNext() {
 
 async function goToPrevious() {
   if (currentSectionIndex.value > 0) {
+    if (modificationsEnAttente.value) await sauvegarderMaintenant();
     currentSectionIndex.value--;
     await loadSectionQuestions(currentSectionIndex.value);
   }
@@ -487,7 +549,12 @@ function initializeRankingItems() {
         .filter(q => q.type === 'ranking')
         .forEach(question => {
           if (question.options) {
-            rankingItems.value[question.id] = question.options.map(o => o.text);
+            const proposes = question.options.map(o => o.text);
+            const enregistre = answers.value[question.id];
+            // Ordre déjà enregistré s'il porte sur les mêmes choix, sinon ordre proposé.
+            rankingItems.value[question.id] = Array.isArray(enregistre) && enregistre.length === proposes.length && proposes.every(t => enregistre.includes(t))
+              ? [...enregistre]
+              : proposes;
           }
         });
     }
@@ -507,6 +574,7 @@ function formatEstimatedTime(seconds: number): string {
 }
 
 onMounted(async () => {
+  window.addEventListener('beforeunload', avantFermeture);
   loading.value = true;
   try {
     const inv = await getInvitationService(token);
@@ -553,8 +621,9 @@ onMounted(async () => {
 });
 
 onUnmounted(async () => {
-  if (survey.value?.settings.autoSave && Object.keys(answers.value).length > 0) {
-    await saveCurrentSectionProgress();
+  window.removeEventListener('beforeunload', avantFermeture);
+  if (modificationsEnAttente.value) {
+    await sauvegarderMaintenant();
   }
 });
 </script>
@@ -577,7 +646,7 @@ onUnmounted(async () => {
             <span>Progression</span>
             <span>{{ progress }}%</span>
           </div>
-          <div class="w-full bg-gray-200 dark:bg-gray-700 rounded-full h-3">
+          <div class="w-full bg-gray-200 dark:bg-gray-700 rounded-full h-3" role="progressbar" :aria-valuenow="progress" aria-valuemin="0" aria-valuemax="100" aria-label="Progression du questionnaire">
             <div
               class="bg-gradient-to-r from-primary-500 to-primary-600 h-3 rounded-full transition-all duration-500"
               :style="{ width: `${progress}%` }"
@@ -640,22 +709,27 @@ onUnmounted(async () => {
 
           <!-- Questions -->
           <div class="space-y-6">
-            <div
+            <!-- Une question = un groupe nommé par son intitulé ; l'erreur éventuelle lui est rattachée. -->
+            <fieldset
               v-for="(question, questionIndex) in visibleQuestions"
+              :id="`question-${question.id}`"
               :key="question.id"
-              class="p-5 bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700/80 shadow-2xs space-y-3"
+              tabindex="-1"
+              :aria-describedby="errors[question.id] ? `erreur-${question.id}` : undefined"
+              :aria-invalid="errors[question.id] ? 'true' : undefined"
+              class="p-5 bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700/80 shadow-2xs space-y-3 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
             >
-              <div>
-                <h3 class="text-base font-bold text-slate-900 dark:text-white">
-                  {{ getSectionQuestionNumber(questionIndex) }}. {{ question.title }}
-                  <span v-if="question.required" class="text-red-500 ml-1">*</span>
-                </h3>
-                <p v-if="question.description" class="text-sm text-slate-500 dark:text-slate-400 mt-1">
-                  {{ question.description }}
-                </p>
-              </div>
+              <legend :id="`intitule-${question.id}`" class="float-left w-full text-base font-bold text-slate-900 dark:text-white">
+                {{ getSectionQuestionNumber(questionIndex) }}. {{ question.title }}
+                <span v-if="question.required" class="text-red-500 ml-1" aria-hidden="true">*</span>
+                <span v-if="question.required" class="sr-only">(obligatoire)</span>
+              </legend>
+              <p v-if="question.description" class="clear-both text-sm text-slate-500 dark:text-slate-400 pt-1">
+                {{ question.description }}
+              </p>
 
               <!-- Question Input -->
+              <div class="clear-both" />
               <!-- Exception ValidatedInput : choix (q-choice), échelle et matrice sont des rendus de réponse spécifiques ; les réponses texte utilisent ValidatedInput. -->
               <div class="space-y-2">
                 <!-- Single Choice -->
@@ -738,57 +812,71 @@ onUnmounted(async () => {
 
                 <!-- Scale -->
                 <div v-else-if="question.type === 'scale'" class="space-y-2">
-                  <div class="flex items-center justify-between text-sm text-slate-500 dark:text-slate-400">
-                    <span>{{ question.validation?.min || 1 }}</span>
-                    <span>{{ question.validation?.max || 10 }}</span>
+                  <div class="flex items-center justify-between text-sm text-slate-500 dark:text-slate-400" aria-hidden="true">
+                    <span>{{ valeursEchelle(question)[0] }}</span>
+                    <span>{{ valeursEchelle(question).at(-1) }}</span>
                   </div>
-                  <div class="flex flex-wrap gap-2 justify-center">
+                  <div v-if="echelleEnCurseur(question)" class="flex items-center gap-4 px-2 py-3">
+                    <Slider
+                      :model-value="answers[question.id] ?? valeursEchelle(question)[0]"
+                      :min="valeursEchelle(question)[0]"
+                      :max="valeursEchelle(question).at(-1)"
+                      :step="1"
+                      class="flex-1"
+                      :aria-labelledby="`intitule-${question.id}`"
+                      @update:model-value="v => setAnswer(question.id, Array.isArray(v) ? v[0] : v)"
+                    />
+                    <output
+                      class="min-w-14 text-center text-base font-bold rounded-lg px-2 py-1 border border-slate-300 dark:border-slate-600 text-slate-800 dark:text-slate-100"
+                      aria-live="polite"
+                    >
+                      {{ answers[question.id] ?? '—' }}
+                    </output>
+                  </div>
+                  <div v-else class="flex flex-wrap gap-2 justify-center" role="group" :aria-labelledby="`intitule-${question.id}`">
                     <button
-                      v-for="n in ((question.validation?.max || 10) - (question.validation?.min || 1) + 1)"
-                      :key="n"
+                      v-for="valeur in valeursEchelle(question)"
+                      :key="valeur"
                       type="button"
-                      @click="setAnswer(question.id, (question.validation?.min || 1) + n - 1)"
+                      :aria-pressed="answers[question.id] === valeur ? 'true' : 'false'"
+                      :aria-label="`${valeur} sur ${valeursEchelle(question).at(-1)}`"
+                      @click="setAnswer(question.id, valeur)"
                       :class="[
-                        'w-9 h-9 rounded-xl border text-sm font-bold transition-all cursor-pointer flex items-center justify-center',
-                        answers[question.id] === (question.validation?.min || 1) + n - 1
+                        'w-9 h-9 rounded-xl border text-sm font-bold transition-all cursor-pointer flex items-center justify-center focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-500',
+                        answers[question.id] === valeur
                           ? 'bg-primary-600 text-white border-primary-600 shadow-sm'
                           : 'bg-white dark:bg-slate-800 border-slate-300 dark:border-slate-600 text-slate-700 dark:text-slate-300 hover:border-primary-400'
                       ]"
                     >
-                      {{ (question.validation?.min || 1) + n - 1 }}
+                      {{ valeur }}
                     </button>
                   </div>
                 </div>
 
-                <!-- Matrix (simplified) -->
+                <!-- Grille : lignes et colonnes saisies dans l'éditeur -->
                 <div v-else-if="question.type === 'matrix'" class="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-700/80">
                   <table class="w-full text-sm">
                     <thead class="bg-slate-50 dark:bg-slate-900/60 text-slate-700 dark:text-slate-300 font-semibold">
                       <tr>
-                        <th class="p-2.5 text-left font-semibold"></th>
-                        <th
-                          v-for="col in ['Pas du tout', 'Peu', 'Moyennement', 'Beaucoup', 'Énormément']"
-                          :key="col"
-                          class="p-2.5 text-center font-semibold"
-                        >
+                        <td class="p-2.5"></td>
+                        <th v-for="col in question.columns" :key="col" scope="col" class="p-2.5 text-center font-semibold">
                           {{ col }}
                         </th>
                       </tr>
                     </thead>
                     <tbody class="divide-y divide-slate-200 dark:divide-slate-700/80 bg-white dark:bg-slate-800">
-                      <tr
-                        v-for="row in ['Critère 1', 'Critère 2']"
-                        :key="row"
-                      >
-                        <td class="p-2.5 font-medium text-slate-800 dark:text-slate-200">{{ row }}</td>
-                        <td v-for="(col) in ['Pas du tout', 'Peu', 'Moyennement', 'Beaucoup', 'Énormément']" :key="col" class="p-2.5 text-center">
+                      <tr v-for="(row, rowIndex) in question.rows" :key="row">
+                        <th scope="row" class="p-2.5 text-left font-medium text-slate-800 dark:text-slate-200">{{ row }}</th>
+                        <td v-for="col in question.columns" :key="col" class="p-2.5 text-center">
                           <!-- Exception ValidatedInput : réponses au questionnaire (cartes de choix, matrice), rendu propre au module. -->
                           <input
                             type="radio"
-                            :name="`matrix_${question.id}_${row}`"
+                            :name="`grille_${question.id}_${rowIndex}`"
                             :value="col"
+                            :checked="answers[question.id]?.[row] === col"
+                            :aria-label="`${row} : ${col}`"
                             @change="setMatrixAnswer(question.id, row, col)"
-                            class="q-check !w-3.5 !h-3.5 mx-auto"
+                            class="q-check !w-4 !h-4 mx-auto"
                           />
                         </td>
                       </tr>
@@ -798,25 +886,42 @@ onUnmounted(async () => {
 
                 <!-- Ranking -->
                 <div v-else-if="question.type === 'ranking'">
-                  <p class="text-sm text-slate-500 dark:text-slate-400 mb-2">
-                    Glissez les éléments pour les classer par ordre de préférence
+                  <p :id="`aide-classement-${question.id}`" class="text-sm text-slate-500 dark:text-slate-400 mb-2">
+                    Glissez les éléments, ou utilisez les flèches, pour les classer par ordre de préférence
                   </p>
                   <draggable
                     v-model="rankingItems[question.id]"
                     @end="updateRanking(question.id)"
                     class="space-y-2"
+                    role="list"
+                    :aria-describedby="`aide-classement-${question.id}`"
                   >
                     <div
                       v-for="(item, index) in rankingItems[question.id] || []"
                       :key="item"
+                      role="listitem"
                       class="flex items-center gap-3 p-2.5 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700/80 rounded-xl shadow-2xs cursor-move hover:shadow-md transition-all"
                     >
                       <div class="flex items-center justify-center w-6 h-6 bg-primary-100 dark:bg-primary-950/60 text-primary-700 dark:text-primary-300 rounded-lg text-sm font-bold">
                         {{ index + 1 }}
                       </div>
                       <span class="text-sm font-medium text-slate-800 dark:text-slate-200">{{ item }}</span>
-                      <div class="ml-auto text-slate-400">
-                        <Bars3Icon class="w-4 h-4" />
+                      <div class="ml-auto flex items-center gap-1 text-slate-400">
+                        <Button
+                          :id="`classement-${question.id}-${index}-haut`"
+                          type="button" icon="pi pi-arrow-up" text rounded size="small"
+                          :disabled="index === 0"
+                          :aria-label="`Monter « ${item} » (position ${index + 1})`"
+                          @click="deplacerClassement(question.id, index, -1)"
+                        />
+                        <Button
+                          :id="`classement-${question.id}-${index}-bas`"
+                          type="button" icon="pi pi-arrow-down" text rounded size="small"
+                          :disabled="index === (rankingItems[question.id] || []).length - 1"
+                          :aria-label="`Descendre « ${item} » (position ${index + 1})`"
+                          @click="deplacerClassement(question.id, index, 1)"
+                        />
+                        <Bars3Icon class="w-4 h-4" aria-hidden="true" />
                       </div>
                     </div>
                   </draggable>
@@ -824,10 +929,10 @@ onUnmounted(async () => {
               </div>
 
               <!-- Validation Error -->
-              <div v-if="errors[question.id]" class="q-error">
+              <p v-if="errors[question.id]" :id="`erreur-${question.id}`" class="q-error" role="alert">
                 {{ errors[question.id] }}
-              </div>
-            </div>
+              </p>
+            </fieldset>
           </div>
 
           <!-- Navigation -->

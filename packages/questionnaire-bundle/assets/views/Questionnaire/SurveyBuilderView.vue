@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { useConfirmation } from '@composables/useConfirmation';
 import { showDanger, showSuccess, showWarn } from '@helpers/toast.js';
-import { useEtablissement } from '@/composables/useEtablissement';
 import { ref, computed, watch, onMounted } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import {
@@ -15,7 +14,7 @@ import {
   ClockIcon
 } from '@heroicons/vue/24/outline';
 import ActionDropdown from '@components/components/ActionDropdown.vue';
-import { EmptyState, ErrorState, HeaderComponent, ListSkeleton, ValidatedInput } from '@components';
+import { DepartementSelect, EmptyState, ErrorState, HeaderComponent, ListSkeleton, ValidatedInput } from '@components';
 import { VueDraggableNext as draggable } from 'vue-draggable-next';
 
 import { useSurveyStore } from '@/stores/survey';
@@ -31,14 +30,10 @@ import DuplicateSectionModal from '@/components/Questionnaire/DuplicateSectionMo
 import DuplicateQuestionModal from '@/components/Questionnaire/DuplicateQuestionModal.vue';
 import { FormField } from '@/components/Form';
 import { calculateEstimatedTime, formatEstimatedTime } from '@/utils/survey';
-import { getAllDepartementsService } from '@requests';
-import { useUsersStore } from '@stores';
-const { libelleGlobal } = useEtablissement();
 
 const route = useRoute();
 const router = useRouter();
 const surveyStore = useSurveyStore();
-const userStore = useUsersStore();
 
 const showSettings = ref(false);
 const showPreview = ref(false);
@@ -50,29 +45,7 @@ const editingSection = ref<Section | null>(null);
 const duplicatingSection = ref<Section | null>(null);
 const duplicatingQuestion = ref<Question | null>(null);
 
-const departements = ref<{ id: number; libelle: string; couleur?: string }[]>([]);
 const surveyDepartementId = ref<number | null>(null);
-
-const departementOptions = computed(() => [
-  { label: libelleGlobal.value, value: null, couleur: '#64748b' },
-  ...departements.value.map(d => ({
-    label: d.libelle || `Département ${d.id}`,
-    value: d.id,
-    couleur: d.couleur || '#3b82f6'
-  }))
-]);
-
-function getDeptColor(deptId: number | null) {
-  if (!deptId) return '#64748b';
-  const found = departements.value.find(d => d.id === deptId);
-  return found?.couleur || '#3b82f6';
-}
-
-function getDeptLabel(deptId: number | null) {
-  if (!deptId) return libelleGlobal.value;
-  const found = departements.value.find(d => d.id === deptId);
-  return found?.libelle || `Département ${deptId}`;
-}
 
 const questionTypes = [
   { value: 'single_choice', label: 'Choix unique', icon: 'pi pi-comment', command: () => addQuestion('single_choice') },
@@ -244,10 +217,7 @@ function updateQuestion(questionId: string, updates: Partial<Question>) {
 }
 
 function deleteQuestion(question: Question) {
-  console.log('suppression question')
   if (!currentSection.value) return;
-  console.log(currentSection.value.uuid)
-  console.log(question)
   //question est directement l'uuid
   surveyStore.removeQuestion(currentSection.value.uuid, question);
 }
@@ -320,20 +290,6 @@ async function confirmPublish(payload: string[] | { recipients: string[]; openin
 
 // Initialize
 onMounted(async () => {
-  try {
-    const list = await getAllDepartementsService();
-    if (Array.isArray(list) && list.length > 0) {
-      departements.value = list;
-    } else if (userStore.departements && userStore.departements.length > 0) {
-      departements.value = userStore.departements;
-    }
-  } catch (error) {
-    console.warn('Could not fetch all departements, fallback to userStore:', error);
-    if (userStore.departements && userStore.departements.length > 0) {
-      departements.value = userStore.departements;
-    }
-  }
-
   const surveyId = route.params.id as string;
 
   if (surveyId && surveyId !== 'new') {
@@ -349,7 +305,6 @@ onMounted(async () => {
     }
   } else {
     // Create new survey
-    console.log('Creating new survey');
     const newSurvey = await surveyStore.createSurvey('Nouveau questionnaire');
     if (newSurvey && newSurvey.uuid) {
       router.replace({ name: 'questionnaire_builder', params: { id: newSurvey.uuid } });
@@ -408,42 +363,14 @@ onMounted(async () => {
             compact
           />
 
-          <!-- Exception ValidatedInput : Select PrimeVue avec slots personnalisés (option et valeur), non pris en charge par ValidatedInput. -->
           <FormField label="Département ou portée" hint="Associez un département ou laissez vide pour tout l'établissement (réservé au super administrateur)">
-            <Select
+            <DepartementSelect
               v-model="surveyDepartementId"
-              :options="departementOptions"
-              optionLabel="label"
-              optionValue="value"
+              include-global
               placeholder="Sélectionner..."
               class="w-full text-sm"
               @change="updateSurveyDepartement"
-            >
-              <template #value="slotProps">
-                <div v-if="slotProps.value !== null && slotProps.value !== undefined" class="flex items-center gap-2">
-                  <span
-                    class="w-2.5 h-2.5 rounded-full shrink-0"
-                    :style="{ backgroundColor: getDeptColor(slotProps.value) }"
-                  ></span>
-                  <span class="truncate text-sm font-semibold">{{ getDeptLabel(slotProps.value) }}</span>
-                </div>
-                <div v-else class="flex items-center gap-2 text-sm font-semibold text-slate-700 dark:text-slate-300">
-                  <span class="w-2.5 h-2.5 rounded-full bg-slate-400 shrink-0"></span>
-                  <span>{{ libelleGlobal }}</span>
-                </div>
-              </template>
-              <template #option="slotProps">
-                <div class="flex items-center gap-2 text-sm py-0.5">
-                  <span
-                    class="w-2.5 h-2.5 rounded-full shrink-0"
-                    :style="{ backgroundColor: slotProps.option.couleur || '#64748b' }"
-                  ></span>
-                  <span :class="slotProps.option.value === null ? 'font-medium text-slate-600 dark:text-slate-400' : 'font-semibold text-slate-800 dark:text-slate-200'">
-                    {{ slotProps.option.label }}
-                  </span>
-                </div>
-              </template>
-            </Select>
+            />
           </FormField>
         </div>
 
@@ -471,7 +398,10 @@ onMounted(async () => {
               currentSection?.uuid === section.uuid
                 ? 'border-primary-300 bg-primary-50 dark:border-primary-600 dark:bg-primary-900'
                 : 'border-gray-200 dark:border-gray-700 hover:border-gray-300 dark:hover:border-gray-600'
-            ]" @click="selectSection(section)">
+            ]" role="button" tabindex="0" :aria-current="currentSection?.uuid === section.uuid ? 'true' : undefined"
+              :aria-label="`Section ${section.title}, ${section.questions.length} question${section.questions.length > 1 ? 's' : ''}`"
+              @keydown.enter.self.prevent="selectSection(section)" @keydown.space.self.prevent="selectSection(section)"
+              @click="selectSection(section)">
               <div class="flex items-center justify-between">
                 <div class="flex items-center space-x-2 flex-1">
                   <div class="section-handle drag-handle">

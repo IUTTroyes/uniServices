@@ -33,7 +33,6 @@ vi.mock('@components', async () => ({
   // Composants partagés réels (rendu identique à la production) ; seuls les composants de page sont simplifiés.
   Card: (await import('@components/components/Card.vue')).default,
   Alert: (await import('@components/components/Alert.vue')).default,
-  LoadingBar: (await import('@components/components/LoadingBar.vue')).default,
   Kpi: (await import('@components/Kpi.vue')).default,
   ValidatedInput: (await import('@components/components/Forms/ValidatedInput.vue')).default,
   validationRules: (await import('@components/utils/formValidation.js')).validationRules,

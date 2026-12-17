@@ -1,7 +1,9 @@
 <script setup>
 import {onMounted, ref} from 'vue';
 import EdtEvent from './EdtEvent.vue';
-import {getEdtEventsService, getEtudiantScolaritesService, getSemaineUniversitaireService} from "@requests";
+import { getEtudiantScolaritesService } from "@requests";
+import { getEdtEventsService } from "@/service/edtEventService.js";
+import { getSemaineUniversitaireService } from "@/service/structureCalendrierService.js";
 import {useUsersStore} from "@stores";
 import {adjustColor, colorNameToRgb, darkenColor} from "@helpers/colors.js";
 import {PhotoUser, ErrorState} from "@components";

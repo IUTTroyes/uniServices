@@ -19,7 +19,7 @@ class DepartmentPermissionVoter extends Voter
 
     protected function supports(string $attribute, mixed $subject): bool
     {
-        return !in_array($attribute, ['ROLE_PERSONNEL', 'ROLE_ETUDIANT', 'ROLE_RESP_PARCOURS'], true)
+        return !in_array($attribute, ['ROLE_RESP_PARCOURS'], true)
             && ($subject === null || $subject instanceof StructureDepartement) &&
             ($this->registry->getPermissionByRole($attribute) !== null || str_starts_with($attribute, 'ROLE_'));
     }

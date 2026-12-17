@@ -1,6 +1,7 @@
 <script setup>
 import { ref, onMounted, watch } from 'vue';
-import { getAnneesUniversitairesService, getCalendrierUniversitaireService, updateAnneeUniversitaireService } from '@requests';
+import { getAnneesUniversitairesService, updateAnneeUniversitaireService } from '@requests';
+import { getCalendrierUniversitaireService } from '@/service/structureCalendrierService.js';
 import { EmptyState, HeaderComponent, ErrorState, ListSkeleton, ValidatedInput } from '@components';
 import Select from 'primevue/select';
 

@@ -35,6 +35,7 @@ export default [
         component: () => import('@/views/Enseignant/EnseignantDashboardView.vue'),
         name: 'EnseignantDashboard',
         meta: {
+            permission: 'isPersonnel',
             breadcrumb: [
                 { label: 'Dashboard', route: '/' },
                 { label: 'Espace Tuteur', route: null, icon: 'pi pi-users' }
@@ -46,6 +47,7 @@ export default [
         component: () => import('@/views/Responsable/ResponsableDashboardView.vue'),
         name: 'ResponsableDashboard',
         meta: {
+            permission: 'canCoordinateStages',
             breadcrumb: [
                 { label: 'Dashboard', route: '/' },
                 { label: 'Espace Responsable', route: null, icon: 'pi pi-shield' }
@@ -57,6 +59,7 @@ export default [
         component: () => import('@/views/Responsable/ResponsableDashboardView.vue'),
         name: 'ResponsablePeriodDashboard',
         meta: {
+            permission: 'canCoordinateStages',
             breadcrumb: (route) => [
                 { label: 'Dashboard', route: '/' },
                 { label: 'Espace Responsable', route: '/stage/responsable', icon: 'pi pi-shield' },
@@ -81,7 +84,7 @@ export default [
         component: () => import('@/views/Configuration/StageConfigurationView.vue'),
         name: 'StageConfiguration',
         meta: {
-            permission: 'isChefDepartement',
+            permission: 'isAdminDepartement',
             breadcrumb: [
                 { label: 'Dashboard', route: '/stage' },
                 { label: 'Configuration', route: null, icon: 'pi pi-sliders-h' }

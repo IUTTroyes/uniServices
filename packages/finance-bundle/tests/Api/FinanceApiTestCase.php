@@ -29,6 +29,8 @@ abstract class FinanceApiTestCase extends TestCase
     protected static string $dossierDocuments = '';
 
     protected EntityManagerInterface $em;
+
+    protected \App\Entity\Etablissement $etablissement;
     private int $sequence = 0;
 
     public static function setUpBeforeClass(): void
@@ -64,7 +66,8 @@ abstract class FinanceApiTestCase extends TestCase
         $this->em = $this->service('doctrine')->getManager();
         $this->em->getConnection()->beginTransaction();
         // Base de test vide : un établissement unique, comme sur une installation mono-établissement.
-        $this->em->persist((new \App\Entity\Etablissement())->setLibelle('Établissement de test'));
+        $this->etablissement = (new \App\Entity\Etablissement())->setLibelle('Établissement de test');
+        $this->em->persist($this->etablissement);
         $this->em->flush();
     }
 
@@ -181,12 +184,17 @@ abstract class FinanceApiTestCase extends TestCase
     }
 
     /**
-     * @param list<string> $permissions ex. ['ROLE_FINANCE_MANAGER'], ['SUPER_ADMIN']
+     * @param list<string> $permissions ex. ['ROLE_FINANCE_MANAGER'], ['SUPER_ADMIN'] (placé au niveau instance)
      */
     protected function personnel(?StructureDepartement $departement = null, array $permissions = []): Personnel
     {
         $login = $this->unique('pers');
         $p = (new Personnel())->setUsername($login)->setMailUniv($login.'@exemple.test')->setPrenom('Prénom')->setNom(strtoupper($login));
+        // SUPER_ADMIN ne s'attribue qu'au niveau instance.
+        if (in_array('SUPER_ADMIN', $permissions, true)) {
+            $p->setInstancePermissions(['SUPER_ADMIN']);
+            $permissions = array_values(array_diff($permissions, ['SUPER_ADMIN']));
+        }
         $this->em->persist($p);
         if ($departement !== null) {
             $dp = (new StructureDepartementPersonnel())->setPersonnel($p)->setDepartement($departement)
@@ -194,6 +202,25 @@ abstract class FinanceApiTestCase extends TestCase
             $p->addDepartementPersonnel($dp);
             $this->em->persist($dp);
         }
+
+        return $p;
+    }
+
+    /**
+     * Agent du service financier : ROLE_FINANCE_MANAGER porté par un service de l'établissement (et non par un
+     * département), ce qui donne accès à toutes les demandes de l'établissement.
+     */
+    protected function serviceFinancier(): Personnel
+    {
+        $p = $this->personnel();
+        $etablissement = $this->em->find(\App\Entity\Etablissement::class, $this->etablissement->getId());
+        $service = (new \App\Entity\Structure\StructureService())->setLibelle($this->unique('Service financier'))->setEtablissement($etablissement);
+        $rattachement = (new \App\Entity\Personnel\PersonnelEtablissement())->setPersonnel($p)->setEtablissement($etablissement);
+        $affectation = (new \App\Entity\Personnel\PersonnelService())->setRattachement($rattachement)->setService($service)
+            ->setPermissions(['ROLE_FINANCE_MANAGER'])->setPackages(['finance']);
+        $rattachement->addService($affectation);
+        $p->addEtablissementPersonnel($rattachement);
+        foreach ([$service, $rattachement, $affectation] as $entite) $this->em->persist($entite);
 
         return $p;
     }

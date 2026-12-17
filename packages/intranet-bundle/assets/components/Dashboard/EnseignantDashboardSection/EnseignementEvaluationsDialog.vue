@@ -1,8 +1,8 @@
 <script setup>
 import {useRouter} from 'vue-router';
 import {useEnseignementPage} from './useEnseignementPage';
-import {defineProps, defineEmits, ref, watch, computed} from 'vue';
-import { getEvaluationsService, updateEvaluationService } from '@requests';
+import {ref, watch, computed} from 'vue';
+import { getEvaluationsService, updateEvaluationService } from '@/service/evaluationService.js';
 import { EmptyState, ErrorState, ListSkeleton } from '@components';
 import { calcEvaluationProgress } from '@/components/Evaluation/evaluationProgress';
 import EvaluationCard from "@/components/Evaluation/EvaluationCard.vue";

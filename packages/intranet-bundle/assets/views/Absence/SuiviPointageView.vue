@@ -3,7 +3,8 @@ import ContexteSelection from '@/components/Structure/ContexteSelection.vue';
 import {computed, onMounted, onUnmounted, ref, watch} from "vue";
 import { EmptyState, ErrorState, SimpleSkeleton, HeaderComponent, Kpi, ListSkeleton} from "@components";
 import {useAnneeStore, useEtablissementStore, useUsersStore} from "@stores";
-import {getAnneeService, getEdtEventsService} from "@requests";
+import { getAnneeService } from "@requests";
+import { getEdtEventsService } from "@/service/edtEventService.js";
 import { formatDateCourt, heuresMinutesDate } from "@helpers/date";
 
 import {useRoute, useRouter} from "vue-router";

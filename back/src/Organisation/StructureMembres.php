@@ -7,8 +7,10 @@ use App\Entity\Personnel\PersonnelEtablissement;
 use App\Entity\Personnel\PersonnelService;
 use App\Entity\Structure\StructureDepartement;
 use App\Entity\Structure\StructureDepartementPersonnel;
+use App\Entity\Structure\StructureDiplome;
 use App\Entity\Structure\StructureService;
 use App\Entity\Users\Personnel;
+use App\Security\PermissionDefinition;
 use App\Security\PermissionRegistry;
 use App\Security\UserEffectivePermissionService;
 use Doctrine\ORM\EntityManagerInterface;
@@ -20,21 +22,39 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
  * Direction et membres d'un département ou d'un service.
  *
  * La direction est un rôle porté par l'affectation à la structure : ROLE_CHEF_DEPARTEMENT pour un département,
- * ROLE_RESP_SERVICE pour un service. Seul le super administrateur la désigne. La direction gère ensuite les autres
- * membres de sa structure, sans pouvoir attribuer un rôle de direction ni un rôle transversal.
+ * ROLE_RESP_SERVICE pour un service. Le super administrateur et l'administrateur de l'établissement la désignent et
+ * gèrent tous les membres ; pour un département, son chef, son administrateur, son directeur des études et son assistant
+ * aussi (gereDepartement()). L'administrateur de l'intranet d'un département n'attribue que les rôles de l'intranet
+ * (gereIntranetDepartement(), rolesIntranet()). La direction d'un service gère les autres membres, sans rôle de
+ * direction ni rôle réservé.
  */
 final class StructureMembres
 {
     public const ROLE_DIRECTION_DEPARTEMENT = 'ROLE_CHEF_DEPARTEMENT';
     public const ROLE_DIRECTION_SERVICE = 'ROLE_RESP_SERVICE';
-    /** Rôles reconnus comme direction d'un département (ROLE_CHEF_DEPT est l'ancien nom). */
-    public const ROLES_DIRECTION_DEPARTEMENT = ['ROLE_CHEF_DEPARTEMENT', 'ROLE_CHEF_DEPT'];
+    /** Rôle reconnu comme direction d'un département. */
+    public const ROLES_DIRECTION_DEPARTEMENT = [self::ROLE_DIRECTION_DEPARTEMENT];
 
-    /** Rôles qu'une direction de structure ne peut ni attribuer ni retirer. */
+    /**
+     * Gestion d'un département par ses membres (décision du 16/12) : chef, administrateur de département, directeur des études ou assistant portés sur
+     * l'affectation directe à ce département. Ils attribuent tous les rôles de niveau département, y compris à eux-mêmes
+     * (un assistant peut se nommer chef), comme l'administrateur de l'établissement.
+     */
+    public const ROLES_GESTION_DEPARTEMENT = ['ROLE_CHEF_DEPARTEMENT', 'ROLE_ADMIN_DEPARTEMENT', 'ROLE_DIRECTEUR_ETUDES', 'ROLE_ASSISTANT'];
+
+    /**
+     * Administrateur de l'intranet d'un département (décision du 16/12/2026) : il gère les membres de ce département mais
+     * n'attribue ni ne retire que les rôles de l'intranet (rolesIntranet()), jamais la direction ni l'administrateur de
+     * département, ni les rôles des autres modules.
+     */
+    public const ROLE_GESTION_INTRANET = 'ROLE_INTRANET_ADMIN';
+
+    /** Rôles de l'intranet que l'administrateur de l'intranet n'attribue pas. */
+    private const ROLES_HORS_GESTION_INTRANET = [self::ROLE_DIRECTION_DEPARTEMENT, 'ROLE_ADMIN_DEPARTEMENT'];
+
+    /** Rôles qu'une direction de structure (non gestionnaire) ne peut ni attribuer ni retirer. */
     public const ROLES_RESERVES = [
-        'SUPER_ADMIN', 'ROLE_SUPER_ADMIN', 'ROLE_ADMIN', 'ROLE_DIRECTION', 'ROLE_RESP_PARCOURS',
-        'ROLE_CHEF_DEPARTEMENT', 'ROLE_CHEF_DEPT', 'ROLE_RESP_SERVICE',
-        ...UserEffectivePermissionService::IUT_DIRECTION_ROLES,
+        ...UserEffectivePermissionService::ROLES_SUPER_ADMIN_SEUL, 'ROLE_RESP_PARCOURS', self::ROLE_DIRECTION_DEPARTEMENT, self::ROLE_DIRECTION_SERVICE,
     ];
 
     public function __construct(
@@ -95,7 +115,7 @@ final class StructureMembres
     }
 
     /**
-     * La direction se lit sur l'affectation directe à la structure : un rôle hérité (ROLE_ADMIN) ou porté au niveau
+     * La direction se lit sur l'affectation directe à la structure : un rôle hérité (de ROLE_ETAB_ADMIN) ou porté au niveau
      * de l'établissement ne fait pas d'un personnel la direction d'une structure.
      */
     public function estDirection(Personnel $personnel, StructureDepartement|StructureService $structure): bool
@@ -114,13 +134,79 @@ final class StructureMembres
         return false;
     }
 
+    /** Chef, administrateur, directeur des études ou assistant sur l'affectation directe à ce département (actif, établissement actif). */
+    public function gereDepartement(Personnel $personnel, StructureDepartement $departement): bool
+    {
+        return self::porteRoleSur($personnel, $departement, self::ROLES_GESTION_DEPARTEMENT);
+    }
+
+    /** Administrateur de l'intranet sur l'affectation directe à ce département, sans en être gestionnaire. */
+    public function gereIntranetDepartement(Personnel $personnel, StructureDepartement $departement): bool
+    {
+        return !$this->gereDepartement($personnel, $departement) && self::porteRoleSur($personnel, $departement, [self::ROLE_GESTION_INTRANET]);
+    }
+
+    /** @param list<string> $roles */
+    private static function porteRoleSur(Personnel $personnel, StructureDepartement $departement, array $roles): bool
+    {
+        if (!$departement->isActif() || !$departement->getEtablissement()?->isActif()) return false;
+        foreach ($personnel->getDepartementsPersonnel() as $affectation) {
+            $cible = $affectation->getDepartement();
+            if (($cible === $departement || ($departement->getId() !== null && $cible?->getId() === $departement->getId()))
+                && array_intersect($affectation->getPermissions(), $roles) !== []) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * Rôles de département du module intranet que l'administrateur de l'intranet attribue : tous sauf la direction et
+     * l'administrateur de département.
+     *
+     * @return list<string>
+     */
+    public function rolesIntranet(): array
+    {
+        $roles = [];
+        foreach ($this->registry->getPermissions() as $role => $definition) {
+            if ($definition->getPackage() === 'intranet' && !$definition->isCalcule()
+                && in_array(PermissionDefinition::DEPARTEMENT, $definition->getNiveaux(), true)
+                && !in_array($role, self::ROLES_HORS_GESTION_INTRANET, true)) {
+                $roles[] = $role;
+            }
+        }
+        return $roles;
+    }
+
+    /**
+     * Structures de « Ma structure » : celles dirigées ou gérées par le personnel, puis les structures actives des
+     * établissements qu'il administre.
+     *
+     * @param list<Etablissement> $etablissementsAdministres
+     * @return list<StructureDepartement|StructureService>
+     */
+    public function structuresGerees(Personnel $personnel, array $etablissementsAdministres): array
+    {
+        $structures = $this->structuresDirigees($personnel);
+        foreach ($etablissementsAdministres as $etablissement) {
+            foreach ([StructureDepartement::class, StructureService::class] as $classe) {
+                foreach ($this->em->getRepository($classe)->findBy(['etablissement' => $etablissement, 'actif' => true], ['libelle' => 'ASC']) as $structure) {
+                    if (!in_array($structure, $structures, true)) $structures[] = $structure;
+                }
+            }
+        }
+        return $structures;
+    }
+
     /** @return list<StructureDepartement|StructureService> */
     public function structuresDirigees(Personnel $personnel): array
     {
         $structures = [];
         foreach ($personnel->getDepartementsPersonnel() as $affectation) {
             $departement = $affectation->getDepartement();
-            if ($departement !== null && $this->estDirection($personnel, $departement)) $structures[] = $departement;
+            if ($departement !== null && ($this->estDirection($personnel, $departement) || $this->gereDepartement($personnel, $departement)
+                || $this->gereIntranetDepartement($personnel, $departement))) $structures[] = $departement;
         }
         foreach ($personnel->getEtablissementsPersonnel() as $rattachement) {
             foreach ($rattachement->getServices() as $affectation) {
@@ -154,14 +240,20 @@ final class StructureMembres
             $permissions = $affectation->getPermissions();
             if (array_intersect($roles, $permissions) === []) $permissions[] = $roles[0];
             $affectation->setPermissions(array_values($permissions));
-            // Le rôle de chef de département appartient au module intranet : sans lui, il ne serait pas résolu.
-            if ($structure instanceof StructureDepartement && !in_array('intranet', $affectation->getPackages(), true)) {
-                $affectation->setPackages([...$affectation->getPackages(), 'intranet']);
-            }
+            self::assurerModuleDirection($structure, $affectation);
         }
     }
 
-    /** @return list<array{personnel: int, libelle: string, email: ?string, direction: bool, permissions: list<string>, packages: list<string>}> */
+    /** Le rôle de chef de département appartient au module intranet : sans lui, il ne serait pas résolu. */
+    private static function assurerModuleDirection(StructureDepartement|StructureService $structure, StructureDepartementPersonnel|PersonnelService $affectation): void
+    {
+        if ($structure instanceof StructureDepartement && self::estAffectationDeDirection($affectation, $structure)
+            && !in_array('intranet', $affectation->getPackages(), true)) {
+            $affectation->setPackages([...$affectation->getPackages(), 'intranet']);
+        }
+    }
+
+    /** @return list<array{personnel: int, libelle: string, email: ?string, direction: bool, permissions: list<string>, packages: list<string>, responsableParcoursDiplomes: list<int>}> */
     public function membres(StructureDepartement|StructureService $structure): array
     {
         $rows = [];
@@ -175,6 +267,9 @@ final class StructureMembres
                 'direction' => self::estAffectationDeDirection($affectation, $structure),
                 'permissions' => array_values($affectation->getPermissions()),
                 'packages' => array_values($affectation->getPackages()),
+                'responsableParcoursDiplomes' => $affectation instanceof StructureDepartementPersonnel
+                    ? array_values(array_map(static fn (StructureDiplome $d) => $d->getId(), $affectation->getResponsableParcoursDiplomes()->toArray()))
+                    : [],
             ];
         }
         usort($rows, static fn ($a, $b) => [!$a['direction'], $a['libelle']] <=> [!$b['direction'], $b['libelle']]);
@@ -182,43 +277,97 @@ final class StructureMembres
     }
 
     /**
-     * Ajoute ou modifie un membre. Hors super administrateur : le personnel doit déjà être rattaché à
-     * l'établissement, et ni les rôles réservés ni les membres de la direction ne peuvent être modifiés.
+     * Ajoute ou modifie un membre.
+     * - Direction de la structure : personnel déjà rattaché à l'établissement, ni rôles réservés ni membres de la direction.
+     * - Gestionnaire ($adminEtablissement : ROLE_ETAB_ADMIN de l'établissement, ou pour un département, gereDepartement()) :
+     *   tous les membres de la structure, personnel déjà rattaché,
+     *   sans attribuer ni modifier UserEffectivePermissionService::ROLES_SUPER_ADMIN_SEUL.
+     * - Administrateur de l'intranet ($intranetSeul, gereIntranetDepartement()) : personnel déjà rattaché, ni membre de la
+     *   direction ni administrateur de département ; seuls les rôles de rolesIntranet() changent, les autres restent tels quels.
+     * - Super administrateur : tout, et rattache le personnel à l'établissement si nécessaire.
+     * Pour le gestionnaire et le super administrateur, le rôle de direction envoyé désigne ou retire la direction (comme definirDirection(), plusieurs
+     * directions possibles) et ROLE_RESP_PARCOURS exige au moins un diplôme du département ($diplomes, identifiants).
+     * Seuls les rôles qui déclarent le niveau département (ou service) sont acceptés.
      *
      * @param list<string> $permissions
      * @param list<string> $packages
+     * @param array<mixed> $diplomes identifiants envoyés par le client, vérifiés par diplomesDuDepartement()
      */
-    public function enregistrerMembre(StructureDepartement|StructureService $structure, Personnel $personnel, array $permissions, array $packages, bool $superAdmin): void
+    public function enregistrerMembre(StructureDepartement|StructureService $structure, Personnel $personnel, array $permissions, array $packages, bool $superAdmin, bool $adminEtablissement = false, array $diplomes = [], bool $intranetSeul = false): void
     {
         $etablissement = $structure->getEtablissement() ?? throw new BadRequestHttpException('Structure sans établissement.');
+        $gestion = $superAdmin || $adminEtablissement;
+        $intranetSeul = $intranetSeul && !$gestion;
         $this->validerListes($permissions, $packages);
-        if (!$superAdmin) {
+        // Niveaux déclarés par chaque rôle (PermissionDefinition) ; rôles calculés retirés.
+        $permissions = $this->registry->rolesAttribuables($permissions, $structure instanceof StructureService ? PermissionDefinition::SERVICE : PermissionDefinition::DEPARTEMENT);
+        if ($intranetSeul) {
+            if (!$personnel->appartientAEtablissement($etablissement)) throw new BadRequestHttpException('Ce personnel n’est pas rattaché à l’établissement.');
+            $avant = $this->affectationDe($structure, $personnel)?->getPermissions() ?? [];
+            $autres = fn (array $roles): array => array_values(array_unique(array_diff($roles, $this->rolesIntranet())));
+            if (!self::memesRoles($autres($permissions), $autres($avant))) {
+                throw new AccessDeniedHttpException('Seuls les rôles de l’intranet peuvent être modifiés.');
+            }
+        } elseif (!$gestion) {
             if (!$personnel->appartientAEtablissement($etablissement)) throw new BadRequestHttpException('Ce personnel n’est pas rattaché à l’établissement.');
             if (array_intersect($permissions, self::ROLES_RESERVES) !== []) throw new AccessDeniedHttpException('Ce rôle est attribué par le super administrateur.');
-        } elseif (array_intersect($permissions, ['SUPER_ADMIN', 'ROLE_SUPER_ADMIN', 'ROLE_RESP_PARCOURS']) !== []) {
-            throw new BadRequestHttpException('Cette habilitation exige un autre périmètre.');
-        }
-        $existante = $this->affectationDe($structure, $personnel);
-        if (!$superAdmin && $existante !== null) {
-            if (self::estAffectationDeDirection($existante, $structure) || array_intersect($existante->getPermissions(), self::ROLES_RESERVES) !== []) {
-                throw new AccessDeniedHttpException('Ce membre est géré par le super administrateur.');
+        } else {
+            if (!$superAdmin) {
+                if (!$personnel->appartientAEtablissement($etablissement)) throw new BadRequestHttpException('Ce personnel n’est pas rattaché à l’établissement.');
+                if (array_intersect($permissions, UserEffectivePermissionService::ROLES_SUPER_ADMIN_SEUL) !== []) throw new AccessDeniedHttpException('Ce rôle est attribué par le super administrateur.');
             }
         }
-        $affectation = $existante ?? $this->affecter($structure, $personnel, $etablissement, $superAdmin);
-        // Le super administrateur conserve la direction par cet écran : elle se modifie dans la fiche de l'établissement.
-        if ($superAdmin && self::estAffectationDeDirection($affectation, $structure)) {
-            $permissions = array_values(array_unique([...$permissions, ...array_intersect($affectation->getPermissions(), self::rolesDirection($structure))]));
-        } elseif ($superAdmin) {
-            $permissions = array_values(array_diff($permissions, self::rolesDirection($structure)));
+        $existante = $this->affectationDe($structure, $personnel);
+        if ($existante !== null && !$this->peutModifier($existante, $structure, $superAdmin, $adminEtablissement, $intranetSeul)) {
+            throw new AccessDeniedHttpException('Ce membre est géré par le super administrateur.');
         }
+        $parcours = $this->diplomesDuDepartement($structure, in_array('ROLE_RESP_PARCOURS', $permissions, true), $diplomes);
+        $affectation = $existante ?? $this->affecter($structure, $personnel, $etablissement, $superAdmin);
         $affectation->setPermissions(array_values(array_unique($permissions)))->setPackages(array_values(array_unique($packages)));
+        // Gestion : le rôle de direction envoyé vaut désignation (ou retrait) de la direction, avec ses effets.
+        self::assurerModuleDirection($structure, $affectation);
+        if ($affectation instanceof StructureDepartementPersonnel) {
+            foreach ($affectation->getResponsableParcoursDiplomes()->toArray() as $diplome) $affectation->removeResponsableParcoursDiplome($diplome);
+            foreach ($parcours as $diplome) $affectation->addResponsableParcoursDiplome($diplome);
+        }
     }
 
-    public function retirerMembre(StructureDepartement|StructureService $structure, Personnel $personnel, bool $superAdmin): void
+    /**
+     * Diplômes du responsable de parcours : au moins un, tous du département de la structure. Sans le rôle, aucun.
+     *
+     * @param array<mixed> $ids
+     * @return list<StructureDiplome>
+     */
+    private function diplomesDuDepartement(StructureDepartement|StructureService $structure, bool $responsableParcours, array $ids): array
+    {
+        if (!$responsableParcours) return [];
+        if (!$structure instanceof StructureDepartement || $ids === [] || !array_is_list($ids)) {
+            throw new BadRequestHttpException('Le responsable de parcours doit être rattaché à au moins un diplôme du département.');
+        }
+        $diplomes = [];
+        foreach (array_unique($ids, SORT_REGULAR) as $id) {
+            $diplome = is_int($id) && $id > 0 ? $this->em->find(StructureDiplome::class, $id) : null;
+            $departement = $diplome?->getDepartement();
+            $memeDepartement = $departement !== null
+                && ($departement === $structure || ($structure->getId() !== null && $departement->getId() === $structure->getId()));
+            if (!$memeDepartement) {
+                throw new BadRequestHttpException('Ce diplôme n’appartient pas au département.');
+            }
+            $diplomes[] = $diplome;
+        }
+        return $diplomes;
+    }
+
+    /** L'administrateur de l'intranet ($intranetSeul) ne retire qu'un membre dont tous les rôles sont de l'intranet. */
+    public function retirerMembre(StructureDepartement|StructureService $structure, Personnel $personnel, bool $superAdmin, bool $adminEtablissement = false, bool $intranetSeul = false): void
     {
         $affectation = $this->affectationDe($structure, $personnel) ?? throw new NotFoundHttpException('Ce personnel n’est pas membre de la structure.');
-        if (!$superAdmin && (self::estAffectationDeDirection($affectation, $structure) || array_intersect($affectation->getPermissions(), self::ROLES_RESERVES) !== [])) {
+        $intranetSeul = $intranetSeul && !$superAdmin && !$adminEtablissement;
+        if (!$this->peutModifier($affectation, $structure, $superAdmin, $adminEtablissement, $intranetSeul)) {
             throw new AccessDeniedHttpException('Ce membre est géré par le super administrateur.');
+        }
+        if ($intranetSeul && array_diff($affectation->getPermissions(), $this->rolesIntranet()) !== []) {
+            throw new AccessDeniedHttpException('Ce membre a des rôles hors de l’intranet : il est retiré par la direction ou l’administrateur du département.');
         }
         if ($affectation instanceof PersonnelService) {
             $structure->removePersonnel($personnel);
@@ -227,6 +376,19 @@ final class StructureMembres
             $personnel->removeDepartementPersonnel($affectation);
         }
         $this->em->remove($affectation);
+    }
+
+    /**
+     * Une direction ne touche ni la direction ni les rôles réservés ; un administrateur d'établissement ne touche pas les
+     * rôles du super administrateur ; l'administrateur de l'intranet ne touche ni la direction ni l'administrateur de
+     * département.
+     */
+    private function peutModifier(StructureDepartementPersonnel|PersonnelService $affectation, StructureDepartement|StructureService $structure, bool $superAdmin, bool $adminEtablissement, bool $intranetSeul = false): bool
+    {
+        if ($superAdmin) return true;
+        if ($adminEtablissement) return array_intersect($affectation->getPermissions(), UserEffectivePermissionService::ROLES_SUPER_ADMIN_SEUL) === [];
+        if ($intranetSeul) return array_intersect($affectation->getPermissions(), [...self::ROLES_HORS_GESTION_INTRANET, ...UserEffectivePermissionService::ROLES_SUPER_ADMIN_SEUL]) === [];
+        return !self::estAffectationDeDirection($affectation, $structure) && array_intersect($affectation->getPermissions(), self::ROLES_RESERVES) === [];
     }
 
     /** @return list<array{id: int, libelle: string}> */
@@ -269,21 +431,29 @@ final class StructureMembres
             $rattachement->addService($affectation);
             $structure->addPersonnel($personnel);
         } else {
-            $affectation = (new StructureDepartementPersonnel())->setDepartement($structure)->setDefaut($personnel->getDepartementsPersonnel()->isEmpty());
+            // Devient le département par défaut si aucune affectation existante ne l'est.
+            $sansDefaut = $personnel->getDepartementsPersonnel()->filter(static fn (StructureDepartementPersonnel $a) => (bool) $a->isDefaut())->isEmpty();
+            $affectation = (new StructureDepartementPersonnel())->setDepartement($structure)->setDefaut($sansDefaut);
             $personnel->addDepartementPersonnel($affectation);
         }
         $this->em->persist($affectation);
         return $affectation;
     }
 
+    /** @param list<string> $a @param list<string> $b */
+    private static function memesRoles(array $a, array $b): bool
+    {
+        sort($a);
+        sort($b);
+        return $a === $b;
+    }
+
     private function validerListes(array $permissions, array $packages): void
     {
         if (!array_is_list($permissions) || !array_is_list($packages)) throw new BadRequestHttpException('Listes attendues.');
         foreach ($permissions as $role) {
-            if (!is_string($role) || ($role !== 'ROLE_SUPER_ADMIN' && $this->registry->getPermissionByRole($role) === null)) throw new BadRequestHttpException('Permission inconnue.');
+            if (!is_string($role) || $this->registry->getPermissionByRole($role) === null) throw new BadRequestHttpException('Permission inconnue.');
         }
-        foreach ($packages as $package) {
-            if (!is_string($package) || !$this->modules->existe($package)) throw new BadRequestHttpException('Module invalide.');
-        }
+        $this->modules->verifierPackages($packages);
     }
 }

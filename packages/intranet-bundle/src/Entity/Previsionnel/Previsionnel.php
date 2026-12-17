@@ -37,41 +37,50 @@ use Symfony\Component\Validator\Context\ExecutionContextInterface;
 #[ORM\Entity(repositoryClass: PrevisionnelRepository::class)]
 #[ApiResource(
     operations: [
-        new Get(normalizationContext: ['groups' => ['previsionnel:read']]),
+        // Lectures réservées au personnel : un étudiant ne consulte pas les services des enseignants. Les collections
+        // sont restreintes aux lignes visibles (PrevisionnelCollectionAccessExtension, décision du 16/12/2026).
+        new Get(normalizationContext: ['groups' => ['previsionnel:read']], security: "is_granted('CAN_VIEW_PREVISIONNEL', object)"),
         new GetCollection(
+            security: "is_granted('IS_PERSONNEL')",
             normalizationContext: ['groups' => ['previsionnel:read']]
         ),
         new GetCollection(
+            security: "is_granted('IS_PERSONNEL')",
             uriTemplate: '/previsionnels_semestre',
             normalizationContext: ['groups' => ['previsionnel_semestre:read']],
             output: PrevisionnelSemestreDto::class,
             provider: PrevisionnelSemestreProvider::class,
         ),
         new GetCollection(
+            security: "is_granted('IS_PERSONNEL')",
             uriTemplate: '/previsionnels_semestre_test',
             normalizationContext: ['groups' => ['previsionnel_semestre:read']],
             output: PrevisionnelSemestreTestDto::class,
             provider: PrevisionnelSemestreTestProvider::class,
         ),
         new GetCollection(
+            security: "is_granted('IS_PERSONNEL')",
             uriTemplate: '/previsionnels_enseignement',
             normalizationContext: ['groups' => ['previsionnel_enseignement:read']],
             output: PrevisionnelEnseignementDto::class,
             provider: PrevisionnelEnseignementProvider::class,
         ),
         new GetCollection(
+            security: "is_granted('IS_PERSONNEL')",
             uriTemplate: '/previsionnels_all_personnels',
             normalizationContext: ['groups' => ['previsionnel_all_personnels:read']],
             output: PrevisionnelAllPersonnelsDto::class,
             provider: PrevisionnelAllPersonnelsProvider::class,
         ),
         new GetCollection(
+            security: "is_granted('IS_PERSONNEL')",
             uriTemplate: '/previsionnels_personnel',
             normalizationContext: ['groups' => ['previsionnel_personnel:read']],
             output: PrevisionnelPersonnelDto::class,
             provider: PrevisionnelPersonnelProvider::class,
         ),
         new GetCollection(
+            security: "is_granted('IS_PERSONNEL')",
             uriTemplate: '/stats_edt/previsionnels',
             normalizationContext: ['groups' => ['previsionnel_stats_edt:read']],
             provider: PreviStatsEdtProvider::class,

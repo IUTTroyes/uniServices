@@ -10,7 +10,7 @@ use Symfony\Component\Security\Core\Authentication\Token\TokenInterface;
 use Symfony\Component\Security\Core\Authorization\Voter\Vote;
 use Symfony\Component\Security\Core\Authorization\Voter\Voter;
 
-/** Gestion des membres d'une structure : super administrateur ou direction de cette structure. */
+/** Gestion des membres d'une structure : super administrateur, administrateur de son établissement (ROLE_ETAB_ADMIN) ou direction de cette structure. */
 final class StructureMembresVoter extends Voter
 {
     public const GERER_MEMBRES = 'STRUCTURE_GERER_MEMBRES';
@@ -29,6 +29,8 @@ final class StructureMembresVoter extends Voter
     {
         $user = $token->getUser();
         if (!$user instanceof Personnel) return false;
-        return $this->permissions->isSuperAdmin($user) || $this->membres->estDirection($user, $subject);
+        return $this->permissions->administreEtablissement($user, $subject->getEtablissement()) || $this->membres->estDirection($user, $subject)
+            || ($subject instanceof StructureDepartement && ($this->membres->gereDepartement($user, $subject)
+                || $this->membres->gereIntranetDepartement($user, $subject)));
     }
 }

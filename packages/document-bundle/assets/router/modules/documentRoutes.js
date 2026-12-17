@@ -10,7 +10,7 @@ export default [
         component: () => import('@/views/Configuration/DocumentConfigurationView.vue'),
         name: 'DocumentConfiguration',
         meta: {
-            permission: 'isChefDepartement',
+            permission: 'isAdminDepartement',
             breadcrumb: [{ label: 'Documents', route: '/documents'}, { label: 'Configuration', route: null, icon: 'pi pi-sliders-h'}]
         },
     },

@@ -4,6 +4,7 @@ namespace App\Entity\Users;
 
 use ApiPlatform\Doctrine\Orm\Filter\SearchFilter;
 use ApiPlatform\Doctrine\Orm\Filter\OrderFilter;
+use ApiPlatform\Metadata\ApiProperty;
 use ApiPlatform\Metadata\ApiResource;
 use ApiPlatform\Metadata\Delete;
 use ApiPlatform\Metadata\Get;
@@ -26,6 +27,7 @@ use App\Entity\Structure\StructureDiplome;
 use App\Entity\Contracts\TimestampableInterface;
 use App\Entity\Traits\TimestampableTrait;
 use App\Entity\Traits\OldIdTrait;
+use App\Enum\CategoriePersonnelEnum;
 use App\Enum\StatutEnum;
 use App\Filter\PersonnelFilter;
 use App\Repository\PersonnelRepository;
@@ -45,20 +47,25 @@ use Symfony\Component\Serializer\Attribute\Groups;
 #[UniqueEntity(fields: ['numeroHarpege'], message: 'Ce code RH est déjà utilisé par un autre personnel.')]
 #[ApiResource(
     operations: [
-        new Get(normalizationContext: ['groups' => ['personnel:detail']]),
+        // Les étudiants ne lisent pas les fiches du personnel (PersonnelVoter::canViewPersonnel).
+        new Get(normalizationContext: ['groups' => ['personnel:detail']], security: "is_granted('CAN_VIEW_PERSONNEL')"),
         new Get(
             uriTemplate: '/count/personnels',
             paginationEnabled: false,
+            security: "is_granted('CAN_VIEW_PERSONNEL')",
             provider: PersonnelCountProvider::class,
         ),
-        new GetCollection(normalizationContext: ['groups' => ['personnel:detail']]),
+        new GetCollection(normalizationContext: ['groups' => ['personnel:detail']], security: "is_granted('CAN_VIEW_PERSONNEL')"),
         new GetCollection(
             uriTemplate: '/liste/personnels',
-            normalizationContext: ['groups' => ['personnel:liste']]
+            normalizationContext: ['groups' => ['personnel:liste']],
+            security: "is_granted('CAN_VIEW_PERSONNEL')",
         ),
         new GetCollection(
             uriTemplate: '/config/personnels',
             normalizationContext: ['groups' => ['personnel:config']],
+            // Gestion des accès : super administrateur, ou ROLE_ETAB_ADMIN de l'établissement du contexte (PersonnelConfigProvider).
+            security: "is_granted('CONFIGURATION_ACCES')",
             provider: PersonnelConfigProvider::class
         ),
         // Les affectations et leurs permissions ont des opérations dédiées.
@@ -140,6 +147,8 @@ class Personnel implements UserInterface, PasswordAuthenticatedUserInterface, Ti
     #[Groups(['personnel:detail', 'personnel:config'])]
     private Collection $assistantDiplome;
 
+    // Coordonnées personnelles : la personne elle-même et ceux qui peuvent modifier sa fiche.
+    #[ApiProperty(security: "is_granted('CAN_EDIT_PERSONNEL', object)")]
     #[ORM\Column(type: Types::JSON, nullable: true)]
     #[Groups(['personnel:detail'])]
     private ?array $adressePersonnelle = null;
@@ -154,8 +163,8 @@ class Personnel implements UserInterface, PasswordAuthenticatedUserInterface, Ti
     /**
      * @var Collection<int, EtudiantAbsence>
      */
-    #[ORM\OneToMany(targetEntity: EtudiantAbsence::class, mappedBy: 'personnel')]
-    private Collection $absences;
+    // Relation inverse déclarée par IntranetBundle (Doctrine\AssociationsNoyauListener) quand le module est actif.
+    private ?Collection $absences = null;
 
     #[ORM\Column(type: Types::JSON, nullable: true)]
     #[Groups(['personnel:detail'])]
@@ -199,6 +208,8 @@ class Personnel implements UserInterface, PasswordAuthenticatedUserInterface, Ti
     #[Groups(['personnel:detail', 'previsionnel_personnel:read', 'previsionnel_all_personnels:read'])]
     private ?int $nbHeuresService = null;
 
+    // Coordonnées personnelles : la personne elle-même et ceux qui peuvent modifier sa fiche.
+    #[ApiProperty(security: "is_granted('CAN_EDIT_PERSONNEL', object)")]
     #[ORM\Column(length: 255, nullable: true)]
     #[Groups(['personnel:detail'])]
     private ?string $mailPerso = null;
@@ -223,6 +234,12 @@ class Personnel implements UserInterface, PasswordAuthenticatedUserInterface, Ti
     #[Groups(['personnel:detail', 'previsionnel_personnel:read', 'previsionnel_all_personnels:read', 'personnel:liste', 'departement_personnel:read', 'personnel:config'])]
     private ?StatutEnum $statut = null;
 
+    /** Catégorie statutaire ; null tant qu'elle n'est pas renseignée. */
+    #[ORM\Column(length: 15, nullable: true, enumType: CategoriePersonnelEnum::class)]
+    #[ApiProperty(securityPostDenormalize: "is_granted('CAN_EDIT_PERSONNEL_CATEGORIE', object)")]
+    #[Groups(['personnel:detail', 'personnel:liste', 'departement_personnel:read', 'personnel:config'])]
+    private ?CategoriePersonnelEnum $categorie = null;
+
     #[ORM\Column(length: 10, nullable: true)]
     #[Groups(['personnel:detail'])]
     private ?string $initiales = null;
@@ -234,9 +251,9 @@ class Personnel implements UserInterface, PasswordAuthenticatedUserInterface, Ti
     /**
      * @var Collection<int, Previsionnel>
      */
-    #[ORM\OneToMany(targetEntity: Previsionnel::class, mappedBy: 'personnel')]
+    // Relation inverse déclarée par IntranetBundle (Doctrine\AssociationsNoyauListener) quand le module est actif.
     #[Groups(['previsionnel:detail'])]
-    private Collection $previsionnels;
+    private ?Collection $previsionnels = null;
 
     /**
      * @var Collection<int, PersonnelEnseignantHrs>
@@ -248,8 +265,8 @@ class Personnel implements UserInterface, PasswordAuthenticatedUserInterface, Ti
     /**
      * @var Collection<int, HelpdeskTicket>
      */
-    #[ORM\OneToMany(targetEntity: HelpdeskTicket::class, mappedBy: 'auteur', orphanRemoval: true)]
-    private Collection $helpdeskTickets;
+    // Relation inverse déclarée par HelpdeskBundle (Doctrine\AssociationsNoyauListener) quand le module est actif.
+    private ?Collection $helpdeskTickets = null;
 
     /**
      * @var Collection<int, StructureService>
@@ -403,7 +420,7 @@ class Personnel implements UserInterface, PasswordAuthenticatedUserInterface, Ti
             return [];
         }
 
-        return array_values(array_unique(array_diff(array_map('strval', $activeDepartementPersonnel->getPermissions()), ['ROLE_RESP_PARCOURS', 'ROLE_PERSONNEL', 'ROLE_ETUDIANT'])));
+        return array_values(array_unique(array_diff(array_map('strval', $activeDepartementPersonnel->getPermissions()), ['ROLE_RESP_PARCOURS'])));
     }
 
     public function getPrenom(): ?string
@@ -555,13 +572,13 @@ class Personnel implements UserInterface, PasswordAuthenticatedUserInterface, Ti
      */
     public function getAbsences(): Collection
     {
-        return $this->absences;
+        return $this->absences ??= new ArrayCollection();
     }
 
     public function addAbsence(EtudiantAbsence $absence): static
     {
-        if (!$this->absences->contains($absence)) {
-            $this->absences->add($absence);
+        if (!$this->getAbsences()->contains($absence)) {
+            $this->getAbsences()->add($absence);
             $absence->setPersonnel($this);
         }
 
@@ -570,7 +587,7 @@ class Personnel implements UserInterface, PasswordAuthenticatedUserInterface, Ti
 
     public function removeAbsence(EtudiantAbsence $absence): static
     {
-        if ($this->absences->removeElement($absence)) {
+        if ($this->getAbsences()->removeElement($absence)) {
             // set the owning side to null (unless already changed)
             if ($absence->getPersonnel() === $this) {
                 $absence->setPersonnel(null);
@@ -791,6 +808,18 @@ class Personnel implements UserInterface, PasswordAuthenticatedUserInterface, Ti
         return $this;
     }
 
+    public function getCategorie(): ?CategoriePersonnelEnum
+    {
+        return $this->categorie;
+    }
+
+    public function setCategorie(?CategoriePersonnelEnum $categorie): static
+    {
+        $this->categorie = $categorie;
+
+        return $this;
+    }
+
     #[Groups(['personnel:detail', 'previsionnel_semestre:read', 'personnel:liste'])]
     public function getDisplayStatut(): ?string
     {
@@ -848,13 +877,13 @@ class Personnel implements UserInterface, PasswordAuthenticatedUserInterface, Ti
      */
     public function getPrevisionnels(): Collection
     {
-        return $this->previsionnels;
+        return $this->previsionnels ??= new ArrayCollection();
     }
 
     public function addPrevisionnel(Previsionnel $previsionnel): static
     {
-        if (!$this->previsionnels->contains($previsionnel)) {
-            $this->previsionnels->add($previsionnel);
+        if (!$this->getPrevisionnels()->contains($previsionnel)) {
+            $this->getPrevisionnels()->add($previsionnel);
             $previsionnel->setPersonnel($this);
         }
 
@@ -863,7 +892,7 @@ class Personnel implements UserInterface, PasswordAuthenticatedUserInterface, Ti
 
     public function removePrevisionnel(Previsionnel $previsionnel): static
     {
-        if ($this->previsionnels->removeElement($previsionnel)) {
+        if ($this->getPrevisionnels()->removeElement($previsionnel)) {
             // set the owning side to null (unless already changed)
             if ($previsionnel->getPersonnel() === $this) {
                 $previsionnel->setPersonnel(null);
@@ -914,13 +943,13 @@ class Personnel implements UserInterface, PasswordAuthenticatedUserInterface, Ti
      */
     public function getHelpdeskTickets(): Collection
     {
-        return $this->helpdeskTickets;
+        return $this->helpdeskTickets ??= new ArrayCollection();
     }
 
     public function addHelpdeskTicket(HelpdeskTicket $helpdeskTicket): static
     {
-        if (!$this->helpdeskTickets->contains($helpdeskTicket)) {
-            $this->helpdeskTickets->add($helpdeskTicket);
+        if (!$this->getHelpdeskTickets()->contains($helpdeskTicket)) {
+            $this->getHelpdeskTickets()->add($helpdeskTicket);
             $helpdeskTicket->setAuteur($this);
         }
 
@@ -929,7 +958,7 @@ class Personnel implements UserInterface, PasswordAuthenticatedUserInterface, Ti
 
     public function removeHelpdeskTicket(HelpdeskTicket $helpdeskTicket): static
     {
-        if ($this->helpdeskTickets->removeElement($helpdeskTicket)) {
+        if ($this->getHelpdeskTickets()->removeElement($helpdeskTicket)) {
             // set the owning side to null (unless already changed)
             if ($helpdeskTicket->getAuteur() === $this) {
                 $helpdeskTicket->setAuteur(null);

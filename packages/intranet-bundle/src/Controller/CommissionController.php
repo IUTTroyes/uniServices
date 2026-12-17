@@ -26,8 +26,8 @@ final class CommissionController extends AbstractController
     {
         $semestre = $this->semestres->find($id) ?? throw $this->createNotFoundException('Semestre introuvable.');
         $department = $semestre->getDepartement();
-        if (!$this->getUser() instanceof Personnel || (!$this->isGranted('CAN_EDIT_SEMESTRE', $semestre)
-            && ($department === null || !$this->isGranted('ROLE_SCOLARITE', $department)))) throw $this->createAccessDeniedException();
+        // Résultats et notes : direction du semestre seulement (ROLE_SCOLARITE n'y a pas accès, décision du 14/12/2026).
+        if (!$this->getUser() instanceof Personnel || $department === null || !$this->isGranted('CAN_EDIT_SEMESTRE', $semestre)) throw $this->createAccessDeniedException();
         return $semestre;
     }
 

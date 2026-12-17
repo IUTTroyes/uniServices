@@ -80,9 +80,9 @@ class EtudiantScolariteSemestre
     /**
      * @var Collection<int, \IntranetBundle\Entity\Etudiant\EtudiantAbsence>
      */
-    #[ORM\OneToMany(targetEntity: \IntranetBundle\Entity\Etudiant\EtudiantAbsence::class, mappedBy: 'scolariteSemestre')]
+    // Relation inverse déclarée par IntranetBundle (Doctrine\AssociationsNoyauListener) quand le module est actif.
     #[Groups(['scolarite-semestre:absence'])]
-    private Collection $absence;
+    private ?Collection $absence = null;
 
     /**
      * @var Collection<int, EtudiantNote>
@@ -160,13 +160,13 @@ class EtudiantScolariteSemestre
 
     public function getAbsence(): Collection
     {
-        return $this->absence;
+        return $this->absence ??= new ArrayCollection();
     }
 
     public function addAbsence(\IntranetBundle\Entity\Etudiant\EtudiantAbsence $absence): static
     {
-        if (!$this->absence->contains($absence)) {
-            $this->absence->add($absence);
+        if (!$this->getAbsence()->contains($absence)) {
+            $this->getAbsence()->add($absence);
             $absence->setScolariteSemestre($this);
         }
 
@@ -175,7 +175,7 @@ class EtudiantScolariteSemestre
 
     public function removeAbsence(\IntranetBundle\Entity\Etudiant\EtudiantAbsence $absence): static
     {
-        if ($this->absence->removeElement($absence)) {
+        if ($this->getAbsence()->removeElement($absence)) {
             if ($absence->getScolariteSemestre() === $this) {
                 $absence->setScolariteSemestre(null);
             }

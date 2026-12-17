@@ -128,6 +128,12 @@ abstract class QuestionnaireApiTestCase extends TestCase
 
     // ---------- Requêtes ----------
 
+    /** Année universitaire sélectionnée (en-tête X-Annee-Universitaire) pour les requêtes suivantes. */
+    protected function selectionnerAnnee(StructureAnneeUniversitaire $annee): void
+    {
+        $this->anneeTest = $annee;
+    }
+
     /** @param array<string, mixed>|null $json */
     protected function requete(string $methode, string $uri, ?UserInterface $user = null, ?array $json = null): Response
     {
@@ -173,12 +179,17 @@ abstract class QuestionnaireApiTestCase extends TestCase
     }
 
     /**
-     * @param list<string> $permissions ex. ['ROLE_QUESTIONNAIRE_MANAGER'], ['ROLE_QUALITE'], ['SUPER_ADMIN']
+     * @param list<string> $permissions ex. ['ROLE_QUESTIONNAIRE_MANAGER'], ['ROLE_CHEF_DEPARTEMENT']
      */
     protected function personnel(?StructureDepartement $departement = null, array $permissions = []): Personnel
     {
         $login = $this->unique('pers');
         $p = (new Personnel())->setUsername($login)->setMailUniv($login.'@exemple.test')->setPrenom('Prénom')->setNom(strtoupper($login));
+        // SUPER_ADMIN ne s'attribue qu'au niveau instance.
+        if (in_array('SUPER_ADMIN', $permissions, true)) {
+            $p->setInstancePermissions(['SUPER_ADMIN']);
+            $permissions = array_values(array_diff($permissions, ['SUPER_ADMIN']));
+        }
         $this->em->persist($p);
         if ($departement !== null) {
             $dp = (new StructureDepartementPersonnel())->setPersonnel($p)->setDepartement($departement)
@@ -194,7 +205,7 @@ abstract class QuestionnaireApiTestCase extends TestCase
     {
         $login = $this->unique('etu');
         $e = (new Etudiant())->setUsername($login)->setMailUniv($login.'@exemple.test')->setPrenom('Alice')->setNom(strtoupper($login))
-            ->setRoles(['ROLE_ETUDIANT'])->setBoursier(false)->setAnneeSortie(0)->setApplications(['questionnaire']);
+            ->setRoles([])->setBoursier(false)->setAnneeSortie(0)->setApplications(['questionnaire']);
         $this->em->persist($e);
 
         return $e;

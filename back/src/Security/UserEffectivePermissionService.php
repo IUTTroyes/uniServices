@@ -7,16 +7,36 @@ use App\Entity\Structure\StructureDepartement;
 use App\Entity\Structure\StructureDepartementPersonnel;
 use App\Entity\Users\Etudiant;
 use App\Entity\Users\Personnel;
+use App\Enum\CategoriePersonnelEnum;
+use App\Repository\PersonnelRepository;
+use Symfony\Contracts\Service\ResetInterface;
 
-class UserEffectivePermissionService
+class UserEffectivePermissionService implements ResetInterface
 {
-    public const IUT_DIRECTION_ROLES = ['ROLE_DIRECTEUR_IUT', 'ROLE_DIRECTEUR_ADJOINT_IUT', 'ROLE_CHEF_SERVICES_ADMINISTRATIFS'];
+    public const IUT_DIRECTION_ROLES = ['ROLE_DIRECTEUR_IUT', 'ROLE_CHEF_SERVICES_ADMINISTRATIFS'];
+    public const ROLE_ETAB_ADMIN = 'ROLE_ETAB_ADMIN';
+    /**
+     * Rôles que seul le super administrateur attribue ou retire, quel que soit l'écran : SUPER_ADMIN, et les rôles
+     * qui donnent l'administration d'un établissement (ROLE_ETAB_ADMIN et les rôles de direction qui en héritent).
+     */
+    public const ROLES_SUPER_ADMIN_SEUL = ['SUPER_ADMIN', self::ROLE_ETAB_ADMIN, ...self::IUT_DIRECTION_ROLES];
+
+    /** @var \WeakMap<Personnel, bool> Mémoïsation par personnel pour la requête courante. */
+    private \WeakMap $activiteEnseignement;
 
     public function __construct(
         private readonly PermissionResolver $resolver,
         private readonly ?\Symfony\Component\HttpFoundation\RequestStack $requests = null,
         private readonly ?\App\Repository\Structure\StructureDepartementRepository $departements = null,
-    ) {}
+        private readonly ?PersonnelRepository $personnels = null,
+    ) {
+        $this->activiteEnseignement = new \WeakMap();
+    }
+
+    public function reset(): void
+    {
+        $this->activiteEnseignement = new \WeakMap();
+    }
 
     /**
      * @return string[]
@@ -28,22 +48,77 @@ class UserEffectivePermissionService
         }
 
         $assignment = $this->getActiveDepartementPersonnel($user);
-        $permissions = $this->resolver->resolve($user->getInstancePermissions(), $user->getInstancePackages());
+        $permissions = $this->resolver->resolve($user->getInstancePermissions(), $user->getInstancePackages(), PermissionDefinition::INSTANCE);
         if ($assignment !== null) {
             $permissions = array_merge($permissions, $this->resolver->resolveForDepartment($assignment, DiplomeScope::fromSubject($subject)));
         }
-        $etablissementId = $this->requests?->getCurrentRequest()?->headers->get('X-Etablissement');
-        $etablissementId ??= $this->getDefaultEtablissement($user)?->getId();
-        foreach ($user->getEtablissementsPersonnel() as $affectation) {
-            if ($etablissementId !== null && $affectation->getEtablissement()?->getId() === (int) $etablissementId) {
-                $permissions = array_merge($permissions, array_diff($this->resolver->resolveForEtablissement($affectation->getPermissions(), $affectation->getPackages(), $affectation->getEtablissement()), ['SUPER_ADMIN', 'ROLE_SUPER_ADMIN']));
-            }
-        }
+        $permissions = array_merge($permissions, $this->getEtablissementPermissions($user, inclureServices: true));
         if ($subject === null && !in_array('SUPER_ADMIN', $permissions, true) && $this->isSuperAdmin($user)) {
             $permissions[] = 'SUPER_ADMIN';
         }
 
-        return $permissions;
+        return array_values(array_unique([...$permissions, ...$this->getRolesCalcules($user)]));
+    }
+
+    /**
+     * Rôles du rattachement à l'établissement courant (X-Etablissement, sinon établissement par défaut), héritage résolu.
+     *
+     * @return list<string>
+     */
+    public function getEtablissementPermissions(Personnel $user, bool $inclureServices = false): array
+    {
+        $etablissementId = $this->requests?->getCurrentRequest()?->headers->get('X-Etablissement');
+        $etablissementId ??= $this->getDefaultEtablissement($user)?->getId();
+        $permissions = [];
+        foreach ($user->getEtablissementsPersonnel() as $affectation) {
+            if ($etablissementId !== null && $affectation->getEtablissement()?->getId() === (int) $etablissementId) {
+                $permissions = array_merge($permissions, $this->resolver->resolveForEtablissement($affectation->getPermissions(), $affectation->getPackages(), $affectation->getEtablissement()));
+                if (!$inclureServices) {
+                    continue;
+                }
+                // Habilitations portées par un service de cet établissement (ex. gestionnaire financier du service
+                // financier). La responsabilité de service reste une métadonnée de périmètre (getScopedPermissions).
+                foreach ($affectation->getServices() as $affectationService) {
+                    if ($affectationService->coherent()) {
+                        $roles = $this->resolver->resolveForEtablissement(
+                            $affectationService->getPermissions(),
+                            $affectationService->getPackages(),
+                            $affectation->getEtablissement(),
+                            PermissionDefinition::SERVICE,
+                        );
+                        $permissions = array_merge($permissions, array_diff($roles, ['SUPER_ADMIN', 'ROLE_SUPER_ADMIN', 'ROLE_RESP_SERVICE']));
+                    }
+                }
+            }
+        }
+
+        return array_values(array_unique($permissions));
+    }
+
+    /**
+     * Rôles déduits de la personne, indépendants des affectations et des modules :
+     * ROLE_BIATSS pour la catégorie BIATSS ; ROLE_TEACHER pour la catégorie Enseignant
+     * ou une activité d'enseignement sur l'année universitaire active.
+     *
+     * @return list<string>
+     */
+    public function getRolesCalcules(Personnel $user): array
+    {
+        $roles = [];
+        if ($user->getCategorie() === CategoriePersonnelEnum::BIATSS) {
+            $roles[] = 'ROLE_BIATSS';
+        }
+        if ($user->getCategorie() === CategoriePersonnelEnum::ENSEIGNANT || $this->aActiviteEnseignement($user)) {
+            $roles[] = 'ROLE_TEACHER';
+        }
+
+        return $roles;
+    }
+
+    /** Au moins un prévisionnel sur l'année universitaire active ; une requête au plus par personnel. */
+    public function aActiviteEnseignement(Personnel $user): bool
+    {
+        return $this->activiteEnseignement[$user] ??= $this->personnels?->aActiviteEnseignement($user) ?? false;
     }
 
     public function hasPermission(Personnel|Etudiant $user, string $permission, mixed $subject = null): bool
@@ -131,18 +206,8 @@ class UserEffectivePermissionService
             return false;
         }
 
-        if (array_intersect(['SUPER_ADMIN', 'ROLE_SUPER_ADMIN'], $user->getInstancePermissions()) !== []) {
-            return true;
-        }
-
-        // Une affectation qui donne ce droit l’ouvre dans toute l’application.
-        foreach ($user->getDepartementsPersonnel() as $assignment) {
-            if (in_array('SUPER_ADMIN', $this->resolver->resolveForDepartment($assignment), true)) {
-                return true;
-            }
-        }
-
-        return false;
+        // Seul niveau où SUPER_ADMIN s'attribue (CorePermissionProvider).
+        return in_array('SUPER_ADMIN', $user->getInstancePermissions(), true);
     }
 
     /**
@@ -227,7 +292,7 @@ class UserEffectivePermissionService
     public function hasAnyInstancePermission(Personnel $user, array $roles): bool
     {
         return array_intersect($roles, $this->resolver->resolve(
-            $user->getInstancePermissions(), $user->getInstancePackages(),
+            $user->getInstancePermissions(), $user->getInstancePackages(), PermissionDefinition::INSTANCE,
         )) !== [];
     }
 
@@ -236,7 +301,7 @@ class UserEffectivePermissionService
         array $roles,
         \App\Entity\Etablissement $etablissement,
     ): bool {
-        if (array_intersect($roles, $this->resolver->resolveForEtablissement($user->getInstancePermissions(), $user->getInstancePackages(), $etablissement)) !== []) {
+        if (array_intersect($roles, $this->resolver->resolveForEtablissement($user->getInstancePermissions(), $user->getInstancePackages(), $etablissement, PermissionDefinition::INSTANCE)) !== []) {
             return true;
         }
         foreach ($user->getEtablissementsPersonnel() as $assignment) {
@@ -245,15 +310,55 @@ class UserEffectivePermissionService
                 && ($etablissement->getId() === null || $assigned?->getId() !== $etablissement->getId())) {
                 continue;
             }
-            // Le super administrateur n'est jamais attribué par un rattachement d'établissement.
-            $permissions = array_diff($this->resolver->resolveForEtablissement(
+            $permissions = $this->resolver->resolveForEtablissement(
                 $assignment->getPermissions(), $assignment->getPackages(), $etablissement,
-            ), ['SUPER_ADMIN', 'ROLE_SUPER_ADMIN']);
+            );
             if (array_intersect($roles, $permissions) !== []) {
                 return true;
             }
         }
         return false;
+    }
+
+    /**
+     * Configuration d'un établissement : super administrateur, ou ROLE_ETAB_ADMIN porté par le rattachement à cet
+     * établissement (actif). Le contexte de requête n'intervient pas : seul l'établissement de la ressource compte.
+     */
+    public function administreEtablissement(Personnel $user, ?\App\Entity\Etablissement $etablissement): bool
+    {
+        return $this->isSuperAdmin($user) || $this->estAdminEtablissement($user, $etablissement);
+    }
+
+    /** ROLE_ETAB_ADMIN sur le rattachement à cet établissement, sans tenir compte du super administrateur. */
+    public function estAdminEtablissement(Personnel $user, ?\App\Entity\Etablissement $etablissement): bool
+    {
+        // Un établissement désactivé n'est plus administré (comme resolveForEtablissement avec la configuration).
+        if ($etablissement === null || !$etablissement->isActif()) return false;
+        foreach ($user->getEtablissementsPersonnel() as $rattachement) {
+            $assigned = $rattachement->getEtablissement();
+            if (($assigned === $etablissement || ($etablissement->getId() !== null && $assigned?->getId() === $etablissement->getId()))
+                && in_array(self::ROLE_ETAB_ADMIN, $this->resolver->resolveForEtablissement($rattachement->getPermissions(), $rattachement->getPackages(), $etablissement), true)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** @return list<\App\Entity\Etablissement> Établissements dont la personne est administratrice (hors super administrateur). */
+    public function etablissementsAdministres(Personnel $user): array
+    {
+        $result = [];
+        foreach ($user->getEtablissementsPersonnel() as $rattachement) {
+            $etablissement = $rattachement->getEtablissement();
+            if ($etablissement !== null && $this->estAdminEtablissement($user, $etablissement)) $result[] = $etablissement;
+        }
+        return $result;
+    }
+
+    /** Accès au menu Configuration : super administrateur ou administrateur d'au moins un établissement. */
+    public function accedeConfiguration(Personnel $user): bool
+    {
+        return $this->isSuperAdmin($user) || $this->etablissementsAdministres($user) !== [];
     }
 
     public function hasAnyPermissionInService(Personnel $user, array $roles, \App\Entity\Structure\StructureService $service): bool
@@ -264,7 +369,7 @@ class UserEffectivePermissionService
             foreach ($rattachement->getServices() as $affectation) {
                 $assigned = $affectation->getService();
                 if ($affectation->coherent() && ($assigned === $service || ($service->getId() !== null && $assigned?->getId() === $service->getId()))
-                    && array_intersect($roles, array_diff($this->resolver->resolveForEtablissement($affectation->getPermissions(), $affectation->getPackages(), $service->getEtablissement()), ['SUPER_ADMIN', 'ROLE_SUPER_ADMIN'])) !== []) return true;
+                    && array_intersect($roles, $this->resolver->resolveForEtablissement($affectation->getPermissions(), $affectation->getPackages(), $service->getEtablissement(), PermissionDefinition::SERVICE)) !== []) return true;
             }
         }
         return false;

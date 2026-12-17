@@ -1,6 +1,7 @@
 <script setup>
 import {onMounted, ref} from 'vue';
-import { getEvaluationService, getPersonnelsService, updateEvaluationService } from '@requests';
+import { getPersonnelsService } from '@requests';
+import { getEvaluationService, updateEvaluationService } from '@/service/evaluationService.js';
 import { ValidatedInput, validationRules, ErrorState, PermissionGuard, ListSkeleton } from "@components";
 import { useUsersStore } from "@stores";
 

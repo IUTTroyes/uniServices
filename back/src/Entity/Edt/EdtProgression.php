@@ -26,7 +26,7 @@ use Symfony\Component\Serializer\Attribute\Groups;
 )]
 class EdtProgression
 {
-    #[ORM\OneToOne(mappedBy: 'progression', targetEntity: \IntranetBundle\Entity\Previsionnel\Previsionnel::class)]
+    // Relation inverse déclarée par IntranetBundle (Doctrine\AssociationsNoyauListener) quand le module est actif.
     private ?\IntranetBundle\Entity\Previsionnel\Previsionnel $previsionnel = null;
 
     public function getPrevisionnel(): ?\IntranetBundle\Entity\Previsionnel\Previsionnel { return $this->previsionnel; }

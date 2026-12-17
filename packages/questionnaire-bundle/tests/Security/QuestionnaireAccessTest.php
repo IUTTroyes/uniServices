@@ -48,7 +48,7 @@ final class QuestionnaireAccessTest extends TestCase
         $a = new StructureDepartement();
         $user = new Personnel();
         $q = (new Questionnaire())->setDepartement($a);
-        foreach (['ROLE_CHEF_DEPARTEMENT', 'ROLE_CHEF_DEPT', 'ROLE_DIRECTEUR_ETUDES'] as $role) {
+        foreach (['ROLE_CHEF_DEPARTEMENT', 'ROLE_DIRECTEUR_ETUDES'] as $role) {
             $access = $this->access($a, $role);
             self::assertTrue($access->peutVoir($user, $q), $role);
             self::assertTrue($access->peutVoirSynthese($user, $q), $role);
@@ -63,7 +63,7 @@ final class QuestionnaireAccessTest extends TestCase
         $a = new StructureDepartement();
         $user = new Personnel();
         $q = (new Questionnaire())->setDepartement($a);
-        foreach (['ROLE_QUALITE', 'ROLE_ADMIN', 'ROLE_RESP_PARCOURS'] as $role) {
+        foreach (['ROLE_SCOLARITE', 'ROLE_NOTES_MANAGER', 'ROLE_RESP_PARCOURS'] as $role) {
             $access = $this->access($a, $role);
             self::assertFalse($access->peutGerer($user, $q), $role);
             self::assertFalse($access->peutVoirSynthese($user, $q), $role);

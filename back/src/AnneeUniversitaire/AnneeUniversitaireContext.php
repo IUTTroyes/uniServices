@@ -143,13 +143,16 @@ final readonly class AnneeUniversitaireContext
         $path = $this->registry->path($class);
         if ($path === null) return;
         $year ??= $this->requireId();
-        $names = new \ApiPlatform\Doctrine\Orm\Util\QueryNameGenerator();
-        foreach (explode('.', $path) as $field) {
-            do { $join = $names->generateJoinAlias('annual_'.$field); } while (in_array($join, $qb->getAllAliases(), true));
-            $qb->innerJoin($alias.'.'.$field, $join);
-            $alias = $join;
+        if ($class === \App\Entity\Scolarite\ScolEnseignement::class) {
+            \App\Doctrine\PerimetreEnseignement::contraindre($qb, $alias, $path, $year);
+            return;
         }
-        $parameter = 'annual_context_'.count($qb->getParameters());
-        $qb->distinct()->andWhere($alias.'.id = :'.$parameter)->setParameter($parameter, $year);
+        [$sub, $aliases] = \App\Doctrine\SousRequetePerimetre::chemin($qb, $class, $path, 'annual');
+        $idx = count($qb->getParameters());
+        do {
+            $parameter = 'annual_context_' . $idx++;
+        } while ($qb->getParameter($parameter) !== null);
+        $sub->andWhere($aliases[$path].'.id = :'.$parameter);
+        $qb->andWhere(\App\Doctrine\SousRequetePerimetre::condition($qb, $class, $alias, $sub))->setParameter($parameter, $year);
     }
 }

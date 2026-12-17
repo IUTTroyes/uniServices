@@ -4,15 +4,8 @@ import { calcEvaluationProgress } from '@/components/Evaluation/evaluationProgre
 import ContexteSelection from '@/components/Structure/ContexteSelection.vue';
 import {computed, onMounted, ref, watch} from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import {
-  getEnseignementsService,
-  getEtudiantsService,
-  getEvaluationsService,
-  getGroupesService,
-  getSemestresService,
-  updateEvaluationService,
-  getAnneesService
-} from '@requests';
+import { getEnseignementsService, getEtudiantsService, getGroupesService, getSemestresService, getAnneesService } from '@requests';
+import { getEvaluationsService, updateEvaluationService } from '@/service/evaluationService.js';
 import {useUsersStore, useAnneeStore, useAnneeUnivStore} from '@stores';
 import { EmptyState, ErrorState, PermissionGuard, SimpleSkeleton, ListSkeleton, HeaderComponent, Kpi} from '@components';
 import EvaluationForm from "@/components/Evaluation/EvaluationForm.vue";

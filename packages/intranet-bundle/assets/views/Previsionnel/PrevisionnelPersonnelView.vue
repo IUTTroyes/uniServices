@@ -3,22 +3,8 @@ import {computed, onMounted, ref, watch} from 'vue';
 import {EmptyState, ErrorState, ListSkeleton, SimpleSkeleton} from "@components";
 import {useToast} from "primevue/usetoast";
 import {useUsersStore} from "@stores";
-import {
-  getPersonnelPreviService,
-  getAnneeUnivPreviService,
-  getPersonnelsService,
-  getDiplomesService,
-  getEnseignementsService,
-  getSemestresService,
-  getPersonnelEnseignantHrsService,
-  getPersonnelEnseignantTypesHrsService,
-  createPreviService,
-  updatePreviService,
-  deletePreviService,
-  deletePersonnelEnseignantHrsService,
-  createPersonnelEnseignantHrsService,
-  updatePersonnelEnseignantHrsService,
-} from "@requests";
+import { getPersonnelPreviService, getAnneeUnivPreviService, getPersonnelsService, getDiplomesService, getEnseignementsService, getSemestresService, createPreviService, updatePreviService, deletePreviService } from "@requests";
+import { getPersonnelEnseignantHrsService, getPersonnelEnseignantTypesHrsService, deletePersonnelEnseignantHrsService, createPersonnelEnseignantHrsService, updatePersonnelEnseignantHrsService } from "@/service/personnelHrsService.js";
 import PrevisionnelTable from "@/components/Previsionnel/PrevisionnelTable.vue";
 import { getSelectedAnneeUniversitaireId } from '@helpers/contexteAnnuel.js';
 import { construireHeures } from '@/service/utils/previsionnelHeures.js';

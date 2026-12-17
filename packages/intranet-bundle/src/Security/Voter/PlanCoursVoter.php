@@ -3,6 +3,7 @@
 namespace IntranetBundle\Security\Voter;
 
 use App\Entity\Users\Personnel;
+use App\Security\CorePermissionProvider;
 use App\Security\UserEffectivePermissionService;
 use IntranetBundle\Entity\PlanCours\PlanCours;
 use IntranetBundle\Entity\PlanCours\PlanCoursRealise;
@@ -46,7 +47,7 @@ final class PlanCoursVoter extends Voter
         }
 
         if ($this->permissions->hasAnyPermissionForTeaching(
-            $user, $teaching, ['ROLE_ADMIN', 'ROLE_CHEF_DEPT', 'ROLE_DIRECTEUR_ETUDES', 'ROLE_RESP_PARCOURS'],
+            $user, $teaching, [...CorePermissionProvider::ROLES_ADMINISTRATION_INTRANET, 'ROLE_DIRECTEUR_ETUDES', 'ROLE_RESP_PARCOURS'],
         )) {
             return true;
         }

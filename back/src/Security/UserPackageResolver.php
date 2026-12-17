@@ -40,9 +40,11 @@ class UserPackageResolver
         }
 
         $etablissement = $this->contexte?->courant();
-        $brutes = $this->permissions->isSuperAdmin($user)
-            ? ['auth', 'intranet', 'finance', 'helpdesk', 'parcauto', 'questionnaire', 'unifolio', 'stage', 'documents', 'message']
-            : $user->getInstancePackages();
+        if ($this->permissions->isSuperAdmin($user)) {
+            // Le super administrateur a tous les modules, même désactivés pour l'établissement ou l'installation.
+            return $this->normaliser(['auth', 'intranet', 'finance', 'helpdesk', 'parcauto', 'questionnaire', 'unifolio', 'stage', 'documents', 'message']);
+        }
+        $brutes = $user->getInstancePackages();
         $assignment = $this->permissions->getActiveDepartementPersonnel($user);
         $brutes = array_merge($brutes, $assignment?->getPackages() ?? []);
         foreach ($user->getEtablissementsPersonnel() as $affectation) {
@@ -56,6 +58,21 @@ class UserPackageResolver
         $packages = $this->normaliser($brutes);
         return $etablissement !== null && $this->settings !== null
             ? array_values(array_filter($packages, fn ($bundle) => $this->settings->bundleActif($etablissement, $bundle))) : $packages;
+    }
+
+    /**
+     * Modules accordés au super administrateur bien que désactivés pour l'établissement courant ou pour l'installation :
+     * l'interface les signale. Vide pour tout autre profil, dont les modules désactivés sont déjà retirés.
+     *
+     * @return list<string>
+     */
+    public function packagesDesactives(Personnel|Etudiant $user): array
+    {
+        if (!$this->permissions->isSuperAdmin($user) || $this->settings === null) return [];
+        $etablissement = $this->contexte?->courant();
+        return array_values(array_filter($this->packages($user), fn (string $bundle) => $etablissement !== null
+            ? !$this->settings->bundleActif($etablissement, $bundle)
+            : !$this->settings->bundleActifPourInstance($bundle)));
     }
 
     public function hasPackage(Personnel|Etudiant $user, string $package): bool

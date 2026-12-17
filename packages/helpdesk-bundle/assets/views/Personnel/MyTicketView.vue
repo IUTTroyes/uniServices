@@ -8,7 +8,8 @@ import {EmptyState, ErrorState, ListSkeleton, PermissionGuard, ValidatedInput} f
 import {TabGroup, TabPanels} from "@headlessui/vue";
 import DatePicker from 'primevue/datepicker';
 import CascadeSelect from 'primevue/cascadeselect';
-import {getServicesService, getTicketsService, updateTicketStatutService} from "@requests";
+import { getServicesService } from "@requests";
+import { getTicketsService, updateTicketStatutService } from "@/service/ticketService.js";
 
 
 const router = useRouter();

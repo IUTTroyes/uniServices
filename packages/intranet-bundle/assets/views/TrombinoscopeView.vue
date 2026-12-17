@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { useFilters } from '@composables/useFilters';
+import { useFilters } from '@/composables/useFilters';
 import FilterSidebar from '@/components/Trombinoscope/FilterSidebar.vue';
 import StatisticsPanel from '@/components/Trombinoscope/StatisticsPanel.vue';
 import PersonCard from '@/components/Trombinoscope/PersonCard.vue';
@@ -9,7 +9,7 @@ import { useTrombinoscope } from '@/composables/useTrombinoscope';
 import type { PersonItem } from '@/types/trombinoscope';
 import { useUsersStore, useAnneeUnivStore } from '@stores';
 import { HeaderComponent, ProfilEtudiant, Kpi, ListSkeleton } from '@components';
-import { ViewPersonnelDialog } from '@dialogs';
+import ViewPersonnelDialog from '@/components/Personnel/dialogs/ViewPersonnelDialog.vue';
 import Dialog from 'primevue/dialog';
 import { useToast } from 'primevue/usetoast';
 
@@ -142,7 +142,12 @@ const studentsKpis = computed(() => {
   const distinctSemesters = [
     ...new Set(
       students.value
-        .map(s => s.semestreLibelle || (s.semestre ? `S${s.semestre}` : ''))
+        .flatMap(s => {
+          if (Array.isArray(s.semestres) && s.semestres.length > 0) {
+            return s.semestres.map(sem => sem.libelle || (sem.id ? `S${sem.id}` : ''));
+          }
+          return [s.semestreLibelle || (s.semestre ? `S${s.semestre}` : '')];
+        })
         .filter(Boolean)
     ),
   ].sort();
@@ -181,7 +186,7 @@ const initializeFiltersFromQuery = () => {
       ...filters.value.studentFilters,
       semester: Number(q.semestre),
       groupType: (q.groupType as any) || null,
-      group: (q.group as any) || null,
+      group: q.group ? (Number.isNaN(Number(q.group)) ? String(q.group) : Number(q.group)) : null,
     };
   }
   if (q.statut) {

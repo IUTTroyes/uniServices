@@ -72,20 +72,20 @@ export const useUsersStore = defineStore('users', () => {
 
         // Format déjà normalisé côté front : [{ ..., departementPersonnel: {...} }]
         if (items.every(item => item?.departementPersonnel)) {
-            return items;
+            return items.filter(item => item?.actif === true);
         }
 
         // Format retour endpoint change_departement : [{ defaut, permissions, departement: {...} }]
         if (items.every(item => item?.departement)) {
             return items
-                .filter(item => item.departement)
+                .filter(item => item.departement.actif === true)
                 .map(item => ({
                     ...item.departement,
                     departementPersonnel: item
                 }));
         }
 
-        return items;
+        return items.filter(item => item?.actif === true);
     };
 
     const extractEtudiantScolariteActif = (userData, scolarites = []) => {
@@ -154,7 +154,7 @@ export const useUsersStore = defineStore('users', () => {
 
                 // Traiter les départements pour extraire les informations spécifiques au personnel
                 if (Array.isArray(departements.value)) {
-                    departements.value = departements.value.map(departement => {
+                    departements.value = departements.value.filter(departement => departement?.actif === true).map(departement => {
                         if (!departement.departementPersonnels) return departement;
 
                         const targetUserId = Number(userId.value);
@@ -218,7 +218,8 @@ export const useUsersStore = defineStore('users', () => {
                             : (activeFromUser?.scolariteSemestre || []),
                         departement: activeFromList?.departement || activeFromUser?.departement || {}
                     };
-                    departementDefaut.value = scolariteActif.value?.departement || {};
+                    departementDefaut.value = scolariteActif.value?.departement?.actif === true
+                        ? scolariteActif.value.departement : {};
                     departements.value = departementDefaut.value?.id ? [departementDefaut.value] : [];
                     departementsNotDefaut.value = [];
                     departementPersonnelDefaut.value = {};
@@ -237,9 +238,22 @@ export const useUsersStore = defineStore('users', () => {
             await useSecurity().loadSecurityContext();
             if (userType.value === 'personnels') {
                 const security = useSecurity();
-                departements.value = security.departments;
-                departementDefaut.value = security.currentDepartment || {};
-                departementsNotDefaut.value = security.departments.filter(d => d.id !== security.currentDepartment?.id);
+                // Garder les rattachements du personnel dans le contexte autorisé par le serveur.
+                const accessibleIds = new Set(security.departments
+                    .filter(departement => departement.actif === true)
+                    .map(departement => String(departement.id)));
+                departements.value = departements.value.filter(departement => accessibleIds.has(String(departement.id)));
+                const estCourant = departement => String(departement.id) === String(security.currentDepartment?.id);
+                // Département courant retenu par le serveur, même sans affectation (super administrateur, administration
+                // d'établissement) : sinon rolesActifs, qui compare les deux, masquerait tous les rôles.
+                departementDefaut.value = departements.value.find(estCourant)
+                    || security.departments.find(departement => departement.actif === true && estCourant(departement))
+                    || {};
+                departementsNotDefaut.value = departements.value.filter(d => d.id !== departementDefaut.value.id);
+                departementPersonnelDefaut.value = departementDefaut.value.departementPersonnel || {};
+                departementsPersonnelNotDefaut.value = departementsNotDefaut.value
+                    .map(departement => departement.departementPersonnel)
+                    .filter(Boolean);
             }
             return user.value;
         } catch (error) {
@@ -374,10 +388,12 @@ export const useUsersStore = defineStore('users', () => {
 
     // Types come from account identity; only personnel can hold business roles.
     const hasRole = (role, diplome = null) => {
-        if (userType.value !== 'personnels' || ['ROLE_PERSONNEL', 'ROLE_ETUDIANT'].includes(role)) return false;
+        if (userType.value !== 'personnels') return false;
         if (role === 'ROLE_RESP_PARCOURS') return isResponsableParcours(diplome);
         if (role === 'ROLE_RESP_SERVICE') return isResponsableService();
-        if (isSimulatingRoles.value) return temporaryRoles.value.includes(role);
+        // Simulation : le chef simulé garde les droits d'administration du département qu'il hérite côté serveur.
+        if (isSimulatingRoles.value) return temporaryRoles.value.includes(role)
+            || (role === 'ROLE_ADMIN_DEPARTEMENT' && temporaryRoles.value.includes('ROLE_CHEF_DEPARTEMENT'));
         return rolesActifs.value.includes(role);
     };
 
@@ -388,16 +404,14 @@ export const useUsersStore = defineStore('users', () => {
     const isBiatss = computed(() => isPersonnel.value && hasRole('ROLE_BIATSS'));
 
     const isAssistant = computed(() => hasRole('ROLE_ASSISTANT'));
-    const isQualite = computed(() => hasRole('ROLE_QUALITE'));
-    const isCompta = computed(() => hasRole('ROLE_COMPTA'));
+    const isIntranetAdmin = computed(() => hasRole('ROLE_INTRANET_ADMIN'));
     const isScolarite = computed(() => hasRole('ROLE_SCOLARITE'));
     const isDirecteurIut = computed(() => hasRole('ROLE_DIRECTEUR_IUT'));
-    const isDirecteurAdjointIut = computed(() => hasRole('ROLE_DIRECTEUR_ADJOINT_IUT'));
     const isChefServicesAdministratifs = computed(() => hasRole('ROLE_CHEF_SERVICES_ADMINISTRATIFS'));
     const isDirectionIut = computed(() => isPersonnel.value && IUT_DIRECTION_ROLES.some(role => hasRole(role)));
-    const isDirection = computed(() => hasRole('ROLE_DIRECTION'));
-    const isChefServiceGeneral = computed(() => hasRole('ROLE_CHEF_SERVICE_GENERAL'));
     const isChefDepartement = computed(() => hasRole('ROLE_CHEF_DEPARTEMENT'));
+    // Hérité par le chef : droits d'administration du département (sans la qualité de direction).
+    const isAdminDepartement = computed(() => hasRole('ROLE_ADMIN_DEPARTEMENT'));
     const isRespService = computed(() => isResponsableService());
     const isRespParcours = computed(() => isResponsableParcours(useSecurity().scopedPermissions?.ROLE_RESP_PARCOURS?.diplomeIds?.[0]));
     const isDirecteurEtudes = computed(() => hasRole('ROLE_DIRECTEUR_ETUDES'));
@@ -407,13 +421,11 @@ export const useUsersStore = defineStore('users', () => {
     const isStage = computed(() => hasRole('ROLE_STAGE_MANAGER'));
     const isRelaiComm = computed(() => hasRole('ROLE_RELAI_COMM'));
     const isEdusign = computed(() => hasRole('ROLE_EDUSIGN'));
-    const isReferentIntranet = computed(() => hasRole('ROLE_REFERENT_INTRANET'));
     const isReferentPortfolio = computed(() => hasRole('ROLE_REFERENT_PORTFOLIO'));
-    const isReferentProjet = computed(() => hasRole('ROLE_REFERENT_PROJET'));
-    const isInformatique = computed(() => hasRole('ROLE_INFORMATIQUE'));
-    const isAdmin = computed(() => hasRole('SUPER_ADMIN') || hasRole('ROLE_DIRECTION') || hasRole('ROLE_SCOLARITE') || hasRole('ROLE_ASSISTANT') || hasRole('ROLE_CHEF_DEPARTEMENT') || hasRole('ROLE_DIRECTEUR_ETUDES'));
-    const isReferent = computed(() => hasRole('ROLE_REFERENT'));
     const isSuperAdmin = computed(() => hasRole('SUPER_ADMIN'));
+    // Administrateur d'établissement : rôle porté par un rattachement d'établissement, donné par le serveur (simulable).
+    const isEtabAdmin = computed(() => isPersonnel.value && (hasRole('ROLE_ETAB_ADMIN')
+        || (!isSimulatingRoles.value && (useSecurity().etablissementsAdministres?.length ?? 0) > 0)));
 
     // Fonction de déconnexion
     const logout = async () => {
@@ -447,24 +459,18 @@ export const useUsersStore = defineStore('users', () => {
         isEnseignant,
         isBiatss,
         isAssistant,
-        isQualite,
-        isCompta,
+        isIntranetAdmin,
         isScolarite,
-        isDirection,
         isDirectionIut,
         isDirecteurIut,
-        isDirecteurAdjointIut,
         isChefServicesAdministratifs,
-        isChefServiceGeneral,
         isChefDepartement,
+        isAdminDepartement,
         isRespParcours,
         isRespService,
         isResponsableService,
         isResponsableParcours,
-        isReferentIntranet,
         isReferentPortfolio,
-        isReferentProjet,
-        isInformatique,
         isDirecteurEtudes,
         isAbsence,
         isNote,
@@ -473,8 +479,7 @@ export const useUsersStore = defineStore('users', () => {
         isRelaiComm,
         isEdusign,
         isSuperAdmin,
-        isReferent,
-        isAdmin,
+        isEtabAdmin,
         hasRole,
         setTemporaryRoles,
         temporaryRoles,

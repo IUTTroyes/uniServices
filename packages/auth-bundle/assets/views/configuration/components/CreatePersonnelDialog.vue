@@ -2,6 +2,7 @@
 import { computed, reactive, ref, watch } from 'vue'
 import { getPersonnelLdapService, createPersonnelService } from '@requests'
 import { ValidatedInput, validationRules } from '@components'
+import { CATEGORIES_PERSONNEL } from '@utils'
 
 const props = defineProps({
   isVisible: Boolean,
@@ -15,6 +16,7 @@ const emptyForm = () => ({
   username: '',
   mailUniv: '',
   numeroHarpege: null,
+  categorie: null,
 })
 
 const form = reactive(emptyForm())
@@ -97,6 +99,7 @@ const submit = async () => {
       username: form.username.trim(),
       mailUniv: form.mailUniv.trim(),
       numeroHarpege: form.numeroHarpege === null || form.numeroHarpege === '' ? null : Number(form.numeroHarpege),
+      categorie: form.categorie ?? null,
     }
     emit('created', await createPersonnelService(payload))
     closeDialog()
@@ -185,6 +188,17 @@ const submit = async () => {
         type="number"
         :input-attrs="{ useGrouping: false }"
         :disabled="fromLdap"
+        compact
+      />
+      <ValidatedInput
+        v-model="form.categorie"
+        name="categorie"
+        label="Catégorie"
+        type="select"
+        :options="CATEGORIES_PERSONNEL"
+        placeholder="À renseigner"
+        help-text="Enseignant ou BIATSS : détermine les rôles calculés (un BIATSS avec un prévisionnel est aussi enseignant)."
+        show-clear
         compact
       />
 

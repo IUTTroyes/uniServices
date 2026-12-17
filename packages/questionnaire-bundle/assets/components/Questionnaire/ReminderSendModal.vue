@@ -93,7 +93,7 @@ async function envoyer() {
             </div>
             <div>
               <p class="text-sm font-medium text-slate-900 dark:text-white">{{ response.participantName }}</p>
-              <p class="text-sm text-slate-500 dark:text-slate-400">{{ response.participantEmail }}</p>
+              <p v-if="response.participantEmail && response.participantEmail !== response.participantName" class="text-sm text-slate-500 dark:text-slate-400">{{ response.participantEmail }}</p>
             </div>
           </div>
           <Tag

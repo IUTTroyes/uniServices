@@ -1,7 +1,7 @@
 <script setup>
 import {ref, onMounted, computed, watch} from 'vue';
 import { EmptyState, PermissionGuard, ValidatedInput, validationRules, ButtonDelete} from '@components';
-import {createActuService, deleteActuService} from '@requests';
+import { createActuService, deleteActuService } from '@/service/actualiteService.js';
 import {formatDateCourt} from '@helpers/date.js'
 import {useToast} from "primevue/usetoast";
 import {useUsersStore} from '@stores'
@@ -205,7 +205,7 @@ const deleteActus = async (actus) => {
 
     <EmptyState v-else compact title="Aucune actualité disponible." />
 
-    <PermissionGuard :permission="['ROLE_ADMIN']">
+    <PermissionGuard permission="canManageActualites">
       <Button size="small" severity="primary" label="Gérer les actus" icon="pi pi-pencil" @click="showActuDialog = true"/>
     </PermissionGuard>
   </div>

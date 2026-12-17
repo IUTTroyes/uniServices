@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, computed } from 'vue';
+import { ref, computed, watch } from 'vue';
 import {
   Bars3Icon
 } from '@heroicons/vue/24/outline';
@@ -30,8 +30,18 @@ const props = defineProps<Props>();
 const emit = defineEmits<Emits>();
 
 const showConditionalModal = ref(false);
-const matrixRows = ref<string[]>(['Ligne 1', 'Ligne 2']);
-const matrixColumns = ref<string[]>(['Pas du tout', 'Peu', 'Moyennement', 'Beaucoup', 'Énormément']);
+// Grille : lignes et colonnes enregistrées avec la question (opt.rows, opt.columns), lues par la page de réponse.
+const LIGNES_DEFAUT = ['Ligne 1', 'Ligne 2'];
+const COLONNES_DEFAUT = ['Pas du tout', 'Peu', 'Moyennement', 'Beaucoup', 'Énormément'];
+const matrixRows = computed<string[]>(() => props.question.opt?.rows?.length ? props.question.opt.rows : LIGNES_DEFAUT);
+const matrixColumns = computed<string[]>(() => props.question.opt?.columns?.length ? props.question.opt.columns : COLONNES_DEFAUT);
+
+// Une grille sans lignes ni colonnes enregistrées reçoit les valeurs proposées (sinon rien à répondre).
+watch(() => props.question.typeQuestion, (type) => {
+  if (type === 'matrix' && (!props.question.opt?.rows?.length || !props.question.opt?.columns?.length)) {
+    updateValidation({ rows: [...matrixRows.value], columns: [...matrixColumns.value] });
+  }
+}, { immediate: true });
 
 const questionOptions = computed({
   get: () => props.question.choices || [],
@@ -86,6 +96,16 @@ const defaultVisibilityState = computed(() => {
 function updateQuestion(updates: Partial<Question>) {
   emit('update', props.question.uuid, updates);
 }
+
+/** Échelles proposées en un clic ; les bornes restent modifiables ci-dessous. */
+const ECHELLES_COURANTES = [
+  { libelle: '1 à 5', min: 1, max: 5 },
+  { libelle: '1 à 10', min: 1, max: 10 },
+  { libelle: '0 à 10', min: 0, max: 10 },
+  { libelle: '0 à 100', min: 0, max: 100 },
+];
+/** Doit rester égal au seuil de SurveyTakeView (boutons puis curseur). */
+const VALEURS_BOUTONS_MAX = 11;
 
 function updateValidation(opt: Partial<Question['opt']>) {
   const currentValidation = props.question.opt || {};
@@ -143,29 +163,37 @@ function removeOption(index: number) {
   updateQuestion({ choices: reponses });
 }
 
-// Matrix management
+// Matrix management (enregistré dans opt)
+function setMatrixRows(rows: string[]) {
+  updateValidation({ rows });
+}
+
+function setMatrixColumns(columns: string[]) {
+  updateValidation({ columns });
+}
+
 function addMatrixRow() {
-  matrixRows.value.push(`Ligne ${matrixRows.value.length + 1}`);
+  setMatrixRows([...matrixRows.value, `Ligne ${matrixRows.value.length + 1}`]);
 }
 
 function removeMatrixRow(index: number) {
-  matrixRows.value.splice(index, 1);
+  setMatrixRows(matrixRows.value.filter((_, i) => i !== index));
 }
 
 function updateMatrixRow(index: number, value: string) {
-  matrixRows.value[index] = value;
+  setMatrixRows(matrixRows.value.map((r, i) => (i === index ? value : r)));
 }
 
 function addMatrixColumn() {
-  matrixColumns.value.push(`Colonne ${matrixColumns.value.length + 1}`);
+  setMatrixColumns([...matrixColumns.value, `Colonne ${matrixColumns.value.length + 1}`]);
 }
 
 function removeMatrixColumn(index: number) {
-  matrixColumns.value.splice(index, 1);
+  setMatrixColumns(matrixColumns.value.filter((_, i) => i !== index));
 }
 
 function updateMatrixColumn(index: number, value: string) {
-  matrixColumns.value[index] = value;
+  setMatrixColumns(matrixColumns.value.map((c, i) => (i === index ? value : c)));
 }
 
 // Other actions
@@ -387,24 +415,39 @@ function getConditionalRuleDescription(rule: any): string {
           <!-- Scale Options -->
           <div v-if="question.typeQuestion === 'scale'" class="p-3.5 rounded-xl bg-slate-50/70 dark:bg-slate-900/40 border border-slate-200 dark:border-slate-700/80 space-y-3">
             <h4 class="q-label !mb-0">Paramètres de l'échelle</h4>
+            <div class="flex flex-wrap gap-2" role="group" aria-label="Échelles courantes">
+              <Button
+                v-for="modele in ECHELLES_COURANTES"
+                :key="modele.libelle"
+                :label="modele.libelle"
+                size="small"
+                :severity="(question.opt?.min ?? 1) === modele.min && (question.opt?.max ?? 5) === modele.max ? 'primary' : 'secondary'"
+                :outlined="!((question.opt?.min ?? 1) === modele.min && (question.opt?.max ?? 5) === modele.max)"
+                :aria-pressed="(question.opt?.min ?? 1) === modele.min && (question.opt?.max ?? 5) === modele.max ? 'true' : 'false'"
+                @click="updateValidation({ min: modele.min, max: modele.max })"
+              />
+            </div>
+            <p class="text-xs text-slate-500 dark:text-slate-400">
+              Jusqu'à {{ VALEURS_BOUTONS_MAX }} valeurs, le répondant clique sur une valeur ; au-delà, il utilise un curseur.
+            </p>
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <ValidatedInput
-                :model-value="question.opt?.min || 1"
+                :model-value="question.opt?.min ?? 1"
                 :name="`${question.uuid}-min`"
                 label="Valeur minimale"
                 :input-attrs="{ type: 'number', min: 0 }"
                 input-class="w-full q-input-sm"
                 compact
-                @update:model-value="v => updateValidation({ min: parseInt(v) })"
+                @update:model-value="v => Number.isInteger(parseInt(v)) && updateValidation({ min: parseInt(v) })"
               />
               <ValidatedInput
-                :model-value="question.opt?.max || 10"
+                :model-value="question.opt?.max ?? 5"
                 :name="`${question.uuid}-max`"
                 label="Valeur maximale"
                 :input-attrs="{ type: 'number', min: 1 }"
                 input-class="w-full q-input-sm"
                 compact
-                @update:model-value="v => updateValidation({ max: parseInt(v) })"
+                @update:model-value="v => Number.isInteger(parseInt(v)) && updateValidation({ max: parseInt(v) })"
               />
             </div>
           </div>
@@ -421,7 +464,7 @@ function getConditionalRuleDescription(rule: any): string {
                 input-class="w-full q-input-sm"
                 placeholder="0"
                 compact
-                @update:model-value="v => updateValidation({ minLength: parseInt(v) || undefined })"
+                @update:model-value="v => updateValidation({ minLength: parseInt(v) || 0 })"
               />
               <ValidatedInput
                 :model-value="question.opt?.maxLength || ''"
@@ -431,7 +474,7 @@ function getConditionalRuleDescription(rule: any): string {
                 input-class="w-full q-input-sm"
                 placeholder="Illimité"
                 compact
-                @update:model-value="v => updateValidation({ maxLength: parseInt(v) || undefined })"
+                @update:model-value="v => updateValidation({ maxLength: parseInt(v) || 255 })"
               />
             </div>
           </div>
@@ -466,7 +509,7 @@ function getConditionalRuleDescription(rule: any): string {
                     rounded
                     size="small"
                     icon="pi pi-times"
-                    aria-label="Supprimer"
+                    :aria-label="`Supprimer la ligne ${rowIndex + 1}`"
                     @click="removeMatrixRow(rowIndex)"
                   />
                 </div>
@@ -501,7 +544,7 @@ function getConditionalRuleDescription(rule: any): string {
                     rounded
                     size="small"
                     icon="pi pi-times"
-                    aria-label="Supprimer"
+                    :aria-label="`Supprimer la colonne ${colIndex + 1}`"
                     @click="removeMatrixColumn(colIndex)"
                   />
                 </div>

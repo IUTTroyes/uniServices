@@ -18,13 +18,25 @@ use App\State\Processor\EtablissementProcessor;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\EntityRepository;
 use PHPUnit\Framework\TestCase;
-use Symfony\Component\DependencyInjection\Container;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpKernel\Exception\BadRequestHttpException;
 use Symfony\Component\HttpKernel\Exception\ConflictHttpException;
 
 final class OrganisationControllerTest extends TestCase
 {
+    use ConteneurSecuriteTrait;
+
+    /** Super administrateur : CONFIGURER accordé par le vérificateur de test. */
+    private function superAdmin(OrganisationController $controleur): OrganisationController
+    {
+        $voter = new class extends \Symfony\Component\Security\Core\Authorization\Voter\Voter {
+            protected function supports(string $a, mixed $s): bool { return true; }
+            protected function voteOnAttribute(string $a, mixed $s, \Symfony\Component\Security\Core\Authentication\Token\TokenInterface $t, ?\Symfony\Component\Security\Core\Authorization\Voter\Vote $v = null): bool { return true; }
+        };
+        $controleur->setContainer($this->conteneurSecurite((new Personnel())->setInstancePermissions(['SUPER_ADMIN']), [$voter], true));
+        return $controleur;
+    }
+
     public function testConfigurationInvalideRetourneUneErreurClient(): void
     {
         $controller = new OrganisationController($this->createMock(EntityManagerInterface::class));
@@ -48,8 +60,7 @@ final class OrganisationControllerTest extends TestCase
         $em->method('getRepository')->willReturn($repository);
         $em->expects(self::once())->method('remove')->with($assignment);
         $em->expects(self::once())->method('flush');
-        $controller = new OrganisationController($em);
-        $controller->setContainer(new Container());
+        $controller = $this->superAdmin(new OrganisationController($em));
         $controller->supprimerHabilitation(1, Request::create('/?etablissement=2&service=3', 'DELETE'));
         self::assertFalse($service->getPersonnel()->contains($personnel));
     }
@@ -102,7 +113,7 @@ final class OrganisationControllerTest extends TestCase
         $em->method('getRepository')->willReturn($repository);
         $em->expects(self::once())->method('remove')->with($assignment);
         $em->expects(self::once())->method('flush');
-        $controller = new OrganisationController($em); $controller->setContainer(new Container());
+        $controller = $this->superAdmin(new OrganisationController($em));
         $controller->supprimerHabilitation(1, Request::create('/?etablissement=2&departement=3', 'DELETE'));
     }
 
@@ -117,6 +128,6 @@ final class OrganisationControllerTest extends TestCase
         $em->method('getRepository')->willReturn($repository);
         $em->expects(self::never())->method('remove');
         $this->expectException(ConflictHttpException::class);
-        (new OrganisationController($em))->supprimerHabilitation(1, Request::create('/?etablissement=2', 'DELETE'));
+        $this->superAdmin(new OrganisationController($em))->supprimerHabilitation(1, Request::create('/?etablissement=2', 'DELETE'));
     }
 }

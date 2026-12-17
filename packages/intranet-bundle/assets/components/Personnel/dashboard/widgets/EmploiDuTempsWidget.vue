@@ -1,6 +1,6 @@
 <script setup>
 import { useRouter } from 'vue-router';
-import { EdtEventRow } from '@components';
+import EdtEventRow from '@/components/Edt/EdtEventRow.vue';
 
 const router = useRouter();
 

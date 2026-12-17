@@ -2,7 +2,8 @@
 import { onMounted, ref, computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ErrorState, HeaderComponent, ListSkeleton, ValidatedInput } from '@components'
-import { getPlanCoursService, updatePlanCoursService, getPersonnelsService } from '@requests'
+import { getPersonnelsService } from '@requests'
+import { getPlanCoursService, updatePlanCoursService } from '@/service/planCoursService.js'
 import { showSuccess, showDanger } from '@helpers/toast'
 import PlanCoursShowDialog from '@/components/PlanCours/PlanCoursShowDialog.vue'
 

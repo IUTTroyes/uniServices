@@ -15,13 +15,13 @@ uniServices est un projet de gestion de services universitaires, conçu comme un
 
 Le projet est structuré en deux parties principales :
 
-### Backend (Symfony 7)
+### Backend (Symfony 8.1)
 
-Le backend est développé avec Symfony 7. L'architecture a évolué vers une structure modulaire basée sur des **Symfony Bundles** indépendants situés dans le dossier `packages/`.
+Le backend est développé avec Symfony 8.1 et PHP 8.4. L'architecture a évolué vers une structure modulaire basée sur des **Symfony Bundles** indépendants situés dans le dossier `packages/`.
 
 Le projet `back/` sert de noyau et utilise ces bundles. Les responsabilités sont réparties comme suit :
 
-- **Bundles (`packages/`)** : Contiennent la logique métier spécifique à chaque application (Auth, Edt, Intranet), incluant leurs propres contrôleurs API et assets Vue.js.
+- **Bundles (`packages/`)** : Contiennent la logique métier spécifique à chaque application (Auth, Intranet, Stage…), incluant leurs propres contrôleurs API et assets Vue.js.
 - **Entities (`back/src/Entity`)** : Représentent les modèles de données partagés.
 - **Repositories (`back/src/Repository`)** : Accès aux données.
 - **ApiResource (`back/src/ApiResource`)** : Définitions API Platform.
@@ -33,7 +33,6 @@ Le frontend est intégré au sein des Symfony Bundles dans `packages/{app}-bundl
 
 #### Bundles Applicatifs (`packages/`)
 - **auth-bundle** : Gestion de l'authentification.
-- **edt-bundle** : Gestion des emplois du temps.
 - **intranet-bundle** : Application principale de l'intranet.
 
 #### Ressources Partagées (`shared/`)
@@ -54,7 +53,6 @@ Les ressources communes sont centralisées dans le dossier `shared/` et importé
 uniServices/
 ├── packages/               # Bundles Symfony indépendants
 │   ├── auth-bundle/        # Bundle d'authentification
-│   ├── edt-bundle/         # Bundle emploi du temps
 │   └── intranet-bundle/    # Bundle intranet principal
 │       ├── assets/         # Code source Vue.js du bundle
 │       ├── src/            # Code PHP (Bundle, DI, Controllers)
@@ -81,7 +79,7 @@ uniServices/
 
 ## Standards de Codage et Conventions
 
-### Backend (Symfony 7)
+### Backend (Symfony 8.1)
 
 - Suivre les standards PSR-1, PSR-4, PSR-12
 - Utiliser les annotations/attributs pour la configuration
@@ -171,10 +169,18 @@ Les alias permettent d'accéder aux ressources partagées depuis n'importe quel 
 
 ### Installation
 
-1. Cloner le dépôt
-2. Installer les dépendances backend : `cd back && composer install`
-3. Installer les dépendances du monorepo (JS) : `pnpm install`
-4. Fusionner les configurations Composer des bundles : `vendor/bin/monorepo-builder merge`
+Pré-requis : PHP 8.4, Composer, Node 22, pnpm, MySQL, et la CLI `symfony` pour `make start-back`.
+
+1. Cloner le dépôt.
+2. Installer les dépendances PHP à la racine (outils de test et d'analyse : PHPUnit, monorepo-builder) : `composer install`.
+3. Installer les dépendances PHP du noyau : `cd back && composer install`.
+4. Installer les dépendances JS du monorepo : `pnpm install`.
+5. Créer `back/.env.local` à partir de `back/.env` : base de données (`DATABASE_URL`), `JWT_PASSPHRASE`, `URL_FRONTEND`, `CORS_ALLOW_ORIGIN`, `APP_SETTINGS_KEY` (`openssl rand -base64 32`)… Aucun secret ne doit être versionné.
+6. Générer les clés JWT : `php back/bin/console lexik:jwt:generate-keypair`.
+7. Créer la base puis appliquer les migrations : `php back/bin/console doctrine:database:create` et `php back/bin/console doctrine:migrations:migrate`.
+8. Sur une base vide, définir `INSTALL_TOKEN` et ouvrir l'assistant `/app/auth/installation` (voir [docs/INSTALLATION.md](docs/INSTALLATION.md)).
+
+Les bundles se créent, s'activent, se désactivent et se retirent uniquement avec les scripts `scripts/*-bundle.php` (sections suivantes) : ils mettent à jour `package.json`, les deux `composer.json`, `bundles.php` et le registre des outils.
 
 ### Démarrage du Projet
 
@@ -192,10 +198,20 @@ Le Shell sert tous les bundles frontend sur le port 3000. Le portail est accessi
 
 ### Développement
 
-1. Créer une branche pour chaque fonctionnalité ou correction
-2. Suivre les standards de codage définis
-3. Écrire des tests pour les nouvelles fonctionnalités
-4. Soumettre une pull request pour révision
+1. Créer une branche depuis `main` pour chaque fonctionnalité ou correction.
+2. Suivre les conventions de [ruleset.md](ruleset.md) et [AGENTS.md](AGENTS.md).
+3. Écrire les tests et ajouter la migration Doctrine (`back/migrations/`) en cas de changement de mapping.
+4. Vérifier en local : tests ciblés (section Tests), `make lint-container`, `make doctrine-validate`, `make phpstan`, `make build-front`.
+5. Ouvrir une pull request vers `main`. Elle est fusionnée en **squash** : son **titre** devient le message du commit sur `main`.
+
+### Commits, versions et changelog
+
+- Les commits et surtout les **titres de pull request** suivent les [Conventional Commits](https://www.conventionalcommits.org/fr/) : `<type>(<scope>): <description>`, par exemple `fix(helpdesk): protéger les pièces jointes`. La CI (`CI-commitlint.yml`) vérifie le titre de la PR.
+- Un titre non conventionnel (par exemple `Fix/ma branche`) est ignoré par release-please : le changement n'apparaît pas dans le changelog.
+- Pour plusieurs entrées dans le changelog à partir d'une seule PR, ajouter un bloc `BEGIN_COMMIT_OVERRIDE` … `END_COMMIT_OVERRIDE` dans sa description.
+- **release-please** ouvre et met à jour une PR de release (`chore(main): release x.y.z`) ; sa fusion crée le tag, la release GitHub et met à jour `CHANGELOG.md`. Ne modifier à la main ni `CHANGELOG.md` ni `.release-please-manifest.json`.
+
+Détails : [docs/releases.md](docs/releases.md).
 
 ## Création d'un Nouveau Bundle
 
@@ -285,8 +301,8 @@ php scripts/remove-bundle.php nom-bundle
 ## Technologies Utilisées
 
 ### Backend
-- PHP 8.2+
-- Symfony 7
+- PHP 8.4
+- Symfony 8.1
 - API Platform 4
 - Doctrine ORM
 - Monorepo Builder (Symplify)
@@ -298,21 +314,35 @@ php scripts/remove-bundle.php nom-bundle
 - Pinia (Gestion d'état)
 - PrimeVue v4 (Composants UI)
 - pnpm (Gestion des packages)
-- Vitest / Cypress (Tests)
+- Vitest (Tests)
 
 ## Tests
 
-### Backend
-- PHPUnit pour les tests unitaires et fonctionnels
-- Exécuter les tests : `cd back && php bin/phpunit`
+Toutes les commandes se lancent depuis la racine du dépôt.
 
-### Frontend (Bundles)
-- Exécuter les tests unitaires (depuis la racine) : `pnpm test`
-- Exécuter les tests E2E : `pnpm cypress:run`
+### Backend
+- Tous les tests PHP : `vendor/bin/phpunit` (suites déclarées dans `phpunit.xml.dist`).
+- Une suite ou un dossier : `vendor/bin/phpunit --testsuite StageBundle`, `vendor/bin/phpunit tests/Security`.
+- Les tests d'API utilisent une base `<base>_test` : la créer une fois, puis lancer `make test-db` après chaque changement de schéma (la commande vide et recrée ce schéma de test).
+
+### Frontend
+- Tous les tests : `pnpm exec vitest run` (fichiers `*.test.js` / `*.spec.js` sous `packages/` et `shared/`).
+- Un fichier ou un test : `pnpm exec vitest run <chemin>`, `pnpm exec vitest run -t "nom du test"`.
+- Il n'y a pas de suite E2E Cypress exploitable pour le moment.
+
+À savoir : `make check` reproduit les contrôles de la CI (validation Composer, conteneur, mapping, build), mais n'exécute aujourd'hui ni PHPUnit ni Vitest. Lancer les tests explicitement.
 
 ## Déploiement
 
-Le déploiement est géré via CI/CD (à compléter avec les détails spécifiques au projet).
+La mise à jour du serveur de production se fait avec `update.sh`, lancé sur le serveur depuis la racine du dépôt, avec l'utilisateur propriétaire des fichiers :
+
+```bash
+./update.sh --dry-run    # ce qui serait déployé
+./update.sh              # déploie la dernière version de la branche
+./update.sh --ref v0.15.1  # déploie un tag précis (retour arrière)
+```
+
+Le script avance le code en fast-forward, installe les dépendances, construit le frontend, sauvegarde la base avant les migrations, les applique, puis recharge les services et vérifie l'application. `./update.sh --help` détaille les options. Le dossier `back/var/` doit être persistant : il contient les fichiers déposés (pièces jointes, rapports, documents).
 
 ## Contribution
 

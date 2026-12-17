@@ -11,10 +11,13 @@ let privateDataInitialization;
 const portalName = getApplicationMeta('auth').name;
 
 // Gather routes from all registered bundles
+// Chaque route d'un module porte son package (sauf auth, toujours actif) : le garde refuse un module désactivé.
 const bundleRoutes = [];
 bundles.forEach(bundle => {
   if (bundle.routes) {
-    bundleRoutes.push(...bundle.routes);
+    bundleRoutes.push(...bundle.routes.map(route => bundle.name === 'auth' || route.meta?.package
+      ? route
+      : { ...route, meta: { ...route.meta, package: bundle.name } }));
   }
 });
 
@@ -110,14 +113,15 @@ router.beforeEach(async (to, from) => {
       await security.loadSecurityContext();
     }
 
-    if (userStore.hasRole('SUPER_ADMIN')) {
-      return true;
+    // Modules du personnel calculés par le serveur (établissement courant ; tous pour le super
+    // administrateur). Les modules d'un étudiant ne listent que ses applications : le serveur reste seul juge.
+    const requiredPackage = to.meta.package || to.matched.find(record => record.meta.package)?.meta.package;
+    if (requiredPackage && userStore.isPersonnel && !security.hasPackage(requiredPackage)) {
+      return { name: 'access' };
     }
 
-    // Check package access
-    const requiredPackage = to.meta.package || to.matched.find(record => record.meta.package)?.meta.package;
-    if (requiredPackage && !security.hasPackage(requiredPackage)) {
-      return { name: 'access' };
+    if (userStore.hasRole('SUPER_ADMIN')) {
+      return true;
     }
 
     // Permission checks

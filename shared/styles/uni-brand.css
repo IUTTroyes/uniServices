@@ -113,22 +113,11 @@
   --color-uni-folio-800: #65133c;
   --color-uni-folio-900: #510f30;
   --color-uni-folio-950: #360a20;
-  --color-uni-correction-50: #faf0ef;
-  --color-uni-correction-100: #f5e0df;
-  --color-uni-correction-200: #fabeb9;
-  --color-uni-correction-300: #ff9c93;
-  --color-uni-correction-400: #f0847a;
-  --color-uni-correction-500: #b42318;
-  --color-uni-correction-600: #9e1f15;
-  --color-uni-correction-700: #851a12;
-  --color-uni-correction-800: #6c150e;
-  --color-uni-correction-900: #56110c;
-  --color-uni-correction-950: #3a0b08;
 }
 
-@source inline("bg-uni-{service,docs,finance,ticket,tranet,message,flotte,qualite,stages,folio,correction}-{50,100,200,300,400,500,600,700,800,900,950}");
-@source inline("{bg-uni-{service,docs,finance,ticket,tranet,message,flotte,qualite,stages,folio,correction}-{50,100},text-uni-{service,docs,finance,ticket,tranet,message,flotte,qualite,stages,folio,correction}-{600,800},border-uni-{service,docs,finance,ticket,tranet,message,flotte,qualite,stages,folio,correction}-200}!");
-@source inline("dark:{bg-uni-{service,docs,finance,ticket,tranet,message,flotte,qualite,stages,folio,correction}-950/{40,60},text-uni-{service,docs,finance,ticket,tranet,message,flotte,qualite,stages,folio,correction}-300,border-uni-{service,docs,finance,ticket,tranet,message,flotte,qualite,stages,folio,correction}-800}!");
-@source inline("{bg-uni-{service,docs,finance,ticket,tranet,message,flotte,qualite,stages,folio,correction}-100,text-uni-{service,docs,finance,ticket,tranet,message,flotte,qualite,stages,folio,correction}-600,border-uni-{service,docs,finance,ticket,tranet,message,flotte,qualite,stages,folio,correction}-100,border-uni-{service,docs,finance,ticket,tranet,message,flotte,qualite,stages,folio,correction}-400}");
-@source inline("dark:{bg-uni-{service,docs,finance,ticket,tranet,message,flotte,qualite,stages,folio,correction}-950/20,text-uni-{service,docs,finance,ticket,tranet,message,flotte,qualite,stages,folio,correction}-400,border-uni-{service,docs,finance,ticket,tranet,message,flotte,qualite,stages,folio,correction}-900/30}");
-@source inline("hover:bg-uni-{service,docs,finance,ticket,tranet,message,flotte,qualite,stages,folio,correction}-400/10");
+@source inline("bg-uni-{service,docs,finance,ticket,tranet,message,flotte,qualite,stages,folio}-{50,100,200,300,400,500,600,700,800,900,950}");
+@source inline("{bg-uni-{service,docs,finance,ticket,tranet,message,flotte,qualite,stages,folio}-{50,100},text-uni-{service,docs,finance,ticket,tranet,message,flotte,qualite,stages,folio}-{600,800},border-uni-{service,docs,finance,ticket,tranet,message,flotte,qualite,stages,folio}-200}!");
+@source inline("dark:{bg-uni-{service,docs,finance,ticket,tranet,message,flotte,qualite,stages,folio}-950/{40,60},text-uni-{service,docs,finance,ticket,tranet,message,flotte,qualite,stages,folio}-300,border-uni-{service,docs,finance,ticket,tranet,message,flotte,qualite,stages,folio}-800}!");
+@source inline("{bg-uni-{service,docs,finance,ticket,tranet,message,flotte,qualite,stages,folio}-100,text-uni-{service,docs,finance,ticket,tranet,message,flotte,qualite,stages,folio}-600,border-uni-{service,docs,finance,ticket,tranet,message,flotte,qualite,stages,folio}-100,border-uni-{service,docs,finance,ticket,tranet,message,flotte,qualite,stages,folio}-400}");
+@source inline("dark:{bg-uni-{service,docs,finance,ticket,tranet,message,flotte,qualite,stages,folio}-950/20,text-uni-{service,docs,finance,ticket,tranet,message,flotte,qualite,stages,folio}-400,border-uni-{service,docs,finance,ticket,tranet,message,flotte,qualite,stages,folio}-900/30}");
+@source inline("hover:bg-uni-{service,docs,finance,ticket,tranet,message,flotte,qualite,stages,folio}-400/10");

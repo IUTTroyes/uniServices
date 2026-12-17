@@ -20,7 +20,7 @@ final class PersonnelDepartementMigrator extends AbstractMigrator
 
     /** Only roles with a clear semantic equivalent are converted automatically. */
     private const ROLE_MAP = [
-        'ROLE_PERMANENT' => 'ROLE_PERMANENT',
+        'ROLE_PERMANENT' => 'ROLE_TEACHER',
         'ROLE_CDD' => 'ROLE_CHEF_DEPARTEMENT',
         'ROLE_DDE' => 'ROLE_DIRECTEUR_ETUDES',
         'ROLE_ASS' => 'ROLE_ASSISTANT',
@@ -95,10 +95,13 @@ final class PersonnelDepartementMigrator extends AbstractMigrator
                 $permissions = [];
                 foreach ($this->decodeRoles($row['roles'] ?? null) as $legacyRole) {
                     $targetRole = self::ROLE_MAP[$legacyRole] ?? null;
-                    if (null === $targetRole || null === $this->permissionRegistry->getPermissionByRole($targetRole)) {
+                    $definition = null === $targetRole ? null : $this->permissionRegistry->getPermissionByRole($targetRole);
+                    if (null === $definition) {
                         $unknownRoles[$legacyRole] = ($unknownRoles[$legacyRole] ?? 0) + 1;
                         continue;
                     }
+                    // Enseignant est calculé (catégorie, prévisionnel) : il ne s'enregistre pas dans l'affectation.
+                    if ($definition->isCalcule()) continue;
                     $permissions[$targetRole] = true;
                 }
 
