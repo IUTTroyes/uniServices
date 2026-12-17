@@ -1,17 +1,20 @@
 <script setup>
 import { computed, reactive, ref, watch } from 'vue'
 import { tools } from '@config/uniServices.js'
-import { ApplicationBadge, ValidatedInput, HabilitationRoles, ErrorState, SimpleSkeleton } from '@components'
+import { ApplicationBadge, ValidatedInput, HabilitationRoles, ErrorState, SimpleSkeleton, ButtonDelete } from '@components'
 import { CATEGORIES_PERSONNEL } from '@utils'
 import { hasPermission as aLaPermission } from '@utils/permissions'
 import { moduleActif } from '@utils/roleCatalog'
+import { useUsersStore } from '@stores'
 
 /**
  * Droits et affectations d'un personnel : catégorie (rôles calculés) en en-tête, puis un onglet par niveau
  * (établissement courant, services, départements, instance pour le super administrateur) et un sous-onglet par
  * affectation. Chaque niveau ne propose que les rôles qu'il accepte, regroupés par fonction métier (HabilitationRoles).
  * Les modifications restent sur `personnel` d'un onglet à l'autre ; la vue parente charge `personnel.acces` et
- * n'enregistre que les niveaux modifiés ; le serveur reste juge.
+ * n'enregistre que les niveaux modifiés ; le serveur reste juge. Le retrait d'un département enregistré est immédiat
+ * (après confirmation) et confié à la vue parente (`retirer-departement`) ; un département pas encore enregistré est
+ * simplement ôté de la liste.
  */
 const props = defineProps({
   isVisible: Boolean,
@@ -28,7 +31,7 @@ const props = defineProps({
   servicesDisponibles: { type: Array, default: () => [] },
 })
 
-const emit = defineEmits(['update:isVisible', 'save', 'retry'])
+const emit = defineEmits(['update:isVisible', 'save', 'retry', 'retirer-departement'])
 
 const superAdmin = computed(() => aLaPermission('isSuperAdmin'))
 const catalogue = computed(() => Object.values(props.permissionCatalog || {}).flat())
@@ -118,6 +121,25 @@ const ajouterService = () => {
   sousOnglets.services = `service-${choix.id}`
 }
 
+// Retrait : suppression de l'affectation au département (StructureMembresVoter, même règle que l'ajout), ni le compte
+// ni le rattachement à l'établissement. Une affectation pas encore enregistrée est seulement ôtée de la liste.
+const usersStore = useUsersStore()
+const estSoiMeme = computed(() => props.personnel?.id != null && String(props.personnel.id) === String(usersStore.userId))
+const messageRetrait = (departement) => [
+  `Retirer ${props.personnel?.prenom ?? ''} ${props.personnel?.nom ?? ''} du département ${departement.libelle} ?`.replace(/\s+/g, ' '),
+  'Ses rôles et modules dans ce département seront supprimés immédiatement.',
+  departement.defaut ? 'C’est son département par défaut.' : '',
+  estSoiMeme.value ? 'Il s’agit de votre propre compte : vous perdrez les droits que vous donne ce département.' : '',
+].filter(Boolean).join(' ')
+const retirerDepartement = (departement) => {
+  if (departement.nouveau) {
+    const index = props.personnel.departements.indexOf(departement)
+    if (index !== -1) props.personnel.departements.splice(index, 1)
+    return
+  }
+  emit('retirer-departement', departement)
+}
+
 // Départements : le département par défaut en premier.
 const departementsTries = computed(() => [...departments.value].sort((a, b) => Number(!!b.defaut) - Number(!!a.defaut)))
 
@@ -142,11 +164,13 @@ const niveaux = computed(() => {
 const nbRoles = (niveau) => niveau.affectations.reduce((total, a) => total + (a.cible.permissions ?? []).length, 0)
 
 // Indicateur « modifié » : empreinte de chaque niveau prise au chargement, comparée à l'état courant.
-const empreinte = (niveau) => JSON.stringify(niveau.affectations.map(({ cible }) =>
-  [cible.permissions ?? [], cible.packages ?? [], cible.defaut ?? null, cible.responsableParcoursDiplomes ?? null]))
+// Par affectation : une affectation retirée n'est plus comparée, une nouvelle compte comme modification.
+const empreinte = (niveau) => Object.fromEntries(niveau.affectations.map(({ cle, cible }) =>
+  [cle, JSON.stringify([cible.permissions ?? [], cible.packages ?? [], cible.defaut ?? null, cible.responsableParcoursDiplomes ?? null])]))
 const empreintes = reactive({})
 const prendreEmpreintes = (cles) => niveaux.value.filter(n => cles.includes(n.cle)).forEach(n => { empreintes[n.cle] = empreinte(n) })
-const estModifie = (niveau) => empreintes[niveau.cle] !== undefined && empreintes[niveau.cle] !== empreinte(niveau)
+const estModifie = (niveau) => empreintes[niveau.cle] !== undefined
+  && Object.entries(empreinte(niveau)).some(([cle, valeur]) => empreintes[niveau.cle][cle] !== valeur)
 
 // Onglet ouvert par défaut : le département par défaut s'il existe, sinon l'établissement.
 const onglet = ref('etablissement')
@@ -165,6 +189,12 @@ watch(() => props.personnel?.acces, () => {
   prendreEmpreintes(['etablissement', 'services', 'instance'])
   for (const cle of ['etablissement', 'services', 'instance']) {
     sousOnglets[cle] = niveaux.value.find(n => n.cle === cle)?.affectations[0]?.cle
+  }
+})
+// Après un retrait, le sous-onglet ouvert peut ne plus exister : ouvrir la première affectation restante.
+watch(niveaux, (liste) => {
+  for (const niveau of liste) {
+    if (!niveau.affectations.some(a => a.cle === sousOnglets[niveau.cle])) sousOnglets[niveau.cle] = niveau.affectations[0]?.cle
   }
 })
 
@@ -292,10 +322,31 @@ const save = () => {
                       Pas encore rattaché à l’établissement : enregistrer un rôle ou un module crée le rattachement.
                     </Message>
 
-                    <div v-if="affectation.departement" class="flex items-center gap-2">
-                      <!-- Exception ValidatedInput : matrice d'accès (cases par affectation, module et rôle), modèle calculé par fonctions. -->
-                      <Checkbox :input-id="`default-${affectation.cle}`" v-model="affectation.cible.defaut" :binary="true" />
-                      <label class="text-sm font-medium" :for="`default-${affectation.cle}`">Département par défaut</label>
+                    <div v-if="affectation.departement" class="flex flex-wrap items-center justify-between gap-2">
+                      <div class="flex items-center gap-2">
+                        <!-- Exception ValidatedInput : matrice d'accès (cases par affectation, module et rôle), modèle calculé par fonctions. -->
+                        <Checkbox :input-id="`default-${affectation.cle}`" v-model="affectation.cible.defaut" :binary="true" />
+                        <label class="text-sm font-medium" :for="`default-${affectation.cle}`">Département par défaut</label>
+                      </div>
+                      <Button
+                          v-if="affectation.cible.nouveau"
+                          label="Ne pas ajouter"
+                          icon="pi pi-times"
+                          severity="secondary"
+                          text
+                          size="small"
+                          :data-test="`annuler-${affectation.cle}`"
+                          @click="retirerDepartement(affectation.cible)"
+                      />
+                      <ButtonDelete
+                          v-else
+                          label="Retirer du département"
+                          :tooltip="`Retirer du département ${affectation.titre}`"
+                          :message="messageRetrait(affectation.cible)"
+                          :disabled="props.isSaving"
+                          :data-test="`retrait-${affectation.cle}`"
+                          @confirm-delete="retirerDepartement(affectation.cible)"
+                      />
                     </div>
 
                     <div v-if="affectation.niveau !== 'service'" class="flex flex-wrap gap-2">

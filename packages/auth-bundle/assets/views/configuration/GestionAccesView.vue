@@ -5,7 +5,7 @@ import { EmptyState, ErrorState, HeaderComponent, ButtonEdit, PhotoUser, Permiss
 import {
   getPersonnelsService, getPermissionsParModuleService, updateDepartementPersonnelAccesService, updatePersonnelService,
   getOrganisationAdministrationService, getHabilitationsPersonnelService, updateHabilitationsPersonnelService,
-  saveMembreStructureService,
+  saveMembreStructureService, deleteMembreStructureService,
 } from '@requests'
 import { useEtablissementStore, useAnneeUnivStore, useUsersStore } from '@stores'
 import { showDanger } from '@helpers/toast.js'
@@ -199,6 +199,25 @@ const saveAccess = async () => {
   } catch (error) {
     console.error('Erreur lors de l’enregistrement des accès :', error)
     showDanger('Enregistrement des accès impossible : les modifications déjà acceptées sont conservées.')
+  } finally {
+    isSaving.value = false
+  }
+}
+
+// Retrait d'un département enregistré (StructureMembresVoter côté serveur, même règle que l'ajout) : supprime
+// l'affectation sans toucher aux autres modifications en cours dans la modale.
+const retirerDepartement = async (department) => {
+  const personnel = selectedPersonnel.value
+  if (!personnel?.id || !department?.departementId) return
+  isSaving.value = true
+  try {
+    await deleteMembreStructureService('departements', department.departementId, personnel.id)
+    const index = personnel.departements.indexOf(department)
+    if (index !== -1) personnel.departements.splice(index, 1)
+    if (String(personnel.id) === String(useUsersStore().userId)) await useUsersStore().getUser()
+    await getPersonnels()
+  } catch (error) {
+    console.error('Erreur lors du retrait du département :', error)
   } finally {
     isSaving.value = false
   }
@@ -445,6 +464,7 @@ watchChanges(async() => {
     :departements-disponibles="departementsDisponibles"
     :services-disponibles="servicesDisponibles"
     @retry="chargerAcces(selectedPersonnel)"
+    @retirer-departement="retirerDepartement"
     @save="saveAccess"
   />
 </template>
