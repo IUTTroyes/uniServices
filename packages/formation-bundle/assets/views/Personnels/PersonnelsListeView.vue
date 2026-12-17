@@ -1,5 +1,6 @@
 <script setup>
-import {PersonnelsListe, HeaderComponent} from '@components'
+import { HeaderComponent } from '@components'
+import PersonnelsListe from '@/components/Personnel/PersonnelsListe.vue'
 
 </script>
 

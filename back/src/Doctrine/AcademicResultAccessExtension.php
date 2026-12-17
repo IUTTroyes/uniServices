@@ -3,6 +3,7 @@
 namespace App\Doctrine;
 
 use ApiPlatform\Doctrine\Orm\Extension\QueryCollectionExtensionInterface;
+use App\Security\CorePermissionProvider;
 use ApiPlatform\Doctrine\Orm\Extension\QueryItemExtensionInterface;
 use ApiPlatform\Doctrine\Orm\Util\QueryNameGeneratorInterface;
 use ApiPlatform\Metadata\Operation;
@@ -84,7 +85,7 @@ final class AcademicResultAccessExtension implements QueryCollectionExtensionInt
         foreach ($user->getDepartementsPersonnel() as $affectation) {
             $department = $affectation->getDepartement();
             if ($department?->getId() !== null && $this->permissions->hasAnyPermissionInDepartment(
-                $user, ['ROLE_ADMIN', 'ROLE_CHEF_DEPT', 'ROLE_SCOLARITE', 'ROLE_NOTES_MANAGER'], $department,
+                $user, [...CorePermissionProvider::ROLES_ADMINISTRATION_INTRANET, 'ROLE_NOTES_MANAGER'], $department,
             )) {
                 $departments[] = $department->getId();
             }

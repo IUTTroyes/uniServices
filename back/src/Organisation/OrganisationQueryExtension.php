@@ -46,17 +46,22 @@ final class OrganisationQueryExtension implements QueryCollectionExtensionInterf
             else $qb->andWhere('1 = 0');
             return;
         }
-        $alias = $qb->getRootAliases()[0];
-        $root = $alias;
-        $national = is_a($class, \App\Extension\DisponibleSansDepartementInterface::class, true);
-        foreach (explode('.', $path) as $association) {
-            $next = $names->generateJoinAlias('organisation');
-            if ($national || $personalEvent || $class === Personnel::class) $qb->leftJoin($alias.'.'.$association, $next);
-            else $qb->innerJoin($alias.'.'.$association, $next);
-            $alias = $next;
+        $root = $qb->getRootAliases()[0];
+        if ($class === \App\Entity\Scolarite\ScolEnseignement::class) {
+            \App\Doctrine\PerimetreEnseignement::contraindre($qb, $root, $path, $etablissement->getId());
+            return;
         }
+        $national = is_a($class, \App\Extension\DisponibleSansDepartementInterface::class, true);
+        // Questionnaire d'établissement (sans département) et sa structure : rattachés à l'instance, pas à un département.
+        $sansDepartement = is_a($class, \App\Extension\DepartementFacultatifInterface::class, true);
+        [$sub, $aliases] = \App\Doctrine\SousRequetePerimetre::chemin($qb, $class, $path, 'organisation', $sansDepartement);
         $parameter = $names->generateParameterName('organisation');
-        $condition = $alias.'.id = :'.$parameter;
+        $sub->andWhere($aliases[$path].'.id = :'.$parameter);
+        if ($sansDepartement) {
+            $parent = substr($path, 0, -strlen('departement.etablissement'));
+            $sub->orWhere($aliases[rtrim($parent, '.')].'.departement IS NULL');
+        }
+        $condition = \App\Doctrine\SousRequetePerimetre::condition($qb, $class, $root, $sub);
         if ($personalCondition !== null) $condition = '('.$condition.' OR '.$personalCondition.')';
         if ($national) $condition = '('.$condition.' OR '.$root.'.departement IS NULL)';
         if ($class === Personnel::class) {
@@ -65,6 +70,5 @@ final class OrganisationQueryExtension implements QueryCollectionExtensionInterf
             $qb->setParameter($selfParameter, $user->getId());
         }
         $qb->andWhere($condition)->setParameter($parameter, $etablissement->getId());
-        $qb->distinct();
     }
 }

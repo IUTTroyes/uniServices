@@ -10,6 +10,10 @@ vi.mock('@components', async () => ({
     Card: (await import('@components/components/Card.vue')).default,
 }));
 
+// Super administrateur par défaut ; `droits.superAdmin = false` simule un administrateur d'établissement.
+const droits = vi.hoisted(() => ({ superAdmin: true }));
+vi.mock('@utils/permissions', () => ({ hasPermission: (p) => p === 'isSuperAdmin' && droits.superAdmin }));
+
 import OngletIntegrations from '../views/configuration/etablissements/OngletIntegrations.vue';
 
 const organisation = (settings = {}, chiffrementDisponible = true) => reactive({
@@ -45,7 +49,7 @@ const monter = async (settings, chiffrementDisponible) => {
     await nextTick();
     return { el, enregistrements };
 };
-afterEach(() => { montages.forEach(({ app, el }) => { app.unmount(); el.remove(); }); montages = []; });
+afterEach(() => { montages.forEach(({ app, el }) => { app.unmount(); el.remove(); }); montages = []; droits.superAdmin = true; });
 
 const activer = async (el) => { el.querySelector('#integration-edusign-enabled').click(); await nextTick(); };
 const saisir = async (el, id, valeur) => {
@@ -127,5 +131,16 @@ describe('onglet Intégrations', () => {
         expect(el.querySelector('#integration-edusign-enabled').checked).toBe(true);
         await enregistrer(el);
         expect(enregistrements.at(-1).settings.integrations.edusign).toMatchObject({ enabled: true, apiKey: 'cle-secrete' });
+    });
+
+    it('administrateur d’établissement : active l’intégration, mais URL et clé restent verrouillées', async () => {
+        droits.superAdmin = false;
+        const { el, enregistrements } = await monter({ integrations: { edusign: { apiUrl: 'https://edusign.test' } } });
+        expect(el.querySelector('#integration-edusign-apiUrl').disabled).toBe(true);
+        expect(el.querySelector('#integration-edusign-apiKey')).toBeNull();
+        expect([...el.querySelectorAll('button')].some(b => b.textContent.includes('Revenir à la valeur commune'))).toBe(false);
+        await activer(el);
+        await enregistrer(el);
+        expect(enregistrements.at(-1).settings.integrations.edusign).toEqual({ apiUrl: 'https://edusign.test', enabled: true });
     });
 });

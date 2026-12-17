@@ -24,6 +24,12 @@ interface AffectationsEnseignementInterface
     /** Enseignement auquel une progression d'emploi du temps est rattachée. */
     public function enseignementDeProgression(EdtProgression $progression): ?ScolEnseignement;
 
+    /** Sous-requête DQL des identifiants de personnels ayant une affectation sur l'année universitaire active. */
+    public function dqlPersonnelsActifs(string $alias): string;
+
+    /** Le personnel a-t-il une affectation sur l'année universitaire active ? */
+    public function aAffectationActive(Personnel $personnel): bool;
+
     /** Requête DQL « existe une affectation », corrélée aux expressions de la requête englobante. */
     public function dqlAffectation(string $alias, string $parametrePersonnel, string $enseignement, string $annee): string;
 }

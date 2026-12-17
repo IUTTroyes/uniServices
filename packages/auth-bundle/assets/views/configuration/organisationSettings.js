@@ -55,21 +55,26 @@ export const integrationField = (local, commun, integration, champ, defaut = nul
 };
 
 /**
- * Lignes de l'onglet Modules. `commun` : activations de la configuration commune (absente = active) ;
- * `local` : choix de l'établissement (absent = hérite) ; `effectifs` : résultat calculé par le serveur.
+ * Lignes de l'onglet Applications. `commun` : activations de la configuration commune (absente = active) ;
+ * `local` : choix de l'établissement (absent = valeur par défaut) ; `parDefaut` : activation sans choix, calculée par le
+ * serveur selon le type d'établissement (absente = active). `actif` : état affiché, `modifie` : choix différent du défaut.
  */
-export const moduleRows = (modules, commun = {}, local = {}, effectifs = {}) => (modules ?? []).map(({ cle, libelle }) => ({
-  cle,
-  libelle,
-  commun: commun?.[cle] !== false,
-  choix: Object.hasOwn(local ?? {}, cle) ? local[cle] : null,
-  effectif: effectifs?.[cle] ?? null,
-}));
+export const moduleRows = (modules, commun = {}, local = {}, parDefaut = {}) => (modules ?? []).map(({ cle, libelle }) => {
+  const disponible = commun?.[cle] !== false;
+  const defaut = parDefaut?.[cle] !== false;
+  const choix = Object.hasOwn(local ?? {}, cle) ? local[cle] : null;
+  return { cle, libelle, disponible, parDefaut: defaut, actif: disponible && (choix ?? defaut), modifie: choix !== null && choix !== defaut };
+});
 
-/** Rôles qu'une direction de structure peut attribuer (les rôles réservés restent au super administrateur). */
-export const rolesAttribuables = (roles, reserves = [], superAdmin = false) => (roles ?? []).filter(r => r.role !== 'ROLE_RESP_PARCOURS'
-  && !['SUPER_ADMIN', 'ROLE_SUPER_ADMIN'].includes(r.role)
-  && (superAdmin ? !['ROLE_CHEF_DEPARTEMENT', 'ROLE_CHEF_DEPT', 'ROLE_RESP_SERVICE'].includes(r.role) : !reserves.includes(r.role)));
+/**
+ * Choix d'un établissement après bascule d'une application : seul un écart avec la valeur par défaut est conservé,
+ * pour que l'application suive de nouveau le défaut lorsqu'on y revient.
+ */
+export const definirModule = (local, parDefaut, cle, actif) => {
+  const suivant = { ...(estObjet(local) ? local : {}) };
+  if (actif === (parDefaut?.[cle] !== false)) delete suivant[cle]; else suivant[cle] = actif;
+  return suivant;
+};
 
 /** Règle de l'onglet Avancé : le texte doit décrire un objet JSON. */
 export const regleObjetJson = {

@@ -3,18 +3,10 @@ import ContexteSelection from '@components/components/Structure/ContexteSelectio
 import {computed, onMounted, ref, watch} from "vue";
 import { EmptyState, ErrorState, ListSkeleton, PermissionGuard, SimpleSkeleton, ValidatedInput} from "@components";
 import {useUsersStore} from "@stores";
-import {
-  exportService,
-  getAnneeUniversitaireService,
-  getAnneesService,
-  getEdtEventsService,
-  getEnseignementsService,
-  getPersonnelsService,
-  getPrevisService,
-  getSallesService,
-  getDiplomesService,
-  getSemestresService,
-} from "@requests";
+import { getAnneeUniversitaireService, getAnneesService, getEnseignementsService, getPersonnelsService, getPrevisService, getDiplomesService, getSemestresService } from "@requests";
+import { exportService } from "@/service/exportService.js";
+import { getEdtEventsService } from "@/service/edtEventService.js";
+import { getSallesService } from "@/service/salleService.js";
 import {clampDateInRange, deriveAcademicYearBounds, formatDateAsDayMonthYear} from "@/service/utils/edtUtils";
 
 const anneeUniv = localStorage.getItem('selectedAnneeUniv') ? JSON.parse(localStorage.getItem('selectedAnneeUniv')) : { id: null };

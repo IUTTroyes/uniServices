@@ -4,6 +4,7 @@ namespace App\Entity\Users;
 
 use ApiPlatform\Doctrine\Orm\Filter\SearchFilter;
 use ApiPlatform\Doctrine\Orm\Filter\OrderFilter;
+use ApiPlatform\Metadata\ApiProperty;
 use ApiPlatform\Metadata\ApiResource;
 use ApiPlatform\Metadata\Delete;
 use ApiPlatform\Metadata\Get;
@@ -23,6 +24,7 @@ use App\Entity\Structure\StructureDiplome;
 use App\Entity\Contracts\TimestampableInterface;
 use App\Entity\Traits\TimestampableTrait;
 use App\Entity\Traits\OldIdTrait;
+use App\Enum\CategoriePersonnelEnum;
 use App\Enum\StatutEnum;
 use App\Filter\PersonnelFilter;
 use App\Repository\PersonnelRepository;
@@ -42,20 +44,25 @@ use Symfony\Component\Serializer\Attribute\Groups;
 #[UniqueEntity(fields: ['numeroHarpege'], message: 'Ce code RH est déjà utilisé par un autre personnel.')]
 #[ApiResource(
     operations: [
-        new Get(normalizationContext: ['groups' => ['personnel:detail']]),
+        // Les étudiants ne lisent pas les fiches du personnel (PersonnelVoter::canViewPersonnel).
+        new Get(normalizationContext: ['groups' => ['personnel:detail']], security: "is_granted('CAN_VIEW_PERSONNEL')"),
         new Get(
             uriTemplate: '/count/personnels',
             paginationEnabled: false,
+            security: "is_granted('CAN_VIEW_PERSONNEL')",
             provider: PersonnelCountProvider::class,
         ),
-        new GetCollection(normalizationContext: ['groups' => ['personnel:detail']]),
+        new GetCollection(normalizationContext: ['groups' => ['personnel:detail']], security: "is_granted('CAN_VIEW_PERSONNEL')"),
         new GetCollection(
             uriTemplate: '/liste/personnels',
-            normalizationContext: ['groups' => ['personnel:liste']]
+            normalizationContext: ['groups' => ['personnel:liste']],
+            security: "is_granted('CAN_VIEW_PERSONNEL')",
         ),
         new GetCollection(
             uriTemplate: '/config/personnels',
             normalizationContext: ['groups' => ['personnel:config']],
+            // Gestion des accès : super administrateur, ou ROLE_ETAB_ADMIN de l'établissement du contexte (PersonnelConfigProvider).
+            security: "is_granted('CONFIGURATION_ACCES')",
             provider: PersonnelConfigProvider::class
         ),
         // Les affectations et leurs permissions ont des opérations dédiées.
@@ -137,6 +144,8 @@ class Personnel implements UserInterface, PasswordAuthenticatedUserInterface, Ti
     #[Groups(['personnel:detail', 'personnel:config'])]
     private Collection $assistantDiplome;
 
+    // Coordonnées personnelles : la personne elle-même et ceux qui peuvent modifier sa fiche.
+    #[ApiProperty(security: "is_granted('CAN_EDIT_PERSONNEL', object)")]
     #[ORM\Column(type: Types::JSON, nullable: true)]
     #[Groups(['personnel:detail'])]
     private ?array $adressePersonnelle = null;
@@ -190,6 +199,8 @@ class Personnel implements UserInterface, PasswordAuthenticatedUserInterface, Ti
     #[Groups(['personnel:detail', 'previsionnel_personnel:read', 'previsionnel_all_personnels:read'])]
     private ?int $nbHeuresService = null;
 
+    // Coordonnées personnelles : la personne elle-même et ceux qui peuvent modifier sa fiche.
+    #[ApiProperty(security: "is_granted('CAN_EDIT_PERSONNEL', object)")]
     #[ORM\Column(length: 255, nullable: true)]
     #[Groups(['personnel:detail'])]
     private ?string $mailPerso = null;
@@ -213,6 +224,12 @@ class Personnel implements UserInterface, PasswordAuthenticatedUserInterface, Ti
     #[ORM\Column(length: 15, nullable: true, enumType: StatutEnum::class)]
     #[Groups(['personnel:detail', 'previsionnel_personnel:read', 'previsionnel_all_personnels:read', 'personnel:liste', 'departement_personnel:read', 'personnel:config'])]
     private ?StatutEnum $statut = null;
+
+    /** Catégorie statutaire ; null tant qu'elle n'est pas renseignée. */
+    #[ORM\Column(length: 15, nullable: true, enumType: CategoriePersonnelEnum::class)]
+    #[ApiProperty(securityPostDenormalize: "is_granted('CAN_EDIT_PERSONNEL_CATEGORIE', object)")]
+    #[Groups(['personnel:detail', 'personnel:liste', 'departement_personnel:read', 'personnel:config'])]
+    private ?CategoriePersonnelEnum $categorie = null;
 
     #[ORM\Column(length: 10, nullable: true)]
     #[Groups(['personnel:detail'])]
@@ -378,7 +395,7 @@ class Personnel implements UserInterface, PasswordAuthenticatedUserInterface, Ti
             return [];
         }
 
-        return array_values(array_unique(array_diff(array_map('strval', $activeDepartementPersonnel->getPermissions()), ['ROLE_RESP_PARCOURS', 'ROLE_PERSONNEL', 'ROLE_ETUDIANT'])));
+        return array_values(array_unique(array_diff(array_map('strval', $activeDepartementPersonnel->getPermissions()), ['ROLE_RESP_PARCOURS'])));
     }
 
     public function getPrenom(): ?string
@@ -732,6 +749,18 @@ class Personnel implements UserInterface, PasswordAuthenticatedUserInterface, Ti
     public function setStatut(?StatutEnum $statut): static
     {
         $this->statut = $statut;
+
+        return $this;
+    }
+
+    public function getCategorie(): ?CategoriePersonnelEnum
+    {
+        return $this->categorie;
+    }
+
+    public function setCategorie(?CategoriePersonnelEnum $categorie): static
+    {
+        $this->categorie = $categorie;
 
         return $this;
     }

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from "vue";
 import { useUsersStore } from '@stores';
-import { getReferentiels, createReferentielCompetenceService } from '@requests';
+import { getReferentiels, createReferentielCompetenceService } from '@/service/referentielCompetenceService.js';
 import { useToast } from "primevue/usetoast";
 import {
   ErrorState,

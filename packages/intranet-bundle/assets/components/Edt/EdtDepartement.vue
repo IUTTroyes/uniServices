@@ -6,17 +6,10 @@ import {computed, nextTick, onMounted, ref, watch} from 'vue';
 import {useUsersStore} from '@stores';
 import {PhotoUser, SimpleSkeleton, ListSkeleton, ErrorState} from '@components';
 import EdtEvent from "./EdtEvent.vue";
-import {
-  getEdtEventsService,
-  getGroupesService,
-  getPersonnelsService,
-  getSemaineUniversitaireService,
-  getSallesService,
-  getEnseignementsService,
-  getDiplomesService,
-  getAnneesService,
-  getSemestresService
-} from "@requests";
+import { getGroupesService, getPersonnelsService, getEnseignementsService, getDiplomesService, getAnneesService, getSemestresService } from "@requests";
+import { getEdtEventsService } from "@/service/edtEventService.js";
+import { getSemaineUniversitaireService } from "@/service/structureCalendrierService.js";
+import { getSallesService } from "@/service/salleService.js";
 import {adjustColor, darkenColor} from "@helpers/colors.js";
 import EdtListe from "./EdtListe.vue";
 import {

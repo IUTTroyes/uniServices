@@ -4,38 +4,30 @@ import {ErrorState} from "@components";
 import { hasPermission } from "@utils/permissions";
 import { estInstalle } from "@utils/distribution";
 
+// Accès : super administrateur ou administrateur d'établissement (ROLE_ETAB_ADMIN, limité par le serveur à ses établissements).
+// Restent au super administrateur les écrans communs à l'installation : configuration commune, années universitaires,
+// modèles de mails et planificateur. La gestion des accès personnels est ouverte à l'administrateur, pour son établissement.
 const isSuperAdmin = computed(() => hasPermission('isSuperAdmin'));
 
-// La configuration des établissements (identité, structures, applications, intégrations) est réservée au super administrateur.
-const panelMenuEtablissementItems = computed(() => isSuperAdmin.value ? [
-  { label: 'Établissements', icon: 'pi pi-building', route: '/auth/configuration/etablissements' },
-  { label: 'Configuration commune', icon: 'pi pi-sliders-h', route: '/auth/configuration/etablissements/commune' },
-] : []);
+const panelMenuEtablissementItems = computed(() => [
+  { label: isSuperAdmin.value ? 'Établissements' : 'Mon établissement', icon: 'pi pi-building', route: '/auth/configuration/etablissements' },
+  ...(isSuperAdmin.value ? [{ label: 'Configuration commune', icon: 'pi pi-sliders-h', route: '/auth/configuration/etablissements/commune' }] : []),
+]);
 
-const panelMenuUserItems = computed(() => {
-  const items = [
-    { label: 'Gestion des accès personnels', icon: 'pi pi-users', route: '/auth/configuration/gestion-acces' },
-  ];
-  if (isSuperAdmin.value) {
-    items.push({
-      label: 'Gestion des accès étudiants',
-      icon: 'pi pi-graduation-cap',
-      route: '/auth/configuration/gestion-acces-etudiants',
-    });
-    items.push({ label: 'Rôles et accès (aide)', icon: 'pi pi-question-circle', route: '/auth/configuration/aide-acces' });
-  }
-  return items;
-});
+const panelMenuUserItems = computed(() => [
+  { label: 'Gestion des accès personnels', icon: 'pi pi-users', route: '/auth/configuration/gestion-acces' },
+  { label: 'Gestion des accès étudiants', icon: 'pi pi-graduation-cap', route: '/auth/configuration/gestion-acces-etudiants' },
+  { label: 'Rôles et accès (aide)', icon: 'pi pi-question-circle', route: '/auth/configuration/aide-acces' },
+]);
 
-const panelMenuItems = [
-  ...(estInstalle('formation') ? [{ label: 'Formations (diplômes, compétences, étudiants)', icon: 'pi pi-sitemap', route: '/formation' }] : []),
-  { label: 'Années Universitaires', icon: 'pi pi-clock', route: '/auth/configuration/annees-universitaires' },
+const panelMenuItems = computed(() => [
+  ...(isSuperAdmin.value ? [{ label: 'Années Universitaires', icon: 'pi pi-clock', route: '/auth/configuration/annees-universitaires' }] : []),
   { label: 'Documentation des Composants', icon: 'pi pi-palette', route: '/auth/configuration/styleguide' },
-]
+]);
 
-const panelMenuCommunicationItems = [
-    { label: 'Modèles de mails', icon: 'pi pi-envelope', route: '/auth/configuration/emails' },
-  ]
+const panelMenuCommunicationItems = computed(() => isSuperAdmin.value ? [
+  { label: 'Modèles de mails', icon: 'pi pi-envelope', route: '/auth/configuration/emails' },
+] : []);
 
 const panelMenuTechnicalItems = computed(() => {
   const items = [];
@@ -154,7 +146,7 @@ const panelMenuTechnicalItems = computed(() => {
         </div>
 
         <!-- Section Communication -->
-        <Fieldset class="w-full">
+        <Fieldset v-if="panelMenuCommunicationItems.length" class="w-full">
           <template #legend>
             <div class="flex items-center pl-2">
               <i class="pi pi-envelope bg-teal-400/20 rounded-full p-4 text-teal-500"/>
@@ -180,8 +172,8 @@ const panelMenuTechnicalItems = computed(() => {
           </div>
         </Fieldset>
 
-         <!-- Section Communication -->
-        <Fieldset class="w-full">
+         <!-- Section Administration technique -->
+        <Fieldset v-if="panelMenuTechnicalItems.length" class="w-full">
           <template #legend>
             <div class="flex items-center pl-2">
               <i class="pi pi-cog bg-green-400/20 rounded-full p-4 text-green-500"/>

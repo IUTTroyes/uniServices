@@ -11,7 +11,7 @@ import ColorPicker from 'primevue/colorpicker';
 import { CheckIcon, EyeIcon } from '@heroicons/vue/24/outline';
 import { ActionButtonVertical, Card, EmptyState, ErrorState, HeaderComponent, ListSkeleton, ValidatedInput, validationRules } from '@components';
 import { messageErreur } from '@helpers/apiCall';
-import { getEmailHabillageService, saveEmailHabillageService, previewEmailHabillageService } from '@requests';
+import { getEmailHabillageService, saveEmailHabillageService, previewEmailHabillageService } from '@/service/emailTemplateService.js';
 
 const toast = useToast();
 

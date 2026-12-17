@@ -8,6 +8,7 @@ use Doctrine\ORM\EntityManagerInterface;
 use QuestionnaireBundle\ApiDto\Questionnaire\Runtime\SaveAnswersInput;
 use QuestionnaireBundle\ApiDto\Questionnaire\Runtime\SaveAnswersOutput;
 use QuestionnaireBundle\Domain\Questionnaire\Runtime\InvitationRuntime;
+use QuestionnaireBundle\Domain\Questionnaire\Runtime\ReponseValidator;
 use QuestionnaireBundle\Entity\Questionnaires\QuestionnaireAnswer;
 use Symfony\Component\HttpKernel\Exception\UnprocessableEntityHttpException;
 
@@ -53,6 +54,9 @@ final class SaveAnswersProcessor implements ProcessorInterface
             $valeur = $entree['value'] ?? null;
             if (\strlen((string) json_encode($valeur)) > self::TAILLE_MAX) {
                 throw new UnprocessableEntityHttpException('Réponse trop longue.');
+            }
+            if (($erreur = ReponseValidator::erreur($questions[$id], $valeur)) !== null) {
+                throw new UnprocessableEntityHttpException($erreur);
             }
             if (isset($existantes[$id])) {
                 $existantes[$id]->setValue($valeur);

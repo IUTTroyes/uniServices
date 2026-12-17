@@ -5,7 +5,8 @@ import 'vue-cal/style'
 import {ref, watch, nextTick, computed} from 'vue'
 import EdtEvent from './EdtEvent.vue'
 import EdtListe from "./EdtListe.vue";
-import {getEdtEventsService, getSemaineUniversitaireService} from "@requests";
+import { getEdtEventsService } from "@/service/edtEventService.js";
+import { getSemaineUniversitaireService } from "@/service/structureCalendrierService.js";
 import {adjustColor, darkenColor} from "@helpers/colors.js";
 import {useUsersStore} from "@stores";
 import {PhotoUser, ErrorState} from "@components";

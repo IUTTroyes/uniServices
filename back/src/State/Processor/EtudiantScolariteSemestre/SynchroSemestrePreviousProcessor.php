@@ -50,9 +50,7 @@ class SynchroSemestrePreviousProcessor implements ProcessorInterface
             ];
         }
 
-        if (!$this->security->isGranted('CAN_EDIT_SEMESTRE', $currentSemestre)
-            && ($currentSemestre->getDepartement() === null
-                || !$this->security->isGranted('ROLE_SCOLARITE', $currentSemestre->getDepartement()))) {
+        if (!$this->security->isGranted('CAN_EDIT_SEMESTRE', $currentSemestre)) {
             throw new AccessDeniedException();
         }
 

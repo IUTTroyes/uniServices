@@ -39,6 +39,8 @@ final class StructureDeleteProcessor implements ProcessorInterface
         } catch (ForeignKeyConstraintViolationException) {
             throw new ConflictHttpException('Cette structure est encore utilisée : elle ne peut pas être supprimée. Désactivez-la.');
         }
+
+        return null;
     }
 
     private function estUtilise(StructureService $service): bool

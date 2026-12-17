@@ -2,6 +2,7 @@
 
 namespace QuestionnaireBundle\Entity\Questionnaires;
 
+use App\Extension\DepartementFacultatifInterface;
 use App\Extension\HorsAnneeInterface;
 use ApiPlatform\Doctrine\Orm\Filter\BooleanFilter;
 use ApiPlatform\Doctrine\Orm\Filter\ExistsFilter;
@@ -38,8 +39,8 @@ use Symfony\Component\Uid\Uuid;
 #[ApiResource(
     operations: [
         new Get(security: "is_granted('CAN_VIEW_QUESTIONNAIRE', object)", normalizationContext: ['groups' => ['questionnaire:read', 'timestamp:read']]),
-        // Accès défini par les règles locales ; invitations filtrées par DepartmentCollectionAccessExtension.
-        new GetCollection(security: "is_granted('IS_AUTHENTICATED_FULLY')", normalizationContext: ['groups' => ['questionnaire:read', 'timestamp:read']]),
+        // Personnels seulement ; liste filtrée par QuestionnaireCollectionAccessExtension (les étudiants passent par mes-invitations).
+        new GetCollection(security: "is_granted('IS_PERSONNEL')", normalizationContext: ['groups' => ['questionnaire:read', 'timestamp:read']]),
         new Post(securityPostDenormalize: "is_granted('CAN_EDIT_QUESTIONNAIRE', object)", processor: QuestionnaireProcessor::class),
         // Changer de département exige d'être gestionnaire du nouveau département.
         new Patch(security: "is_granted('CAN_EDIT_QUESTIONNAIRE', object)", securityPostDenormalize: "is_granted('CAN_EDIT_QUESTIONNAIRE', object)", processor: QuestionnaireProcessor::class),
@@ -55,7 +56,7 @@ use Symfony\Component\Uid\Uuid;
 #[ApiFilter(ExistsFilter::class, properties: ['departement'])]
 #[ApiFilter(BooleanFilter::class, properties: ['estModele'])]
 #[ApiFilter(OrderFilter::class, properties: ['createdAt', 'title', 'openingDate', 'closingDate'], arguments: ['orderParameterName' => 'order'])]
-class Questionnaire implements TimestampableInterface, HorsAnneeInterface
+class Questionnaire implements TimestampableInterface, HorsAnneeInterface, DepartementFacultatifInterface
 {
     use TimestampableTrait;
     use OptionTrait;

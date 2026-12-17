@@ -9,6 +9,7 @@ use ApiPlatform\Metadata\Operation;
 use Doctrine\ORM\QueryBuilder;
 use App\Entity\Structure\StructureDepartementPersonnel;
 use App\Service\Enseignement\AffectationsEnseignement;
+use App\Enum\CategoriePersonnelEnum;
 
 class PersonnelFilter implements FilterInterface
 {
@@ -48,6 +49,13 @@ class PersonnelFilter implements FilterInterface
 
         $alias = $queryBuilder->getRootAliases()[0];
 
+        if ('departement' === $property && 'aucun' === $value) {
+            // Personnels sans aucune affectation de département (Gestion des accès, « Sans département »).
+            $sansAlias = $queryNameGenerator->generateJoinAlias('sansDepartement');
+            $queryBuilder->andWhere(sprintf('NOT EXISTS (SELECT 1 FROM %s %s WHERE %s.personnel = %s)',
+                StructureDepartementPersonnel::class, $sansAlias, $sansAlias, $alias));
+            return;
+        }
         if ('departement' === $property) {
             $departementPersonnelAlias = $queryNameGenerator->generateJoinAlias('departementPersonnels');
             $departementAlias = $queryNameGenerator->generateJoinAlias('departement');
@@ -71,22 +79,21 @@ class PersonnelFilter implements FilterInterface
         }
 
         if (in_array($property, ['enseignant', 'biatss'], true) && filter_var($value, FILTER_VALIDATE_BOOLEAN)) {
-            $role = $property === 'enseignant' ? 'ROLE_TEACHER' : 'ROLE_BIATSS';
-            $functionAlias = $queryNameGenerator->generateJoinAlias('fonctionPersonnel');
-            $roleParameter = $queryNameGenerator->generateParameterName('fonctionRole');
-            // Quoted JSON token matching avoids treating a statutory BIATSS as a non-teacher.
-            $scopeQuery = sprintf(
-                'SELECT %1$s.id FROM %2$s %1$s WHERE %1$s.personnel = %3$s AND %1$s.permissions LIKE :%4$s',
-                $functionAlias, StructureDepartementPersonnel::class, $alias, $roleParameter
-            );
-            $department = $context['filters']['departement']
-                ?? $operation?->getParameters()?->get('departement')?->getValue();
-            if (is_numeric($department)) {
-                $departmentParameter = $queryNameGenerator->generateParameterName('fonctionDepartement');
-                $scopeQuery .= sprintf(' AND IDENTITY(%s.departement) = :%s', $functionAlias, $departmentParameter);
-                $queryBuilder->setParameter($departmentParameter, (int) $department);
+            // Même règle que les rôles calculés de UserEffectivePermissionService : catégorie du personnel,
+            // et pour l'enseignant, un prévisionnel sur l'année universitaire active.
+            $categorieParameter = $queryNameGenerator->generateParameterName('categorie');
+            if ($property === 'biatss') {
+                $queryBuilder->andWhere(sprintf('%s.categorie = :%s', $alias, $categorieParameter))
+                    ->setParameter($categorieParameter, CategoriePersonnelEnum::BIATSS->value);
+            } elseif (($source = $this->affectations->source()) !== null) {
+                $affectationAlias = $queryNameGenerator->generateJoinAlias('affectationActive');
+                $queryBuilder->andWhere(sprintf('(%1$s.categorie = :%2$s OR %1$s.id IN (%3$s))', $alias, $categorieParameter, $source->dqlPersonnelsActifs($affectationAlias)))
+                    ->setParameter($categorieParameter, CategoriePersonnelEnum::ENSEIGNANT->value);
+            } else {
+                // Sans source d'affectations, seule la catégorie fait l'enseignant.
+                $queryBuilder->andWhere(sprintf('%s.categorie = :%s', $alias, $categorieParameter))
+                    ->setParameter($categorieParameter, CategoriePersonnelEnum::ENSEIGNANT->value);
             }
-            $queryBuilder->andWhere('EXISTS ('.$scopeQuery.')')->setParameter($roleParameter, '%"'.$role.'"%');
         }
 
         if ('nom' === $property) {

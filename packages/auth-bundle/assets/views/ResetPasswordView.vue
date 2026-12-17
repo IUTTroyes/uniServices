@@ -5,7 +5,7 @@ import Logo from '@components/components/Logo.vue';
 import LogoIut from '@images/logo/logo_iut.png';
 import { Card, ValidatedInput, validationRules } from '@components';
 import { updateUserPasswordService } from '@requests';
-import { resolveLogoEtablissementUrl } from '@helpers';
+import { resolveLogoEtablissementUrl } from '@/utils/logo.js';
 
 const email = ref('');
 const emailValide = ref(false);

@@ -2,7 +2,9 @@
 import { estInstalle } from '@utils/distribution';
 import {ref, computed, onMounted} from 'vue';
 import { marked } from 'marked';
-import { ApcCompetenceBadge, ApcAcBadge, ErrorState, ListSkeleton, PermissionGuard } from '@components';
+import { ErrorState, ListSkeleton, PermissionGuard } from '@components';
+import ApcCompetenceBadge from '@/components/Apc/ApcCompetenceBadge.vue';
+import ApcAcBadge from '@/components/Apc/ApcAcBadge.vue';
 import {getEnseignementService} from "@requests";
 import { useRouter } from "vue-router";
 

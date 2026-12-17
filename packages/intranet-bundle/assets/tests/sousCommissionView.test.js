@@ -67,12 +67,22 @@ vi.mock('@heroicons/vue/24/outline', () => ({
 
 vi.mock('../views/Administration/SousCommission/components/SousCommissionApcTable.vue', async () => {
   const { defineComponent, h } = await import('vue');
-  return { default: defineComponent({ setup: () => () => h('div') }) };
+  return {
+    default: defineComponent({
+      props: { rows: { type: Array, default: () => [] } },
+      setup: (props) => () => h('div', { 'data-testid': 'commission-apc-table', 'data-rows': String(props.rows.length) }),
+    }),
+  };
 });
 
 vi.mock('../views/Administration/SousCommission/components/SousCommissionClassiqueTable.vue', async () => {
   const { defineComponent, h } = await import('vue');
-  return { default: defineComponent({ setup: () => () => h('div') }) };
+  return {
+    default: defineComponent({
+      props: { rows: { type: Array, default: () => [] } },
+      setup: (props) => () => h('div', { 'data-testid': 'commission-classique-table', 'data-rows': String(props.rows.length) }),
+    }),
+  };
 });
 
 import SousCommissionView from '../views/Administration/SousCommission/SousCommissionView.vue';
@@ -128,8 +138,11 @@ const mountView = () => {
   document.body.appendChild(container);
   const app = createApp(SousCommissionView);
   app.component('Select', SelectStub);
-  const componentStub = defineComponent({ setup: () => () => h('div') });
-  ['Tag', 'Message'].forEach((name) => app.component(name, componentStub));
+  app.component('Tag', defineComponent({ setup: () => () => h('div') }));
+  app.component('Message', defineComponent({
+    props: { severity: String },
+    setup: (props, { slots }) => () => h('div', { 'data-testid': 'commission-message', 'data-severity': props.severity }, slots.default?.()),
+  }));
   app.component('Button', defineComponent({
     props: { label: String, disabled: Boolean },
     setup: (props) => () => h('button', { type: 'button', disabled: props.disabled }, props.label),
@@ -265,5 +278,52 @@ describe('SousCommissionView - contexte de sélection', () => {
 
     expect(mocks.restaurerCommission).toHaveBeenCalledWith(20, 1, 2, 'Décision réexaminée');
     expect(container.querySelector('#motif-restauration')).toBeNull();
+  });
+
+  it('affiche le tableau des résultats même si la validation est impossible à cause d’erreurs', async () => {
+    mocks.getCommissionSemestre.mockResolvedValueOnce({
+      ...commission,
+      mode: 'apc',
+      rows: [
+        { scolariteSemestreId: 101, nom: 'Durand', prenom: 'Alice', cells: {}, moyenne: null, decision: null, decisionLibelle: 'Incomplet', uesValidees: 0 },
+      ],
+      erreurs: ['Note manquante : inscription 101, évaluation 5.'],
+      validation: { etat: 'ouverte', numeroRevision: 0 },
+    });
+
+    const container = mountView();
+    await flushUpdates();
+
+    const table = container.querySelector('[data-testid="commission-apc-table"]');
+    expect(table).not.toBeNull();
+    expect(table.getAttribute('data-rows')).toBe('1');
+    const message = container.querySelector('[data-testid="commission-message"]');
+    expect(message).not.toBeNull();
+    expect(message.textContent).toContain('Note manquante : inscription 101, évaluation 5.');
+    const validerBtn = [...container.querySelectorAll('button')].find((button) => button.textContent === 'Valider le semestre');
+    expect(validerBtn).toBeDefined();
+    expect(validerBtn.disabled).toBe(true);
+  });
+
+  it('affiche le tableau classique quand des résultats sont chargés sans erreur', async () => {
+    mocks.getCommissionSemestre.mockResolvedValueOnce({
+      ...commission,
+      mode: 'classique',
+      rows: [
+        { scolariteSemestreId: 102, nom: 'Dupont', prenom: 'Jean', cells: {}, moyenne: 12.5, decision: true, decisionLibelle: 'Semestre validé', uesValidees: 2 },
+      ],
+      erreurs: [],
+      validation: { etat: 'ouverte', numeroRevision: 0 },
+    });
+
+    const container = mountView();
+    await flushUpdates();
+
+    const table = container.querySelector('[data-testid="commission-classique-table"]');
+    expect(table).not.toBeNull();
+    expect(table.getAttribute('data-rows')).toBe('1');
+    expect(container.querySelector('[data-testid="commission-message"]')).toBeNull();
+    const validerBtn = [...container.querySelectorAll('button')].find((button) => button.textContent === 'Valider le semestre');
+    expect(validerBtn.disabled).toBe(false);
   });
 });

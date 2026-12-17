@@ -36,15 +36,16 @@ Le cœur (`back/src`) ne cite aucun package ; un package ne cite que le cœur et
 | Empêcher la suppression d'un objet du cœur | `SuppressionBloqueeInterface` |
 | Indiquer une vue globale (toute l'instance) dans le contexte d'organisation | `PerimetreGlobalInterface` |
 | Ressource visible de tous les établissements quand elle n'a pas de département | `DisponibleSansDepartementInterface` |
+| Ressource dont un parent peut ne pas avoir de département (questionnaire d'établissement) | `DepartementFacultatifInterface` |
 | Déduire le département d'un objet | `RattachementPerimetreInterface` |
 
-Le périmètre multi-établissements (départements, établissements, habilitations d'instance) est appliqué par
-`AbstractVisibiliteDepartementExtension::limiterAuxDepartements()`, que les packages réutilisent.
+Le périmètre multi-établissements (départements, établissements, habilitations d'instance) est appliqué par une
+extension de requête propre à chaque package (ex. `StageCollectionAccessExtension`, `AbsenceAccessExtension`).
 
 La reprise de l'intranet V3 (`App\Migration\IntranetV3`) n'est chargée que si `IntranetBundle` est enregistré.
 
 Supprimer en cascade : écouteur Doctrine `preRemove` dans le package. Restreindre une collection : extension de requête
-dans le package (base : `App\Doctrine\AbstractVisibiliteDepartementExtension`).
+dans le package (modèle : `StageBundle\Doctrine\StageCollectionAccessExtension`).
 
 Les relations vers un objet du cœur sont **unidirectionnelles** : pas de `inversedBy`.
 

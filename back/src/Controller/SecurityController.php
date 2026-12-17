@@ -4,6 +4,7 @@ namespace App\Controller;
 
 use App\Service\Security\MotDePasseOublie;
 use App\ApiDto\Security\ResetPasswordDto;
+use App\Security\CorePermissionProvider;
 use App\Repository\EtudiantRepository;
 use App\Repository\PersonnelRepository;
 use App\Repository\ResetTokenRepository;
@@ -210,6 +211,7 @@ class SecurityController extends AbstractController
                     'id' => $dept->getId(),
                     'libelle' => $dept->getLibelle(),
                     'couleur' => $dept->getCouleur(),
+                    'actif' => $dept->isActif(),
                     'defaut' => $dp->isDefaut(),
                 ];
 
@@ -218,6 +220,7 @@ class SecurityController extends AbstractController
                         'id' => $dept->getId(),
                         'libelle' => $dept->getLibelle(),
                         'couleur' => $dept->getCouleur(),
+                        'actif' => $dept->isActif(),
                     ];
                     $resolvedPermissions = $resolver->resolveForDepartment($dp);
                 }
@@ -231,19 +234,20 @@ class SecurityController extends AbstractController
                         'id' => $dept->getId(),
                         'libelle' => $dept->getLibelle(),
                         'couleur' => $dept->getCouleur(),
+                        'actif' => $dept->isActif(),
                     ];
                     $resolvedPermissions = $resolver->resolveForDepartment($dp);
                 }
             }
             if ($selected !== null) {
                 foreach ($departementsRepository->findBy(['etablissement' => $selected]) as $department) {
-                    if ($effectivePermissionService->isSuperAdmin($user) || $effectivePermissionService->hasAnyPermissionInDepartment($user, ['ROLE_ADMIN', 'ROLE_SCOLARITE', 'ROLE_ASSISTANT', 'ROLE_NOTES_MANAGER', 'ROLE_EDT', 'ROLE_REFERENT_PORTFOLIO', 'ROLE_STAGE_MANAGER'], $department)) {
-                        if (!in_array($department->getId(), array_column($departmentsData, 'id'), true)) $departmentsData[] = ['id' => $department->getId(), 'libelle' => $department->getLibelle(), 'couleur' => $department->getCouleur(), 'defaut' => false];
+                    if ($effectivePermissionService->isSuperAdmin($user) || $effectivePermissionService->hasAnyPermissionInDepartment($user, [...CorePermissionProvider::ROLES_ADMINISTRATION_INTRANET, 'ROLE_SCOLARITE', 'ROLE_NOTES_MANAGER', 'ROLE_EDT', 'ROLE_REFERENT_PORTFOLIO', 'ROLE_STAGE_MANAGER'], $department)) {
+                        if (!in_array($department->getId(), array_column($departmentsData, 'id'), true)) $departmentsData[] = ['id' => $department->getId(), 'libelle' => $department->getLibelle(), 'couleur' => $department->getCouleur(), 'actif' => $department->isActif(), 'defaut' => false];
                     }
                 }
             }
             $active = $effectivePermissionService->getActiveDepartment($user);
-            if ($active !== null) $currentDepartment = ['id' => $active->getId(), 'libelle' => $active->getLibelle(), 'couleur' => $active->getCouleur()];
+            if ($active !== null) $currentDepartment = ['id' => $active->getId(), 'libelle' => $active->getLibelle(), 'couleur' => $active->getCouleur(), 'actif' => $active->isActif()];
             $activePackages = $packageResolver->packages($user);
             $resolvedPermissions = $effectivePermissionService->getEffectivePermissions($user);
         } elseif ($user instanceof Etudiant) {
@@ -253,6 +257,7 @@ class SecurityController extends AbstractController
                     'id' => $studentDept->getId(),
                     'libelle' => $studentDept->getLibelle(),
                     'couleur' => $studentDept->getCouleur(),
+                    'actif' => $studentDept->isActif(),
                 ];
                 $departmentsData[] = $currentDepartment;
             }
@@ -275,9 +280,15 @@ class SecurityController extends AbstractController
             'currentDepartment' => $currentDepartment,
             'departments' => $departmentsData,
             'packages' => $activePackages,
+            // Modules visibles du seul super administrateur alors qu'ils sont désactivés : signalés dans l'interface.
+            'packagesDesactives' => $packageResolver->packagesDesactives($user),
             'permissions' => $resolvedPermissions,
-            'instancePermissions' => $user instanceof Personnel ? $resolver->resolve($user->getInstancePermissions(), $user->getInstancePackages()) : [],
+            'instancePermissions' => $user instanceof Personnel ? $resolver->resolve($user->getInstancePermissions(), $user->getInstancePackages(), \App\Security\PermissionDefinition::INSTANCE) : [],
+            // Rôles portés par le rattachement à l'établissement courant (fonctions transversales à l'établissement).
+            'etablissementPermissions' => $user instanceof Personnel ? $effectivePermissionService->getEtablissementPermissions($user) : [],
             'scopedPermissions' => $effectivePermissionService->getScopedPermissions($user),
+            // Établissements dont la personne est administratrice (ROLE_ETAB_ADMIN) : ouvre le menu Configuration.
+            'etablissementsAdministres' => $user instanceof Personnel ? array_map(static fn ($e) => $e->getId(), $effectivePermissionService->etablissementsAdministres($user)) : [],
         ]);
     }
 
@@ -285,9 +296,13 @@ class SecurityController extends AbstractController
     #[IsGranted('IS_AUTHENTICATED_FULLY')]
     public function getPermissions(PermissionRegistry $registry): JsonResponse
     {
+        // Les indicateurs « réservé » informent l'interface ; OrganisationController et StructureMembres restent seuls juges.
         $grouped = [];
         foreach ($registry->getPermissions() as $definition) {
-            $grouped[$definition->getPackage()][] = $definition->toArray();
+            $grouped[$definition->getPackage()][] = $definition->toArray() + [
+                'reserveSuperAdmin' => in_array($definition->getRole(), UserEffectivePermissionService::ROLES_SUPER_ADMIN_SEUL, true),
+                'reserveDirection' => in_array($definition->getRole(), \App\Organisation\StructureMembres::ROLES_RESERVES, true),
+            ];
         }
         return new JsonResponse($grouped);
     }

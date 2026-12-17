@@ -1,9 +1,13 @@
 <script setup>
 import ContexteSelection from '@components/components/Structure/ContexteSelection.vue';
 import { onMounted, ref, watch, computed } from "vue";
-import { EmptyState, ErrorState, SimpleSkeleton, ValidatedInput, ListSkeleton, HeaderComponent, UserCard, EdtEventRow, Kpi} from "@components";
+import { EmptyState, ErrorState, SimpleSkeleton, ValidatedInput, ListSkeleton, HeaderComponent, Kpi } from "@components";
+import UserCard from "@/components/User/UserCard.vue";
+import EdtEventRow from "@/components/Edt/EdtEventRow.vue";
 import {useAnneeStore, useSemestreStore, useUsersStore} from "@stores";
-import {getAnneeService, getSemestresService, getGroupesService, getEtudiantScolariteSemestresService, getEdtEventsService, createEtudiantAbsenceService, getEtudiantAbsencesService} from "@requests";
+import { getAnneeService, getSemestresService, getGroupesService, getEtudiantScolariteSemestresService } from "@requests";
+import { getEdtEventsService } from "@/service/edtEventService.js";
+import { createEtudiantAbsenceService, getEtudiantAbsencesService } from "@/service/etudiantAbsenceService.js";
 import {useRoute, useRouter} from "vue-router";
 import {Button} from "primevue";
 import { useToast } from "primevue/usetoast";

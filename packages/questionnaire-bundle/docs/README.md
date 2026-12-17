@@ -5,14 +5,23 @@
 | Profil | Droits |
 |---|---|
 | Super administrateur | Tout, y compris les questionnaires sans département (établissement) |
-| Gestionnaire (`ROLE_QUESTIONNAIRE_MANAGER` ou `ROLE_QUALITE`) | Tous les questionnaires **des départements où il a ce rôle** (`DepartmentPermissionChecker`) |
-| Auteur | Ses questionnaires (consultation, paramètres, publication, relances, résultats) ; suppression de ses brouillons seulement ; déplacement vers un département qu'il gère |
+| Gestionnaire (`ROLE_QUESTIONNAIRE_MANAGER`) | Création, paramètres, structure, publication, relances, suppression des questionnaires **des départements où il a ce rôle** ; consultation et réutilisation des modèles d'établissement |
+| Direction du département (chef de département, directeur des études) | Consultation des questionnaires et résultats du département ; pas de gestion |
+| Auteur | Consultation de ses questionnaires et de leurs résultats ; les modifier demande le rôle de gestionnaire dans le département |
+| Responsable de parcours | Résultats des sections qui évaluent un enseignement de ses diplômes |
 | Référent qualité du département (réglages) | Consultation des questionnaires et résultats du département, bilans ; pas de gestion |
 | Destinataire des résultats (diffusion validée) | Après publication, résultats agrégés des seules sections qui le concernent ; retour (commentaire, plan d'action) |
 | Répondant | Accès par le **jeton** de son invitation uniquement (route publique `/app/questionnaire-reponse/<jeton>`) |
 
 - Voter : `QUESTIONNAIRE_VIEW`, `QUESTIONNAIRE_MANAGE`, `QUESTIONNAIRE_DELETE`, `QUESTIONNAIRE_CREATE`, `QUESTIONNAIRE_SYNTHESE`.
-- Listes filtrées par `Doctrine/QuestionnaireVisibiliteExtension` (questionnaires, sections, questions, invitations).
+- Listes réservées aux personnels et filtrées par `back/src/Doctrine/DepartmentCollectionAccessExtension.php`
+  (questionnaires, sections et questions suivent leur questionnaire ; invitations : gestionnaires) ; le contexte
+  d'établissement s'y ajoute (`OrganisationQueryExtension`), les questionnaires sans département y restent visibles.
+- Les réponses enregistrées par jeton sont contrôlées selon le type de question (`Domain/Questionnaire/Runtime/ReponseValidator`) :
+  choix proposés, bornes de l'échelle, lignes et colonnes de la grille, longueur des textes (422 sinon).
+- Échelles : bornes `opt.min` / `opt.max` (défaut 1 à 5, raccourcis 1–5, 1–10, 0–10, 0–100 dans l'éditeur). Jusqu'à
+  11 valeurs, le répondant clique sur une valeur ; au-delà, il utilise un curseur. Les statistiques utilisent les mêmes
+  bornes (`QuestionRuntimeMapper::bornesEchelle`).
 - Le jeton n'est jamais exposé à l'équipe ; pour un questionnaire anonyme, l'API ne livre pas les réponses individuelles.
 - Champs tenus par le serveur (statut, publication, auteur…) refusés en 422 (`State/QuestionnaireProcessor`) ;
   structure (sections, questions) figée après publication (409, `State/QuestionnaireStructureProcessor`) ;

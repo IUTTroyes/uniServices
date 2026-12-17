@@ -1,9 +1,11 @@
 <script setup>
 import ContexteSelection from '@components/components/Structure/ContexteSelection.vue';
 import {computed, onMounted, onUnmounted, ref, watch} from 'vue';
-import { EmptyState, ErrorState, HeaderComponent, Kpi, EdtEventRow, ValidatedInput, validationRules, SimpleSkeleton, ButtonInfo, ButtonDelete} from '@components';
+import { EmptyState, ErrorState, HeaderComponent, Kpi, ValidatedInput, validationRules, SimpleSkeleton, ButtonInfo, ButtonDelete } from '@components';
+import EdtEventRow from '@/components/Edt/EdtEventRow.vue';
 import {useAnneeStore, useUsersStore} from '@stores';
-import {getAbsenceJustificatifsService, getAnneeService, updateAbsenceJustificatifService, deleteAbsenceJustificatifService} from '@requests';
+import { getAnneeService } from '@requests';
+import { getAbsenceJustificatifsService, updateAbsenceJustificatifService, deleteAbsenceJustificatifService } from '@/service/absenceJustificatifService.js';
 import {useRoute, useRouter} from 'vue-router';
 import {FilterMatchMode} from '@primevue/core/api';
 import {useConfirm} from "primevue/useconfirm";

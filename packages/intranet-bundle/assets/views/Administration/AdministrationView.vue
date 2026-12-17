@@ -11,7 +11,7 @@ import Button from 'primevue/button'
 <template>
   <HeaderComponent icon="pi pi-cog" titre="Administration" description="Gestion des paramètres d'administration" :show-back="false">
     <template #actions>
-      <PermissionGuard permission="isChefDepartement">
+      <PermissionGuard permission="canAdministrerIntranet">
         <Button
           label="Configuration"
           icon="pi pi-sliders-h"

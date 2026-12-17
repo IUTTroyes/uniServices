@@ -14,7 +14,7 @@ import {
 } from "@requests";
 import {useRoute, useRouter} from "vue-router";
 import { useToast } from 'primevue/usetoast';
-import { useEtudiantFilters } from '../../../../../shared/composables/filters/usersFilters/useEtudiantFilters';
+import { useEtudiantFilters } from '@/composables/useEtudiantFilters';
 import { repartitionAutoGroupe, synchroParentsGroupe } from '../../service/groupeService';
 
 const toast = useToast();

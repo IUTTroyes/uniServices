@@ -357,11 +357,8 @@ export const useSurveyStore = defineStore('survey', () => {
     }
 
     async function updateQuestion(sectionId: string, questionId: string, updates: Partial<Question>) {
-        console.log(questionId)
         const section = currentSections.value.find(s => s.uuid === sectionId);
         const question = section?.questions.find(q => q.uuid === questionId);
-        console.log(section)
-        console.log(question)
         if ('id' in updates) {
             delete updates.id;
         }
@@ -379,10 +376,8 @@ export const useSurveyStore = defineStore('survey', () => {
     function removeQuestion(sectionId: string, questionId: string) {
         const section = currentSections.value.find(s => s.uuid === sectionId);
         if (!section) return;
-console.log(questionId)
         const index = section.questions.findIndex(q => q.uuid === questionId);
         if (index !== -1) {
-            console.log('delete')
             section.questions.splice(index, 1);
             deleteQuestionService(questionId, true);
         }
@@ -400,12 +395,10 @@ console.log(questionId)
 
     // Utility functions
     async function selectSurvey(surveyId: string) {
-        console.log('selectSurvey', surveyId)
         const survey = await getQuestionnaireService(surveyId);
         if (survey) {
             currentSurvey.value = survey;
             currentSections.value = await getQuestionnaireSectionsService(surveyId);
-            console.log('section', currentSections.value)
             currentSection.value = currentSections.value[0] || null;
         }
     }

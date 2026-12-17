@@ -42,6 +42,7 @@ final class FinanceSecuriteApiTest extends FinanceApiTestCase
         $gestionnaireA = $this->personnel($a, ['ROLE_FINANCE_MANAGER']);
         $valideurA = $this->personnel($a, ['ROLE_FINANCE_VALIDEUR']);
         $gestionnaireB = $this->personnel($b, ['ROLE_FINANCE_MANAGER']);
+        $serviceFinancier = $this->serviceFinancier();
         $responsable = $this->personnel($b);
         $admin = $this->personnel($b, ['SUPER_ADMIN']);
 
@@ -54,15 +55,18 @@ final class FinanceSecuriteApiTest extends FinanceApiTestCase
         $voit = fn ($user): array => $this->ids($this->requete('GET', '/api/finance_bon_commandes?itemsPerPage=100', $user));
 
         self::assertEqualsCanonicalizing([$mienne->getId()], array_intersect($voit($demandeur), [$mienne->getId(), $autre->getId(), $dansB->getId()]));
-        self::assertEqualsCanonicalizing([$mienne->getId(), $autre->getId(), $dansB->getId()], array_values(array_intersect($voit($gestionnaireA), [$mienne->getId(), $autre->getId(), $dansB->getId()])));
+        // Gestionnaire attribué sur un département : les demandes de ce département seulement.
+        self::assertEqualsCanonicalizing([$mienne->getId(), $autre->getId()], array_values(array_intersect($voit($gestionnaireA), [$mienne->getId(), $autre->getId(), $dansB->getId()])));
         self::assertEqualsCanonicalizing([$mienne->getId(), $autre->getId()], array_values(array_intersect($voit($valideurA), [$mienne->getId(), $autre->getId(), $dansB->getId()])));
-        // Service financier : toutes les demandes de l'établissement, quel que soit le département de son rôle.
-        self::assertEqualsCanonicalizing([$mienne->getId(), $autre->getId(), $dansB->getId()], array_values(array_intersect($voit($gestionnaireB), [$mienne->getId(), $autre->getId(), $dansB->getId()])));
+        self::assertEqualsCanonicalizing([$dansB->getId()], array_values(array_intersect($voit($gestionnaireB), [$mienne->getId(), $autre->getId(), $dansB->getId()])));
+        // Service financier (rôle porté par un service) : toutes les demandes de l'établissement.
+        self::assertEqualsCanonicalizing([$mienne->getId(), $autre->getId(), $dansB->getId()], array_values(array_intersect($voit($serviceFinancier), [$mienne->getId(), $autre->getId(), $dansB->getId()])));
         self::assertEqualsCanonicalizing([$autre->getId()], array_values(array_intersect($voit($responsable), [$mienne->getId(), $autre->getId(), $dansB->getId()])));
         self::assertEqualsCanonicalizing([$mienne->getId(), $autre->getId(), $dansB->getId()], array_values(array_intersect($voit($admin), [$mienne->getId(), $autre->getId(), $dansB->getId()])));
 
         // Lecture d'une demande hors périmètre (le valideur reste limité à ses départements)
-        self::assertSame(200, $this->requete('GET', $this->iri('finance_bon_commandes', $mienne->getId()), $gestionnaireB)->getStatusCode());
+        self::assertSame(200, $this->requete('GET', $this->iri('finance_bon_commandes', $mienne->getId()), $serviceFinancier)->getStatusCode());
+        self::assertSame(403, $this->requete('GET', $this->iri('finance_bon_commandes', $mienne->getId()), $gestionnaireB)->getStatusCode());
         self::assertSame(403, $this->requete('GET', $this->iri('finance_bon_commandes', $dansB->getId()), $valideurA)->getStatusCode());
         self::assertSame(403, $this->requete('GET', $this->iri('finance_bon_commandes', $mienne->getId()), $collegue)->getStatusCode());
         self::assertSame(200, $this->requete('GET', $this->iri('finance_bon_commandes', $mienne->getId()), $gestionnaireA)->getStatusCode());
@@ -165,9 +169,11 @@ final class FinanceSecuriteApiTest extends FinanceApiTestCase
         self::assertNull($c->getPdfFilePath());
 
         $gestionnaireB = $this->personnel($this->em->find($b::class, $b->getId()), ['ROLE_FINANCE_MANAGER']);
+        $serviceFinancier = $this->serviceFinancier();
         $collegue = $this->personnel($this->em->find($a::class, $a->getId()), ['ROLE_FINANCE_DEMANDEUR']);
         $this->em->flush();
-        self::assertSame(200, $this->requete('PATCH', $this->iri('finance_bon_commandes', $id), $gestionnaireB, ['objetDemande' => 'x'])->getStatusCode(), 'service financier : tout l\'établissement');
+        self::assertSame(200, $this->requete('PATCH', $this->iri('finance_bon_commandes', $id), $serviceFinancier, ['objetDemande' => 'x'])->getStatusCode(), 'service financier : tout l\'établissement');
+        self::assertSame(403, $this->requete('PATCH', $this->iri('finance_bon_commandes', $id), $gestionnaireB, ['objetDemande' => 'x'])->getStatusCode(), 'gestionnaire d\'un autre département');
         self::assertSame(403, $this->requete('PATCH', $this->iri('finance_bon_commandes', $id), $collegue, ['objetDemande' => 'x'])->getStatusCode());
     }
 

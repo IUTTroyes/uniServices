@@ -17,6 +17,7 @@ class EtablissementProcessor implements ProcessorInterface
         #[Autowire('%etablissement_logo_upload_dir%')]  // ← paramètre Symfony, pas env()
         private readonly string $uploadsDirectory,
         private readonly SaisieConfiguration $saisie,
+        private readonly ?\Symfony\Component\Security\Core\Authorization\AuthorizationCheckerInterface $autorisations = null,
     ) {
     }
 
@@ -83,16 +84,26 @@ class EtablissementProcessor implements ProcessorInterface
             return $data;
         }
 
-        // Post/Patch : libellé normalisé, réglages et modules contrôlés avant enregistrement (super administrateur).
+        // Post/Patch : libellé normalisé, réglages et modules contrôlés avant enregistrement.
         $data->setLibelle(trim((string) $data->getLibelle()));
+        $precedent = $context['previous_data'] ?? null;
+        $settingsAvant = $data->getSettingsOverrides();
         if ($data->getSettingsSaisis() !== null) {
-            $data->setSettings($this->saisie->settings($data->getSettingsSaisis(), $data->getSettingsOverrides()));
+            $data->setSettings($this->saisie->settings($data->getSettingsSaisis(), $settingsAvant));
             $data->setSettingsSaisis(null);
         }
         // Seule une activation modifiée est contrôlée : un module retiré de l'installation ne bloque pas les autres saisies.
-        $precedent = $context['previous_data'] ?? null;
         if (!$precedent instanceof Etablissement || $precedent->getBundles() !== $data->getBundles()) {
             $data->setBundles($this->saisie->bundles($data->getBundles()));
+        }
+        // Administrateur d'établissement (l'accès à l'établissement est déjà vérifié par l'opération) : ni URL ni clé,
+        // ni module désactivé pour toute l'installation. Sans vérificateur (tests unitaires), aucune restriction.
+        if ($this->autorisations !== null && !$this->autorisations->isGranted('SUPER_ADMIN')) {
+            $this->saisie->controlerAdminEtablissement(
+                $settingsAvant, $data->getSettingsOverrides(),
+                $precedent instanceof Etablissement ? $precedent->getBundles() : [], $data->getBundles(),
+                $this->em->find(\App\Entity\InstanceConfiguration::class, 1)?->getBundles() ?? [],
+            );
         }
 
         $this->em->persist($data);

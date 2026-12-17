@@ -14,7 +14,7 @@ const documentMenu = {
       label: 'Configuration',
       icon: 'pi pi-fw pi-sliders-h',
       to: '/documents/configuration',
-      permission: 'isChefDepartement'
+      permission: 'isAdminDepartement'
     }
   ]
 };

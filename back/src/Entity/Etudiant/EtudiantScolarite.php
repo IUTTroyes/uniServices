@@ -55,6 +55,7 @@ use Symfony\Component\Serializer\Attribute\Groups;
         ),
 
     ],
+    order: ['etudiant.nom' => 'ASC', 'etudiant.prenom' => 'ASC'],
     parameters: [
         'actif' => new QueryParameter(filter: EtudiantScolariteFilter::class),
         'departement' => new QueryParameter(filter: EtudiantScolariteFilter::class),
@@ -65,6 +66,9 @@ use Symfony\Component\Serializer\Attribute\Groups;
         'nom' => new QueryParameter(filter: EtudiantScolariteFilter::class),
         'prenom' => new QueryParameter(filter: EtudiantScolariteFilter::class),
         'mailUniv' => new QueryParameter(filter: EtudiantScolariteFilter::class),
+        'enFormation' => new QueryParameter(filter: EtudiantScolariteFilter::class),
+        'anneeSortie' => new QueryParameter(filter: EtudiantScolariteFilter::class),
+        'annee_sortie' => new QueryParameter(filter: EtudiantScolariteFilter::class),
     ]
 )]
 class EtudiantScolarite

@@ -9,6 +9,7 @@ use Doctrine\ORM\EntityManagerInterface;
 use QuestionnaireBundle\Entity\Questionnaires\Questionnaire;
 use QuestionnaireBundle\Entity\Questionnaires\QuestionnaireInvitation;
 use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\Uid\Uuid;
 
 final class PerimetreAnnuelQuestionnaire extends AbstractPerimetreAnnuelProvider
 {
@@ -65,7 +66,8 @@ final class PerimetreAnnuelQuestionnaire extends AbstractPerimetreAnnuelProvider
 
         $entite = null;
         foreach (['questionnaireUuid', 'surveyId'] as $cle) {
-            if ($uuid = $request->attributes->get($cle)) {
+            // UUID mal formé : pas de recherche (la ressource répondra 404 au lieu d'une erreur de conversion).
+            if (($uuid = $request->attributes->get($cle)) && Uuid::isValid((string) $uuid)) {
                 $entite = $this->em->getRepository(Questionnaire::class)->findOneBy(['uuid' => $uuid]);
             }
         }

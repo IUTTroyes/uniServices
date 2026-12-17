@@ -28,7 +28,6 @@ export default defineConfig({
       { find: '@stores', replacement: path.resolve(__dirname, 'shared/stores') },
       { find: '@utils', replacement: path.resolve(__dirname, 'shared/utils') },
       { find: '@composables', replacement: path.resolve(__dirname, 'shared/composables') },
-      { find: '@dialogs', replacement: path.resolve(__dirname, 'shared/dialogs') },
       { find: '@common-images', replacement: path.resolve(__dirname, 'shared/images') },
     ],
   },

@@ -69,7 +69,6 @@ final class ParcautoVoter extends Voter
 
         return $attribute === self::ACCES
             || $this->permissions->isSuperAdmin($user)
-            || $this->permissions->hasPermission($user, 'ROLE_CHEF_SERVICES_ADMINISTRATIFS')
-            || ($attribute === self::ENTRETIEN && $this->permissions->hasPermission($user, 'ROLE_CHEF_SERVICE_GENERAL'));
+            || $this->permissions->hasPermission($user, 'ROLE_CHEF_SERVICES_ADMINISTRATIFS');
     }
 }

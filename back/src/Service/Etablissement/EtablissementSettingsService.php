@@ -45,10 +45,24 @@ class EtablissementSettingsService
     {
         $bundle = \App\Security\UserPackageResolver::canonique($bundle);
         if (in_array($bundle, ['auth', 'core'], true)) return true;
+        if (!$this->bundleActifPourInstance($bundle)) return false;
+        return $etablissement->getBundles()[$bundle] ?? $this->bundleParDefaut($etablissement, $bundle);
+    }
+
+    /** Module non désactivé pour toute l'installation (InstanceConfiguration), sans tenir compte des établissements. */
+    public function bundleActifPourInstance(string $bundle): bool
+    {
+        $bundle = \App\Security\UserPackageResolver::canonique($bundle);
+        if (in_array($bundle, ['auth', 'core'], true)) return true;
         $global = $this->em?->find(\App\Entity\InstanceConfiguration::class, 1)?->getBundles() ?? [];
-        if (($global[$bundle] ?? true) === false) return false;
-        return $etablissement->getBundles()[$bundle]
-            ?? ($etablissement->isPedagogique() || !in_array($bundle, self::MODULES_PEDAGOGIQUES, true));
+        return ($global[$bundle] ?? true) !== false;
+    }
+
+    /** Activation d'une application sans choix de l'établissement (la configuration commune n'est pas prise en compte). */
+    public function bundleParDefaut(Etablissement $etablissement, string $bundle): bool
+    {
+        return $etablissement->isPedagogique()
+            || !in_array(\App\Security\UserPackageResolver::canonique($bundle), self::MODULES_PEDAGOGIQUES, true);
     }
 
     public function gratificationMinimale(Etablissement $etablissement): float

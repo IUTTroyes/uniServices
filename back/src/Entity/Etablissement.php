@@ -125,7 +125,8 @@ class Etablissement
     /** Réglages reçus par Post/Patch, préparés (secrets) et validés par EtablissementProcessor ; jamais stockés tels quels. */
     #[Groups(['etablissement:write'])]
     #[SerializedName('settings')]
-    #[ApiProperty(securityPostDenormalize: "is_granted('SUPER_ADMIN')")]
+    // Super administrateur, ou administrateur de l'établissement hors URL et clés (EtablissementProcessor).
+    #[ApiProperty(securityPostDenormalize: "is_granted('ETABLISSEMENT_CONFIGURER', object)")]
     private ?array $settingsSaisis = null;
 
     #[ORM\Column(options: ['default' => true])]
@@ -141,7 +142,8 @@ class Etablissement
     /** Activation des modules propre à l'établissement ; contrôlée par EtablissementProcessor. */
     #[ORM\Column(type: 'json')]
     #[Groups(['etablissement:write'])]
-    #[ApiProperty(securityPostDenormalize: "is_granted('SUPER_ADMIN')")]
+    // Super administrateur, ou administrateur de l'établissement pour un module actif sur l'installation (EtablissementProcessor).
+    #[ApiProperty(securityPostDenormalize: "is_granted('ETABLISSEMENT_CONFIGURER', object)")]
     private array $bundles = [];
 
     public function getSettingsSaisis(): ?array { return $this->settingsSaisis; }
@@ -300,7 +302,7 @@ class Etablissement
     /** Paramètres exposés par l'API : les secrets sont remplacés par IntegrationCatalog::MASQUE. */
     #[Groups(['etablissement:read'])]
     #[\Symfony\Component\Serializer\Attribute\SerializedName('settings')]
-    #[\ApiPlatform\Metadata\ApiProperty(security: "is_granted('SUPER_ADMIN')")]
+    #[\ApiPlatform\Metadata\ApiProperty(security: "is_granted('ETABLISSEMENT_CONFIGURER', object)")]
     public function getSettingsPublics(): array
     {
         return \App\Organisation\IntegrationCatalog::masquer($this->getSettings());

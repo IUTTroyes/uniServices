@@ -2,7 +2,8 @@
 import { onMounted, ref, toRaw } from 'vue';
 import { ValidatedInput, validationRules, ListSkeleton } from '@components';
 import { useUsersStore } from '@stores/user_stores/userStore.js';
-import { getPersonnelsService, updateEvaluationService } from '@requests';
+import { getPersonnelsService } from '@requests';
+import { updateEvaluationService } from '@/service/evaluationService.js';
 import { EmptyState, ErrorState } from "@components";
 import DataTable from 'primevue/datatable';
 import Column from 'primevue/column';

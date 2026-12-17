@@ -40,6 +40,8 @@ use Symfony\Component\Validator\Validator\ValidatorInterface;
 /** Structures d'un établissement : écriture par les opérations API Platform, direction par la route dédiée. */
 final class OrganisationStructuresTest extends TestCase
 {
+    use ConteneurSecuriteTrait;
+
     private function processeur(ProcessorInterface $persist, ?ConstraintViolationList $erreurs = null): StructureWriteProcessor
     {
         $validator = $this->createMock(ValidatorInterface::class);
@@ -109,12 +111,13 @@ final class OrganisationStructuresTest extends TestCase
         (new StructureDeleteProcessor($remove))->process(new StructureDepartement(), new Delete());
     }
 
-    public function testOperationsReserveesAuSuperAdministrateur(): void
+    /** Structures et direction : contrôle ETABLISSEMENT_CONFIGURER sur l'établissement de la structure (voir EtablissementAdminTest). */
+    public function testOperationsReserveesALaConfiguration(): void
     {
         $attributes = (new \ReflectionClass(OrganisationStructuresController::class))->getAttributes(IsGranted::class);
-        self::assertContains('SUPER_ADMIN', array_map(fn ($a) => $a->newInstance()->attribute, $attributes));
-        $direction = (new \ReflectionMethod(StructureMembresController::class, 'direction'))->getAttributes(IsGranted::class);
-        self::assertSame('SUPER_ADMIN', $direction[0]->newInstance()->attribute);
+        self::assertNotContains('SUPER_ADMIN', array_map(fn ($a) => $a->newInstance()->attribute, $attributes));
+        $source = file_get_contents((new \ReflectionClass(StructureMembresController::class))->getFileName());
+        self::assertStringContainsString('denyAccessUnlessGranted(\\App\\Security\\EtablissementVoter::CONFIGURER, $structure->getEtablissement())', $source);
         self::assertFalse((new \ReflectionClass(OrganisationStructuresController::class))->hasMethod('enregistrer'));
     }
 
@@ -127,8 +130,14 @@ final class OrganisationStructuresTest extends TestCase
         $em->method('getRepository')->willReturn($repository);
         $em->method('find')->willReturnCallback(fn ($class, $id) => $class === StructureService::class ? $structure : ($personnels[$id] ?? null));
         $modules = new ModuleCatalog(array_fill_keys(array_keys(ModuleCatalog::MODULES), true));
-        $controleur = new StructureMembresController($em, new StructureMembres($em, new PermissionRegistry([new CorePermissionProvider()]), $modules), $this->createMock(UserEffectivePermissionService::class), $modules);
-        $controleur->setContainer(new Container());
+        $permissions = $this->createMock(UserEffectivePermissionService::class);
+        $permissions->method('isSuperAdmin')->willReturn(true);
+        $controleur = new StructureMembresController($em, new StructureMembres($em, new PermissionRegistry([new CorePermissionProvider()]), $modules), $permissions, $modules);
+        $voter = new class extends \Symfony\Component\Security\Core\Authorization\Voter\Voter {
+            protected function supports(string $a, mixed $s): bool { return true; }
+            protected function voteOnAttribute(string $a, mixed $s, \Symfony\Component\Security\Core\Authentication\Token\TokenInterface $t, ?\Symfony\Component\Security\Core\Authorization\Voter\Vote $v = null): bool { return true; }
+        };
+        $controleur->setContainer($this->conteneurSecurite((new Personnel())->setInstancePermissions(['SUPER_ADMIN']), [$voter], true));
         return $controleur;
     }
 

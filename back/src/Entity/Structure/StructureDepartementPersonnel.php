@@ -25,15 +25,17 @@ use Symfony\Component\Validator\Context\ExecutionContextInterface;
 #[ORM\Entity(repositoryClass: StructureDepartementPersonnelRepository::class)]
 #[ApiResource(
     operations: [
-        new Get(normalizationContext: ['groups' => ['departement_personnel:read']]),
-        new GetCollection(normalizationContext: ['groups' => ['departement_personnel:read']]),
+        // Affectations et rôles du personnel : jamais lisibles par un étudiant.
+        new Get(normalizationContext: ['groups' => ['departement_personnel:read']], security: "is_granted('CAN_VIEW_DEPT_PERSONNEL')"),
+        new GetCollection(normalizationContext: ['groups' => ['departement_personnel:read']], security: "is_granted('CAN_VIEW_DEPT_PERSONNEL')"),
         new GetCollection(
             uriTemplate: '/structure_departement_personnels/by_departement/{departementId}',
             uriVariables: [
                 'departementId' => new Link(fromClass: StructureDepartement::class, identifiers: ['id'], toProperty: 'departement')
             ],
             paginationEnabled: false,
-            normalizationContext: ['groups' => ['departement_personnel:read']]
+            normalizationContext: ['groups' => ['departement_personnel:read']],
+            security: "is_granted('CAN_VIEW_DEPT_PERSONNEL')",
         ),
         new Post(
             uriTemplate: '/structure_departement_personnels/{id}/change_departement',
@@ -47,12 +49,17 @@ use Symfony\Component\Validator\Context\ExecutionContextInterface;
         new Post(
             security: "is_granted('SUPER_ADMIN')",
             normalizationContext: ['groups' => ['departement_personnel:read']],
-            denormalizationContext: ['groups' => ['departement_personnel:write']]
+            denormalizationContext: ['groups' => ['departement_personnel:write']],
+            processor: \App\State\Processor\Structure\AffectationDepartementWriteProcessor::class,
         ),
+        // Super administrateur, ou ROLE_ETAB_ADMIN de l'établissement du département, avant et après dénormalisation ;
+        // AffectationDepartementWriteProcessor protège les rôles réservés au super administrateur.
         new Patch(
-            security: "is_granted('SUPER_ADMIN')",
+            security: "is_granted('SUPER_ADMIN') or (object.getDepartement() !== null and is_granted('ETABLISSEMENT_CONFIGURER', object.getDepartement().getEtablissement()))",
+            securityPostDenormalize: "is_granted('SUPER_ADMIN') or (object.getDepartement() !== null and is_granted('ETABLISSEMENT_CONFIGURER', object.getDepartement().getEtablissement()) and object.getPersonnel() === previous_object.getPersonnel())",
             normalizationContext: ['groups' => ['departement_personnel:read']],
-            denormalizationContext: ['groups' => ['departement_personnel:write']]
+            denormalizationContext: ['groups' => ['departement_personnel:write']],
+            processor: \App\State\Processor\Structure\AffectationDepartementWriteProcessor::class,
         ),
         new Delete(security: "is_granted('SUPER_ADMIN')")
     ],
@@ -196,12 +203,12 @@ class StructureDepartementPersonnel
 
     public function getPermissions(): array
     {
-        return array_values(array_diff($this->permissions ?? [], ['ROLE_PERSONNEL', 'ROLE_ETUDIANT']));
+        return array_values($this->permissions ?? []);
     }
 
     public function setPermissions(array $permissions): static
     {
-        $this->permissions = array_values(array_diff($permissions, ['ROLE_PERSONNEL', 'ROLE_ETUDIANT']));
+        $this->permissions = array_values($permissions);
 
         return $this;
     }

@@ -89,9 +89,15 @@ class QuestionnaireReglages
 
     public function estResponsableQualite(Personnel $user, ?StructureDepartement $departement): bool
     {
-        $id = $this->pour($departement)['responsable_qualite'];
+        return $departement !== null && $user->getId() !== null && self::responsableQualiteId($departement) === $user->getId();
+    }
 
-        return $departement !== null && $id !== null && $id === $user->getId();
+    /** Référent qualité désigné dans les réglages du département (lecture seule, sans service : voter, filtres de liste). */
+    public static function responsableQualiteId(?StructureDepartement $departement): ?int
+    {
+        $id = $departement?->getOpt()['questionnaire']['responsable_qualite'] ?? null;
+
+        return is_numeric($id) && (int) $id > 0 ? (int) $id : null;
     }
 
     /**

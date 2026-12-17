@@ -4,6 +4,7 @@ namespace IntranetBundle\Security\Voter;
 
 use App\Entity\Users\Etudiant;
 use App\Entity\Users\Personnel;
+use App\Security\CorePermissionProvider;
 use App\Security\UserEffectivePermissionService;
 use IntranetBundle\Entity\Etudiant\EtudiantAbsence;
 use IntranetBundle\Entity\Etudiant\EtudiantAbsenceJustificatif;
@@ -83,15 +84,13 @@ class AbsenceVoter extends Voter
     private function canViewAbsence(mixed $subject, Personnel|Etudiant $user): bool
     {
         if ($user instanceof Personnel) {
-            return $this->hasAnyRole($user, [
+            // Département de la ressource : ROLE_SCOLARITE (établissement) lit ceux de son établissement seulement.
+            return $this->effectivePermissionService->hasAnyPermissionForResource($user, [
                 'SUPER_ADMIN',
-                'ROLE_ADMIN',
+                ...CorePermissionProvider::ROLES_ADMINISTRATION_INTRANET,
                 'ROLE_SCOLARITE',
-                'ROLE_CHEF_DEPT',
-                'ROLE_ASSISTANT',
-                'ROLE_DIRECTEUR_ETUDES',
-                'ROLE_PERMANENT'
-            ]);
+                'ROLE_DIRECTEUR_ETUDES'
+            ], $subject) || $this->gereAbsencesDuDepartement($user, $subject);
         }
 
         // Un étudiant peut voir ses propres absences
@@ -110,15 +109,25 @@ class AbsenceVoter extends Voter
     {
         return $user instanceof Personnel && $subject instanceof EtudiantAbsence
             && $this->effectivePermissionService->hasAnyPermissionForResource($user, [
-                'ROLE_ADMIN', 'ROLE_SCOLARITE', 'ROLE_CHEF_DEPT', 'ROLE_DIRECTEUR_ETUDES', 'ROLE_PERMANENT',
+                ...CorePermissionProvider::ROLES_ADMINISTRATION_INTRANET, 'ROLE_DIRECTEUR_ETUDES', 'ROLE_ABSENCE',
             ], $subject);
+    }
+
+    /**
+     * Responsable des absences (ROLE_ABSENCE) : consulte et saisit les absences et justificatifs du département de la
+     * ressource uniquement ; la suppression reste à l'administration et à la scolarité.
+     */
+    private function gereAbsencesDuDepartement(Personnel $user, mixed $subject): bool
+    {
+        return ($subject instanceof EtudiantAbsence || $subject instanceof EtudiantAbsenceJustificatif)
+            && $this->effectivePermissionService->hasAnyPermissionForResource($user, ['ROLE_ABSENCE'], $subject);
     }
 
     private function canDeleteAbsence(mixed $subject, Personnel|Etudiant $user): bool
     {
         return $user instanceof Personnel && $subject instanceof EtudiantAbsence
             && $this->effectivePermissionService->hasAnyPermissionForResource(
-                $user, ['ROLE_ADMIN', 'ROLE_SCOLARITE'], $subject,
+                $user, [...CorePermissionProvider::ROLES_ADMINISTRATION_INTRANET], $subject,
             );
     }
 
@@ -127,14 +136,13 @@ class AbsenceVoter extends Voter
     private function canViewJustificatif(mixed $subject, Personnel|Etudiant $user): bool
     {
         if ($user instanceof Personnel) {
-            return $this->hasAnyRole($user, [
+            // Département de la ressource : ROLE_SCOLARITE (établissement) lit ceux de son établissement seulement.
+            return $this->effectivePermissionService->hasAnyPermissionForResource($user, [
                 'SUPER_ADMIN',
-                'ROLE_ADMIN',
+                ...CorePermissionProvider::ROLES_ADMINISTRATION_INTRANET,
                 'ROLE_SCOLARITE',
-                'ROLE_CHEF_DEPT',
-                'ROLE_ASSISTANT',
                 'ROLE_DIRECTEUR_ETUDES'
-            ]);
+            ], $subject) || $this->gereAbsencesDuDepartement($user, $subject);
         }
 
         // Un étudiant peut voir ses propres justificatifs
@@ -162,7 +170,7 @@ class AbsenceVoter extends Voter
 
         if ($user instanceof Personnel) {
             return $this->effectivePermissionService->hasAnyPermissionForResource($user, [
-                'ROLE_ADMIN', 'ROLE_SCOLARITE', 'ROLE_CHEF_DEPT', 'ROLE_DIRECTEUR_ETUDES',
+                ...CorePermissionProvider::ROLES_ADMINISTRATION_INTRANET, 'ROLE_DIRECTEUR_ETUDES', 'ROLE_ABSENCE',
             ], $subject);
         }
 
@@ -174,7 +182,7 @@ class AbsenceVoter extends Voter
     {
         return $user instanceof Personnel && $subject instanceof EtudiantAbsenceJustificatif
             && $this->effectivePermissionService->hasAnyPermissionForResource(
-                $user, ['ROLE_ADMIN', 'ROLE_SCOLARITE'], $subject,
+                $user, [...CorePermissionProvider::ROLES_ADMINISTRATION_INTRANET], $subject,
             );
     }
 }

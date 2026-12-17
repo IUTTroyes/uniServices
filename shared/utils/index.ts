@@ -6,7 +6,7 @@
 import { hasPermission, permissionDirective, registerPermissionDirective } from './permissions';
 
 // Status utilities
-import { getStatutColor, getStatutText } from './statuts';
+import { getStatutColor, getStatutText, CATEGORIES_PERSONNEL, getCategorieText, getCategorieColor } from './statuts';
 
 // Application utilities (manifest colors & badges)
 import {
@@ -27,6 +27,9 @@ export {
 export {
   getStatutColor,
   getStatutText,
+  CATEGORIES_PERSONNEL,
+  getCategorieText,
+  getCategorieColor,
 };
 
 // Applications

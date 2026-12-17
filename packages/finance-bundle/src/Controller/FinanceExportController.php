@@ -13,9 +13,10 @@ use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
 
 /**
- * Export Excel (HtmlToSpreadsheetBundle) du tableau des demandes d'achat.
- * Le client envoie les identifiants des lignes telles qu'affichées (filtres et tri appliqués) ; le serveur recharge
- * les demandes et n'exporte que celles que l'utilisateur a le droit de voir, dans l'ordre reçu.
+ * Export Excel (HtmlToSpreadsheetBundle) du tableau des demandes d'achat. Deux formes :
+ *  - {"criteres": {...}} : critères et tri du tableau paginé (FinanceTableauCriteres), toutes pages confondues ;
+ *  - {"ids": [...]} : identifiants dans l'ordre voulu.
+ * Seules les demandes que l'utilisateur a le droit de voir sont exportées, dans la limite de MAX_LIGNES.
  */
 #[\App\AnneeUniversitaire\ContexteAnnuel('independant', 'Identité, paramétrage partagé ou données sans année universitaire.')]
 class FinanceExportController extends AbstractController
@@ -25,6 +26,7 @@ class FinanceExportController extends AbstractController
     public function __construct(
         private readonly FinanceBonCommandeRepository $commandes,
         private readonly SpreadsheetRenderer $spreadsheetRenderer,
+        private readonly \FinanceBundle\Doctrine\FinanceTableauRequete $tableau,
     ) {
     }
 
@@ -34,9 +36,24 @@ class FinanceExportController extends AbstractController
         // Chaque demande exportée est autorisée par le voter local sur son département.
         $this->denyAccessUnlessGranted('IS_AUTHENTICATED_FULLY');
         $payload = json_decode((string) $request->getContent(), true);
+        if (\is_array($payload) && \is_array($payload['criteres'] ?? null)) {
+            $criteres = $payload['criteres'];
+            $criteres['order'] = \is_array($criteres['order'] ?? null) && $criteres['order'] !== [] ? $criteres['order'] : ['id' => 'desc'];
+            $qb = $this->tableau->creer($criteres);
+            $nombre = (int) (clone $qb)->select('COUNT(c.id)')->resetDQLPart('orderBy')->getQuery()->getSingleScalarResult();
+            if ($nombre > self::MAX_LIGNES) {
+                return new JsonResponse(['error' => sprintf('Export limité à %d demandes : précisez les filtres (%d demandes trouvées).', self::MAX_LIGNES, $nombre)], Response::HTTP_BAD_REQUEST);
+            }
+            $lignes = array_values(array_filter(
+                $qb->getQuery()->getResult(),
+                fn ($commande): bool => $commande instanceof FinanceBonCommande && $this->isGranted(FinanceVoter::BC_VOIR, $commande)
+            ));
+
+            return $this->rendre($lignes);
+        }
         $ids = \is_array($payload) && \is_array($payload['ids'] ?? null) ? $payload['ids'] : null;
         if ($ids === null) {
-            return new JsonResponse(['error' => 'Liste d\'identifiants attendue : {"ids": [1, 2, …]}.'], Response::HTTP_BAD_REQUEST);
+            return new JsonResponse(['error' => 'Critères ou identifiants attendus : {"criteres": {…}} ou {"ids": [1, 2, …]}.'], Response::HTTP_BAD_REQUEST);
         }
         $ids = array_values(array_unique(array_filter(array_map(
             static fn ($id): int => \is_int($id) || (\is_string($id) && ctype_digit($id)) ? (int) $id : 0,
@@ -58,6 +75,12 @@ class FinanceExportController extends AbstractController
             }
         }
 
+        return $this->rendre($lignes);
+    }
+
+    /** @param list<FinanceBonCommande> $lignes */
+    private function rendre(array $lignes): Response
+    {
         return $this->spreadsheetRenderer->renderFromTemplate(
             '@Finance/export/demandes.xlsx.twig',
             ['commandes' => $lignes, 'date' => new \DateTimeImmutable()],

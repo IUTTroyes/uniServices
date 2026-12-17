@@ -38,6 +38,12 @@ class AffectationsEnseignement
         return $this->source()?->personnels($enseignement, $annee) ?? [];
     }
 
+    /** Activité d'enseignement : au moins une affectation sur l'année universitaire active. */
+    public function aActiviteEnseignement(Personnel $personnel): bool
+    {
+        return $this->source()?->aAffectationActive($personnel) ?? false;
+    }
+
     public function enseignementDeProgression(EdtProgression $progression): ?ScolEnseignement
     {
         return $this->source()?->enseignementDeProgression($progression);

@@ -47,7 +47,6 @@ export default getBaseConfig(__dirname, "app", {
       { find: "@stores", replacement: path.resolve(rootDir, "shared/stores") },
       { find: "@utils", replacement: path.resolve(rootDir, "shared/utils") },
       { find: "@composables", replacement: path.resolve(rootDir, "shared/composables") },
-      { find: "@dialogs", replacement: path.resolve(rootDir, "shared/dialogs") },
       { find: "@common-images", replacement: path.resolve(rootDir, "shared/images") },
     ]
   },

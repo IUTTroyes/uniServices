@@ -1,6 +1,7 @@
 <script setup>
 import {ValidatedInput, validationRules} from "@components";
-import {getServicesService,createTicketService} from "@requests";
+import { getServicesService } from "@requests";
+import { createTicketService } from "@/service/ticketService.js";
 import {ref,onMounted,computed} from "vue";
 import {useRouter} from "vue-router";
 import CascadeSelect from 'primevue/cascadeselect';
@@ -148,9 +149,10 @@ onMounted(async()=>{
           label="Fichier"
           type="file"
           :rules="[]"
-          help-text="Ajouter un fichier"
+          help-text="PDF, Word, JPEG, PNG ou texte ; 5 fichiers de 2 Mo au plus"
           :multiple="true"
-          accept=".pdf,.doc,.docx,.jpd,.png,.jpeg,.txt"
+          :max-file-size="2 * 1024 * 1024"
+          accept=".pdf,.doc,.docx,.jpg,.jpeg,.png,.txt"
           class="w-full"
       />
     </div>

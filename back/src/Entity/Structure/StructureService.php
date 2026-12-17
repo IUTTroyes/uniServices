@@ -37,21 +37,23 @@ use Symfony\Component\Validator\Constraints as Assert;
         new Get(
             normalizationContext: ['groups' => ['service:light']],
         ),
-        // Gestion de la liste (Configuration du portail) : super administrateur uniquement.
+        // Gestion de la liste (Configuration) : super administrateur ou ROLE_ETAB_ADMIN de l'établissement du service.
         new Post(
             processor: StructureWriteProcessor::class,
             normalizationContext: ['groups' => ['service:light']],
             denormalizationContext: ['groups' => ['service:write']],
-            security: "is_granted('SUPER_ADMIN')",
+            security: "is_granted('CONFIGURATION_ACCES')",
+            securityPostDenormalize: "is_granted('ETABLISSEMENT_CONFIGURER', object.getEtablissement())",
         ),
         new Patch(
             processor: StructureWriteProcessor::class,
             normalizationContext: ['groups' => ['service:light']],
             denormalizationContext: ['groups' => ['service:write']],
-            security: "is_granted('SUPER_ADMIN')",
+            security: "is_granted('ETABLISSEMENT_CONFIGURER', object.getEtablissement())",
+            securityPostDenormalize: "is_granted('ETABLISSEMENT_CONFIGURER', object.getEtablissement())",
         ),
         new Delete(
-            security: "is_granted('SUPER_ADMIN')",
+            security: "is_granted('ETABLISSEMENT_CONFIGURER', object.getEtablissement())",
             processor: StructureDeleteProcessor::class,
         ),
     ]
@@ -62,7 +64,7 @@ class StructureService
 {
     #[ORM\ManyToOne(targetEntity: \App\Entity\Etablissement::class)]
     #[ORM\JoinColumn(nullable: false, onDelete: 'RESTRICT')]
-    #[\ApiPlatform\Metadata\ApiProperty(securityPostDenormalize: "is_granted('SUPER_ADMIN')")]
+    #[\ApiPlatform\Metadata\ApiProperty(securityPostDenormalize: "is_granted('ETABLISSEMENT_CONFIGURER', object.getEtablissement())")]
     #[Groups(['service:read', 'service:light', 'service:administration', 'service:write'])]
     private ?\App\Entity\Etablissement $etablissement = null;
 

@@ -3,8 +3,11 @@
 namespace App\Tests\Security;
 
 use ApiPlatform\Metadata\ApiResource;
+use ApiPlatform\Metadata\Get;
+use ApiPlatform\Metadata\GetCollection;
 use ApiPlatform\Metadata\Patch;
 use App\Entity\Structure\StructureDepartement;
+use App\Entity\Personnel\PersonnelEnseignantHrs;
 use App\Entity\Structure\StructureDepartementPersonnel;
 use App\Entity\Users\Etudiant;
 use App\Entity\Users\Personnel;
@@ -17,6 +20,7 @@ use FinanceBundle\Entity\FinanceBonCommande;
 use FinanceBundle\Security\FinanceAccess;
 use FinanceBundle\Security\FinancePermissionProvider;
 use FinanceBundle\Security\FinanceVoter;
+use IntranetBundle\Entity\Previsionnel\Previsionnel;
 use PHPUnit\Framework\TestCase;
 use QuestionnaireBundle\Entity\Questionnaires\Questionnaire;
 use QuestionnaireBundle\Security\QuestionnairePermissionProvider;
@@ -57,14 +61,29 @@ final class MergePermissionsTest extends TestCase
         return $user;
     }
 
+    /** ROLE_FINANCE_MANAGER porté par un service de l'établissement (le service financier), sans rôle de département. */
+    private function serviceFinancier(): Personnel
+    {
+        $etablissement = $this->a->getEtablissement();
+        $service = (new \App\Entity\Structure\StructureService())->setEtablissement($etablissement)->setLibelle('Service financier');
+        $rattachement = (new \App\Entity\Personnel\PersonnelEtablissement())->setEtablissement($etablissement);
+        $rattachement->addService((new \App\Entity\Personnel\PersonnelService())->setRattachement($rattachement)->setService($service)
+            ->setPermissions(['ROLE_FINANCE_MANAGER'])->setPackages(['finance']));
+        $user = new Personnel();
+        $rattachement->setPersonnel($user);
+        $user->addEtablissementPersonnel($rattachement);
+
+        return $user;
+    }
+
     public function testFinanceLeServiceFinancierCouvreToutEtablissementLesAutresRolesRestentParDepartement(): void
     {
         $voter = new FinanceVoter($this->permissions);
         $access = new FinanceAccess($this->permissions, $this->createMock(DepartmentPermissionChecker::class), $voter);
-        $user = $this->user(['ROLE_FINANCE_MANAGER']);
+        $user = $this->serviceFinancier();
         $a = (new FinanceBonCommande())->setDepartement($this->a);
-        $b = (new FinanceBonCommande())->setDepartement($this->b)->setResponsable($user);
-        // Gestionnaire (service financier) : toutes les demandes de l'établissement, quel que soit leur département.
+        $b = (new FinanceBonCommande())->setDepartement($this->b);
+        // Rôle sur un service (service financier) : toutes les demandes de l'établissement, quel que soit leur département.
         foreach ([FinanceVoter::MANAGE, FinanceVoter::BC_GERER, FinanceVoter::BC_MODIFIER, FinanceVoter::BC_SUPPRIMER] as $attribute) {
             self::assertTrue($voter->supportsAttribute($attribute));
             self::assertSame(VoterInterface::ACCESS_GRANTED, $voter->vote(new UsernamePasswordToken($user, 'main'), $a, [$attribute]));
@@ -72,6 +91,14 @@ final class MergePermissionsTest extends TestCase
         }
         self::assertTrue($access->peutVoir($user, $b));
         self::assertTrue($access->peutModifier($user, $b));
+
+        // Rôle sur un département : ce département seulement.
+        $gestionnaireA = $this->user(['ROLE_FINANCE_MANAGER']);
+        self::assertTrue($voter->allows(FinanceVoter::MANAGE, $a, $gestionnaireA));
+        self::assertTrue($access->peutVoir($gestionnaireA, $a));
+        foreach ([FinanceVoter::VIEW, FinanceVoter::MANAGE, FinanceVoter::BC_SUPPRIMER] as $attribute) {
+            self::assertFalse($voter->allows($attribute, $b, $gestionnaireA), $attribute);
+        }
 
         // Valideur et demandeur : limités à leur département.
         $valideur = $this->user(['ROLE_FINANCE_VALIDEUR']);
@@ -94,7 +121,8 @@ final class MergePermissionsTest extends TestCase
         $demandeur = $this->user(['ROLE_FINANCE_DEMANDEUR']);
         $sansRole = $this->user([], ['intranet']);
         $valideur = $this->user(['ROLE_FINANCE_VALIDEUR']);
-        $gestionnaire = $this->user(['ROLE_FINANCE_MANAGER']);
+        $gestionnaire = $this->serviceFinancier();
+        $gestionnaireDepartement = $this->user(['ROLE_FINANCE_MANAGER']);
         $commande = (new FinanceBonCommande())->setService($service)->setDemandeur($demandeur);
 
         self::assertTrue($voter->allows(FinanceVoter::BC_CREER, $commande, $demandeur));
@@ -103,6 +131,7 @@ final class MergePermissionsTest extends TestCase
         self::assertFalse($access->estValideur($valideur, $commande), 'un valideur de département n\'a pas d\'avis sur un service');
         self::assertFalse($access->peutVoir($valideur, $commande));
         self::assertTrue($access->peutVoir($gestionnaire, $commande));
+        self::assertFalse($access->peutVoir($gestionnaireDepartement, $commande), 'le gestionnaire d\'un département n\'instruit pas les demandes de service');
     }
 
     public function testProprieteFinanceSansRoleNeDonnePasDEcriture(): void
@@ -140,7 +169,7 @@ final class MergePermissionsTest extends TestCase
         self::assertFalse($voter->allows(QuestionnaireVoter::CAN_EDIT_QUESTIONNAIRE, $q, $user));
         self::assertFalse($voter->allows(QuestionnaireVoter::DELETE, $q, $user));
         // La direction du département voit les résultats sans gérer le questionnaire.
-        $chef = $this->user(['ROLE_CHEF_DEPT']);
+        $chef = $this->user(['ROLE_CHEF_DEPARTEMENT']);
         self::assertTrue($voter->allows(QuestionnaireVoter::SYNTHESE, $q, $chef));
         self::assertFalse($voter->allows(QuestionnaireVoter::MANAGE, $q, $chef));
         $gestionnaire = $this->user(['ROLE_QUESTIONNAIRE_MANAGER'], ['intranet', 'questionnaire']);
@@ -163,14 +192,18 @@ final class MergePermissionsTest extends TestCase
         self::assertTrue($voter->allows(StageVoter::STAGE_ETUDIANT_EDIT, $stage, $etudiant));
         self::assertFalse($voter->allows(StageVoter::STAGE_ETUDIANT_EDIT, $stage, new Etudiant()));
         self::assertFalse($voter->allows(StageVoter::STAGE_ETUDIANT_MANAGE, $stage, $etudiant));
-        self::assertTrue($voter->allows(StageVoter::STAGE_ETUDIANT_MANAGE, $stage, $this->user(['ROLE_CHEF_DEPT'])));
+        self::assertTrue($voter->allows(StageVoter::STAGE_ETUDIANT_MANAGE, $stage, $this->user(['ROLE_CHEF_DEPARTEMENT'])));
     }
 
-    public function testSuperAdminHorsDepartementActifConserveSesDroits(): void
+    public function testSuperAdminSeulementAuNiveauInstance(): void
     {
+        // SUPER_ADMIN enregistré sur une affectation de département n'a plus d'effet : il se donne au niveau instance.
         $user = $this->user([]);
         $user->addDepartementPersonnel((new StructureDepartementPersonnel())->setDepartement($this->b)
             ->setPermissions(['SUPER_ADMIN'])->setPackages(['intranet'])->setDefaut(false));
+        self::assertFalse((new FinanceVoter($this->permissions))->allows(FinanceVoter::BC_GERER, new FinanceBonCommande(), $user));
+        self::assertFalse((new QuestionnaireVoter($this->permissions))->allows(QuestionnaireVoter::MANAGE, new Questionnaire(), $user));
+        $user->setInstancePermissions(['SUPER_ADMIN']);
         self::assertTrue((new FinanceVoter($this->permissions))->allows(FinanceVoter::BC_GERER, new FinanceBonCommande(), $user));
         self::assertTrue((new QuestionnaireVoter($this->permissions))->allows(QuestionnaireVoter::MANAGE, new Questionnaire(), $user));
     }
@@ -230,10 +263,28 @@ final class MergePermissionsTest extends TestCase
             $this->createMock(\Doctrine\ORM\EntityManagerInterface::class), $security,
         );
         // La gestion est réservée au gestionnaire des questionnaires, et seulement dans son département.
-        self::assertFalse($voter->allows(QuestionnaireVoter::CAN_EDIT_QUESTIONNAIRE, (new Questionnaire())->setDepartement($this->a), $this->user(['ROLE_CHEF_DEPT'])));
+        self::assertFalse($voter->allows(QuestionnaireVoter::CAN_EDIT_QUESTIONNAIRE, (new Questionnaire())->setDepartement($this->a), $this->user(['ROLE_CHEF_DEPARTEMENT'])));
         self::assertTrue($voter->allows(QuestionnaireVoter::CAN_EDIT_QUESTIONNAIRE, (new Questionnaire())->setDepartement($this->a), $gestionnaire));
         self::assertFalse($voter->allows(QuestionnaireVoter::CAN_EDIT_QUESTIONNAIRE, $q, $gestionnaire));
         $this->expectException(\Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException::class);
         $processor->process(new \QuestionnaireBundle\Entity\Questionnaires\QuestionnaireSection(), new \ApiPlatform\Metadata\Post(), ['questionnaireId' => (string) $q->getUuid()]);
+    }
+
+    /** Audit du 16/12/2026 : ces lectures ne s'appuient plus sur le seul défaut « authentifié », ouvert aux étudiants. */
+    public function testLesLecturesDuPersonnelNeSontPasOuvertesAuxEtudiants(): void
+    {
+        foreach ([Personnel::class, StructureDepartementPersonnel::class, Previsionnel::class, PersonnelEnseignantHrs::class] as $class) {
+            $lectures = 0;
+            foreach ((new \ReflectionClass($class))->getAttributes(ApiResource::class) as $attribute) {
+                foreach ($attribute->newInstance()->getOperations() as $operation) {
+                    if ($operation instanceof Get || $operation instanceof GetCollection) {
+                        ++$lectures;
+                        self::assertNotNull($operation->getSecurity(), sprintf('%s %s', $class, $operation->getUriTemplate() ?? ''));
+                        self::assertStringNotContainsString('IS_AUTHENTICATED', $operation->getSecurity());
+                    }
+                }
+            }
+            self::assertGreaterThan(0, $lectures, $class);
+        }
     }
 }

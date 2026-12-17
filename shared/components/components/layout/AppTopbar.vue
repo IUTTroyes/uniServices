@@ -3,7 +3,8 @@ import { useLayout } from './composables/layout.js';
 import { computed, onMounted, onBeforeUnmount, ref, watch } from 'vue';
 import { AVAILABLE_ROLES } from "@utils/permissions";
 import Logo from '@components/components/Logo.vue';
-import { useAnneeUnivStore, useUsersStore } from "@stores";
+import { useUsersStore, useSecurity } from "@stores";
+import Tag from 'primevue/tag';
 import { useRoute, useRouter } from 'vue-router';
 import { tools } from '@config/uniServices.js';
 import { estInstalle } from '../../../utils/distribution.js';
@@ -13,10 +14,10 @@ import ApplicationBadge from '../Application/ApplicationBadge.vue';
 import NotificationBell from './NotificationBell.vue';
 import DepartementSelect from './DepartementSelect.vue';
 import EtablissementSelect from './EtablissementSelect.vue';
+import AnneeUniversitaireSelect from './AnneeUniversitaireSelect.vue';
 import { normalizeAppSlug } from '@utils';
 import { getMessagesNonLusService } from '@requests/messagerieService.js';
 
-const anneeUnivStore = useAnneeUnivStore();
 const userStore = useUsersStore();
 const route = useRoute();
 const router = useRouter();
@@ -47,20 +48,12 @@ onBeforeUnmount(() => {
   headerObserver?.disconnect();
   document.documentElement.style.removeProperty('--layout-header-height');
 });
-const anneesUniv = ref([]);
-const anneeItems = ref([
-  {
-    label: 'Années universitaires',
-    items: []
-  }
-]);
-const selectableRoles = AVAILABLE_ROLES.filter(role => !['SUPER_ADMIN', 'ROLE_SUPER_ADMIN'].includes(role.role));
+const selectableRoles = AVAILABLE_ROLES.filter(role => role.role !== 'SUPER_ADMIN');
 const selectedRoles = computed({
   get: () => userStore.temporaryRoles ?? [],
   set: roles => userStore.setTemporaryRoles(roles),
 });
 
-const selectedAnneeUniversitaire = ref(null);
 const unreadMessagesCount = ref(0);
 const messagerieInstallee = estInstalle('message');
 
@@ -78,58 +71,9 @@ const goToMessages = () => {
   router.push('/message');
 };
 
-onMounted(async () => {
-  selectedAnneeUniversitaire.value = localStorage.getItem('selectedAnneeUniv');
-  await fetchData();
-  await fetchUnreadMessages();
-});
+onMounted(fetchUnreadMessages);
 
-watch(() => userStore.user, async () => {
-  await fetchData();
-  await fetchUnreadMessages();
-});
-
-const fetchData = async () => {
-  try {
-    // Les données sont déjà récupérées par initializeAppData, donc on les utilise simplement
-    // Si anneesUniv est vide, on le récupère (solution de repli)
-    if (anneeUnivStore.anneesUniv.length === 0) {
-      await anneeUnivStore.getAllAnneesUniv();
-    }
-
-    // Préparer les années universitaires triées pour le menu déroulant
-    const sortedAnnees = anneeUnivStore.anneesUniv.map(annee => ({
-      id: annee.id,
-      label: annee.libelle,
-      isActif: annee.actif,
-      command: () => selectAnneeUniversitaire(annee),
-    })).sort((a, b) => b.label.localeCompare(a.label));
-    anneesUniv.value = sortedAnnees;
-    anneeItems.value[0].items = sortedAnnees;
-
-    // Gérer l'année universitaire sélectionnée
-    if (!selectedAnneeUniversitaire.value) {
-      // Si aucune année n'est sélectionnée dans l'état local, utiliser celle du store ou définir la première
-      if (anneeUnivStore.selectedAnneeUniv) {
-        selectedAnneeUniversitaire.value = anneeUnivStore.selectedAnneeUniv;
-      } else if (sortedAnnees.length > 0) {
-        await anneeUnivStore.setSelectedAnneeUniv(sortedAnnees[0]);
-        selectedAnneeUniversitaire.value = sortedAnnees[0];
-      }
-    } else {
-      // Analyser l'année sélectionnée depuis localStorage
-      selectedAnneeUniversitaire.value = JSON.parse(selectedAnneeUniversitaire.value);
-      // S'assurer qu'elle a une propriété label
-      if (selectedAnneeUniversitaire.value && selectedAnneeUniversitaire.value.libelle) {
-        selectedAnneeUniversitaire.value.label = selectedAnneeUniversitaire.value.libelle;
-      }
-    }
-
-  } catch (error) {
-    hasError.value = true;
-    console.error('Error fetching data:', error);
-  }
-};
+watch(() => userStore.user, fetchUnreadMessages);
 
 const props = defineProps({
   appName: {
@@ -146,8 +90,8 @@ const { onMenuToggle, toggleDarkMode, isDarkTheme } = useLayout();
 
 const search = ref('');
 
-const anneeMenu = ref();
 const toolsMenu = ref();
+const security = useSecurity();
 const profileMenu = ref();
 const deptMenu = ref();
 const rolesMenu = ref();
@@ -178,10 +122,9 @@ const profileItems = ref([
         label: 'Déconnexion',
         icon: 'pi pi-sign-out',
         command: () => {
-          localStorage.removeItem('token');
           localStorage.removeItem('selectedAnneeUniv');
-          document.cookie = 'token=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/;';
-          window.location.replace(`${window.location.origin}/?logout=true`);
+          // Invalide le refresh token et supprime les cookies côté serveur, puis redirige vers la connexion.
+          userStore.logout();
         }
       }
     ]
@@ -190,10 +133,6 @@ const profileItems = ref([
 
 const toggleProfileMenu = (event) => {
   profileMenu.value.toggle(event);
-};
-
-const toggleAnneeMenu = (event) => {
-  anneeMenu.value.toggle(event);
 };
 
 const toggleToolsMenu = (event) => {
@@ -227,7 +166,7 @@ const initiales = computed(() => {
 const isEnabled = (item) => {
   const userApps = (userStore.applications || []).map(normalizeAppSlug);
   const slug = normalizeAppSlug(item.urlSlug || item.name || item);
-  return slug === 'intranet' || userApps.includes(slug);
+  return userApps.includes(slug);
 };
 
 const activeTools = computed(() => {
@@ -236,18 +175,6 @@ const activeTools = computed(() => {
 
 // L'accès au simulateur dépend des droits réels, même pendant une simulation vide.
 const showRolesMenu = computed(() => userStore.isPersonnel && userStore.rolesActifs.includes('SUPER_ADMIN'));
-
-const selectAnneeUniversitaire = (annee) => {
-  // Passer l'objet annee original au store
-  // Le store gérera la définition correcte de la propriété isActif
-  anneeUnivStore.setSelectedAnneeUniv(annee);
-
-  // Mettre à jour la valeur locale selectedAnneeUniversitaire avec la valeur du store
-  selectedAnneeUniversitaire.value = anneeUnivStore.selectedAnneeUniv;
-
-  // recharger la page
-  window.location.reload();
-};
 </script>
 
 <template>
@@ -300,6 +227,8 @@ const selectAnneeUniversitaire = (annee) => {
             <template #item="{ item, props }">
               <a v-if="item.url && isEnabled(item)" :href="item.url" v-ripple v-bind="props.action" class="flex items-center w-full">
                 <ApplicationBadge :app="item.urlSlug || item" show-icon full-width />
+                <Tag v-if="security.isPackageDesactive(normalizeAppSlug(item.urlSlug || item.name))" value="Désactivé" severity="secondary"
+                  class="ml-2 shrink-0 text-[10px]" v-tooltip.left="'Module désactivé : visible car vous êtes super administrateur'" />
               </a>
             </template>
           </Menu>
@@ -384,12 +313,7 @@ const selectAnneeUniversitaire = (annee) => {
       <Menu ref="deptMenu" id="dept_menu" :model="deptItems" :popup="true" class="layout-department-menu" />
     </div>
     <PermissionGuard permission="isPersonnel">
-      <button type="button" class="layout-context-year" @click="toggleAnneeMenu"
-        aria-haspopup="true" aria-controls="annee_menu">
-        <i class="pi pi-calendar text-primary"></i>
-        <span>Année {{ selectedAnneeUniversitaire?.label }}</span>
-      </button>
-      <Menu ref="anneeMenu" id="annee_menu" :model="anneeItems" :popup="true" />
+      <AnneeUniversitaireSelect />
     </PermissionGuard>
   </section>
   </header>

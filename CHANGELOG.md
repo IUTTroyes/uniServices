@@ -1,5 +1,68 @@
 # Changelog
 
+## [0.17.0](https://github.com/IUTTroyes/uniServices/compare/v0.16.0...v0.17.0) (2026-12-17)
+
+
+### ✨ Fonctionnalités
+
+* **auth:** retirer un personnel d'un département depuis les droits et affectations ([#312](https://github.com/IUTTroyes/uniServices/issues/312)) ([d0f6e06](https://github.com/IUTTroyes/uniServices/commit/d0f6e06aabe76c50c53a032c57fbafde26c1cc64))
+
+
+### ♻️ Refactoring
+
+* **permissions:** accorder l'accès de base des modules sans rôle à cocher ([#310](https://github.com/IUTTroyes/uniServices/issues/310)) ([1b8bbe5](https://github.com/IUTTroyes/uniServices/commit/1b8bbe549ffc6e5dedf67c1f7ee35d419c887797))
+
+## [0.16.0](https://github.com/IUTTroyes/uniServices/compare/v0.15.1...v0.16.0) (2026-12-17)
+
+
+### ✨ Fonctionnalités
+
+* **auth:** retirer un personnel d'un département depuis les droits et affectations ([#309](https://github.com/IUTTroyes/uniServices/issues/309)) ([b8e5467](https://github.com/IUTTroyes/uniServices/commit/b8e54678ecce4ca0b0badc3994481ee2f7e6fd1f))
+
+
+### 🐛 Corrections
+
+* **auth:** pointer le lien de réinitialisation du mot de passe vers /app ([#306](https://github.com/IUTTroyes/uniServices/issues/306)) ([d6148b4](https://github.com/IUTTroyes/uniServices/commit/d6148b4f987f4b3ad63b3493ba9f29cb179fe26d))
+* **auth:** rétablir la déconnexion depuis la topbar ([#308](https://github.com/IUTTroyes/uniServices/issues/308)) ([2d88d64](https://github.com/IUTTroyes/uniServices/commit/2d88d64df865f7589c04943d953506b80740cb0f))
+* **MessageWidget:** adjust indentation and formatting for improved readability ([80fb1fd](https://github.com/IUTTroyes/uniServices/commit/80fb1fd7dec725427f57f0f0c88b726702dd4263))
+* **migrations:** ne créer personnel.categorie qu'une fois ([b01f954](https://github.com/IUTTroyes/uniServices/commit/b01f9549cdca3d7972cf8ab593b6c52272db302f))
+
+
+### 📚 Documentation
+
+* **readme:** mettre à jour l'installation, le processus de contribution, les tests et le déploiement ([d457897](https://github.com/IUTTroyes/uniServices/commit/d457897366b567bcfc820506f84db7f47741b312))
+* **readme:** retirer edt-bundle, qui n'existe plus ([5521bb3](https://github.com/IUTTroyes/uniServices/commit/5521bb3500453fdc92189217ab35921e28df02a3))
+
+## [0.15.1](https://github.com/IUTTroyes/uniServices/compare/v0.15.0...v0.15.1) (2026-12-17)
+
+
+### 🐛 Corrections
+
+* permissions et accès - gestion et application ([#301](https://github.com/IUTTroyes/uniServices/issues/301)) ([e15201c](https://github.com/IUTTroyes/uniServices/commit/e15201c5231b80b6b2b88fd6621c251aee6b8e9c))
+
+## [0.15.0](https://github.com/IUTTroyes/uniServices/compare/v0.14.1...v0.15.0) (2026-12-15)
+
+
+### ✨ Fonctionnalités
+
+* **departement:** add color attribute to department selection and update related components ([0e1e1d1](https://github.com/IUTTroyes/uniServices/commit/0e1e1d15bc53f3fcb852cdd1a0e124f0f34466c8))
+* **departement:** add color attribute to department selection and update related components ([1002abe](https://github.com/IUTTroyes/uniServices/commit/1002abe32167e61fbbfe21233aa6bff08b22f7c0))
+* enhance questionnaire and finance components with additional options and improved logic ([e4dc036](https://github.com/IUTTroyes/uniServices/commit/e4dc036c46e8f5023dd014c3358fee473d6038af))
+* **filter:** enhance absence filtering with student and group options ([eb63732](https://github.com/IUTTroyes/uniServices/commit/eb637327f724085ca6f977fb39965d346e46870b))
+* **layout:** année universitaire en Select dans la topbar ([#297](https://github.com/IUTTroyes/uniServices/issues/297)) ([1f62663](https://github.com/IUTTroyes/uniServices/commit/1f62663167691f2b0d79d34328065faffe03dfb6))
+* **layout:** année universitaire en Select dans la topbar ([#299](https://github.com/IUTTroyes/uniServices/issues/299)) ([dccf609](https://github.com/IUTTroyes/uniServices/commit/dccf609a586f83a7686feb92f6a52ae1022898e1))
+
+
+### 🐛 Corrections
+
+* **portail:** éviter le rechargement en boucle du sélecteur de département ([#290](https://github.com/IUTTroyes/uniServices/issues/290)) ([934dc37](https://github.com/IUTTroyes/uniServices/commit/934dc37ba57707ba295a3c0f37118b72f30e2a05))
+* suppression defineProps/Emits dans les imports ([4e97600](https://github.com/IUTTroyes/uniServices/commit/4e97600968d9e4be89ee9478abbbd20866b9a188))
+
+
+### ♻️ Refactoring
+
+* **bundles:** rendre le noyau indépendant des modules optionnels ([#293](https://github.com/IUTTroyes/uniServices/issues/293)) ([572b554](https://github.com/IUTTroyes/uniServices/commit/572b5544a407c66d41e33b6540baaa80fa1c150e))
+
 ## [0.14.1](https://github.com/IUTTroyes/uniServices/compare/v0.14.0...v0.14.1) (2026-12-10)
 
 

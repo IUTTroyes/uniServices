@@ -22,7 +22,8 @@ class EtudiantCountProvider implements ProviderInterface
         // mais on désactive la pagination pour tout compter
         $countOperation = (new GetCollection())
             ->withClass($operation->getClass())
-            ->withFilters($operation->getFilters() ?? []);
+            ->withFilters($operation->getFilters() ?? [])
+            ->withParameters($operation->getParameters() ?? []);
 
         $context['filters'] = $context['filters'] ?? [];
 

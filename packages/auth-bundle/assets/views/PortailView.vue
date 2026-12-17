@@ -1,11 +1,16 @@
 <script setup>
 import { computed, onMounted, ref, watch } from 'vue';
 import { useRouter, useRoute } from 'vue-router';
-import { TopbarComponent, WidgetCard, ListSkeleton, ErrorState, HeaderComponent, PermissionGuard, PortailEspaceSelect } from '@components';
+import { TopbarComponent, ListSkeleton, ErrorState, HeaderComponent, PermissionGuard } from '@components';
+import WidgetCard from '@/components/Dashboard/WidgetCard.vue';
+import PortailEspaceSelect from '@/components/Dashboard/PortailEspaceSelect.vue';
 import { getApplicationMeta, normalizeAppSlug } from '@utils';
 import { tools } from '@config/uniServices.js';
-import { getWidgetDataByCodeService, getActualitesService } from '@requests';
-import { useUsersStore, useAnneeUnivStore, useEtablissementStore, usePortailDashboardStore } from "@stores";
+import { getWidgetDataByCodeService } from '@requests';
+import { getActualitesService } from '@/service/siteIutService.js';
+import { useUsersStore, useAnneeUnivStore, useEtablissementStore, useSecurity } from "@stores";
+import Tag from 'primevue/tag';
+import { usePortailDashboardStore } from "@/stores/portailDashboardStore.js";
 import { formatDateLong } from "@helpers/date";
 import { estInstalle } from "@utils/distribution";
 import { hasPermission } from "@utils/permissions";
@@ -13,6 +18,7 @@ import { hasPermission } from "@utils/permissions";
 const router = useRouter();
 const route = useRoute();
 const userStore = useUsersStore();
+const security = useSecurity();
 const anneeUnivStore = useAnneeUnivStore();
 const date = new Date();
 const etablissementStore = useEtablissementStore();
@@ -177,11 +183,13 @@ watch(() => route.path, async (newPath, oldPath) => {
                   </span>
                   <span class="flex flex-col gap-1 min-w-0">
                     <span class="font-semibold text-sm">{{ bundle.name }}</span>
+                    <Tag v-if="security.isPackageDesactive(bundle.urlSlug)" value="Désactivé" severity="secondary" class="self-start text-[10px]"
+                      v-tooltip.bottom="'Module désactivé : visible car vous êtes super administrateur'" />
                   </span>
                   <i class="pi pi-arrow-right ml-auto shrink-0 text-muted-color text-xs" aria-hidden="true" />
                 </a>
 
-                <div v-if="userStore.isSuperAdmin" class="flex flex-col gap-4">
+                <div v-if="hasPermission('canAccessConfiguration')" class="flex flex-col gap-4">
                   <a @click="router.push('/configuration')" class="flex items-center gap-3 p-1.5 border rounded-md transition-colors duration-200 hover:bg-surface-400/20 hover:cursor-pointer">
               <span class="flex items-center justify-center shrink-0 w-10 h-10 border rounded-md text-lg bg-surface-100 text-surface-800" aria-hidden="true">
                 <i class="pi pi-cog" />

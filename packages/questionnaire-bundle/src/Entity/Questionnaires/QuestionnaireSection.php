@@ -2,6 +2,7 @@
 
 namespace QuestionnaireBundle\Entity\Questionnaires;
 
+use App\Extension\DepartementFacultatifInterface;
 use App\Extension\HorsAnneeInterface;
 use ApiPlatform\Metadata\ApiProperty;
 use ApiPlatform\Metadata\ApiResource;
@@ -27,8 +28,8 @@ use Symfony\Component\Uid\Uuid;
 #[ApiResource(
     uriTemplate: '/questionnaires/{questionnaireId}/questionnaire_sections',
     operations: [
-        // Accès défini par les règles locales ; invitations filtrées par DepartmentCollectionAccessExtension.
-        new GetCollection(normalizationContext: ['groups' => ['questionnaire_section:read']]),
+        // Personnels seulement ; sections des seuls questionnaires visibles (QuestionnaireCollectionAccessExtension).
+        new GetCollection(security: "is_granted('IS_PERSONNEL')", normalizationContext: ['groups' => ['questionnaire_section:read']]),
         // Le questionnaire parent (URL) et le droit de le gérer sont contrôlés par le processeur.
         new Post(security: "is_granted('IS_PERSONNEL')", read: false,
             normalizationContext: ['groups' => ['questionnaire_section:read']],
@@ -51,7 +52,7 @@ use Symfony\Component\Uid\Uuid;
     ]
 )]
 #[ORM\Index(name: 'idx_section_questionnaire_ordre', columns: ['questionnaire_id', 'sort_order'])]
-class QuestionnaireSection implements HorsAnneeInterface
+class QuestionnaireSection implements HorsAnneeInterface, DepartementFacultatifInterface
 {
     use OptionTrait;
 

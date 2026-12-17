@@ -295,7 +295,7 @@ final class DevGenerateStudentsCommand extends Command
             $etudiant->setPassword($hashedPassword);
 
             // Rôles et état
-            $etudiant->setRoles(['ROLE_ETUDIANT']);
+            $etudiant->setRoles([]);
             $etudiant->setPhotoName('noimage.png');
             $etudiant->setApplications(['Intranet']);
             $etudiant->setBoursier(random_int(1, 10) <= 2);

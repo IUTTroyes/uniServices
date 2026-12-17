@@ -16,6 +16,12 @@ final class IntegrationCatalog
 
     public const TYPES = ['booleen', 'choix_multiples', 'url', 'secret'];
 
+    /**
+     * Types de champ réservés au super administrateur : une URL ou un point d'accès (où partent les appels,
+     * avec une clé éventuellement héritée de la configuration commune) et une clé, un secret ou un jeton.
+     */
+    public const TYPES_SENSIBLES = ['url', 'secret'];
+
     public const DEFINITIONS = [
         'edusign' => [
             'libelle' => 'Edusign',
@@ -106,6 +112,37 @@ final class IntegrationCatalog
             }
         }
         return $chemins;
+    }
+
+    /** @return list<array{0: string, 1: string}> Chemins [intégration, champ] des URL et secrets (TYPES_SENSIBLES). */
+    public static function cheminsSensibles(): array
+    {
+        $chemins = [];
+        foreach (self::DEFINITIONS as $cle => $definition) {
+            foreach ($definition['champs'] as $nom => $champ) {
+                if (in_array($champ['type'], self::TYPES_SENSIBLES, true)) $chemins[] = [$cle, $nom];
+            }
+        }
+        return $chemins;
+    }
+
+    /**
+     * Chemins sensibles dont la surcharge diffère entre deux réglages stockés : valeur modifiée, ajoutée,
+     * ou retirée (retour à la valeur commune).
+     *
+     * @return list<string> « intégration.champ »
+     */
+    public static function sensiblesModifies(array $avant, array $apres): array
+    {
+        $modifies = [];
+        foreach (self::cheminsSensibles() as [$cle, $nom]) {
+            $existaitAvant = is_array($avant['integrations'][$cle] ?? null) && array_key_exists($nom, $avant['integrations'][$cle]);
+            $existeApres = is_array($apres['integrations'][$cle] ?? null) && array_key_exists($nom, $apres['integrations'][$cle]);
+            if ($existaitAvant !== $existeApres || ($existeApres && $avant['integrations'][$cle][$nom] !== $apres['integrations'][$cle][$nom])) {
+                $modifies[] = $cle.'.'.$nom;
+            }
+        }
+        return $modifies;
     }
 
     /** Remplace chaque secret défini par MASQUE : aucun secret ne quitte le serveur. */

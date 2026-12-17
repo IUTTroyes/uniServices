@@ -5,6 +5,7 @@ import Message from 'primevue/message';
 import Tag from 'primevue/tag';
 import { ValidatedInput, validationRules } from '@components';
 import { cloner, integrationField, setIntegrationValue } from '../organisationSettings';
+import { hasPermission } from '@utils/permissions';
 
 /**
  * Intégrations décrites par le serveur (IntegrationCatalog). Les secrets ne sont jamais renvoyés :
@@ -37,6 +38,9 @@ const saisirSecret = (integration, nom, valeur) => {
   const origine = (props.etablissement ?? props.organisation.instance)?.settings?.integrations?.[integration] ?? {};
   definir(integration, nom, Object.hasOwn(origine, nom) ? origine[nom] : undefined);
 };
+// URL et clés : réservées au super administrateur (lecture seule pour l'administrateur d'établissement, refus du serveur sinon).
+const superAdmin = hasPermission('isSuperAdmin');
+const verrouille = (def) => !superAdmin && (props.organisation.typesSensibles ?? ['url', 'secret']).includes(def.type);
 const options = (valeurs) => (valeurs ?? []).map(valeur => ({ label: valeur, value: valeur }));
 const valider = (integration, nom, resultat) => { invalides.value[`${integration}.${nom}`] = !resultat.isValid; };
 const formValide = computed(() => !Object.values(invalides.value).some(Boolean));
@@ -56,7 +60,10 @@ const enregistrer = () => { if (formValide.value) emit('enregistrer', { settings
         </div>
       </div>
       <div class="card-body flex flex-col gap-4">
-        <Message v-if="!organisation.chiffrementDisponible" severity="warn" :closable="false" icon="pi pi-exclamation-triangle" data-test="chiffrement-indisponible">
+        <Message v-if="!superAdmin" severity="info" :closable="false" icon="pi pi-lock">
+          Vous pouvez activer les intégrations et régler leurs options ; les URL et les clés API sont gérées par le super administrateur.
+        </Message>
+        <Message v-if="superAdmin && !organisation.chiffrementDisponible" severity="warn" :closable="false" icon="pi pi-exclamation-triangle" data-test="chiffrement-indisponible">
           <div class="flex flex-col gap-2">
             <strong>Saisie des clés API désactivée</strong>
             <p class="m-0">
@@ -82,11 +89,12 @@ const enregistrer = () => { if (formValide.value) emit('enregistrer', { settings
           <div v-for="(def, nom) in definition.champs" :key="nom" class="flex flex-col gap-2">
             <div class="flex flex-wrap items-center gap-2">
               <label :for="`integration-${cle}-${nom}`" class="font-medium">{{ def.libelle }}</label>
+              <Tag v-if="verrouille(def)" value="Super administrateur" severity="secondary" icon="pi pi-lock" />
               <template v-if="etablissement">
                 <Tag v-if="champ(cle, nom, def).herite" value="Valeur commune" severity="secondary" />
                 <template v-else>
                   <Tag value="Propre à l’établissement" severity="info" />
-                  <Button label="Revenir à la valeur commune" size="small" text @click="definir(cle, nom, undefined)" />
+                  <Button v-if="!verrouille(def)" label="Revenir à la valeur commune" size="small" text @click="definir(cle, nom, undefined)" />
                 </template>
               </template>
             </div>
@@ -95,16 +103,16 @@ const enregistrer = () => { if (formValide.value) emit('enregistrer', { settings
             <ValidatedInput v-else-if="def.type === 'choix_multiples'" type="multiselect" display="chip" :name="`integration-${cle}-${nom}`"
               :model-value="champ(cle, nom, def).valeur ?? []" :options="options(def.options)" @update:model-value="definir(cle, nom, $event)" />
             <ValidatedInput v-else-if="def.type === 'url'" :name="`integration-${cle}-${nom}`" :rules="[validationRules.urlOuLocal]"
-              :model-value="champ(cle, nom, def).valeur ?? ''" placeholder="https://"
+              :model-value="champ(cle, nom, def).valeur ?? ''" placeholder="https://" :disabled="verrouille(def)"
               @update:model-value="definir(cle, nom, $event)" @validation="r => valider(cle, nom, r)" />
             <template v-else-if="def.type === 'secret'">
               <div class="flex flex-wrap items-center gap-2">
                 <Tag v-if="secretDefini(champ(cle, nom, def).valeur) && !nouveauxSecrets[`${cle}.${nom}`]" :value="champ(cle, nom, def).herite ? 'Clé commune définie' : 'Clé définie'" severity="success" />
                 <Tag v-else-if="!champ(cle, nom, def).valeur" value="Aucune clé" severity="secondary" />
-                <ValidatedInput type="password" :name="`integration-${cle}-${nom}`" :model-value="nouveauxSecrets[`${cle}.${nom}`] ?? ''"
+                <ValidatedInput v-if="!verrouille(def)" type="password" :name="`integration-${cle}-${nom}`" :model-value="nouveauxSecrets[`${cle}.${nom}`] ?? ''"
                   placeholder="Saisir une nouvelle clé" :disabled="!organisation.chiffrementDisponible" :input-attrs="{ autocomplete: 'new-password' }"
                   input-class="" compact @update:model-value="saisirSecret(cle, nom, $event)" />
-                <Button v-if="champ(cle, nom, def).valeur && !champ(cle, nom, def).herite" label="Effacer la clé" size="small" severity="danger" text
+                <Button v-if="!verrouille(def) && champ(cle, nom, def).valeur && !champ(cle, nom, def).herite" label="Effacer la clé" size="small" severity="danger" text
                   @click="nouveauxSecrets[`${cle}.${nom}`] = ''; definir(cle, nom, null)" />
               </div>
               <small>La clé n’est jamais affichée. Elle est chiffrée avant d’être enregistrée.</small>

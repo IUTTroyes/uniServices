@@ -5,10 +5,7 @@ import {useEnseignementPage} from './useEnseignementPage';
 import { computed, ref, watch } from 'vue';
 import { useUsersStore } from '@stores';
 import EnseignementAvancementRepere from './EnseignementAvancementRepere.vue';
-import {
-  getAvancementsEnseignementService,
-  saveAvancementEnseignementService,
-} from '@requests';
+import { getAvancementsEnseignementService, saveAvancementEnseignementService } from '@/service/avancementEnseignementService.js';
 
 const props = defineProps({
   visible: Boolean,

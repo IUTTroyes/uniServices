@@ -177,8 +177,12 @@ final class MultiEtablissementApiTest extends TestCase
             'instance_permissions' => json_encode(['ROLE_PARCAUTO_MANAGER']),
         ], ['id' => $this->user->getId()]);
         $this->em->clear();
+        // Les rôles du parc automobile ne s'attribuent qu'à l'établissement : au niveau instance, ils sont ignorés.
+        $this->get('/api/parcauto?perimetre=instance', $this->a->getId(), 403);
+        $this->em->getConnection()->update('personnel', ['instance_permissions' => json_encode(['SUPER_ADMIN'])], ['id' => $this->user->getId()]);
+        $this->em->clear();
         $global = $this->get('/api/parcauto?perimetre=instance', $this->a->getId(), 200);
-        self::assertGreaterThanOrEqual(3, \count($global['vehicules']), 'Vue globale avec habilitation d’instance');
+        self::assertGreaterThanOrEqual(3, \count($global['vehicules']), 'Vue globale du super administrateur');
     }
 
     public function testDestinatairesDeMessagerieLimitesALEtablissementSelectionne(): void
@@ -191,7 +195,7 @@ final class MultiEtablissementApiTest extends TestCase
         foreach (['a' => $this->departement, 'b' => $departementB] as $cle => $departement) {
             $login = 'etu-'.$cle.'-'.bin2hex(random_bytes(3));
             $etudiants[$cle] = (new \App\Entity\Users\Etudiant())->setUsername($login)->setMailUniv($login.'@example.invalid')
-                ->setPrenom('Alice')->setNom(strtoupper($login))->setRoles(['ROLE_ETUDIANT'])->setBoursier(false)->setAnneeSortie(0);
+                ->setPrenom('Alice')->setNom(strtoupper($login))->setRoles([])->setBoursier(false)->setAnneeSortie(0);
             $scolarite = (new \App\Entity\Etudiant\EtudiantScolarite())->setEtudiant($etudiants[$cle])->setDepartement($departement)->setAnneeUniversitaire($annee);
             $scolarite->setActif(true);
             $etudiants[$cle]->addScolarite($scolarite);
@@ -226,7 +230,7 @@ final class MultiEtablissementApiTest extends TestCase
         foreach (['a1' => $this->departement, 'a2' => $departementA2, 'b' => $departementB] as $cle => $departement) {
             $login = 'etu-'.$cle.'-'.bin2hex(random_bytes(3));
             $etudiant = (new \App\Entity\Users\Etudiant())->setUsername($login)->setMailUniv($login.'@example.invalid')
-                ->setPrenom('Alice')->setNom(strtoupper($login))->setRoles(['ROLE_ETUDIANT'])->setBoursier(false)->setAnneeSortie(0);
+                ->setPrenom('Alice')->setNom(strtoupper($login))->setRoles([])->setBoursier(false)->setAnneeSortie(0);
             $scolarites[$cle] = (new \App\Entity\Etudiant\EtudiantScolarite())->setEtudiant($etudiant)->setDepartement($departement)->setAnneeUniversitaire($annee);
             $scolarites[$cle]->setActif(true);
             $etudiant->addScolarite($scolarites[$cle]);
@@ -242,6 +246,64 @@ final class MultiEtablissementApiTest extends TestCase
         self::assertContains($scolarites['a2']->getId(), $ids, 'Plusieurs départements de l’établissement habilité');
         self::assertNotContains($scolarites['b']->getId(), $ids, 'Aucune scolarité d’un autre établissement');
         $this->get('/api/etudiant_scolarites/'.$scolarites['b']->getId(), $this->a->getId(), 404, annee: $annee->getId());
+    }
+
+    public function testSuperAdministrateurSansAucuneAffectation(): void
+    {
+        $login = 'super-admin-'.bin2hex(random_bytes(3));
+        $this->user = (new Personnel())->setUsername($login)->setNom('Admin')->setPrenom('Super')->setMailUniv($login.'@example.invalid')
+            ->setInstancePermissions(['SUPER_ADMIN']);
+        $this->em->persist($this->user);
+        $this->em->flush();
+
+        $sansContexte = $this->get('/api/me/security-context', null, 200);
+        self::assertContains('SUPER_ADMIN', $sansContexte['permissions']);
+        self::assertContains('SUPER_ADMIN', $sansContexte['user']['roles']);
+        self::assertContains('intranet', $sansContexte['packages']);
+
+        // Département choisi dans la barre de contexte, sans affectation : le serveur le retient et garde SUPER_ADMIN.
+        $avecDepartement = $this->get('/api/me/security-context', $this->a->getId(), 200, $this->departement->getId());
+        self::assertSame($this->departement->getId(), $avecDepartement['currentDepartment']['id'] ?? null);
+        self::assertContains($this->departement->getId(), array_column($avecDepartement['departments'], 'id'));
+        self::assertContains('SUPER_ADMIN', $avecDepartement['permissions']);
+
+        $contexte = $this->get('/api/organisation/contexte', null, 200);
+        self::assertContains($this->a->getId(), array_column($contexte['etablissements'], 'id'));
+        $this->get('/api/organisation/administration', $this->a->getId(), 200);
+    }
+
+    public function testModuleDesactiveRefuseSaufAuSuperAdministrateur(): void
+    {
+        // B est administratif : l'intranet y est désactivé par défaut.
+        $this->a->setBundles(['helpdesk' => false]);
+        $annee = (new \App\Entity\Structure\StructureAnneeUniversitaire())->setLibelle('2026/2027')->setAnnee(2026)->setActif(true);
+        $this->em->persist($annee);
+        $this->em->flush();
+        $securiteA = $this->get('/api/me/security-context', $this->a->getId(), 200);
+        self::assertNotContains('helpdesk', $securiteA['packages']);
+        self::assertSame([], $securiteA['packagesDesactives'], 'Indicateur réservé au super administrateur');
+        $this->get('/api/edt_events', $this->b->getId(), 403, annee: $annee->getId());
+        $this->get('/api/helpdesk_tickets', $this->a->getId(), 403);
+
+        $this->em->getConnection()->update('personnel', ['instance_permissions' => json_encode(['SUPER_ADMIN'])], ['id' => $this->user->getId()]);
+        $this->em->clear();
+        $securite = $this->get('/api/me/security-context', $this->b->getId(), 200);
+        self::assertContains('intranet', $securite['packages'], 'Limite de l’établissement ignorée pour le super administrateur');
+        self::assertContains('intranet', $securite['packagesDesactives'], 'Module signalé comme désactivé pour B');
+        self::assertContains('helpdesk', $this->get('/api/me/security-context', $this->a->getId(), 200)['packagesDesactives']);
+        $this->get('/api/edt_events', $this->b->getId(), 200, annee: $annee->getId());
+        $this->get('/api/helpdesk_tickets', $this->a->getId(), 200);
+
+        // Un module désactivé pour toute l'installation reste accessible au super administrateur.
+        $instance = $this->em->find(\App\Entity\InstanceConfiguration::class, 1);
+        if ($instance === null) {
+            $instance = new \App\Entity\InstanceConfiguration();
+            $this->em->persist($instance);
+        }
+        $instance->setBundles(['helpdesk' => false]);
+        $this->em->flush();
+        self::assertContains('helpdesk', $this->get('/api/me/security-context', $this->a->getId(), 200)['packages']);
+        $this->get('/api/helpdesk_tickets', $this->a->getId(), 200);
     }
 
     public function testEcritureDepuisUnAutreEtablissementRefusee(): void

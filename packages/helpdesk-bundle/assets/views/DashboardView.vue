@@ -4,7 +4,7 @@ import { formatDateLong } from "@helpers/date.js";
 import { useUsersStore } from "@stores";
 import TicketMessageCard from "@/components/TicketMessageCard.vue";
 import { useRouter } from 'vue-router';
-import { getTicketsService } from '@requests';
+import { getTicketsService } from '@/service/ticketService.js';
 import AccordeonMessages from "@/components/AccordeonMessages.vue";
 import { HeaderComponent, Kpi, Card, EmptyState, ErrorState, ListSkeleton, ActionButtonVertical } from "@components";
 

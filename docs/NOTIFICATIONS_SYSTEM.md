@@ -232,7 +232,7 @@ Rien à faire pour qu'un package alimente la cloche : elle est déjà dans la ba
 - **Store** : `useNotificationStore()` (`@stores/notificationStore`) — `compter()`, `charger()`, `marquerLue()`, `toutLire()`.
 - **Liens** : `cheminRouteur(url)` convertit `/app/xxx` en chemin du routeur (monté sous `/app/`) et renvoie `null` pour tout
   ce qui n'est pas interne.
-- **Préférences** : la page est partagée (`@components/pages/NotificationPreferences.vue`) ; un package ne crée **pas** son
+- **Préférences** : la page est commune à tous les packages et portée par le portail (`packages/auth-bundle/assets/views/NotificationPreferences.vue`) ; un package ne crée **pas** son
   propre écran, ses types apparaissent automatiquement sous son nom.
 
 ## Tester

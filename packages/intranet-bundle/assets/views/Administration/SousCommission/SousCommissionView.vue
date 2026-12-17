@@ -532,31 +532,31 @@ watch([departementId, selectedAnneeUnivId], async () => {
 
     <ErrorState v-if="erreurChargement" :message="erreurChargement" />
     <ListSkeleton v-else-if="isLoadingCommission" />
-
-    <section v-if="commissionData && !isLoadingCommission" class="card space-y-4">
-      <p v-if="estValidee" class="font-medium">
-        Résultats validés — révision {{ commissionData.validation.revision?.numero }} par
-        {{ commissionData.validation.revision?.validePar.prenom }} {{ commissionData.validation.revision?.validePar.nom }}.
-      </p>
-      <p v-else>Résultats provisoires calculés depuis les notes courantes. La validation arrête les résultats de tout le semestre.</p>
-      <Message v-if="commissionData.erreurs?.length" severity="warn">
-        <p>Validation impossible tant que ces points ne sont pas résolus :</p>
-        <ul class="list-disc pl-5"><li v-for="erreur in commissionData.erreurs" :key="erreur">{{ erreur }}</li></ul>
-      </Message>
-      <div class="flex flex-wrap gap-3">
-        <Button v-if="!estValidee" label="Valider le semestre" icon="pi pi-check" :disabled="saving || !commissionData.rows.length || !!commissionData.erreurs?.length" @click="validationDialog = true" />
-        <Button v-else label="Rouvrir la sous-commission" severity="warn" icon="pi pi-lock-open" :disabled="saving" @click="reouvertureDialog = true" />
-        <Button label="Historique des validations" severity="secondary" :loading="saving" @click="voirHistorique" />
-      </div>
-      <table v-if="estValidee" class="w-full text-sm">
-        <thead><tr><th class="text-left">Étudiant</th><th>Proposition calculée</th><th>Décision du jury</th><th>Motif</th></tr></thead>
-        <tbody><tr v-for="row in filteredRows" :key="row.scolariteSemestreId">
-          <td>{{ row.nom }} {{ row.prenom }}</td><td class="text-center">{{ row.decisionLibelle }}</td>
-          <td class="text-center">{{ row.decisionJury ? 'Validé' : 'Non validé' }}</td><td>{{ row.motifJury || '—' }}</td>
-        </tr></tbody>
-      </table>
-    </section>
     <template v-else-if="commissionData">
+      <section class="card space-y-4">
+        <p v-if="estValidee" class="font-medium">
+          Résultats validés — révision {{ commissionData.validation.revision?.numero }} par
+          {{ commissionData.validation.revision?.validePar.prenom }} {{ commissionData.validation.revision?.validePar.nom }}.
+        </p>
+        <p v-else>Résultats provisoires calculés depuis les notes courantes. La validation arrête les résultats de tout le semestre.</p>
+        <Message v-if="commissionData.erreurs?.length" severity="warn">
+          <p>Validation impossible tant que ces points ne sont pas résolus :</p>
+          <ul class="list-disc pl-5"><li v-for="erreur in commissionData.erreurs" :key="erreur">{{ erreur }}</li></ul>
+        </Message>
+        <div class="flex flex-wrap gap-3">
+          <Button v-if="!estValidee" label="Valider le semestre" icon="pi pi-check" :disabled="saving || !commissionData.rows.length || !!commissionData.erreurs?.length" @click="validationDialog = true" />
+          <Button v-else label="Rouvrir la sous-commission" severity="warn" icon="pi pi-lock-open" :disabled="saving" @click="reouvertureDialog = true" />
+          <Button label="Historique des validations" severity="secondary" :loading="saving" @click="voirHistorique" />
+        </div>
+        <table v-if="estValidee" class="w-full text-sm">
+          <thead><tr><th class="text-left">Étudiant</th><th>Proposition calculée</th><th>Décision du jury</th><th>Motif</th></tr></thead>
+          <tbody><tr v-for="row in filteredRows" :key="row.scolariteSemestreId">
+            <td>{{ row.nom }} {{ row.prenom }}</td><td class="text-center">{{ row.decisionLibelle }}</td>
+            <td class="text-center">{{ row.decisionJury ? 'Validé' : 'Non validé' }}</td><td>{{ row.motifJury || '—' }}</td>
+          </tr></tbody>
+        </table>
+      </section>
+
       <div v-if="!commissionData.rows.length" class="card p-8 rounded-xl border border-surface-200 dark:border-surface-800 bg-surface-0 dark:bg-surface-900 text-center text-surface-500">
         <i class="pi pi-info-circle text-2xl mb-2"></i>
         <p>Aucun étudiant ou aucune moyenne trouvée pour ce semestre.</p>
