@@ -3,9 +3,14 @@
  * À tenir synchronisé avec docs/ROLES_ET_ACCES.md et les providers de rôles (*PermissionProvider.php).
  */
 
+import { getApplicationMeta } from './applicationColors';
+
+const nom = (application) => getApplicationMeta(application).name;
+const icone = (application) => getApplicationMeta(application).icon;
+
 export const PRINCIPES = [
     { icone: 'pi pi-building', titre: 'Un rôle vaut pour un département', texte: 'Vos rôles sont attribués par département, par service ou pour tout l\'établissement. Un rôle donné dans un autre département ne vous donne rien ici, sauf cas précisé (finances). Enseignant et BIATSS ne s\'attribuent pas : ils découlent de votre catégorie et de votre prévisionnel.' },
-    { icone: 'pi pi-th-large', titre: 'Un module doit être actif', texte: 'Un rôle n\'a d\'effet que si le module correspondant (finances, stages, helpdesk, questionnaires, portfolio) est activé sur votre affectation.' },
+    { icone: 'pi pi-th-large', titre: 'Un module doit être actif', texte: `Un rôle n'a d'effet que si le module correspondant (${['finance', 'stage', 'helpdesk', 'questionnaire', 'unifolio'].map(nom).join(', ')}) est activé sur votre affectation.` },
     { icone: 'pi pi-sync', titre: 'Département actif', texte: 'Le portail travaille dans un département à la fois (sélecteur en haut de page). Changez-le pour voir ce que vous pouvez faire ailleurs.' },
     { icone: 'pi pi-lock', titre: 'Le serveur décide', texte: 'Un bouton absent signifie que l\'action vous est refusée. Pour obtenir un droit, demandez-le au chef de votre département ou à l\'administrateur de l\'établissement.' },
 ];
@@ -14,11 +19,11 @@ export const GROUPES = [
     { id: 'direction', titre: 'Direction et administration', icone: 'pi pi-shield' },
     { id: 'scolarite', titre: 'Scolarité et enseignement', icone: 'pi pi-book' },
     { id: 'services', titre: 'Services et référents', icone: 'pi pi-users' },
-    { id: 'finance', titre: 'Finances (demandes d\'achat)', icone: 'pi pi-wallet' },
-    { id: 'stages', titre: 'Stages', icone: 'pi pi-briefcase' },
-    { id: 'helpdesk', titre: 'Helpdesk', icone: 'pi pi-ticket' },
-    { id: 'questionnaires', titre: 'Questionnaires', icone: 'pi pi-list-check' },
-    { id: 'portfolio', titre: 'Portfolio', icone: 'pi pi-folder-open' },
+    { id: 'finance', titre: `${nom('finance')} (demandes d'achat)`, icone: icone('finance') },
+    { id: 'stages', titre: nom('stage'), icone: icone('stage') },
+    { id: 'helpdesk', titre: nom('helpdesk'), icone: icone('helpdesk') },
+    { id: 'questionnaires', titre: nom('questionnaire'), icone: icone('questionnaire') },
+    { id: 'portfolio', titre: nom('unifolio'), icone: icone('unifolio') },
     { id: 'parcauto', titre: 'Parc automobile', icone: 'pi pi-car' },
 ];
 
@@ -57,9 +62,9 @@ export const ROLES = [
     { groupe: 'stages', role: 'ROLE_STAGE_MANAGER', libelle: 'Responsable des stages', portee: 'Département ou établissement', permet: 'Gère périodes, dossiers, avenants et soutenances de son département.' },
 
     { groupe: 'helpdesk', role: 'ROLE_HELPDESK_AGENT', libelle: 'Agent de support', portee: 'Département, service ou établissement', permet: 'Traite les tickets. Tout compte connecté peut créer un ticket.' },
-    { groupe: 'helpdesk', role: 'ROLE_HELPDESK_ADMIN', libelle: 'Administrateur Helpdesk', portee: 'Département, service ou établissement', permet: 'Administre le helpdesk (inclut le rôle d\'agent).' },
+    { groupe: 'helpdesk', role: 'ROLE_HELPDESK_ADMIN', libelle: `Administrateur ${nom('helpdesk')}`, portee: 'Département, service ou établissement', permet: `Administre ${nom('helpdesk')} (inclut le rôle d'agent).` },
 
-    { groupe: 'questionnaires', role: 'ROLE_QUESTIONNAIRE_MANAGER', libelle: 'Administrateur Questionnaires', portee: 'Département ou établissement', permet: 'Seul rôle qui crée, modifie, publie et supprime les questionnaires, et en consulte les résultats.' },
+    { groupe: 'questionnaires', role: 'ROLE_QUESTIONNAIRE_MANAGER', libelle: `Administrateur ${nom('questionnaire')}`, portee: 'Département ou établissement', permet: 'Seul rôle qui crée, modifie, publie et supprime les questionnaires, et en consulte les résultats.' },
 
     { groupe: 'portfolio', role: 'ROLE_REFERENT_PORTFOLIO', libelle: 'Référent Portfolio', portee: 'Département ou établissement', permet: 'Pilote les campagnes et les modèles de portfolio.' },
     { groupe: 'portfolio', role: 'ROLE_PORTFOLIO_CORRECTOR', libelle: 'Correcteur de portfolios', portee: 'Département ou établissement', permet: 'Évalue les portfolios.' },
@@ -111,7 +116,7 @@ export const MATRICE = [
     { domaine: 'APC (référentiels)', valeurs: ['●', '—', '●', '—', '●', '—', '—'] },
     { domaine: 'Prévisionnel', valeurs: ['●', '●', '●', '—', '●', '—', 'ses heures'] },
     { domaine: 'Plans de cours', valeurs: ['●', '●', '●', '—', '●', '—', 'les siens'] },
-    { domaine: 'Questionnaires (résultats)', valeurs: ['○', '○', '○ ses diplômes', '—', '—', '—', '—'] },
+    { domaine: `${nom('questionnaire')} (résultats)`, valeurs: ['○', '○', '○ ses diplômes', '—', '—', '—', '—'] },
     { domaine: 'Documents', valeurs: ['●', '—', '—', '—', '—', '—', '—'] },
     { domaine: 'Actualités du département', valeurs: ['●', '—', '—', '—', '●', '—', '—'] },
 ];
@@ -125,7 +130,7 @@ export const RESERVE_SUPER_ADMIN = [
 ];
 
 export const POINTS_VIGILANCE = [
-    'Le rôle « Gestionnaire » du module Finances, même donné dans un seul département, ouvre toutes les demandes de l\'établissement : à réserver à l\'équipe financière.',
+    `Le rôle « Gestionnaire » du module ${nom('finance')}, même donné dans un seul département, ouvre toutes les demandes de l'établissement : à réserver à l'équipe financière.`,
     'Un rôle n\'agit que si le module est actif sur l\'affectation : vérifier les packages en cas de « droit manquant ».',
     '« Heures du prévisionnel (HRS) » et « service financier » (demandes d\'achat) sont deux notions distinctes.',
     'Le super administrateur ne s\'attribue qu\'au niveau de l\'instance ; chaque rôle ne s\'attribue qu\'aux niveaux indiqués dans sa portée.',

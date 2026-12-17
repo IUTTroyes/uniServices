@@ -251,8 +251,8 @@ Ce catalogue reprend une à une les `PermissionDefinition` des providers : 34 r�
 | `ROLE_STAGE_VIEW` | Voir les stages | stages | — | Accordé par défaut avec le module, non attribuable | Dépt | Lecture des stages du département. |
 | `ROLE_STAGE_MANAGER` | Responsable des stages | stages | `ROLE_STAGE_VIEW` | Département, établissement | Dépt de la ressource | Périodes, dossiers, avenants, soutenances du département. |
 | `ROLE_HELPDESK_AGENT` | Agent de support | helpdesk | — | Département, service, établissement | Établissement, service ou dépt | Traite les tickets de son périmètre. |
-| `ROLE_HELPDESK_ADMIN` | Administrateur Helpdesk | helpdesk | `ROLE_HELPDESK_AGENT` | Département, service, établissement | Idem | Administration du helpdesk. |
-| `ROLE_QUESTIONNAIRE_MANAGER` | Administrateur Questionnaires | questionnaire | — | Département, établissement | Dépt | Seul rôle qui crée, modifie, publie et supprime les questionnaires du département ; consulte les résultats. |
+| `ROLE_HELPDESK_ADMIN` | Administrateur UniTicket | helpdesk | `ROLE_HELPDESK_AGENT` | Département, service, établissement | Idem | Administration du helpdesk. |
+| `ROLE_QUESTIONNAIRE_MANAGER` | Administrateur UniQualité | questionnaire | — | Département, établissement | Dépt | Seul rôle qui crée, modifie, publie et supprime les questionnaires du département ; consulte les résultats. |
 | `ROLE_REFERENT_PORTFOLIO` | Référent Portfolio | unifolio | — | Département, établissement | Dépt | Campagnes, modèles, grilles, évaluations. |
 | `ROLE_PORTFOLIO_CORRECTOR` | Correcteur de portfolios | unifolio | — | Département, établissement | Dépt | Évalue les portfolios. |
 | `ROLE_PORTFOLIO_PUBLISHER` | Responsable publication | unifolio | — | Département, établissement | Dépt | Publie les portfolios. |
@@ -309,8 +309,8 @@ Imputation : une demande est imputée à un **département** (rempli d'après la
 | Heures (HRS) | ● | ● | ○ | — | ● | — |
 | Plans de cours | ● | ● | ● | — | ● | — |
 | Progression EDT | ● | ● | — | — | ● | — |
-| Questionnaires (résultats) | ○ | ○ | ○ ses diplômes | — | — | — |
-| Stages | ● | — | — | — | — | — |
+| UniQualité (résultats) | ○ | ○ | ○ ses diplômes | — | — | — |
+| UniStages | ● | — | — | — | — | — |
 | Documents du département | ● | — | — | — | — | — |
 | Actualités du département | ● | — | — | — | ● | — |
 

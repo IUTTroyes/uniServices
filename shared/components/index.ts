@@ -29,6 +29,7 @@ import EmptyState from './components/EmptyState.vue'
 import Alert from './components/Alert.vue'
 import QuickActionCard from './components/QuickActionCard.vue'
 import ActionButtonVertical from './components/ActionButtonVertical.vue'
+import UniLogo from "./components/Brand/UniLogo.vue";
 
 
 // Form validation components
@@ -74,6 +75,7 @@ export {
   registerWidgetComponent,
   resolveWidgetComponent,
   widgetRegistry,
+  UniLogo,
 
   // Form validation exports
   FormValidator,

@@ -13,7 +13,7 @@ vi.mock('@images/logo/logo_intranet_iut_troyes.svg', () => ({
 describe('message manifest', () => {
   it('defines the bundle name and branding', () => {
     expect(manifest.name).toBe('message');
-    expect(getApplicationMeta(manifest.name).primaryColor).toBe('cyan');
+    expect(getApplicationMeta(manifest.name).primaryColor).toBe('uni-message');
   });
 
   it('exposes routes with correct paths and permissions', () => {
