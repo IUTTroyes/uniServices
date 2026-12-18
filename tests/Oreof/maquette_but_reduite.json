@@ -1,0 +1,169 @@
+{
+ "id": "1168",
+ "ects": 60,
+ "elements": [
+  {
+   "typeNiveau": "semestre",
+   "ordre": 1,
+   "ects": 30,
+   "elements": [
+    {
+     "typeNiveau": "ue",
+     "ordre": 1,
+     "libelleOrdre": "UE 1.1 (Réaliser)",
+     "libelle": "Réaliser",
+     "ects": 5,
+     "elements": [
+      {
+       "typeNiveau": "ec",
+       "ordre": 1,
+       "nature_ec": "Ressource",
+       "sigle": "R1.01",
+       "libelle": "Libellé R1.01",
+       "ects": 42,
+       "description": "d",
+       "objectifs": "o",
+       "volumes": {
+        "CM": {
+         "presentiel": 2,
+         "distanciel": 0
+        },
+        "TD": {
+         "presentiel": 10,
+         "distanciel": 0
+        },
+        "TP": {
+         "presentiel": 4.5,
+         "distanciel": 0
+        },
+        "autonomie": 0
+       },
+       "competences": [
+        {
+         "code": "AC11.03",
+         "libelle": "x"
+        }
+       ],
+       "mccc": {
+        "evaluations": [
+         {
+          "ordre": 1,
+          "type": "examen",
+          "poids": 100
+         }
+        ]
+       }
+      },
+      {
+       "typeNiveau": "ec",
+       "ordre": 2,
+       "nature_ec": "SAE",
+       "sigle": "SAÉ 1.01",
+       "libelle": "Libellé SAÉ 1.01",
+       "ects": 40,
+       "description": "d",
+       "objectifs": "o",
+       "volumes": {
+        "CM": {
+         "presentiel": 2,
+         "distanciel": 0
+        },
+        "TD": {
+         "presentiel": 10,
+         "distanciel": 0
+        },
+        "TP": {
+         "presentiel": 4.5,
+         "distanciel": 0
+        },
+        "autonomie": 0
+       },
+       "competences": []
+      }
+     ]
+    },
+    {
+     "typeNiveau": "ue",
+     "ordre": 2,
+     "libelleOrdre": "UE 1.2 (Optimiser)",
+     "libelle": "Optimiser",
+     "ects": 5,
+     "elements": [
+      {
+       "typeNiveau": "ec",
+       "ordre": 1,
+       "nature_ec": "Ressource",
+       "sigle": "R1.01",
+       "libelle": "Libellé R1.01",
+       "ects": 24,
+       "description": "d",
+       "objectifs": "o",
+       "volumes": {
+        "CM": {
+         "presentiel": 2,
+         "distanciel": 0
+        },
+        "TD": {
+         "presentiel": 10,
+         "distanciel": 0
+        },
+        "TP": {
+         "presentiel": 4.5,
+         "distanciel": 0
+        },
+        "autonomie": 0
+       },
+       "competences": []
+      },
+      {
+       "typeNiveau": "bizarre",
+       "libelleNiveau": "??"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "typeNiveau": "semestre",
+   "ordre": 2,
+   "ects": 30,
+   "elements": [
+    {
+     "typeNiveau": "ue",
+     "ordre": 1,
+     "libelleOrdre": "UE 2.1 (Réaliser)",
+     "libelle": "Réaliser",
+     "ects": 5,
+     "elements": [
+      {
+       "typeNiveau": "ec",
+       "ordre": 1,
+       "nature_ec": "Ressource",
+       "sigle": "R2.01",
+       "libelle": "Libellé R2.01",
+       "ects": 12,
+       "description": "d",
+       "objectifs": "o",
+       "volumes": {
+        "CM": {
+         "presentiel": 2,
+         "distanciel": 0
+        },
+        "TD": {
+         "presentiel": 10,
+         "distanciel": 0
+        },
+        "TP": {
+         "presentiel": 4.5,
+         "distanciel": 0
+        },
+        "autonomie": 0
+       },
+       "competences": []
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

@@ -168,10 +168,6 @@ class StructureDiplome implements TimestampableInterface
     #[Groups(['diplome:detail', 'maquette:detail'])]
     private ?ApcParcours $parcours = null;
 
-    #[ORM\Column(nullable: true)]
-    #[Groups(['diplome:detail'])]
-    private ?int $cleOreof = null;
-
     /**
      * @var Collection<int, PersonnelEnseignantHrs>
      */
@@ -473,18 +469,6 @@ class StructureDiplome implements TimestampableInterface
     public function setParcours(?ApcParcours $parcours): static
     {
         $this->parcours = $parcours;
-
-        return $this;
-    }
-
-    public function getCleOreof(): ?int
-    {
-        return $this->cleOreof;
-    }
-
-    public function setCleOreof(?int $cleOreof): static
-    {
-        $this->cleOreof = $cleOreof;
 
         return $this;
     }

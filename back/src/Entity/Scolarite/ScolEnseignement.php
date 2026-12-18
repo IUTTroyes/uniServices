@@ -92,6 +92,17 @@ class ScolEnseignement
     #[Groups(['enseignement:detail'])]
     private array $opt = [];
 
+    /**
+     * Modalités de contrôle des connaissances et des compétences (MCCC), telles que publiées par ORéOF.
+     * Structure volontairement libre : le niveau de détail dépend du type de diplôme (BUT, licence, master…).
+     * Null = non renseignées (la synchro ORéOF ne l'écrase alors pas).
+     *
+     * @var array<string, mixed>|list<mixed>|null
+     */
+    #[ORM\Column(type: Types::JSON, nullable: true)]
+    #[Groups(['enseignement:detail', 'maquette:detail'])]
+    private ?array $mccc = null;
+
     #[ORM\Column(length: 20, nullable: true)]
     #[Groups(['maquette:detail', 'enseignement:detail', 'previsionnel:read', 'previsionnel_semestre:read', 'previsionnel_personnel:read', 'enseignement_ue:read', 'edt_event:read:agenda', 'evaluation:init', 'enseignement:dashboard'])]
     private ?string $codeEnseignement = null;
@@ -312,6 +323,20 @@ class ScolEnseignement
         $resolver->setAllowedTypes('TD', 'array');
         $resolver->setAllowedTypes('TP', 'array');
         $resolver->setAllowedTypes('Projet', 'array');
+    }
+
+    /** @return array<string, mixed>|list<mixed>|null */
+    public function getMccc(): ?array
+    {
+        return $this->mccc;
+    }
+
+    /** @param array<string, mixed>|list<mixed>|null $mccc */
+    public function setMccc(?array $mccc): static
+    {
+        $this->mccc = $mccc;
+
+        return $this;
     }
 
     public function setOpt(array $opt): static

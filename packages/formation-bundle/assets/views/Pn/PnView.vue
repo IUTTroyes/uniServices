@@ -1,10 +1,10 @@
 <script setup>
 import { estInstalle } from '@utils/distribution'
-import { onMounted, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { useAnneeUnivStore, useUsersStore } from '@stores'
-import { EmptyState, ErrorState, SimpleSkeleton, ListSkeleton, PermissionGuard, HeaderComponent, ValidatedInput } from '@components'
+import { EmptyState, ErrorState, SimpleSkeleton, ListSkeleton, PermissionGuard, HeaderComponent, ValidatedInput, Kpi } from '@components'
 import { getDiplomesService, deleteAnneeService, deletePnService, deleteDiplomeService, deleteSemestreService, deleteUeService, deleteEnseignementUeService } from '@requests'
-import { synchronisationProgrameOreofService } from '@/service/oreofService.ts'
+import { getOffreOreofService, synchronisationProgrameOreofService } from '@/service/oreofService.ts'
 import FicheRessource from '../../components/Pn/FicheRessource.vue'
 import FicheSae from '../../components/Pn/FicheSae.vue'
 import FicheMatiere from '../../components/Pn/FicheMatiere.vue'
@@ -20,7 +20,22 @@ const diplomes = ref([])
 const selectedDiplome = ref(null)
 const anneeUniversitaire = ref(null)
 const pn = ref(null)
-const oreofId = ref(687)
+const oreofId = ref(null)
+const offreOreof = ref([])
+const isLoadingOffre = ref(false)
+const isSynchro = ref(false)
+const rapportOreof = ref(null)
+
+const ELEMENTS_RAPPORT = {
+  pn: 'PN', annees: 'Années', semestres: 'Semestres', ues: 'UE', enseignements: 'Enseignements', liens: 'Liens enseignement/UE',
+}
+
+const lignesRapportOreof = computed(() => Object.entries(ELEMENTS_RAPPORT).map(([cle, libelle]) => ({
+  libelle,
+  ...(rapportOreof.value?.compteurs?.[cle] ?? { crees: 0, maj: 0, inchanges: 0 }),
+})))
+
+const totalRapportOreof = (cle) => lignesRapportOreof.value.reduce((somme, ligne) => somme + ligne[cle], 0)
 
 const hasError = ref(false)
 
@@ -40,20 +55,46 @@ onMounted(async () => {
   }
 })
 
-const synchroniserOreof = async () => {
+const ouvrirSynchroOreof = async () => {
+  rapportOreof.value = null
+  oreofId.value = pn.value?.cleOreof ?? null
+  visibleDialogOreof.value = true
+  isLoadingOffre.value = true
   try {
-    isLoadingDiplomes.value = true
-    const params = {
-      selectedDiplome: selectedDiplome.value.id,
-      anneeUniversitaire: anneeUnivStore.anneeUniv.id,
-      oreofId: oreofId.value,
+    offreOreof.value = (await getOffreOreofService(selectedDiplome.value.id))
+        .map(p => ({ ...p, label: `${p.formation} — ${p.parcours}` }))
+    // ORéOF duplique les parcours chaque année : on propose celui qui descend du parcours du PN le plus récent déjà associé.
+    if (!oreofId.value) {
+      const precedent = (selectedDiplome.value.pns ?? [])
+          .filter(p => p.cleOreof && p.id !== pn.value?.id)
+          .sort((a, b) => (b.anneePublication ?? 0) - (a.anneePublication ?? 0))[0]
+      oreofId.value = offreOreof.value.find(p => precedent && p.idPrecedent === precedent.cleOreof)?.id ?? null
     }
-    synchronisationProgrameOreofService(params)
-
   } catch (error) {
-    console.error('Erreur lors du chargement des diplomes:', error)
-    hasError.value = true
+    offreOreof.value = []
   } finally {
+    isLoadingOffre.value = false
+  }
+}
+
+/** simulation = true : rien n'est enregistré, le rapport montre ce qui serait fait. */
+const synchroniserOreof = async (simulation) => {
+  isSynchro.value = true
+  try {
+    rapportOreof.value = await synchronisationProgrameOreofService({
+      selectedDiplome: selectedDiplome.value.id,
+      oreofId: oreofId.value,
+      simulation,
+    })
+    if (!simulation) {
+      const id = selectedDiplome.value.id
+      await getDiplomes(departementId.value)
+      changeDiplome(diplomes.value.find(d => d.id === id) ?? diplomes.value[0])
+    }
+  } catch (error) {
+    console.error('Erreur lors de la synchronisation ORéOF:', error)
+  } finally {
+    isSynchro.value = false
   }
 }
 
@@ -216,7 +257,7 @@ const deleteObject = async (objectType, id) => {
           <div class="text-xl font-bold">{{ selectedDiplome?.parcours?.display ?? `Aucun parcours renseigné` }}</div>
           <Button
               v-if="estInstalle('intranet')"
-              @click="visibleDialogOreof = true"
+              @click="ouvrirSynchroOreof"
               label="Synchronisation depuis ORéOF"
               icon="pi pi-refresh"/>
         </div>
@@ -435,25 +476,66 @@ const deleteObject = async (objectType, id) => {
       <div>Synchronisation ORéOF</div>
     </template>
     <div class="flex flex-col gap-4">
-      <div>
-        <ValidatedInput v-model="oreofId" name="oreofId" label="Id ORéOF associé" placeholder="Saisir l'id ORéOF" compact />
-        <a
-            v-if="oreofId"
-            :href="`https://www.oreof.fr/formation/${oreofId}`"
-            target="_blank"
-            class="ml-2 text-primary-500 underline"
-        >
-          Voir la formation ORéOF
-        </a>
+      <div class="text-muted-color">
+        Importe la maquette validée (CFVU) du parcours ORéOF dans le PN de l'année sélectionnée.
+        Relancer la synchronisation met à jour sans créer de doublon ; rien n'est supprimé.
+      </div>
+      <Select v-model="oreofId" :options="offreOreof" option-label="label" option-value="id" filter
+              :loading="isLoadingOffre" placeholder="Choisir le parcours ORéOF" class="w-full"/>
+
+      <div class="flex gap-2">
+        <Button label="Simuler" icon="pi pi-eye" severity="secondary" :loading="isSynchro"
+                :disabled="!oreofId" @click="synchroniserOreof(true)"/>
+        <Button label="Synchroniser" icon="pi pi-check" :loading="isSynchro"
+                :disabled="!oreofId" @click="synchroniserOreof(false)"/>
       </div>
 
-      <Button
-          label="Valider la synchronisation"
-          icon="pi pi-check"
-          class="mt-4"
-          @click="synchroniserOreof"
-          :disabled="!oreofId"
-      />
+      <template v-if="rapportOreof">
+        <Message :severity="rapportOreof.simulation ? 'info' : 'success'" :closable="false" icon="pi pi-info-circle">
+          {{ rapportOreof.simulation
+            ? 'Simulation : rien n\'a été enregistré. Lancez « Synchroniser » pour appliquer ces changements.'
+            : 'Synchronisation enregistrée.' }}
+        </Message>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <Kpi label="Créés" :value="totalRapportOreof('crees')" icon="pi pi-plus-circle" color="emerald"/>
+          <Kpi label="Mis à jour" :value="totalRapportOreof('maj')" icon="pi pi-pencil" color="amber"/>
+          <Kpi label="Inchangés" :value="totalRapportOreof('inchanges')" icon="pi pi-check-circle" color="blue"/>
+        </div>
+
+        <DataTable :value="lignesRapportOreof" size="small" stripedRows>
+          <Column field="libelle" header="Élément"/>
+          <Column header="Créés" class="text-center">
+            <template #body="{ data }">
+              <Tag :value="data.crees" :severity="data.crees ? 'success' : 'secondary'"/>
+            </template>
+          </Column>
+          <Column header="Mis à jour" class="text-center">
+            <template #body="{ data }">
+              <Tag :value="data.maj" :severity="data.maj ? 'warn' : 'secondary'"/>
+            </template>
+          </Column>
+          <Column header="Inchangés" class="text-center">
+            <template #body="{ data }">
+              <Tag :value="data.inchanges" severity="secondary"/>
+            </template>
+          </Column>
+        </DataTable>
+
+        <Message v-if="rapportOreof.absentsOreof.length" severity="warn" :closable="false">
+          <div class="font-bold mb-2">Présents dans UniServices mais absents d'ORéOF (conservés, à vérifier)</div>
+          <div class="flex flex-wrap gap-2">
+            <Tag v-for="code in rapportOreof.absentsOreof" :key="code" :value="code" severity="warn"/>
+          </div>
+        </Message>
+
+        <Message v-if="rapportOreof.avertissements.length" severity="secondary" :closable="false">
+          <div class="font-bold mb-2">Points d'attention ({{ rapportOreof.avertissements.length }})</div>
+          <ul class="list-disc pl-6">
+            <li v-for="a in rapportOreof.avertissements" :key="a">{{ a }}</li>
+          </ul>
+        </Message>
+      </template>
     </div>
   </Dialog>
 
