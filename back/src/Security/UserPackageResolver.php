@@ -49,7 +49,7 @@ class UserPackageResolver
         $etablissement = $this->contexte?->courant();
         if ($this->permissions->isSuperAdmin($user)) {
             // Le super administrateur a tous les modules, même désactivés pour l'établissement ou l'installation.
-            return $this->normaliser(['auth', 'intranet', 'finance', 'helpdesk', 'parcauto', 'questionnaire', 'unifolio', 'stage', 'documents', 'message']);
+            return $this->normaliser(['auth', 'formation', 'intranet', 'finance', 'helpdesk', 'parcauto', 'questionnaire', 'unifolio', 'stage', 'documents', 'message']);
         }
         $brutes = $user->getInstancePackages();
         $assignment = $this->permissions->getActiveDepartementPersonnel($user);
