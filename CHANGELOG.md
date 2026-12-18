@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.18.0](https://github.com/IUTTroyes/uniServices/compare/v0.17.0...v0.18.0) (2026-12-18)
+
+
+### ✨ Fonctionnalités
+
+* isolation des packages et UniFolio autonome ([#282](https://github.com/IUTTroyes/uniServices/issues/282)) ([3804b0d](https://github.com/IUTTroyes/uniServices/commit/3804b0d8aedfa32bdfbd08538a053c7488392a9a))
+
+
+### 🐛 Corrections
+
+* **auth:** garder les rôles d'un super administrateur sans département ([#315](https://github.com/IUTTroyes/uniServices/issues/315)) ([290f4a6](https://github.com/IUTTroyes/uniServices/commit/290f4a6d87b226067e9addbd6744ed27b63ced55))
+* **configuration:** enregistrer les applications d'un établissement ([#313](https://github.com/IUTTroyes/uniServices/issues/313)) ([4df6cc1](https://github.com/IUTTroyes/uniServices/commit/4df6cc1c122244e361f5ccd077e8b9e8e8cd9696))
+* **permissions:** appliquer les modules désactivés et en exempter le super administrateur ([#316](https://github.com/IUTTroyes/uniServices/issues/316)) ([c4d586d](https://github.com/IUTTroyes/uniServices/commit/c4d586df8c8d5dabd99bbb691ebfe27c97334348))
+
 ## [0.17.0](https://github.com/IUTTroyes/uniServices/compare/v0.16.0...v0.17.0) (2026-12-17)
 
 
