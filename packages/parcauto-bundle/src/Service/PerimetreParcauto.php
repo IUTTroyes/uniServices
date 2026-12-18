@@ -12,9 +12,14 @@ use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\Component\Security\Core\Exception\AccessDeniedException;
 
-final class PerimetreParcauto
+final class PerimetreParcauto implements \App\Extension\PerimetreGlobalInterface
 {
     public function __construct(private ContexteEtablissement $contexte, private Security $security, private UserEffectivePermissionService $permissions, private EntityManagerInterface $em, private RequestStack $requests) {}
+
+    public function module(): string
+    {
+        return 'parcauto';
+    }
 
     public function global(): bool
     {

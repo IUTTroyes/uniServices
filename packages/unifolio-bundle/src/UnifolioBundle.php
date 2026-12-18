@@ -2,11 +2,12 @@
 
 namespace UnifolioBundle;
 
-use App\Bundle\ModuleBundle;
+use Symfony\Component\HttpKernel\Bundle\Bundle;
 
-/** Services, entités, templates et routes : voir App\Bundle\ModuleBundle. */
-class UnifolioBundle extends ModuleBundle
+class UnifolioBundle extends Bundle
 {
-    /** Templates appelés sans espace de noms (ex. emails/…). */
-    protected bool $templatesGlobaux = true;
+    public function getPath(): string
+    {
+        return \dirname(__DIR__);
+    }
 }

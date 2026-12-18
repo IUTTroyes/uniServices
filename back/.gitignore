@@ -18,3 +18,4 @@ phpstan.dist.neon
 ###< phpstan/phpstan ###
 
 .idea/
+

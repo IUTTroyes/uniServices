@@ -51,13 +51,9 @@ final class OrganisationQueryExtension implements QueryCollectionExtensionInterf
             \App\Doctrine\PerimetreEnseignement::contraindre($qb, $root, $path, $etablissement->getId());
             return;
         }
-        $national = $class === \UnifolioBundle\Entity\PortfolioModele::class;
+        $national = is_a($class, \App\Extension\DisponibleSansDepartementInterface::class, true);
         // Questionnaire d'établissement (sans département) et sa structure : rattachés à l'instance, pas à un département.
-        $sansDepartement = in_array($class, [
-            \QuestionnaireBundle\Entity\Questionnaires\Questionnaire::class,
-            \QuestionnaireBundle\Entity\Questionnaires\QuestionnaireSection::class,
-            \QuestionnaireBundle\Entity\Questionnaires\QuestionnaireQuestion::class,
-        ], true);
+        $sansDepartement = is_a($class, \App\Extension\DepartementFacultatifInterface::class, true);
         [$sub, $aliases] = \App\Doctrine\SousRequetePerimetre::chemin($qb, $class, $path, 'organisation', $sansDepartement);
         $parameter = $names->generateParameterName('organisation');
         $sub->andWhere($aliases[$path].'.id = :'.$parameter);

@@ -16,16 +16,16 @@ use App\Entity\Users\Personnel;
 use App\Security\CorePermissionProvider;
 use App\Security\PermissionRegistry;
 use App\Security\PermissionResolver;
-use App\Security\PostVoter;
 use App\Security\UserEffectivePermissionService;
 use IntranetBundle\Entity\Etudiant\EtudiantAbsence;
 use IntranetBundle\Entity\Etudiant\EtudiantAbsenceJustificatif;
 use Doctrine\DBAL\DriverManager;
 use Doctrine\ORM\EntityManager;
 use Doctrine\ORM\ORMSetup;
-use IntranetBundle\Doctrine\AssociationsNoyauListener;
+use IntranetBundle\Doctrine\AbsenceAccessExtension;
 use IntranetBundle\Doctrine\PrevisionnelCollectionAccessExtension;
 use IntranetBundle\Entity\Previsionnel\Previsionnel;
+use IntranetBundle\Security\Voter\AbsenceVoter;
 use PHPUnit\Framework\TestCase;
 use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\Security\Core\Authentication\Token\UsernamePasswordToken;
@@ -36,14 +36,14 @@ final class AbsenceRoleTest extends TestCase
 {
     private StructureDepartement $deptA;
     private StructureDepartement $deptB;
-    private PostVoter $voter;
+    private AbsenceVoter $voter;
 
     protected function setUp(): void
     {
         $etablissement = new Etablissement();
         $this->deptA = (new StructureDepartement())->setEtablissement($etablissement);
         $this->deptB = (new StructureDepartement())->setEtablissement($etablissement);
-        $this->voter = new PostVoter(new UserEffectivePermissionService(new PermissionResolver(new PermissionRegistry([new CorePermissionProvider()]))));
+        $this->voter = new AbsenceVoter(new UserEffectivePermissionService(new PermissionResolver(new PermissionRegistry([new CorePermissionProvider()]))));
     }
 
     private function inscription(StructureDepartement $departement): EtudiantScolariteSemestre
@@ -68,11 +68,11 @@ final class AbsenceRoleTest extends TestCase
         $user = $this->responsable();
         $absenceA = (new EtudiantAbsence())->setScolariteSemestre($this->inscription($this->deptA));
         $absenceB = (new EtudiantAbsence())->setScolariteSemestre($this->inscription($this->deptB));
-        self::assertTrue($this->accorde($user, PostVoter::CAN_VIEW_ABSENCE, $absenceA));
-        self::assertTrue($this->accorde($user, PostVoter::CAN_EDIT_ABSENCE, $absenceA));
-        self::assertFalse($this->accorde($user, PostVoter::CAN_DELETE_ABSENCE, $absenceA));
-        self::assertFalse($this->accorde($user, PostVoter::CAN_VIEW_ABSENCE, $absenceB));
-        self::assertFalse($this->accorde($user, PostVoter::CAN_EDIT_ABSENCE, $absenceB));
+        self::assertTrue($this->accorde($user, AbsenceVoter::CAN_VIEW_ABSENCE, $absenceA));
+        self::assertTrue($this->accorde($user, AbsenceVoter::CAN_EDIT_ABSENCE, $absenceA));
+        self::assertFalse($this->accorde($user, AbsenceVoter::CAN_DELETE_ABSENCE, $absenceA));
+        self::assertFalse($this->accorde($user, AbsenceVoter::CAN_VIEW_ABSENCE, $absenceB));
+        self::assertFalse($this->accorde($user, AbsenceVoter::CAN_EDIT_ABSENCE, $absenceB));
     }
 
     public function testJustificatifsDeSonDepartementSansSuppression(): void
@@ -80,11 +80,11 @@ final class AbsenceRoleTest extends TestCase
         $user = $this->responsable();
         $justificatifA = (new EtudiantAbsenceJustificatif())->setScolariteSemestre($this->inscription($this->deptA));
         $justificatifB = (new EtudiantAbsenceJustificatif())->setScolariteSemestre($this->inscription($this->deptB));
-        self::assertTrue($this->accorde($user, PostVoter::CAN_VIEW_JUSTIFICATIF, $justificatifA));
-        self::assertTrue($this->accorde($user, PostVoter::CAN_EDIT_JUSTIFICATIF, $justificatifA));
-        self::assertFalse($this->accorde($user, PostVoter::CAN_DELETE_JUSTIFICATIF, $justificatifA));
-        self::assertFalse($this->accorde($user, PostVoter::CAN_VIEW_JUSTIFICATIF, $justificatifB));
-        self::assertFalse($this->accorde($user, PostVoter::CAN_EDIT_JUSTIFICATIF, $justificatifB));
+        self::assertTrue($this->accorde($user, AbsenceVoter::CAN_VIEW_JUSTIFICATIF, $justificatifA));
+        self::assertTrue($this->accorde($user, AbsenceVoter::CAN_EDIT_JUSTIFICATIF, $justificatifA));
+        self::assertFalse($this->accorde($user, AbsenceVoter::CAN_DELETE_JUSTIFICATIF, $justificatifA));
+        self::assertFalse($this->accorde($user, AbsenceVoter::CAN_VIEW_JUSTIFICATIF, $justificatifB));
+        self::assertFalse($this->accorde($user, AbsenceVoter::CAN_EDIT_JUSTIFICATIF, $justificatifB));
     }
 
     public function testSansModuleIntranetLeRoleNEstPasResolu(): void
@@ -93,22 +93,24 @@ final class AbsenceRoleTest extends TestCase
             (new StructureDepartementPersonnel())->setDepartement($this->deptA)->setPermissions(['ROLE_ABSENCE'])->setPackages([])
         );
         $absence = (new EtudiantAbsence())->setScolariteSemestre($this->inscription($this->deptA));
-        self::assertFalse($this->accorde($user, PostVoter::CAN_EDIT_ABSENCE, $absence));
+        self::assertFalse($this->accorde($user, AbsenceVoter::CAN_EDIT_ABSENCE, $absence));
     }
 
     /**
      * Collections (audit du 16/12/2026) : `IS_PERSONNEL` ne suffit plus, la requête suit les règles du voter.
      *
-     * @param class-string $extension
+     * @param class-string|null $extension
      *
      * @return array{string, string, array<string, mixed>} DQL, SQL générés et valeurs des paramètres
      */
-    private function collection(Personnel|Etudiant $user, string $classe, string $extension = DepartmentCollectionAccessExtension::class): array
+    private function collection(Personnel|Etudiant $user, string $classe, ?string $extension = null): array
     {
+        $extension ??= in_array($classe, [EtudiantAbsence::class, EtudiantAbsenceJustificatif::class], true)
+            ? AbsenceAccessExtension::class
+            : DepartmentCollectionAccessExtension::class;
         $config = ORMSetup::createAttributeMetadataConfig([], true);
         $config->enableNativeLazyObjects(true);
         $em = new EntityManager(DriverManager::getConnection(['driver' => 'pdo_sqlite', 'memory' => true]), $config);
-        $em->getEventManager()->addEventListener(['loadClassMetadata'], new AssociationsNoyauListener());
         $security = $this->createMock(Security::class);
         $security->method('getUser')->willReturn($user);
         $qb = $em->createQueryBuilder()->select('o.id')->from($classe, 'o');

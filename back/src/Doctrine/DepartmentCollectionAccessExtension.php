@@ -14,8 +14,6 @@ use App\Entity\Users\Etudiant;
 use App\Entity\Users\Personnel;
 use App\Security\UserEffectivePermissionService;
 use Doctrine\ORM\QueryBuilder;
-use IntranetBundle\Entity\Etudiant\EtudiantAbsence;
-use IntranetBundle\Entity\Etudiant\EtudiantAbsenceJustificatif;
 use Symfony\Bundle\SecurityBundle\Security;
 
 final class DepartmentCollectionAccessExtension implements QueryCollectionExtensionInterface
@@ -32,8 +30,7 @@ final class DepartmentCollectionAccessExtension implements QueryCollectionExtens
         ?Operation $operation = null,
         array $context = [],
     ): void {
-        $absence = in_array($resourceClass, [EtudiantAbsence::class, EtudiantAbsenceJustificatif::class], true);
-        $studentRecord = $absence || in_array($resourceClass, [EtudiantScolarite::class, EtudiantScolariteSemestre::class, EtudiantNote::class], true);
+        $studentRecord = in_array($resourceClass, [EtudiantScolarite::class, EtudiantScolariteSemestre::class, EtudiantNote::class], true);
         if (!$studentRecord && $resourceClass !== Etudiant::class && $resourceClass !== ScolEvaluation::class) {
             return;
         }
@@ -76,7 +73,7 @@ final class DepartmentCollectionAccessExtension implements QueryCollectionExtens
         $scolarite = match ($resourceClass) {
             EtudiantScolarite::class => $root,
             EtudiantScolariteSemestre::class => $this->join($queryBuilder, $queryNameGenerator, $root, 'scolarite'),
-            // EtudiantNote, EtudiantAbsence et EtudiantAbsenceJustificatif : rattachés à une inscription semestrielle.
+            // EtudiantNote : rattachée à une inscription semestrielle.
             default => $this->join(
                 $queryBuilder, $queryNameGenerator,
                 $this->join($queryBuilder, $queryNameGenerator, $root, 'scolariteSemestre'), 'scolarite',
@@ -93,10 +90,9 @@ final class DepartmentCollectionAccessExtension implements QueryCollectionExtens
             return;
         }
 
-        // Mêmes rôles que PostVoter (canViewNotes, canViewEtudiantScolarite, canViewAbsence, canViewJustificatif).
+        // Mêmes rôles que PostVoter (canViewNotes, canViewEtudiantScolarite) ; les absences relèvent de l'AbsenceAccessExtension de l'Intranet.
         $roles = match (true) {
             $resourceClass === EtudiantNote::class => [...CorePermissionProvider::ROLES_ADMINISTRATION_INTRANET, 'ROLE_NOTES_MANAGER', 'ROLE_DIRECTEUR_ETUDES'],
-            $absence => [...CorePermissionProvider::ROLES_ADMINISTRATION_INTRANET, 'ROLE_SCOLARITE', 'ROLE_DIRECTEUR_ETUDES', 'ROLE_ABSENCE'],
             default => [...CorePermissionProvider::ROLES_ADMINISTRATION_INTRANET, 'ROLE_SCOLARITE', 'ROLE_DIRECTEUR_ETUDES'],
         };
 
@@ -115,9 +111,7 @@ final class DepartmentCollectionAccessExtension implements QueryCollectionExtens
         }
         $etablissementIds = $user instanceof Personnel ? $this->permissions->etablissementIdsAvecRoles($user, $roles) : [];
 
-        // L'enseignant garde les absences qu'il a saisies et celles de ses cours (appel, tableau de bord).
-        $ownAbsences = $resourceClass === EtudiantAbsence::class && $user instanceof Personnel;
-        if ($departmentIds === [] && $etablissementIds === [] && !$ownAbsences) {
+        if ($departmentIds === [] && $etablissementIds === []) {
             $queryBuilder->andWhere('1 = 0');
 
             return;
@@ -128,13 +122,6 @@ final class DepartmentCollectionAccessExtension implements QueryCollectionExtens
         $parameter = $queryNameGenerator->generateParameterName('visible_departments');
         $institutionParameter = $queryNameGenerator->generateParameterName('visible_etablissements');
         $condition = sprintf('%s.id IN (:%s) OR IDENTITY(%s.etablissement) IN (:%s)', $department, $parameter, $department, $institutionParameter);
-        if ($ownAbsences) {
-            $event = $queryNameGenerator->generateJoinAlias('event');
-            $queryBuilder->leftJoin($root.'.event', $event);
-            $owner = $queryNameGenerator->generateParameterName('absence_owner');
-            $condition .= sprintf(' OR %s.personnel = :%s OR %s.personnel = :%s', $root, $owner, $event, $owner);
-            $queryBuilder->setParameter($owner, $user);
-        }
         $queryBuilder
             ->andWhere('('.$condition.')')
             ->setParameter($parameter, array_values(array_unique($departmentIds)) ?: [0])

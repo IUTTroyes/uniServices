@@ -78,13 +78,6 @@ class EtudiantScolariteSemestre
     private ?array $legacyContext = null;
 
     /**
-     * @var Collection<int, \IntranetBundle\Entity\Etudiant\EtudiantAbsence>
-     */
-    // Relation inverse déclarée par IntranetBundle (Doctrine\AssociationsNoyauListener) quand le module est actif.
-    #[Groups(['scolarite-semestre:absence'])]
-    private ?Collection $absence = null;
-
-    /**
      * @var Collection<int, EtudiantNote>
      */
     #[ORM\OneToMany(targetEntity: EtudiantNote::class, mappedBy: 'scolariteSemestre')]
@@ -124,7 +117,6 @@ class EtudiantScolariteSemestre
 
     public function __construct()
     {
-        $this->absence = new ArrayCollection();
         $this->note = new ArrayCollection();
         $this->groupes = new ArrayCollection();
     }
@@ -154,32 +146,6 @@ class EtudiantScolariteSemestre
     public function setLegacyContext(?array $legacyContext): static
     {
         $this->legacyContext = $legacyContext;
-
-        return $this;
-    }
-
-    public function getAbsence(): Collection
-    {
-        return $this->absence ??= new ArrayCollection();
-    }
-
-    public function addAbsence(\IntranetBundle\Entity\Etudiant\EtudiantAbsence $absence): static
-    {
-        if (!$this->getAbsence()->contains($absence)) {
-            $this->getAbsence()->add($absence);
-            $absence->setScolariteSemestre($this);
-        }
-
-        return $this;
-    }
-
-    public function removeAbsence(\IntranetBundle\Entity\Etudiant\EtudiantAbsence $absence): static
-    {
-        if ($this->getAbsence()->removeElement($absence)) {
-            if ($absence->getScolariteSemestre() === $this) {
-                $absence->setScolariteSemestre(null);
-            }
-        }
 
         return $this;
     }

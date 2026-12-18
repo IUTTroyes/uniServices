@@ -332,7 +332,7 @@ final class EtablissementAdminTest extends TestCase
 
     public function testListeDesChampsSensibles(): void
     {
-        self::assertSame([['edusign', 'apiUrl'], ['edusign', 'apiKey'], ['orebut', 'apiUrl'], ['orebut', 'apiKey'], ['edt', 'apiUrl'], ['maquette', 'apiUrl']], \App\Organisation\IntegrationCatalog::cheminsSensibles());
+        self::assertSame([['edusign', 'apiUrl'], ['edusign', 'apiKey'], ['orebut', 'apiUrl'], ['orebut', 'apiKey'], ['cas', 'urlMotDePasse'], ['edt', 'apiUrl'], ['maquette', 'apiUrl']], \App\Organisation\IntegrationCatalog::cheminsSensibles());
     }
 
     public function testAdminEtablissementActiveModulesEtIntegrations(): void

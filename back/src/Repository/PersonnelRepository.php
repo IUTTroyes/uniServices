@@ -4,7 +4,7 @@ namespace App\Repository;
 
 use App\Entity\Users\Personnel;
 use App\Repository\Traits\FindAllByIdArrayTrait;
-use IntranetBundle\Entity\Previsionnel\Previsionnel;
+use App\Service\Enseignement\AffectationsEnseignement;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
 
@@ -14,7 +14,7 @@ use Doctrine\Persistence\ManagerRegistry;
 class PersonnelRepository extends ServiceEntityRepository
 {
     use FindAllByIdArrayTrait;
-    public function __construct(ManagerRegistry $registry)
+    public function __construct(ManagerRegistry $registry, private readonly ?AffectationsEnseignement $affectations = null)
     {
         parent::__construct($registry, Personnel::class);
     }
@@ -26,19 +26,6 @@ class PersonnelRepository extends ServiceEntityRepository
      */
     public function aActiviteEnseignement(Personnel $personnel): bool
     {
-        if ($personnel->getId() === null) {
-            return false;
-        }
-
-        return $this->getEntityManager()->createQueryBuilder()
-            ->select('1')
-            ->from(Previsionnel::class, 'pr')
-            ->join('pr.anneeUniversitaire', 'au')
-            ->where('pr.personnel = :personnel')
-            ->andWhere('au.actif = true')
-            ->setParameter('personnel', $personnel->getId())
-            ->setMaxResults(1)
-            ->getQuery()
-            ->getOneOrNullResult() !== null;
+        return $this->affectations?->aActiviteEnseignement($personnel) ?? false;
     }
 }

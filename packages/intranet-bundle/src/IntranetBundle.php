@@ -2,8 +2,12 @@
 
 namespace IntranetBundle;
 
-use App\Bundle\ModuleBundle;
+use Symfony\Component\HttpKernel\Bundle\Bundle;
 
-/** Services, entités, templates et routes : voir App\Bundle\ModuleBundle. */
-class IntranetBundle extends ModuleBundle
-{}
+class IntranetBundle extends Bundle
+{
+    public function getPath(): string
+    {
+        return \dirname(__DIR__);
+    }
+}

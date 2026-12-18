@@ -7,6 +7,7 @@ import { useUsersStore, useSecurity } from "@stores";
 import Tag from 'primevue/tag';
 import { useRoute, useRouter } from 'vue-router';
 import { tools } from '@config/uniServices.js';
+import { estInstalle } from '../../../utils/distribution.js';
 import noImage from "@images/photos_etudiants/noimage.png";
 import { PermissionGuard } from "@components";
 import ApplicationBadge from '../Application/ApplicationBadge.vue';
@@ -54,9 +55,10 @@ const selectedRoles = computed({
 });
 
 const unreadMessagesCount = ref(0);
+const messagerieInstallee = estInstalle('message');
 
 const fetchUnreadMessages = async () => {
-  if (!userStore.user) return;
+  if (!userStore.user || !messagerieInstallee) return;
   try {
     const res = await getMessagesNonLusService();
     unreadMessagesCount.value = res?.unreadCount ?? 0;
@@ -256,6 +258,7 @@ const showRolesMenu = computed(() => userStore.isPersonnel && userStore.rolesAct
           </Popover>
 
           <button
+            v-if="messagerieInstallee"
             type="button"
             class="layout-topbar-action relative"
             @click="goToMessages"

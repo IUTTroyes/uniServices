@@ -1,10 +1,6 @@
+# Les contrôleurs des packages enregistrés sont importés par App\Kernel : rien à déclarer ici.
 controllers:
     resource:
         path: ../src/Controller/
         namespace: App\Controller
     type: attribute
-
-# Routes des modules actifs (bundles.php) : App\Routing\ModuleRouteLoader.
-modules:
-    resource: .
-    type: modules

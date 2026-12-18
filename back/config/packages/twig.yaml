@@ -1,6 +1,6 @@
 twig:
     file_name_pattern: '*.twig'
-    # Templates des modules : @<Module> (TwigBundle) et, si besoin, espace principal via App\Bundle\ModuleBundle.
+    # Chaque package déclare ses gabarits dans son extension (App\Extension\AbstractPackageExtension).
 
 when@test:
     twig:

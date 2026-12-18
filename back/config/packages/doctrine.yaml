@@ -37,7 +37,6 @@ doctrine:
                         dir: '%kernel.project_dir%/src/Entity'
                         prefix: 'App\Entity'
                         alias: App
-                    # Les modules (packages/*-bundle) ajoutent leur propre mapping : App\Bundle\ModuleBundle::prependExtension().
 
 when@test:
     doctrine:

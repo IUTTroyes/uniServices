@@ -24,6 +24,8 @@ use App\Security\CorePermissionProvider;
 use App\Security\PermissionRegistry;
 use App\Security\PermissionResolver;
 use App\Security\PostVoter;
+use IntranetBundle\Security\Voter\AbsenceVoter;
+use App\Service\Enseignement\AffectationsEnseignement;
 use App\Security\StructureVoter;
 use App\Security\UserEffectivePermissionService;
 use IntranetBundle\Entity\Etudiant\EtudiantAbsence;
@@ -51,6 +53,7 @@ final class RolesEtablissementTest extends TestCase
     private StructureDepartement $deptAutre;
     private UserEffectivePermissionService $permissions;
     private PostVoter $post;
+    private AbsenceVoter $absence;
 
     protected function setUp(): void
     {
@@ -59,7 +62,8 @@ final class RolesEtablissementTest extends TestCase
         $this->deptB = (new StructureDepartement())->setEtablissement($this->etabA);
         $this->deptAutre = (new StructureDepartement())->setEtablissement($this->etablissement(2));
         $this->permissions = new UserEffectivePermissionService(new PermissionResolver(new PermissionRegistry([new CorePermissionProvider()])));
-        $this->post = new PostVoter($this->permissions);
+        $this->post = new PostVoter($this->permissions, new AffectationsEnseignement());
+        $this->absence = new AbsenceVoter($this->permissions);
     }
 
     private function etablissement(int $id): Etablissement
@@ -118,8 +122,8 @@ final class RolesEtablissementTest extends TestCase
         return [
             'scolarité' => [$this->post, PostVoter::CAN_VIEW_SCOL, fn ($d) => $this->inscription($d)],
             'dossier' => [$this->post, PostVoter::CAN_VIEW_ETUDIANT_SCOLARITE, fn ($d) => $this->scolarite($d)],
-            'absence' => [$this->post, PostVoter::CAN_VIEW_ABSENCE, fn ($d) => (new EtudiantAbsence())->setScolariteSemestre($this->inscription($d))],
-            'justificatif' => [$this->post, PostVoter::CAN_VIEW_JUSTIFICATIF, fn ($d) => (new EtudiantAbsenceJustificatif())->setScolariteSemestre($this->inscription($d))],
+            'absence' => [$this->absence, AbsenceVoter::CAN_VIEW_ABSENCE, fn ($d) => (new EtudiantAbsence())->setScolariteSemestre($this->inscription($d))],
+            'justificatif' => [$this->absence, AbsenceVoter::CAN_VIEW_JUSTIFICATIF, fn ($d) => (new EtudiantAbsenceJustificatif())->setScolariteSemestre($this->inscription($d))],
         ];
     }
 
@@ -138,10 +142,10 @@ final class RolesEtablissementTest extends TestCase
             'suppression inscription' => [$this->post, PostVoter::CAN_DELETE_SCOL, fn ($d) => $this->inscription($d)],
             'dossier' => [$this->post, PostVoter::CAN_EDIT_ETUDIANT_SCOLARITE, fn ($d) => $this->scolarite($d)],
             'suppression dossier' => [$this->post, PostVoter::CAN_DELETE_ETUDIANT_SCOLARITE, fn ($d) => $this->scolarite($d)],
-            'absence' => [$this->post, PostVoter::CAN_EDIT_ABSENCE, fn ($d) => (new EtudiantAbsence())->setScolariteSemestre($this->inscription($d))],
-            'suppression absence' => [$this->post, PostVoter::CAN_DELETE_ABSENCE, fn ($d) => (new EtudiantAbsence())->setScolariteSemestre($this->inscription($d))],
-            'justificatif' => [$this->post, PostVoter::CAN_EDIT_JUSTIFICATIF, fn ($d) => (new EtudiantAbsenceJustificatif())->setScolariteSemestre($this->inscription($d))],
-            'suppression justificatif' => [$this->post, PostVoter::CAN_DELETE_JUSTIFICATIF, fn ($d) => (new EtudiantAbsenceJustificatif())->setScolariteSemestre($this->inscription($d))],
+            'absence' => [$this->absence, AbsenceVoter::CAN_EDIT_ABSENCE, fn ($d) => (new EtudiantAbsence())->setScolariteSemestre($this->inscription($d))],
+            'suppression absence' => [$this->absence, AbsenceVoter::CAN_DELETE_ABSENCE, fn ($d) => (new EtudiantAbsence())->setScolariteSemestre($this->inscription($d))],
+            'justificatif' => [$this->absence, AbsenceVoter::CAN_EDIT_JUSTIFICATIF, fn ($d) => (new EtudiantAbsenceJustificatif())->setScolariteSemestre($this->inscription($d))],
+            'suppression justificatif' => [$this->absence, AbsenceVoter::CAN_DELETE_JUSTIFICATIF, fn ($d) => (new EtudiantAbsenceJustificatif())->setScolariteSemestre($this->inscription($d))],
             'groupe' => [new StructureVoter($this->permissions), StructureVoter::CAN_EDIT_GROUPE, fn ($d) => $this->groupe($d)],
             'période de stage' => [new StageVoter($this->permissions), StageVoter::CAN_EDIT_STAGE_PERIODE, $periode],
         ];
@@ -186,7 +190,7 @@ final class RolesEtablissementTest extends TestCase
         $assistant = $this->affecte('ROLE_ASSISTANT');
         self::assertTrue($this->accorde($this->post, $assistant, PostVoter::CAN_EDIT_SCOL, $this->inscription($this->deptA)));
         self::assertTrue($this->accorde(new StructureVoter($this->permissions), $assistant, StructureVoter::CAN_EDIT_GROUPE, $this->groupe($this->deptA)));
-        self::assertTrue($this->accorde($this->post, $assistant, PostVoter::CAN_VIEW_ABSENCE, (new EtudiantAbsence())->setScolariteSemestre($this->inscription($this->deptA))));
+        self::assertTrue($this->accorde($this->absence, $assistant, AbsenceVoter::CAN_VIEW_ABSENCE, (new EtudiantAbsence())->setScolariteSemestre($this->inscription($this->deptA))));
         self::assertFalse($this->accorde($this->post, $assistant, PostVoter::CAN_EDIT_SCOL, $this->inscription($this->deptB)));
     }
 
@@ -196,8 +200,8 @@ final class RolesEtablissementTest extends TestCase
         $inscription = $this->inscription($this->deptA);
         self::assertTrue($this->accorde($this->post, $de, PostVoter::CAN_VIEW_SCOL, $inscription));
         self::assertTrue($this->accorde($this->post, $de, PostVoter::CAN_VIEW_NOTES, $inscription));
-        self::assertTrue($this->accorde($this->post, $de, PostVoter::CAN_VIEW_ABSENCE, (new EtudiantAbsence())->setScolariteSemestre($inscription)));
-        self::assertTrue($this->accorde($this->post, $de, PostVoter::CAN_EDIT_ABSENCE, (new EtudiantAbsence())->setScolariteSemestre($inscription)));
+        self::assertTrue($this->accorde($this->absence, $de, AbsenceVoter::CAN_VIEW_ABSENCE, (new EtudiantAbsence())->setScolariteSemestre($inscription)));
+        self::assertTrue($this->accorde($this->absence, $de, AbsenceVoter::CAN_EDIT_ABSENCE, (new EtudiantAbsence())->setScolariteSemestre($inscription)));
         self::assertTrue($this->accorde(new PrevisionnelVoter($this->permissions), $de, PrevisionnelVoter::CAN_VIEW_PREVISIONNEL, $this->previsionnel($this->deptA)));
         self::assertNull((new PermissionRegistry([new CorePermissionProvider()]))->getPermissionByRole('ROLE_PERMANENT'), 'ROLE_PERMANENT est supprimé.');
     }

@@ -7,6 +7,6 @@ services:
     resource: '../../'
     exclude:
       - '../../Entity/'
-      - '../../Resources/'
+      - '../../DependencyInjection/'
       - '../../ParcautoBundle.php'
       - '../../Service/SaisieParcauto.php'

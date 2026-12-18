@@ -17,10 +17,7 @@ use App\Entity\Scolarite\ScolEvaluationRattrapage;
 use App\Entity\Structure\StructureService;
 use App\State\Provider\Personnel\PersonnelConfigProvider;
 use App\State\Provider\Personnel\PersonnelCountProvider;
-use HelpdeskBundle\Entity\HelpdeskTicket;
-use IntranetBundle\Entity\Etudiant\EtudiantAbsence;
 use App\Entity\Personnel\PersonnelEnseignantHrs;
-use IntranetBundle\Entity\Previsionnel\Previsionnel;
 use App\Entity\Scolarite\ScolEvaluation;
 use App\Entity\Structure\StructureDepartementPersonnel;
 use App\Entity\Structure\StructureDiplome;
@@ -160,12 +157,6 @@ class Personnel implements UserInterface, PasswordAuthenticatedUserInterface, Ti
     #[Groups(['personnel:detail', 'personnel:config'])]
     private Collection $departementsPersonnel;
 
-    /**
-     * @var Collection<int, EtudiantAbsence>
-     */
-    // Relation inverse déclarée par IntranetBundle (Doctrine\AssociationsNoyauListener) quand le module est actif.
-    private ?Collection $absences = null;
-
     #[ORM\Column(type: Types::JSON, nullable: true)]
     #[Groups(['personnel:detail'])]
     private ?array $idEduSign = null;
@@ -249,24 +240,11 @@ class Personnel implements UserInterface, PasswordAuthenticatedUserInterface, Ti
     private ?array $contraintesEdt = null;
 
     /**
-     * @var Collection<int, Previsionnel>
-     */
-    // Relation inverse déclarée par IntranetBundle (Doctrine\AssociationsNoyauListener) quand le module est actif.
-    #[Groups(['previsionnel:detail'])]
-    private ?Collection $previsionnels = null;
-
-    /**
      * @var Collection<int, PersonnelEnseignantHrs>
      */
     #[ORM\OneToMany(targetEntity: PersonnelEnseignantHrs::class, mappedBy: 'personnel', orphanRemoval: true)]
     #[Groups(['personnel:detail'])]
     private Collection $enseignantHrs;
-
-    /**
-     * @var Collection<int, HelpdeskTicket>
-     */
-    // Relation inverse déclarée par HelpdeskBundle (Doctrine\AssociationsNoyauListener) quand le module est actif.
-    private ?Collection $helpdeskTickets = null;
 
     /**
      * @var Collection<int, StructureService>
@@ -328,12 +306,9 @@ class Personnel implements UserInterface, PasswordAuthenticatedUserInterface, Ti
         $this->assistantDiplome = new ArrayCollection();
         $this->departementsPersonnel = new ArrayCollection();
         $this->etablissementsPersonnel = new ArrayCollection();
-        $this->absences = new ArrayCollection();
         $this->evaluations = new ArrayCollection();
         $this->events = new ArrayCollection();
-        $this->previsionnels = new ArrayCollection();
         $this->enseignantHrs = new ArrayCollection();
-        $this->helpdeskTickets = new ArrayCollection();
         $this->structureServices = new ArrayCollection();
         $this->scolEvaluationRattrapages = new ArrayCollection();
     }
@@ -565,36 +540,6 @@ class Personnel implements UserInterface, PasswordAuthenticatedUserInterface, Ti
     public function getAdressePersonnelle(): ?Adresse
     {
         return Adresse::fromArray($this->adressePersonnelle);
-    }
-
-    /**
-     * @return Collection<int, EtudiantAbsence>
-     */
-    public function getAbsences(): Collection
-    {
-        return $this->absences ??= new ArrayCollection();
-    }
-
-    public function addAbsence(EtudiantAbsence $absence): static
-    {
-        if (!$this->getAbsences()->contains($absence)) {
-            $this->getAbsences()->add($absence);
-            $absence->setPersonnel($this);
-        }
-
-        return $this;
-    }
-
-    public function removeAbsence(EtudiantAbsence $absence): static
-    {
-        if ($this->getAbsences()->removeElement($absence)) {
-            // set the owning side to null (unless already changed)
-            if ($absence->getPersonnel() === $this) {
-                $absence->setPersonnel(null);
-            }
-        }
-
-        return $this;
     }
 
     public function getIdEduSign(): ?array
@@ -872,36 +817,6 @@ class Personnel implements UserInterface, PasswordAuthenticatedUserInterface, Ti
         return $this;
     }
 
-    /**
-     * @return Collection<int, Previsionnel>
-     */
-    public function getPrevisionnels(): Collection
-    {
-        return $this->previsionnels ??= new ArrayCollection();
-    }
-
-    public function addPrevisionnel(Previsionnel $previsionnel): static
-    {
-        if (!$this->getPrevisionnels()->contains($previsionnel)) {
-            $this->getPrevisionnels()->add($previsionnel);
-            $previsionnel->setPersonnel($this);
-        }
-
-        return $this;
-    }
-
-    public function removePrevisionnel(Previsionnel $previsionnel): static
-    {
-        if ($this->getPrevisionnels()->removeElement($previsionnel)) {
-            // set the owning side to null (unless already changed)
-            if ($previsionnel->getPersonnel() === $this) {
-                $previsionnel->setPersonnel(null);
-            }
-        }
-
-        return $this;
-    }
-
     #[Groups(['personnel:detail', 'previsionnel_personnel:read', 'previsionnel_all_personnels:read', 'personnel:liste'])]
     public function getStatutSeverity(): string
     {
@@ -932,36 +847,6 @@ class Personnel implements UserInterface, PasswordAuthenticatedUserInterface, Ti
             // set the owning side to null (unless already changed)
             if ($enseignantHr->getPersonnel() === $this) {
                 $enseignantHr->setPersonnel(null);
-            }
-        }
-
-        return $this;
-    }
-
-    /**
-     * @return Collection<int, HelpdeskTicket>
-     */
-    public function getHelpdeskTickets(): Collection
-    {
-        return $this->helpdeskTickets ??= new ArrayCollection();
-    }
-
-    public function addHelpdeskTicket(HelpdeskTicket $helpdeskTicket): static
-    {
-        if (!$this->getHelpdeskTickets()->contains($helpdeskTicket)) {
-            $this->getHelpdeskTickets()->add($helpdeskTicket);
-            $helpdeskTicket->setAuteur($this);
-        }
-
-        return $this;
-    }
-
-    public function removeHelpdeskTicket(HelpdeskTicket $helpdeskTicket): static
-    {
-        if ($this->getHelpdeskTickets()->removeElement($helpdeskTicket)) {
-            // set the owning side to null (unless already changed)
-            if ($helpdeskTicket->getAuteur() === $this) {
-                $helpdeskTicket->setAuteur(null);
             }
         }
 
