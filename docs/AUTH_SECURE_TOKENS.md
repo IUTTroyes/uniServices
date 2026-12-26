@@ -16,6 +16,7 @@ Cette implémentation utilise des cookies HTTP-only pour stocker les tokens JWT,
 - **Rotation** : Nouveau token à chaque utilisation (`single_use: true`)
 - **Stockage** : Cookie HTTP-only
 - **Révocation** : Supprimé de la BDD à la déconnexion
+- **Changement de mot de passe** : toutes les sessions de la personne sont fermées (`RevocationSessionsListener`) ; un JWT déjà émis reste valable 15 minutes au plus, sans renouvellement possible
 
 ### Reset Token (Réinitialisation mot de passe)
 - **Durée de vie** : 24 heures
@@ -171,6 +172,5 @@ cookie:
 
 - Assurez-vous que le frontend et le backend sont sur le même domaine (ou sous-domaines)
 - En production, utilisez HTTPS et `secure: true` pour les cookies
-- Implémentez un mécanisme de révocation des refresh tokens si nécessaire
 
 
