@@ -18,6 +18,8 @@ const etat = ref(null);
 const jetons = ref([]);
 const isLoading = ref(true);
 const hasError = ref(false);
+// Échec limité à la liste : un jeton qui vient d'être créé reste affiché.
+const listeEnErreur = ref(false);
 const enregistrement = ref(false);
 const formulaire = ref({ libelle: '', dureeJours: 30 });
 const erreurs = ref({});
@@ -47,8 +49,9 @@ const charger = async () => {
 const rafraichir = async () => {
   try {
     jetons.value = await getJetonsMcpService();
+    listeEnErreur.value = false;
   } catch {
-    hasError.value = true;
+    listeEnErreur.value = true;
   }
 };
 
@@ -135,8 +138,12 @@ onMounted(charger);
       </Card>
     </template>
 
-    <Card v-if="etat?.actif || jetons.length" title="Vos jetons" icon="pi pi-list" color="blue">
-      <EmptyState v-if="jetons.length === 0" title="Aucun jeton" description="Créez un jeton pour connecter un client." icon="pi pi-key" color="gray" compact />
+    <Card v-if="etat?.actif || jetons.length || listeEnErreur" title="Vos jetons" icon="pi pi-list" color="blue">
+      <div v-if="listeEnErreur" role="alert" class="flex flex-wrap items-center gap-3">
+        <p class="m-0">La liste n’a pas pu être actualisée.</p>
+        <Button label="Réessayer" icon="pi pi-refresh" severity="secondary" outlined size="small" @click="rafraichir" />
+      </div>
+      <EmptyState v-else-if="jetons.length === 0" title="Aucun jeton" description="Créez un jeton pour connecter un client." icon="pi pi-key" color="gray" compact />
       <ul v-else class="space-y-3 list-none p-0 m-0">
         <li v-for="jeton in jetons" :key="jeton.id" class="rounded-lg border border-surface p-3 flex items-center justify-between gap-3" data-test="jeton">
           <div class="min-w-0">

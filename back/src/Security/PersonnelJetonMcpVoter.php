@@ -10,7 +10,10 @@ use Symfony\Component\Security\Core\Authentication\Token\TokenInterface;
 use Symfony\Component\Security\Core\Authorization\Voter\Vote;
 use Symfony\Component\Security\Core\Authorization\Voter\Voter;
 
-/** Un jeton MCP n'est consulté et révoqué que par son propriétaire, sans exception pour les administrateurs. */
+/**
+ * Un jeton MCP n'est consulté et révoqué que par son propriétaire. Un super administrateur ne le voit pas, mais peut
+ * révoquer d'un coup tous ceux d'une personne (RevocationJetonsMcpProcessor).
+ */
 final class PersonnelJetonMcpVoter extends Voter
 {
     public const GERER = 'JETON_MCP_GERER';

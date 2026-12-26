@@ -20,6 +20,8 @@ Les outils restent sans donnée nominative, y compris pour l'assistant, tant qu'
 2. Renseigner `ASSISTANT_IA_URL`, `ASSISTANT_IA_MODELE` et, si besoin, `ASSISTANT_IA_CLE` dans `back/.env.local`. Sans ces valeurs, l'assistant est désactivé.
 3. Mettre `VITE_ASSISTANT_IA=true` dans le `.env.local` racine, puis relancer ou recompiler le shell pour afficher le menu.
 
+Une question dure au plus `ASSISTANT_IA_DELAI` secondes, 50 par défaut, tous échanges compris. Si le modèle est lent, augmenter cette valeur **et** le délai du serveur web (`fastcgi_read_timeout`), qui doit rester supérieur.
+
 L'application ne peut pas vérifier que l'adresse est bien interne : ne jamais y mettre un service externe.
 
 Fonctionnement : `App\Assistant\AssistantService` transmet la question au modèle, exécute les outils demandés avec les droits de la personne connectée, puis renvoie la réponse et la liste des données consultées. Limites : 6 échanges avec le modèle et 12 appels d'outils par question, 60 questions par heure et par personne. Aucune conversation n'est enregistrée.
@@ -130,11 +132,17 @@ Chaque outil suit donc le même ordre : compte Personnel, ressource, module acti
 
 **Jetons personnels** (`App\Entity\Users\PersonnelJetonMcp`, `/api/jetons_mcp`) :
 
-- créés par la personne connectée, pour elle seule ; elle seule les voit et les révoque, y compris face à un super administrateur ;
+- créés par la personne connectée, pour elle seule ; elle seule les voit ;
 - valables 7, 30 ou 90 jours, 5 valides au plus par personne ;
 - 256 bits aléatoires ; seule l'empreinte SHA-256 est conservée ;
 - droits relus à chaque appel : le jeton n'en fige aucun ;
 - révoqués par suppression, avec effet immédiat, et supprimés avec le compte.
+
+Un jeton est révoqué :
+
+- par son propriétaire, un par un, depuis son profil ;
+- automatiquement, avec tous les autres, quand le mot de passe uniServices de la personne change ;
+- par un super administrateur, tous ensemble et sans les voir : **Gestion des accès → fiche de la personne → Révoquer les jetons MCP**. C'est la voie à suivre pour un compte CAS compromis, car uniServices n'est pas informé d'un changement de mot de passe universitaire.
 
 **Pourquoi pas OAuth.** La connexion à uniServices suffit pour créer un jeton, donc le CAS n'a pas à parler OAuth. OAuth ne deviendrait nécessaire que pour un client qui l'impose. Deux voies alors : le module OIDC du CAS, s'il s'agit d'Apereo CAS et que la DSI l'active, ou un serveur OAuth dans uniServices (`league/oauth2-server-bundle` est à évaluer).
 

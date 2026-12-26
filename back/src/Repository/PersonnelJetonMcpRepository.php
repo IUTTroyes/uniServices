@@ -47,6 +47,14 @@ class PersonnelJetonMcpRepository extends ServiceEntityRepository
             ->getQuery()->execute();
     }
 
+    public function revoquerTous(Personnel $personnel): void
+    {
+        $this->createQueryBuilder('j')->delete()
+            ->where('j.personnel = :personnel')
+            ->setParameter('personnel', $personnel)
+            ->getQuery()->execute();
+    }
+
     /** Requête directe : un appel MCP ne déclenche aucune autre écriture. */
     public function noterUtilisation(PersonnelJetonMcp $jeton, \DateTimeImmutable $maintenant): void
     {

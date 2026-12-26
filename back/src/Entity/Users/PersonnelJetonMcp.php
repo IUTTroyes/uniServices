@@ -8,10 +8,12 @@ use ApiPlatform\Metadata\ApiResource;
 use ApiPlatform\Metadata\Delete;
 use ApiPlatform\Metadata\Get;
 use ApiPlatform\Metadata\GetCollection;
+use ApiPlatform\Metadata\Link;
 use ApiPlatform\Metadata\Post;
 use App\Repository\PersonnelJetonMcpRepository;
 use App\Security\PersonnelJetonMcpVoter;
 use App\State\Processor\Personnel\PersonnelJetonMcpProcessor;
+use App\State\Processor\Personnel\RevocationJetonsMcpProcessor;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
 use Symfony\Component\Serializer\Attribute\Groups;
@@ -48,6 +50,14 @@ use Symfony\Component\Validator\Constraints as Assert;
         new Delete(
             uriTemplate: '/jetons_mcp/{id}',
             security: "is_granted('".PersonnelJetonMcpVoter::GERER."', object)",
+        ),
+        // Compte compromis : révoque tous les jetons d'une personne, sans donner à les lire.
+        new Delete(
+            uriTemplate: '/personnels/{personnelId}/jetons_mcp',
+            uriVariables: ['personnelId' => new Link(toProperty: 'personnel', fromClass: Personnel::class)],
+            security: "is_granted('SUPER_ADMIN')",
+            read: false,
+            processor: RevocationJetonsMcpProcessor::class,
         ),
     ],
 )]

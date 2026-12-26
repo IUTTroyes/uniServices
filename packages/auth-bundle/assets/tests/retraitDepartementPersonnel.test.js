@@ -19,7 +19,8 @@ import MultiSelect from 'primevue/multiselect';
 
 vi.mock('@config/uniServices.js', () => ({ tools: [] }));
 vi.mock('@utils', () => ({ CATEGORIES_PERSONNEL: [] }));
-vi.mock('@utils/permissions', () => ({ hasPermission: () => false }));
+const droits = vi.hoisted(() => ({ superAdmin: false }));
+vi.mock('@utils/permissions', () => ({ hasPermission: () => droits.superAdmin }));
 vi.mock('@utils/roleCatalog', () => ({ moduleActif: () => true }));
 vi.mock('@stores', () => ({ useUsersStore: () => ({ userId: 7 }) }));
 vi.mock('@components', async () => {
@@ -45,10 +46,10 @@ const departement = (id, departementId, libelle, defaut = false) => ({
 globalThis.ResizeObserver ??= class { observe() {} unobserve() {} disconnect() {} };
 
 let montages = [];
-const monter = async (personnel, onRetirer) => {
+const monter = async (personnel, onRetirer, autres = {}) => {
     const el = document.createElement('div');
     document.body.appendChild(el);
-    const app = createApp({ render: () => h(AccessPersonnelDialog, { isVisible: true, personnel, onRetirerDepartement: onRetirer }) });
+    const app = createApp({ render: () => h(AccessPersonnelDialog, { isVisible: true, personnel, onRetirerDepartement: onRetirer, ...autres }) });
     app.use(PrimeVue);
     for (const [nom, composant] of Object.entries({ Dialog, Tabs, TabList, Tab, TabPanels, TabPanel, Badge, Message, Tag, Button, Checkbox, MultiSelect })) {
         app.component(nom, composant);
@@ -58,7 +59,7 @@ const monter = async (personnel, onRetirer) => {
     await nextTick();
     return el;
 };
-afterEach(() => { montages.forEach(({ app, el }) => { app.unmount(); el.remove(); }); montages = []; document.body.innerHTML = ''; });
+afterEach(() => { montages.forEach(({ app, el }) => { app.unmount(); el.remove(); }); montages = []; document.body.innerHTML = ''; droits.superAdmin = false; });
 
 const personnel = (id, departements) => reactive({ id, nom: 'Martin', prenom: 'Alex', numeroHarpege: '1', departements, acces: null });
 
@@ -94,5 +95,26 @@ describe('retrait d’un personnel d’un département', () => {
         expect(onRetirer).not.toHaveBeenCalled();
         expect(p.departements.map(d => d.departementId)).toEqual([3]);
         expect(document.querySelector('[data-test="annuler-departement-nouveau-4"]')).toBeNull();
+    });
+});
+
+describe('révocation des jetons MCP', () => {
+    const bouton = () => document.querySelector('[data-test="revoquer-jetons"]');
+
+    it('est réservée au super administrateur, serveur MCP activé', async () => {
+        await monter(personnel(12, []), vi.fn(), { mcpActif: true });
+        expect(bouton()).toBeNull();
+        droits.superAdmin = true;
+        await monter(personnel(12, []), vi.fn(), { mcpActif: false });
+        expect(bouton()).toBeNull();
+    });
+
+    it('nomme la personne et confie la révocation à la vue parente', async () => {
+        droits.superAdmin = true;
+        const onRevoquerJetons = vi.fn();
+        await monter(personnel(12, []), vi.fn(), { mcpActif: true, onRevoquerJetons });
+        expect(bouton().dataset.message).toContain('Alex Martin');
+        bouton().click();
+        expect(onRevoquerJetons).toHaveBeenCalledOnce();
     });
 });

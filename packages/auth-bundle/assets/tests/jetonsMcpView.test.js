@@ -58,6 +58,25 @@ describe('Accès MCP', () => {
         expect(el.querySelector('#mcp-jeton')).toBeNull();
     });
 
+    it('garde le nouveau jeton à l’écran quand la liste ne se recharge pas', async () => {
+        mocks.creer.mockResolvedValue({ ...jeton(3, 'VS Code'), jeton: 'usmcp_secret' });
+        const el = await monter();
+        mocks.liste.mockRejectedValueOnce(new Error('panne'));
+        const champ = el.querySelector('#libelle');
+        champ.value = 'VS Code';
+        champ.dispatchEvent(new Event('input'));
+        await attendre();
+        el.querySelector('form').dispatchEvent(new Event('submit'));
+        await attendre();
+
+        expect(el.querySelector('#mcp-jeton').value).toBe('usmcp_secret');
+        expect(el.querySelector('[role="alert"]').textContent).toContain('n’a pas pu être actualisée');
+        [...el.querySelectorAll('button')].find((b) => b.textContent.includes('Réessayer')).click();
+        await attendre();
+        expect(el.querySelector('[role="alert"]')).toBeNull();
+        expect(el.querySelectorAll('[data-test="jeton"]')).toHaveLength(2);
+    });
+
     it('signale un jeton expiré et recharge la liste après une révocation', async () => {
         const el = await monter();
         const lignes = el.querySelectorAll('[data-test="jeton"]');

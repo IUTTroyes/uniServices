@@ -147,6 +147,54 @@ final class McpServeurTest extends StageApiTestCase
         self::assertSame(401, $this->initialiser($cree['jeton'])->getStatusCode(), 'jeton révoqué');
     }
 
+    public function testUnChangementDeMotDePasseRevoqueLesJetons(): void
+    {
+        $dept = $this->departement();
+        $personnel = $this->personnel($dept);
+        $voisin = $this->personnel($dept);
+        $this->enregistrer();
+        $jeton = $this->jeton($personnel);
+        $jetonVoisin = $this->jeton($voisin);
+
+        $personnel = $this->em->find(Personnel::class, $personnel->getId());
+        $personnel->setPrenom('Autre');
+        $this->em->flush();
+        self::assertSame(200, $this->initialiser($jeton)->getStatusCode(), 'une autre modification ne révoque rien');
+
+        $this->em->find(Personnel::class, $personnel->getId())->setPassword('nouvelle-empreinte');
+        $this->em->flush();
+        self::assertSame(401, $this->initialiser($jeton)->getStatusCode(), 'jeton révoqué');
+        self::assertSame(200, $this->initialiser($jetonVoisin)->getStatusCode(), 'jeton d’une autre personne');
+    }
+
+    public function testSeulUnSuperAdministrateurRevoqueLesJetonsDUnePersonne(): void
+    {
+        $dept = $this->departement();
+        $personnel = $this->personnel($dept);
+        $voisin = $this->personnel($dept);
+        $chef = $this->personnel($dept, ['ROLE_ADMIN_DEPARTEMENT']);
+        $admin = $this->personnel($dept, ['SUPER_ADMIN']);
+        $etudiant = $this->etudiant();
+        $this->enregistrer();
+        $jeton = $this->jeton($personnel);
+        $jetonVoisin = $this->jeton($voisin);
+        $adresse = '/api/personnels/'.$personnel->getId().'/jetons_mcp';
+
+        self::assertSame(401, $this->requete('DELETE', $adresse, null)->getStatusCode());
+        foreach ([$etudiant, $voisin, $chef, $personnel] as $qui) {
+            self::assertSame(403, $this->requete('DELETE', $adresse, $qui)->getStatusCode());
+        }
+        self::assertSame(200, $this->initialiser($jeton)->getStatusCode());
+
+        self::assertSame(404, $this->requete('DELETE', '/api/personnels/999999999/jetons_mcp', $admin)->getStatusCode());
+        $reponse = $this->requete('DELETE', $adresse, $admin);
+        self::assertSame(204, $reponse->getStatusCode());
+        self::assertSame('', (string) $reponse->getContent());
+        self::assertSame(401, $this->initialiser($jeton)->getStatusCode(), 'jeton révoqué');
+        self::assertSame(200, $this->initialiser($jetonVoisin)->getStatusCode(), 'jeton d’une autre personne');
+        self::assertNotNull($this->em->find(Personnel::class, $personnel->getId()), 'le compte est conservé');
+    }
+
     public function testLimiteLeNombreDeJetons(): void
     {
         $personnel = $this->personnel($this->departement());
