@@ -64,7 +64,9 @@ const envoyer = async () => {
   defiler();
 
   try {
-    const historique = messages.value.slice(-MESSAGES_MAX)
+    const recents = messages.value.slice(-MESSAGES_MAX);
+    // Certains modèles refusent un historique qui commence par une réponse.
+    const historique = recents.slice(recents.findIndex(({ role }) => role === 'user'))
       .map(({ role, content }) => ({ role, content: content.slice(0, LONGUEUR_MAX) }));
     const { reponse, sources } = await envoyerMessageAssistantService(historique);
     if (courante !== conversation) return;

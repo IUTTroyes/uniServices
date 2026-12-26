@@ -16,6 +16,7 @@ use StageBundle\Entity\Stages\StagePeriode;
 use StageBundle\Entity\Stages\StageSoutenance;
 use StageBundle\Enum\EtatStageEnum;
 use StageBundle\Tests\Api\StageApiTestCase;
+use Symfony\Component\VarExporter\LazyObjectInterface;
 
 /** Droits et contenu des outils, sur la base de test (transaction annulée après chaque test). */
 final class OutilsAssistantApiTest extends StageApiTestCase
@@ -58,6 +59,17 @@ final class OutilsAssistantApiTest extends StageApiTestCase
         }
 
         return $semestre;
+    }
+
+    public function testLeJournalNEstOuvertQuAuPremierAppelDOutil(): void
+    {
+        $journal = $this->service('app.journal_assistant');
+        self::assertInstanceOf(LazyObjectInterface::class, $journal);
+        // Le noyau est partagé : un autre test a pu l'ouvrir.
+        $journal->resetLazyObject();
+        $this->service(RegistreOutils::class)->tous();
+
+        self::assertFalse($journal->isLazyObjectInitialized(), 'lister les outils n’exige pas un journal accessible');
     }
 
     public function testLaSynthesePrevisionnelleCompareSansNommerPersonne(): void

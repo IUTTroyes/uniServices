@@ -12,6 +12,7 @@ use App\Extension\OutilAssistantInterface;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
+use Symfony\Component\Clock\MockClock;
 
 final class AssistantServiceTest extends TestCase
 {
@@ -37,14 +38,17 @@ final class AssistantServiceTest extends TestCase
     }
 
     /** @param list<array{string, list<array{string, string}>}> $reponses [texte, [[outil, arguments JSON]]] */
-    private function modele(array $reponses): ModeleInterface
+    private function modele(array $reponses, ?MockClock $horloge = null): ModeleInterface
     {
-        return new class($reponses) implements ModeleInterface {
+        return new class($reponses, $horloge) implements ModeleInterface {
             public array $recus = [];
-            public function __construct(private array $reponses) {}
+            public array $delais = [];
+            public function __construct(private array $reponses, private ?MockClock $horloge) {}
             public function estConfigure(): bool { return true; }
-            public function repondre(array $messages, array $outils): array
+            public function repondre(array $messages, array $outils, float $delai): array
             {
+                $this->delais[] = $delai;
+                $this->horloge?->sleep(20);
                 $this->recus[] = [$messages, $outils];
                 [$texte, $appels] = count($this->reponses) > 1 ? array_shift($this->reponses) : $this->reponses[0];
 
@@ -109,6 +113,21 @@ final class AssistantServiceTest extends TestCase
 
         self::assertCount(12, $outil->appels);
         self::assertSame([], $modele->recus[array_key_last($modele->recus)][1], 'aucun outil n’est proposé au dernier tour');
+    }
+
+    public function testLaDureeTotaleDUneQuestionEstBornee(): void
+    {
+        $horloge = new MockClock();
+        $modele = $this->modele([['', [['synthese', '{"semestreId":3}']]]], $horloge);
+
+        try {
+            (new AssistantService($modele, $this->registre($this->outil()), $horloge, 50))->repondre(new Personnel(), self::QUESTION);
+            self::fail('Le délai aurait dû interrompre la question.');
+        } catch (ModeleIndisponibleException $e) {
+            self::assertStringContainsString('50 secondes', $e->getMessage());
+        }
+
+        self::assertEqualsWithDelta([50.0, 30.0, 10.0], $modele->delais, 0.01, 'chaque échange ne reçoit que le temps restant');
     }
 
     public function testDeuxOutilsDeMemeNomSontRefuses(): void

@@ -88,6 +88,15 @@ describe('AssistantView', () => {
     expect(racine.querySelector('textarea').value).toBe('Où en est le S3 ?');
   });
 
+  it('envoie toujours un historique qui commence par une question', async () => {
+    mocks.envoyer.mockResolvedValue({ reponse: 'Réponse', sources: [] });
+    await monter();
+    for (let i = 1; i <= 12; i += 1) await demander(`Question ${i}`);
+    const historiques = mocks.envoyer.mock.calls.map(([historique]) => historique);
+    expect(historiques.every((h) => h[0].role === 'user' && h.length <= 20)).toBe(true);
+    expect(historiques.at(-1).at(-1).content).toBe('Question 12');
+  });
+
   it('ignore une réponse arrivée après un changement d’année', async () => {
     let repondre;
     mocks.envoyer.mockReturnValue(new Promise((resolve) => { repondre = resolve; }));

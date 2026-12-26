@@ -19,7 +19,7 @@ final class ModeleLocalTest extends TestCase
         self::assertFalse((new ModeleLocal($client, 'http://ia.test/v1', ''))->estConfigure());
 
         $this->expectException(ModeleIndisponibleException::class);
-        $modele->repondre([], []);
+        $modele->repondre([], [], 5);
     }
 
     public function testEchangeAvecOutils(): void
@@ -30,7 +30,7 @@ final class ModeleLocalTest extends TestCase
         ]]]]]));
         $modele = new ModeleLocal(new MockHttpClient($reponse), 'http://ia.test/v1/', 'local', 'cle-de-test');
 
-        $resultat = $modele->repondre([['role' => 'user', 'content' => 'Bonjour']], [['type' => 'function']]);
+        $resultat = $modele->repondre([['role' => 'user', 'content' => 'Bonjour']], [['type' => 'function']], 12.5);
 
         self::assertSame(['contenu' => '', 'appels' => [
             ['id' => 'a', 'nom' => 'synthese', 'arguments' => '{"semestreId":3}'],
@@ -38,6 +38,7 @@ final class ModeleLocalTest extends TestCase
         ]], $resultat);
         self::assertSame('http://ia.test/v1/chat/completions', $reponse->getRequestUrl());
         self::assertSame(0, $reponse->getRequestOptions()['max_redirects']);
+        self::assertSame(12.5, $reponse->getRequestOptions()['max_duration']);
         self::assertContains('Authorization: Bearer cle-de-test', $reponse->getRequestOptions()['headers']);
     }
 
@@ -55,6 +56,6 @@ final class ModeleLocalTest extends TestCase
     public function testUnePanneDonneUneSeuleErreur(MockResponse $reponse): void
     {
         $this->expectException(ModeleIndisponibleException::class);
-        (new ModeleLocal(new MockHttpClient($reponse), 'http://ia.test/v1', 'local'))->repondre([], []);
+        (new ModeleLocal(new MockHttpClient($reponse), 'http://ia.test/v1', 'local'))->repondre([], [], 5);
     }
 }

@@ -54,6 +54,8 @@ services:
   app.journal_assistant:
     class: Psr\Log\LoggerInterface
     factory: ['App\Assistant\JournalAppels', 'creer']
+    # Ouvert au premier appel d'outil : lister les outils ou afficher le profil n'en dépend pas.
+    lazy: true
     arguments: ['%kernel.logs_dir%/assistant.%kernel.environment%.log']
 
   # makes classes in src/ available to be used as services

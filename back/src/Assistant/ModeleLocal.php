@@ -32,7 +32,7 @@ final readonly class ModeleLocal implements ModeleInterface
         return ($this->url ?? '') !== '' && ($this->modele ?? '') !== '';
     }
 
-    public function repondre(array $messages, array $outils): array
+    public function repondre(array $messages, array $outils, float $delai): array
     {
         if (!$this->estConfigure()) {
             throw new ModeleIndisponibleException('Assistant non configuré.');
@@ -42,7 +42,7 @@ final readonly class ModeleLocal implements ModeleInterface
             $corps['tools'] = $outils;
         }
         // Aucune redirection : les échanges ne doivent pas quitter le serveur configuré.
-        $options = ['json' => $corps, 'timeout' => 90, 'max_duration' => 120, 'max_redirects' => 0];
+        $options = ['json' => $corps, 'timeout' => $delai, 'max_duration' => $delai, 'max_redirects' => 0];
         if (($this->cle ?? '') !== '') {
             $options['auth_bearer'] = $this->cle;
         }
