@@ -20,6 +20,16 @@ framework:
             policy: 'fixed_window'
             limit: 5
             interval: '15 minutes'
+        # Assistant : questions par personne, pour préserver le serveur du modèle local.
+        assistant:
+            policy: 'sliding_window'
+            limit: 60
+            interval: '1 hour'
+        # Serveur MCP : appels d'outils par personne.
+        mcp:
+            policy: 'sliding_window'
+            limit: 120
+            interval: '1 hour'
 
 when@test:
     framework:

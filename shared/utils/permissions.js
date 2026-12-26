@@ -53,6 +53,8 @@ const compositePermissions = {
   // Écart entre heures saisies et maquette du PN : signalé aux gestionnaires de formation.
   // Prévisionnel de tout le département : direction et assistant ; pas l'administrateur de l'intranet (décision du 16/12/2026).
   canViewPrevisionnel: ['isAdminDepartement', 'isAssistant', 'isDirecteurEtudes', 'isRespParcours', 'etablissement:ROLE_PREVISIONNEL_HRS'],
+  // Assistant : lecteurs du prévisionnel d'un département et responsables des stages ; chaque outil revérifie les droits.
+  canUseAssistant: ['isAdminDepartement', 'isAssistant', 'isDirecteurEtudes', 'isRespParcours', 'isStage', 'etablissement:ROLE_PREVISIONNEL_HRS'],
   canManagePrevisionnel: ['isAdminDepartement', 'isAssistant', 'isDirecteurEtudes'],
   // Administration de l'intranet du département (CorePermissionProvider::ROLES_ADMINISTRATION_INTRANET côté serveur) :
   // maquette, configuration du département, fiches, scolarité, notes, absences, EDT, prévisionnel.
@@ -261,7 +263,7 @@ function checkSinglePermission(permission, userStore, context = {}) {
   }
 
   // Autorisation de navigation uniquement : les actions restent liées au diplôme.
-  if ((permission === 'canViewAdministration' || permission === 'canViewPrevisionnel') && !context?.diplome && userStore.isRespParcours) {
+  if (['canViewAdministration', 'canViewPrevisionnel', 'canUseAssistant'].includes(permission) && !context?.diplome && userStore.isRespParcours) {
     return true;
   }
 

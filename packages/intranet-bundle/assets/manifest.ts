@@ -6,6 +6,7 @@ import scolariteRoutes from './router/modules/scolariteRoutes.js';
 import profilRoutes from './router/modules/profilRoutes.js';
 import configurationRoutes from './router/modules/configurationRoutes.js';
 import administrationRoutes from './router/modules/administrationRoutes.js';
+import assistantRoutes from './router/modules/assistantRoutes.js';
 import superAdministrationRoutes from './router/modules/superAdministrationRoutes.js';
 import Logo from "@images/logo/logo_intranet_iut_troyes.svg";
 import LayoutComponent from '@components/components/layout/AppLayout.vue';
@@ -28,6 +29,13 @@ const intranetMenu = {
       to: '/intranet/pedagogie',
       permission: 'isPersonnel'
     },
+    // Proposé seulement sur les installations qui disposent d'un modèle local (VITE_ASSISTANT_IA=true au build).
+    ...(import.meta.env.VITE_ASSISTANT_IA === 'true' ? [{
+      label: 'Assistant',
+      icon: 'pi pi-fw pi-comments',
+      to: '/intranet/assistant',
+      permission: 'canUseAssistant'
+    }] : []),
     {
       label: 'Scolarité',
       icon: 'pi pi-fw pi-graduation-cap',
@@ -87,6 +95,7 @@ export default {
         ...configurationRoutes,
         ...administrationRoutes,
         ...superAdministrationRoutes,
+        ...assistantRoutes,
       ]
     }
   ],
