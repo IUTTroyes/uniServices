@@ -1,0 +1,16 @@
+mcp:
+    servers:
+        uniservices:
+            name: UniServices
+            version: '1.0.0'
+            instructions: >-
+                Lecture seule du prévisionnel et des stages, sous forme de totaux sans nom de personne.
+                Commencer par un outil de liste pour obtenir un identifiant ; ne jamais en deviner un.
+            # Les outils viennent de App\Mcp\ChargeurOutils. McpServeurTest vérifie qu'aucun autre n'est exposé.
+            registry: '*'
+            transports:
+                stdio: false
+            http:
+                path: /mcp
+                # Noms d'hôte acceptés, sans port : protection contre le « DNS rebinding ».
+                allowed_hosts: ['localhost', '127.0.0.1', '%env(MCP_HOTE)%']

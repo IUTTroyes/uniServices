@@ -55,6 +55,14 @@ security:
             jwt: ~
             provider: chain_provider
 
+        # Serveur MCP : personnels seulement, jeton personnel en en-tête Authorization. Ni cookie ni jeton de session.
+        mcp:
+            pattern: ^/mcp(?:/|$)
+            stateless: true
+            provider: personnel_user
+            access_token:
+                token_handler: App\Mcp\JetonMcpHandler
+
         main:
             lazy: true
             provider: chain_provider
@@ -98,6 +106,7 @@ security:
         # Refus par défaut : toute autre route /api (ressources API Platform, contrôleurs, documentation) exige une
         # connexion. Une nouvelle route publique doit être ajoutée explicitement ci-dessus.
         - { path: '^/api(?:/|$)', roles: IS_AUTHENTICATED_FULLY }
+        - { path: '^/mcp(?:/|$)', roles: IS_AUTHENTICATED_FULLY }
         # - { path: ^/admin, roles: ROLE_ADMIN }
         # - { path: ^/profile, roles: ROLE_USER }
 

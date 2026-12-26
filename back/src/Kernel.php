@@ -98,6 +98,23 @@ class Kernel extends BaseKernel
             $container->registerForAutoconfiguration($interface)->addTag($tag);
         }
 
+        // Le SDK MCP installe des lecteurs de PHPDoc que Symfony active de lui-même : les types et descriptions de
+        // l'API, et la lecture des écritures, changeraient. Le contrat reste fondé sur les types PHP déclarés.
+        $container->addCompilerPass(new class implements CompilerPassInterface {
+            public function process(ContainerBuilder $container): void
+            {
+                $lecteurs = [
+                    'property_info.phpstan_extractor', 'property_info.php_doc_extractor',
+                    'api_platform.property_info.phpstan_extractor', 'api_platform.property_info.php_doc_extractor',
+                ];
+                foreach ($lecteurs as $id) {
+                    if ($container->hasDefinition($id)) {
+                        $container->removeDefinition($id);
+                    }
+                }
+            }
+        }, PassConfig::TYPE_BEFORE_OPTIMIZATION, 100);
+
         // La reprise de l'intranet V3 alimente aussi les tables de l'intranet : sans ce package, elle n'est pas chargée.
         $container->addCompilerPass(new class implements CompilerPassInterface {
             public function process(ContainerBuilder $container): void
