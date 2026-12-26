@@ -15,13 +15,15 @@ use App\Repository\EtudiantRepository;
 use App\Repository\Structure\StructureAnneeRepository;
 use App\Repository\Structure\StructureAnneeUniversitaireRepository;
 use App\Repository\Structure\StructureSemestreRepository;
+use App\Service\Etudiant\CompteEtudiant;
 use App\ValueObject\Adresse;
 use Doctrine\ORM\EntityManagerInterface;
+use Psr\Log\LoggerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
-use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
+use Symfony\Component\Ldap\Exception\ExceptionInterface as LdapException;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 
@@ -37,7 +39,8 @@ class CreateEtudiantController extends AbstractController
         private readonly StructureAnneeRepository $structureAnneeRepository,
         private readonly StructureSemestreRepository $structureSemestreRepository,
         private readonly StructureAnneeUniversitaireRepository $structureAnneeUniversitaireRepository,
-        private readonly UserPasswordHasherInterface $passwordHasher
+        private readonly CompteEtudiant $comptes,
+        private readonly LoggerInterface $logger,
     ) {}
 
     #[Route('/api/etudiants/{id}/integrer_scolarite', methods: ['POST'], name: 'integrer_etudiant_scolarite')]
@@ -108,6 +111,10 @@ class CreateEtudiantController extends AbstractController
             return new JsonResponse(['message' => 'No file content provided'], Response::HTTP_BAD_REQUEST);
         }
 
+        if (!$this->comptes->disponible()) {
+            return new JsonResponse(['message' => 'L’annuaire LDAP n’est pas configuré : le login des étudiants ne peut pas être retrouvé. Aucun étudiant n’a été importé.'], Response::HTTP_SERVICE_UNAVAILABLE);
+        }
+
         // Traiter le contenu du fichier CSV
         $lines = explode("\n", $fileContent);
 
@@ -121,6 +128,7 @@ class CreateEtudiantController extends AbstractController
 
         $createdEtudiants = [];
         $errors = [];
+        $loginsCrees = [];
         $processedLines = []; // Tableau pour stocker les informations sur chaque ligne traitée
 
         // Traiter chaque ligne de données (à partir de la deuxième ligne)
@@ -202,6 +210,10 @@ class CreateEtudiantController extends AbstractController
                 } else {
                     // Créer un nouvel étudiant
                     $etudiant = $this->createEtudiantFromData($rowData, $anneeUniv);
+                    if (isset($loginsCrees[$etudiant->getUsername()])) {
+                        throw new \InvalidArgumentException('Étudiant déjà présent plus haut dans le fichier');
+                    }
+                    $loginsCrees[$etudiant->getUsername()] = true;
                     $this->entityManager->persist($etudiant);
                     $etudiantSco = $this->createEtudiantScolariteFromData($etudiant, $anneeUniv, $annee);
                     $this->entityManager->persist($etudiantSco);
@@ -211,6 +223,11 @@ class CreateEtudiantController extends AbstractController
                     $lineInfo['message'] = 'Étudiant créé avec succès';
                     $lineInfo['etudiantId'] = $etudiant->getId();
                 }
+            } catch (LdapException $e) {
+                // Rien n'est encore enregistré : l'import pourra être relancé tel quel.
+                $this->logger->error('Import d’étudiants : annuaire LDAP injoignable.', ['erreur' => $e->getMessage()]);
+
+                return new JsonResponse(['message' => 'L’annuaire LDAP est injoignable. Aucun étudiant n’a été importé, réessayez plus tard.'], Response::HTTP_SERVICE_UNAVAILABLE);
             } catch (\Exception $e) {
                 $errors[] = "Ligne " . ($i + 1) . ": " . $e->getMessage();
                 $lineInfo['status'] = 'erreur';
@@ -243,20 +260,7 @@ class CreateEtudiantController extends AbstractController
         $etudiant->setNom($data['nom']);
         $etudiant->setPrenom($data['prenom']);
 
-        // Générer un username basé sur le prénom et le nom
-        $username = strtolower($data['prenom'] . '.' . $data['nom']);
-        $username = preg_replace('/[^a-z0-9.]/', '', $username); // Supprimer les caractères spéciaux
-        $etudiant->setUsername($username);
-
-        // Générer un email universitaire
-        $mailUniv = $username . '@etudiant.univ-reims.fr';
-        $etudiant->setMailUniv($mailUniv);
-
-        // Définir un mot de passe par défaut
-        // todo: À changer en production
-        $plainPassword = 'test';
-        $hashedPassword = $this->passwordHasher->hashPassword($etudiant, $plainPassword);
-        $etudiant->setPassword($hashedPassword);
+        $this->comptes->identifier($etudiant, (string) ($data['numero_etudiant'] ?? ''));
 
         // Ajouter l'image par défaut
         $etudiant->setPhotoName('noimage.png');

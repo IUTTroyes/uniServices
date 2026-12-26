@@ -118,9 +118,9 @@ Taille indicative : S (petit), M (moyen), L (gros).
 ### Étape 0 : urgences, utiles même sans distribution
 
 - Les mots de passe `test` des fixtures (`back/src/DataFixtures/`) sont **conservés** : ils servent au développement.
-- [ ] (S) À décider : l'import CSV (`CreateEtudiantController`, hors fixtures) attribue lui aussi `test`, y compris hors développement. Proposition : mot de passe aléatoire et lien d'activation.
+- [x] (S) L'import CSV (`CreateEtudiantController`) n'attribue plus `test` hors développement : login et mail viennent du LDAP, sans mot de passe local (décision du 26/12/2026, voir `docs/VOTERS.md`). Reste à traiter : l'import est refusé en production sans LDAP, donc une distribution autonome à comptes locaux doit prévoir un mot de passe aléatoire et un lien d'activation.
 - [x] (M) Créer une migration initiale du schéma et suivre toutes les migrations dans Git. Prévoir le marquage « déjà exécutée » sur les bases existantes.
-- [ ] (S) Supprimer les contrôleurs en double (étudiants, Apogée, `AuthController`) après `debug:router`.
+- [ ] (S) Supprimer les contrôleurs en double (Apogée, `AuthController`) après `debug:router`. Fait pour les étudiants.
 
 **Terminé quand** : une base vide se construit par les migrations.
 
