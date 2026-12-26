@@ -182,7 +182,7 @@ Vérifié sur une base temporaire avec les 24 spécialités : import sans erreur
 - [ ] Un service d'import unique, avec simulation et rapport ligne par ligne.
 - [ ] Modèles téléchargeables (4.1 à 4.3), produits par une seule source.
 - [ ] Domaine de messagerie et applications par défaut configurables.
-- [ ] Affectation aux groupes indiqués dans le fichier, et à eux seuls.
+- [ ] Affectation aux groupes indiqués dans le fichier, et à eux seuls. (Depuis le 27/12/2026, l'import n'inscrit plus dans aucun groupe ; reste à lire les colonnes de groupes.)
 - [ ] Gestion des homonymes.
 - [ ] Apogée : développer le connecteur ou retirer l'écran.
 

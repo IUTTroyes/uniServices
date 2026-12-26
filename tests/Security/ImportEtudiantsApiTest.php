@@ -7,7 +7,10 @@ namespace App\Tests\Security;
 use App\Controller\Etudiant\CreateEtudiantController;
 use App\Entity\Structure\StructureAnnee;
 use App\Entity\Structure\StructureAnneeUniversitaire;
+use App\Entity\Structure\StructureGroupe;
+use App\Entity\Structure\StructureSemestre;
 use App\Entity\Users\Etudiant;
+use App\Enum\TypeGroupeEnum;
 use App\Repository\EtudiantRepository;
 use App\Repository\EtudiantScolariteRepository;
 use App\Repository\EtudiantScolariteSemestreRepository;
@@ -40,7 +43,13 @@ final class ImportEtudiantsApiTest extends StageApiTestCase
             self::markTestSkipped('Annuaire configuré : ce test ne doit pas l’interroger.');
         }
         $dept = $this->departement();
-        $this->periode($dept)->getSemestreProgramme()->getAnnee()->setApogeeCodeEtape('ETAPE-TEST');
+        $semestre = $this->periode($dept)->getSemestreProgramme();
+        $semestre->getAnnee()->setApogeeCodeEtape('ETAPE-TEST');
+        foreach ([[TypeGroupeEnum::TYPE_GROUPE_TD, 'TD 1'], [TypeGroupeEnum::TYPE_GROUPE_TD, 'TD 2']] as [$type, $libelle]) {
+            $groupe = (new StructureGroupe())->setLibelle($libelle)->setType($type);
+            $semestre->addGroupe($groupe);
+            $this->em->persist($groupe);
+        }
         $admin = $this->personnel($dept, ['ROLE_ADMIN_DEPARTEMENT']);
         $super = $this->personnel($dept, ['SUPER_ADMIN']);
         $this->enregistrer();
@@ -52,6 +61,13 @@ final class ImportEtudiantsApiTest extends StageApiTestCase
         $reponse = $this->json($this->requete('POST', $adresse, $super, $fichier));
         self::assertSame(['créé', 'erreur'], array_column($reponse['processedLines'], 'status'));
         self::assertSame(1, $this->em->getRepository(Etudiant::class)->count(['num_etudiant' => '21700001']));
+
+        $this->em->clear();
+        self::assertCount(2, $this->em->find(StructureSemestre::class, $semestre->getId())->getGroupes());
+        $etudiant = $this->em->getRepository(Etudiant::class)->findOneBy(['num_etudiant' => '21700001']);
+        $inscriptions = $etudiant->getScolarites()->first()->getScolariteSemestre();
+        self::assertCount(1, $inscriptions, 'inscrit au semestre');
+        self::assertCount(0, $inscriptions->first()->getGroupes(), 'sans groupe attribué d’office');
     }
 
     public function testUnePanneDeLAnnuaireArreteToutLImport(): void

@@ -86,7 +86,7 @@ class CreateEtudiantController extends AbstractController
             $this->entityManager->persist($scolarite);
         }
 
-        $scolariteSemestres = $this->createEtudiantScolariteSemestreFromData($scolarite, $annee, false);
+        $scolariteSemestres = $this->createEtudiantScolariteSemestreFromData($scolarite, $annee);
         $this->entityManager->flush();
 
         return new JsonResponse([
@@ -328,7 +328,12 @@ class CreateEtudiantController extends AbstractController
         return $etudiantSco;
     }
 
-    public function createEtudiantScolariteSemestreFromData(EtudiantScolarite $etudiantScolarite, StructureAnnee $annee, bool $assignDefaultGroupes = true): array
+    /**
+     * Inscrit l'étudiant aux semestres de l'année, sans groupe : les groupes s'attribuent ensuite dans l'écran d'affectation.
+     *
+     * @return EtudiantScolariteSemestre[]
+     */
+    public function createEtudiantScolariteSemestreFromData(EtudiantScolarite $etudiantScolarite, StructureAnnee $annee): array
     {
         $semestres = $this->structureSemestreRepository->findBy(['annee' => $annee]);
         $createdSemestres = [];
@@ -350,13 +355,6 @@ class CreateEtudiantController extends AbstractController
             $etudiantScoSemestre = new EtudiantScolariteSemestre();
             $etudiantScoSemestre->setScolarite($etudiantScolarite);
             $etudiantScoSemestre->setSemestre($semestre);
-
-            if ($assignDefaultGroupes) {
-                $groupes = $semestre->getGroupes();
-                foreach ($groupes as $groupe) {
-                    $etudiantScoSemestre->addGroupe($groupe);
-                }
-            }
 
             $this->entityManager->persist($etudiantScoSemestre);
             $createdSemestres[] = $etudiantScoSemestre;
