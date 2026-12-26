@@ -3,6 +3,7 @@
 namespace App\Controller\oreof;
 
 use App\AnneeUniversitaire\ContexteAnnuel;
+use App\Entity\Structure\StructureDiplome;
 use App\Repository\Structure\StructureDiplomeRepository;
 use App\Service\OReOF\SynchroRefFormation;
 use App\Utils\JsonRequest;
@@ -47,6 +48,8 @@ class RefProgrammeSynchronisationController extends AbstractController
                 $anneeId,
                 isset($data['oreofId']) && $data['oreofId'] !== '' ? (int) $data['oreofId'] : null,
                 filter_var($data['simulation'] ?? false, FILTER_VALIDATE_BOOLEAN),
+                // Le tronc commun d'un BUT s'écrit sur un autre diplôme : droit à vérifier à part.
+                fn (StructureDiplome $troncCommun): bool => $this->isGranted('CAN_EDIT_DIPLOME', $troncCommun),
             );
         } catch (\InvalidArgumentException $e) {
             return new JsonResponse(['message' => $e->getMessage()], Response::HTTP_UNPROCESSABLE_ENTITY);

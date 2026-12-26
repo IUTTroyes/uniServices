@@ -79,6 +79,17 @@
         "autonomie": 0
        },
        "competences": []
+      },
+      {
+       "typeNiveau": "ec",
+       "ordre": 9,
+       "nature_ec": "SAE",
+       "sigle": "STAGE",
+       "libelle": "Stage",
+       "ects": 1,
+       "description": "stage S1",
+       "objectifs": "o",
+       "volumes": {}
       }
      ]
     },
@@ -160,6 +171,17 @@
         "autonomie": 0
        },
        "competences": []
+      },
+      {
+       "typeNiveau": "ec",
+       "ordre": 9,
+       "nature_ec": "SAE",
+       "sigle": "STAGE",
+       "libelle": "Stage",
+       "ects": 1,
+       "description": "stage S2",
+       "objectifs": "o",
+       "volumes": {}
       }
      ]
     }

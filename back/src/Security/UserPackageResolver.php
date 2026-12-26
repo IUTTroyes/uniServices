@@ -51,7 +51,8 @@ class UserPackageResolver
             // Le super administrateur a tous les modules, même désactivés pour l'établissement ou l'installation.
             return $this->normaliser(['auth', 'formation', 'intranet', 'finance', 'helpdesk', 'parcauto', 'questionnaire', 'unifolio', 'stage', 'documents', 'message']);
         }
-        $brutes = $user->getInstancePackages();
+        // « formation » fait partie du socle du personnel ; les droits restent contrôlés par les rôles et les voters.
+        $brutes = array_merge(['formation'], $user->getInstancePackages());
         $assignment = $this->permissions->getActiveDepartementPersonnel($user);
         $brutes = array_merge($brutes, $assignment?->getPackages() ?? []);
         foreach ($user->getEtablissementsPersonnel() as $affectation) {

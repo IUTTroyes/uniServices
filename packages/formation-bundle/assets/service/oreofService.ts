@@ -19,7 +19,7 @@ type RapportSynchronisation = {
     absentsOreof: string[],
 };
 
-type ParcoursOreof = { id: number, uuid: number | null, idPrecedent: number | null, formation: string, parcours: string, annee: number | null };
+type ParcoursOreof = { id: number, uuid: number | null, formation: string, parcours: string, annee: number | null };
 
 // ----------------------------------------------
 // -------------------- GET ---------------------

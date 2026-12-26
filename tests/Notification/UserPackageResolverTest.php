@@ -56,6 +56,12 @@ class UserPackageResolverTest extends TestCase
         self::assertTrue($this->resolver(true)->hasPackage(new \App\Entity\Users\Personnel(), 'unifolio'));
     }
 
+    public function testToutPersonnelAccedeALaFormationMaisPasLesEtudiants(): void
+    {
+        self::assertTrue($this->resolver()->hasPackage(new \App\Entity\Users\Personnel(), 'formation'));
+        self::assertFalse($this->resolver()->hasPackage($this->etudiant(['intranet']), 'formation'));
+    }
+
     public function testNomsCanoniques(): void
     {
         self::assertSame('stage', UserPackageResolver::canonique('Stages'));

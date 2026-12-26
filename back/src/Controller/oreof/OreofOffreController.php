@@ -57,7 +57,6 @@ class OreofOffreController extends AbstractController
                 $ligne = [
                     'id' => $p['id'],
                     'uuid' => $p['uuid_parcours'] ?? null,
-                    'idPrecedent' => $p['id_old'] ?? null,
                     'formation' => $libelleFormation,
                     'parcours' => $p['libelle'] ?? '',
                     'annee' => $p['annee'] ?? null,

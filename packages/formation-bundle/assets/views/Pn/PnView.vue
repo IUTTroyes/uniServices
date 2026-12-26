@@ -63,13 +63,6 @@ const ouvrirSynchroOreof = async () => {
   try {
     offreOreof.value = (await getOffreOreofService(selectedDiplome.value.id))
         .map(p => ({ ...p, label: `${p.formation} — ${p.parcours}` }))
-    // ORéOF duplique les parcours chaque année : on propose celui qui descend du parcours du PN le plus récent déjà associé.
-    if (!oreofId.value) {
-      const precedent = (selectedDiplome.value.pns ?? [])
-          .filter(p => p.cleOreof && p.id !== pn.value?.id)
-          .sort((a, b) => (b.anneePublication ?? 0) - (a.anneePublication ?? 0))[0]
-      oreofId.value = offreOreof.value.find(p => precedent && p.idPrecedent === precedent.cleOreof)?.id ?? null
-    }
   } catch (error) {
     offreOreof.value = []
   } finally {
@@ -479,6 +472,7 @@ const deleteObject = async (objectType, id) => {
       <div class="text-muted-color">
         Importe la maquette validée (CFVU) du parcours ORéOF dans le PN de l'année sélectionnée.
         Relancer la synchronisation met à jour sans créer de doublon ; rien n'est supprimé.
+        Pour un parcours de BUT, les S1 et S2 (tronc commun) sont importés sur le diplôme de tronc commun.
       </div>
       <Select v-model="oreofId" :options="offreOreof" option-label="label" option-value="id" filter
               :loading="isLoadingOffre" placeholder="Choisir le parcours ORéOF" class="w-full"/>

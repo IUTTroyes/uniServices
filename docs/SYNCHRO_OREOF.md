@@ -13,7 +13,7 @@ php back/bin/console app:oreof:synchro-maquettes <idAnneeUniversitaire> --simula
 php back/bin/console app:oreof:synchro-maquettes <idAnneeUniversitaire>
 ```
 
-`--diplome=<id>` limite à un diplôme. Pour une nouvelle année, l'écran propose le parcours ORéOF dont `id_old` vaut la clé du PN de l'année précédente (à vérifier : sémantique d'`id_old` non confirmée).
+`--diplome=<id>` limite à un diplôme. Pour une nouvelle année, le parcours se choisit à la main dans la liste (`id_old` d'ORéOF désigne la référence de l'intranet V3, pas le parcours de l'année précédente).
 
 ## API utilisée (publique, lecture seule)
 
@@ -28,6 +28,7 @@ php back/bin/console app:oreof:synchro-maquettes <idAnneeUniversitaire>
 ## Règles de synchronisation (`SynchroRefFormation`)
 
 - **Idempotent** : un PN par (diplôme, année). Rapprochement par clés métier — n° de semestre, n° d'UE, code de l'enseignement (`R1.01`, `SAÉ 1.01`) — jamais par identifiant ORéOF, qui change d'une année à l'autre.
+- **BUT, tronc commun** : pour un parcours, les S1 et S2 sont écrits sur le PN du diplôme de tronc commun et les S3 à S6 sur celui du parcours. Le tronc commun est le diplôme parent, ou à défaut (reprise V3 sans lien parent) le seul diplôme B.U.T. sans parcours du département, en préférant celui qui a un PN pour l'année. S'il y en a plusieurs, ou sans droit de modification dessus, S1 et S2 sont ignorés et le rapport le signale. Un diplôme de tronc commun ne reçoit que S1 et S2. Tous les parcours d'un BUT écrivent le même tronc commun : le dernier synchronisé l'emporte.
 - **Aucune suppression** : un enseignement absent d'ORéOF est listé dans le rapport (`absentsOreof`), pas effacé (évaluations, prévisionnel, EDT).
 - **Heures** : ORéOF alimente les heures « PN ». Les heures « IUT » ne sont réalignées que si elles valaient encore le PN (donc pas d'écrasement d'un ajustement local).
 - **Coefficients** : le champ `ects` d'un EC ORéOF est son coefficient dans l'UE ; un même enseignement peut servir plusieurs UE avec des coefficients différents.

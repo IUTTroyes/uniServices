@@ -39,6 +39,9 @@ final class OreofMaquetteParser
 
                 $ecs = [];
                 foreach ($u['elements'] ?? [] as $e) {
+                    if (empty($e)) {
+                        continue; // entrée vide publiée par ORéOF : rien à signaler
+                    }
                     if (($e['typeNiveau'] ?? null) !== 'ec' || empty($e['sigle'])) {
                         $avertissements[] = sprintf('Élément ignoré dans %s : %s', $u['libelleOrdre'] ?? '?', $e['libelleNiveau'] ?? '?');
                         continue;

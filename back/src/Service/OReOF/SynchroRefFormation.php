@@ -24,6 +24,7 @@ use Doctrine\ORM\EntityManagerInterface;
  * Importe la maquette validée d'un parcours ORéOF dans le PN d'un diplôme pour une année universitaire.
  *
  * Principes :
+ *  - BUT : les S1 et S2 (tronc commun) vont sur le PN du diplôme de tronc commun, les S3 à S6 sur celui du parcours ;
  *  - idempotent : on peut relancer chaque année (ou après une correction côté ORéOF) sans doublon ;
  *  - on rapproche par clés métier stables (n° de semestre, n° d'UE, code de l'enseignement : R1.01, SAÉ 1.01…),
  *    jamais par identifiant ORéOF, qui change d'une année à l'autre ;
@@ -45,8 +46,9 @@ class SynchroRefFormation
 
     /**
      * @param int|null $oreofId identifiant du parcours ORéOF de l'année ; à défaut, celui déjà mémorisé sur le PN (`cleOreof`)
+     * @param (callable(StructureDiplome): bool)|null $peutModifier droit d'écrire aussi sur le diplôme de tronc commun (null : oui)
      */
-    public function synchroniser(int $diplomeId, int $idAnneeUniversitaire, ?int $oreofId = null, bool $simulation = false): SynchroRapport
+    public function synchroniser(int $diplomeId, int $idAnneeUniversitaire, ?int $oreofId = null, bool $simulation = false, ?callable $peutModifier = null): SynchroRapport
     {
         $anneeUniversitaire = $this->anneesUniversitaires->find($idAnneeUniversitaire);
         $diplome = $this->diplomes->find($diplomeId);
@@ -76,7 +78,7 @@ class SynchroRefFormation
 
         $this->entityManager->beginTransaction();
         try {
-            $pn = $this->appliquer($diplome, $anneeUniversitaire, $donnees, $rapport);
+            $pn = $this->repartir($diplome, $anneeUniversitaire, $donnees['semestres'], $rapport, $peutModifier);
             $pn->setCleOreof($oreofId); // mémorisé pour relancer la synchro de cette année
             $this->entityManager->flush();
 
@@ -95,8 +97,77 @@ class SynchroRefFormation
         return $rapport;
     }
 
-    /** @param array<string, mixed> $donnees résultat d'{@see OreofMaquetteParser::parse()} */
-    private function appliquer(StructureDiplome $diplome, StructureAnneeUniversitaire $anneeUniversitaire, array $donnees, SynchroRapport $rapport): StructurePn
+    /**
+     * Répartit les semestres entre le diplôme de tronc commun (S1-S2 d'un BUT) et le diplôme choisi.
+     *
+     * @param list<array<string, mixed>> $semestres
+     * @param (callable(StructureDiplome): bool)|null $peutModifier
+     *
+     * @return StructurePn le PN du diplôme choisi, qui mémorise l'identifiant ORéOF
+     */
+    private function repartir(StructureDiplome $diplome, StructureAnneeUniversitaire $anneeUniversitaire, array $semestres, SynchroRapport $rapport, ?callable $peutModifier): StructurePn
+    {
+        if (!$diplome->getTypeDiplome()?->isApc()) {
+            return $this->appliquer($diplome, $anneeUniversitaire, $semestres, $rapport);
+        }
+
+        $troncCommun = array_values(array_filter($semestres, static fn (array $s) => $s['ordre'] <= 2));
+
+        if ($diplome->getParent() === null && $diplome->getParcours() === null) {
+            // Diplôme de tronc commun lui-même : s'il a des parcours, il ne porte que S1 et S2.
+            if (!$diplome->getEnfants()->isEmpty() || $this->memeFormation($diplome, avecParcours: true) !== []) {
+                $rapport->avertir('Ce diplôme a des parcours : seuls les S1 et S2 (tronc commun) sont importés ici.');
+                $semestres = $troncCommun;
+            }
+
+            return $this->appliquer($diplome, $anneeUniversitaire, $semestres, $rapport);
+        }
+
+        // Parcours : le tronc commun est le diplôme parent ; à défaut (données V3 sans lien), le seul BUT sans parcours du département.
+        $candidats = $diplome->getParent() !== null ? [$diplome->getParent()] : $this->memeFormation($diplome, avecParcours: false);
+        if (count($candidats) > 1) {
+            $repo = $this->entityManager->getRepository(StructurePn::class);
+            $avecPn = array_values(array_filter($candidats, static fn (StructureDiplome $d) => $repo->findOneBy(['diplome' => $d, 'anneeUniversitaire' => $anneeUniversitaire]) !== null));
+            $candidats = $avecPn !== [] ? $avecPn : $candidats;
+        }
+
+        if ($candidats === []) {
+            $rapport->avertir('Aucun diplôme de tronc commun trouvé : les six semestres sont importés sur ce diplôme.');
+
+            return $this->appliquer($diplome, $anneeUniversitaire, $semestres, $rapport);
+        }
+
+        if (count($candidats) > 1) {
+            $rapport->avertir('S1 et S2 (tronc commun) non importés : plusieurs diplômes peuvent le porter. Renseignez le diplôme parent de ce parcours.');
+        } elseif ($peutModifier !== null && !$peutModifier($candidats[0])) {
+            $rapport->avertir(sprintf('S1 et S2 (tronc commun) non importés : vous n’avez pas le droit de modifier « %s ».', $candidats[0]->getLibelle()));
+        } elseif ($troncCommun !== []) {
+            $rapport->avertir(sprintf('S1 et S2 (tronc commun) sont importés sur le diplôme « %s ».', $candidats[0]->getLibelle()));
+            $this->appliquer($candidats[0], $anneeUniversitaire, $troncCommun, $rapport);
+        }
+
+        return $this->appliquer($diplome, $anneeUniversitaire, array_values(array_filter($semestres, static fn (array $s) => $s['ordre'] > 2)), $rapport);
+    }
+
+    /**
+     * Autres diplômes de même type dans le même département, avec ou sans parcours.
+     *
+     * @return list<StructureDiplome>
+     */
+    private function memeFormation(StructureDiplome $diplome, bool $avecParcours): array
+    {
+        if ($diplome->getDepartement() === null) {
+            return [];
+        }
+
+        return array_values(array_filter(
+            $this->diplomes->findBy(['departement' => $diplome->getDepartement(), 'typeDiplome' => $diplome->getTypeDiplome()]),
+            static fn (StructureDiplome $d) => $d !== $diplome && ($d->getParcours() !== null) === $avecParcours,
+        ));
+    }
+
+    /** @param list<array<string, mixed>> $semestresOreof semestres issus d'{@see OreofMaquetteParser::parse()} */
+    private function appliquer(StructureDiplome $diplome, StructureAnneeUniversitaire $anneeUniversitaire, array $semestresOreof, SynchroRapport $rapport): StructurePn
     {
         // Pour un parcours de BUT, le référentiel de compétences est porté par le diplôme parent.
         $source = $diplome->getReferentiel() ? $diplome : ($diplome->getParent() ?? $diplome);
@@ -137,7 +208,8 @@ class SynchroRefFormation
         $annees = [];
         $semestres = [];
         $ues = [];
-        /** @var array<string, ScolEnseignement> $enseignements indexés par code */
+        // Indexés par "code|semestre" : un même code (ex. stage) peut désigner deux enseignements de semestres différents.
+        /** @var array<string, ScolEnseignement> $enseignements */
         $enseignements = [];
         /** @var array<string, ScolEnseignementUe> $liens "code|ordreSemestre|numeroUe" */
         $liens = [];
@@ -149,7 +221,7 @@ class SynchroRefFormation
                     $ues[$semestre->getOrdreLmd() . '|' . $ue->getNumero()] = $ue;
                     foreach ($ue->getEnseignementUes() as $lien) {
                         $ec = $lien->getEnseignement();
-                        $enseignements[$ec->getCodeEnseignement()] = $ec;
+                        $enseignements[$ec->getCodeEnseignement() . '|' . $semestre->getOrdreLmd()] = $ec;
                         $liens[$ec->getCodeEnseignement() . '|' . $semestre->getOrdreLmd() . '|' . $ue->getNumero()] = $lien;
                     }
                 }
@@ -157,7 +229,8 @@ class SynchroRefFormation
         }
 
         $codesVus = [];
-        foreach ($donnees['semestres'] as $s) {
+        $anneesComptees = [];
+        foreach ($semestresOreof as $s) {
             // Années de formation : pas décrites par ORéOF, déduites (2 semestres par année).
             $ordreAnnee = (int) ceil($s['ordre'] / 2);
             if (!isset($annees[$ordreAnnee])) {
@@ -169,9 +242,10 @@ class SynchroRefFormation
                 $this->entityManager->persist($annee);
                 $annees[$ordreAnnee] = $annee;
                 $rapport->cree('annees');
-            } else {
+            } elseif (!isset($anneesComptees[$ordreAnnee])) {
                 $rapport->inchange('annees');
             }
+            $anneesComptees[$ordreAnnee] = true; // deux semestres par année : ne la compter qu'une fois
 
             if (!isset($semestres[$s['ordre']])) {
                 $semestre = new StructureSemestre();
@@ -217,7 +291,8 @@ class SynchroRefFormation
                     $code = $e['sigle'];
                     $codesVus[$code] = true;
 
-                    $ec = $enseignements[$code] ?? null;
+                    $cleEc = $code . '|' . $s['ordre'];
+                    $ec = $enseignements[$cleEc] ?? null;
                     if ($ec === null) {
                         $ec = new ScolEnseignement();
                         $ec->setCodeEnseignement($code);
@@ -225,7 +300,7 @@ class SynchroRefFormation
                         $ec->setHeures($this->heures($e['volumes'], null));
                         $this->hydrater($ec, $e);
                         $this->entityManager->persist($ec);
-                        $enseignements[$code] = $ec;
+                        $enseignements[$cleEc] = $ec;
                         $rapport->cree('enseignements');
                     } elseif ($this->hydrater($ec, $e, $this->heures($e['volumes'], $ec->getHeures()))) {
                         $rapport->maj('enseignements');
@@ -261,10 +336,15 @@ class SynchroRefFormation
             }
         }
 
-        foreach (array_keys($enseignements) as $code) {
+        $absents = [];
+        foreach ($enseignements as $ec) {
+            $code = (string) $ec->getCodeEnseignement();
             if (!isset($codesVus[$code])) {
-                $rapport->absentOreof((string) $code);
+                $absents[$code] = true;
             }
+        }
+        foreach (array_keys($absents) as $code) {
+            $rapport->absentOreof((string) $code);
         }
 
         return $pn;
