@@ -6,6 +6,7 @@ use App\ValueObject\Adresse;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
 use Symfony\Component\Serializer\Attribute\Groups;
+use Symfony\Component\Validator\Constraints as Assert;
 
 /**
  * Université de rattachement de l'établissement (l'IUT), embarquée dans la table `etablissement`
@@ -30,6 +31,17 @@ class Universite
     #[ORM\Column(length: 150, nullable: true)]
     #[Groups(['etablissement:read', 'etablissement:write'])]
     private ?string $president = null;
+
+    #[ORM\Column(length: 180, nullable: true)]
+    #[Groups(['etablissement:read', 'etablissement:write'])]
+    #[Assert\Email(message: 'L’e-mail de la présidence n’est pas valide.')]
+    #[Assert\Length(max: 180)]
+    private ?string $presidentEmail = null;
+
+    #[ORM\Column(length: 20, nullable: true)]
+    #[Groups(['etablissement:read', 'etablissement:write'])]
+    #[Assert\Length(max: 20, maxMessage: 'Le téléphone de la présidence ne doit pas dépasser {{ limit }} caractères.')]
+    private ?string $presidentTelephone = null;
 
     public function getLibelle(): ?string
     {
@@ -83,6 +95,30 @@ class Universite
     public function setPresident(?string $president): static
     {
         $this->president = self::nettoyer($president);
+
+        return $this;
+    }
+
+    public function getPresidentEmail(): ?string
+    {
+        return $this->presidentEmail;
+    }
+
+    public function setPresidentEmail(?string $presidentEmail): static
+    {
+        $this->presidentEmail = self::nettoyer($presidentEmail);
+
+        return $this;
+    }
+
+    public function getPresidentTelephone(): ?string
+    {
+        return $this->presidentTelephone;
+    }
+
+    public function setPresidentTelephone(?string $presidentTelephone): static
+    {
+        $this->presidentTelephone = self::nettoyer($presidentTelephone);
 
         return $this;
     }
