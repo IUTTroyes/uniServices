@@ -44,7 +44,8 @@ final class QuestionnairePurgeApiTest extends QuestionnaireApiTestCase
         self::assertNotNull($apres['archiveLe']);
         self::assertSame($avant['totalResponses'], $apres['totalResponses']);
         self::assertSame(array_column($avant['sections'], 'sectionTitle'), array_column($apres['sections'], 'sectionTitle'));
-        self::assertSame($avant['sections'][0]['questions'][0]['stats'], $apres['sections'][0]['questions'][0]['stats']);
+        // La colonne JSON de MySQL ne conserve pas l'ordre des clés.
+        self::assertEquals($avant['sections'][0]['questions'][0]['stats'], $apres['sections'][0]['questions'][0]['stats']);
 
         $this->commande('questionnaire:purger');
         self::assertSame(1, $this->nombreDeReponses(), 'Une seule purge par questionnaire.');
