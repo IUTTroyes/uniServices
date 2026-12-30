@@ -70,14 +70,7 @@ class ScolEvaluationInitProcessor implements ProcessorInterface
         }
 
         // Récupération des groupes du semestre pour le type choisi
-        $groupes = $this->groupeRepository->createQueryBuilder('g')
-            ->join('g.semestres', 's')
-            ->andWhere('s.id = :semestreId')
-            ->andWhere('g.type = :type')
-            ->setParameter('semestreId', $semestre->getId())
-            ->setParameter('type', $typeGroupe)
-            ->getQuery()
-            ->getResult();
+        $groupes = $this->groupeRepository->findBySemestreEtType($semestre, $typeGroupe);
 
         // Construire l'ensemble des scolarités semestre cibles (unique)
         $targets = [];
