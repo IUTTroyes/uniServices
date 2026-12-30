@@ -9,6 +9,8 @@ on:
       - 'package.json'
       - 'pnpm-lock.yaml'
       - 'pnpm-workspace.yaml'
+      - 'vitest.config.js'
+      - 'Makefile'
       - '.github/workflows/CI-front.yml'
   pull_request:
     branches: [main]
@@ -18,6 +20,8 @@ on:
       - 'package.json'
       - 'pnpm-lock.yaml'
       - 'pnpm-workspace.yaml'
+      - 'vitest.config.js'
+      - 'Makefile'
       - '.github/workflows/CI-front.yml'
 
 permissions:

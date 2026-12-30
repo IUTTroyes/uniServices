@@ -30,7 +30,6 @@ Procédures sous `.claude/skills/uniservices-*/` (création de bundle, audit per
 État constaté le 4 décembre 2026 à la lecture de la configuration, sans exécution :
 
 - `make check` / `make check-back` (lancé dans `back/` par CI-back) ne trouve pas PHPUnit dans `back/` et affiche « skipping » : ce job-là ne lance pas la suite. Elle tourne avec une base dans le job « Tests PHP avec base » de CI-back ; en local, depuis la racine : `vendor/bin/phpunit`.
-- `make check-front` exécute `pnpm -r --if-present test`, mais aucun package ne déclare de script `test` : Vitest ne tourne pas en CI. Le lancer avec `pnpm exec vitest run`.
-- Un « check » CI vert ne prouve donc pas que les tests frontend passent.
+- `make check-front` (lancé par CI-Packages) exécute Vitest depuis la racine avec `pnpm exec vitest run`.
 - PHPStan (`back/phpstan.neon`) n'analyse ni Finance, ni Message, ni Parcauto.
 - Les tests de bout en bout (`cypress/`) sont des parcours de fumée : voir `docs/TESTS_E2E.md`. Ils ne valident pas les écritures métier.
