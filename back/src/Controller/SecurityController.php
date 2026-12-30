@@ -2,6 +2,7 @@
 
 namespace App\Controller;
 
+use Doctrine\ORM\EntityManagerInterface;
 use App\Service\Security\MotDePasseOublie;
 use App\ApiDto\Security\ResetPasswordDto;
 use App\Security\CorePermissionProvider;
@@ -102,7 +103,8 @@ class SecurityController extends AbstractController
         Request $request,
         UserPasswordHasherInterface $passwordHasher,
         ValidatorInterface $validator,
-        #[Autowire(service: 'limiter.password_reset')] RateLimiterFactory $passwordResetLimiter
+        #[Autowire(service: 'limiter.password_reset')] RateLimiterFactory $passwordResetLimiter,
+        EntityManagerInterface $entityManager,
     ): JsonResponse
     {
         // Rate limiting : protection contre le brute force
@@ -166,7 +168,6 @@ class SecurityController extends AbstractController
         $user->setPassword($hashedPassword);
 
         // Sauvegarder le nouveau mot de passe
-        $entityManager = $this->resetTokenRepository->getEntityManager();
         $entityManager->persist($user);
 
         // Supprimer le token

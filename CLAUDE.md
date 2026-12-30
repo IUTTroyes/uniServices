@@ -33,4 +33,4 @@ Procédures sous `.claude/skills/uniservices-*/` (création de bundle, audit per
 - `make check-front` exécute `pnpm -r --if-present test`, mais aucun package ne déclare de script `test` : Vitest ne tourne pas en CI. Le lancer avec `pnpm exec vitest run`.
 - Un « check » CI vert ne prouve donc pas que les tests passent.
 - PHPStan (`back/phpstan.neon`) n'analyse ni Finance, ni Message, ni Parcauto.
-- `cypress/` ne contient que les exemples générés par défaut et aucun `cypress.config.*` : pas de suite E2E exploitable.
+- Les tests de bout en bout (`cypress/`) sont des parcours de fumée : voir `docs/TESTS_E2E.md`. Ils ne valident pas les écritures métier.
