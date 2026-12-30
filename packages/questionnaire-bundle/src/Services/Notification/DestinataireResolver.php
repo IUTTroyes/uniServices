@@ -7,8 +7,9 @@ use App\Entity\Users\Personnel;
 use Doctrine\ORM\EntityManagerInterface;
 
 /**
- * Compte de l'application correspondant à une adresse d'invitation (adresse universitaire ou personnelle).
- * Sans compte (adresse extérieure), l'invitation passe par un e-mail direct.
+ * Compte de l'application correspondant à une adresse d'invitation : adresse universitaire seule (l'adresse
+ * personnelle, saisie librement, permettrait de détourner la notification et son lien).
+ * Sans compte (adresse extérieure ou personnelle), l'invitation passe par un e-mail direct à cette adresse.
  */
 class DestinataireResolver
 {
@@ -24,7 +25,7 @@ class DestinataireResolver
         }
         foreach ([Etudiant::class, Personnel::class] as $classe) {
             $compte = $this->em->getRepository($classe)->createQueryBuilder('u')
-                ->where('LOWER(u.mailUniv) = :email OR LOWER(u.mailPerso) = :email')
+                ->where('LOWER(u.mailUniv) = :email')
                 ->setParameter('email', $email)
                 ->setMaxResults(1)
                 ->getQuery()
@@ -62,22 +63,17 @@ class DestinataireResolver
         foreach (array_chunk($liste, 500) as $lot) {
             foreach ([Etudiant::class, Personnel::class] as $classe) {
                 $lignes = $this->em->getRepository($classe)->createQueryBuilder('u')
-                    ->select('u.mailUniv, u.mailPerso, u.prenom, u.nom')
-                    ->where('LOWER(u.mailUniv) IN (:emails) OR LOWER(u.mailPerso) IN (:emails)')
+                    ->select('u.mailUniv, u.prenom, u.nom')
+                    ->where('LOWER(u.mailUniv) IN (:emails)')
                     ->setParameter('emails', $lot)
                     ->getQuery()
                     ->getArrayResult();
 
                 foreach ($lignes as $ligne) {
                     $nomComplet = trim(trim((string) ($ligne['prenom'] ?? '')).' '.trim((string) ($ligne['nom'] ?? '')));
-                    if ($nomComplet === '') {
-                        continue;
-                    }
-                    foreach (['mailUniv', 'mailPerso'] as $champ) {
-                        $adresse = mb_strtolower(trim((string) ($ligne[$champ] ?? '')));
-                        if ($adresse !== '' && isset($normalisees[$adresse]) && !isset($noms[$adresse])) {
-                            $noms[$adresse] = $nomComplet;
-                        }
+                    $adresse = mb_strtolower(trim((string) ($ligne['mailUniv'] ?? '')));
+                    if ($nomComplet !== '' && isset($normalisees[$adresse]) && !isset($noms[$adresse])) {
+                        $noms[$adresse] = $nomComplet;
                     }
                 }
             }

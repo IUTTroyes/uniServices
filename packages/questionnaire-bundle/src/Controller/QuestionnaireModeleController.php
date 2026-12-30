@@ -29,6 +29,7 @@ use Symfony\Component\Routing\Attribute\Route;
  * POST /api/questionnaires/{uuid}/instancier  crée un questionnaire (brouillon de l'année en cours) depuis un modèle
  *                                             {"title"?, "departement": id} ; les campagnes d'un même modèle se comparent
  */
+#[\Symfony\Component\Security\Http\Attribute\IsGranted('IS_PERSONNEL')]
 #[\App\AnneeUniversitaire\ContexteAnnuel('transversal', 'Historique, cursus, publications ou ressources explicitement choisis par le métier.')]
 class QuestionnaireModeleController extends AbstractController
 {

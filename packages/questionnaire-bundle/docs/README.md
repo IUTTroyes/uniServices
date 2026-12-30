@@ -22,7 +22,16 @@
 - Échelles : bornes `opt.min` / `opt.max` (défaut 1 à 5, raccourcis 1–5, 1–10, 0–10, 0–100 dans l'éditeur). Jusqu'à
   11 valeurs, le répondant clique sur une valeur ; au-delà, il utilise un curseur. Les statistiques utilisent les mêmes
   bornes (`QuestionRuntimeMapper::bornesEchelle`).
-- Le jeton n'est jamais exposé à l'équipe ; pour un questionnaire anonyme, l'API ne livre pas les réponses individuelles.
+- La consultation (`QUESTIONNAIRE_VIEW`) est réservée aux personnels : un étudiant n'accède qu'à ses invitations.
+- `mes-invitations` et les notifications ne rattachent une invitation à un compte que par l'adresse universitaire.
+  L'adresse personnelle, saisie librement, ne donne aucun accès : la personne invitée à cette adresse répond par le lien
+  reçu par e-mail.
+- Export Excel : toute cellule textuelle porte `data-xls-type="string"` (sinon « = » devient une formule).
+- Le jeton ne figure dans aucune liste. Un gestionnaire peut demander le lien de réponse d'une invitation à la fois
+  (`GET /api/questionnaires/{uuid}/invitations/{id}/lien`, bouton « Lien » du suivi des réponses) pour le transmettre
+  par un autre moyen : questionnaire publié, réponses pas encore envoyées, consultation journalisée. Ce lien permet de
+  répondre à la place de la personne et de relire ses réponses en cours.
+- L'équipe n'a pas d'autre accès au jeton ; pour un questionnaire anonyme, l'API ne livre pas les réponses individuelles.
 - Champs tenus par le serveur (statut, publication, auteur…) refusés en 422 (`State/QuestionnaireProcessor`) ;
   structure (sections, questions) figée après publication (409, `State/QuestionnaireStructureProcessor`) ;
   anonymat et seuil figés après publication.
@@ -58,7 +67,7 @@ Types (`Enum/TypeNotificationEnum`, source `questionnaire`), envoyés par `Servi
 | `questionnaire.resultats` | personnel | tout de suite | tous |
 | `questionnaire.retour` | personnel | résumé | tous |
 
-- Une adresse qui correspond à un compte (adresse universitaire ou personnelle) est **notifiée** (cloche + e-mail
+- Une adresse qui correspond à un compte (adresse universitaire seule) est **notifiée** (cloche + e-mail
   selon ses préférences) ; une adresse extérieure reçoit un **e-mail direct** (`questionnaire.invitation`,
   `questionnaire.reminder`, catégorie transactionnelle).
 - Chaque type a un e-mail dédié de même clé ; les variantes par public héritent (`getParentKey()`) du modèle de base.
