@@ -87,6 +87,27 @@ class StageEtudiantApiTest extends StageApiTestCase
         self::assertNotNull($this->json($depot)['dateDepotFormulaire']);
     }
 
+    public function testLEtudiantCreeSaDemandeDirectementDeposee(): void
+    {
+        $alice = $this->etudiant();
+        $periode = $this->periode($this->departement());
+        $this->inscrire($alice, $periode);
+        $this->enregistrer();
+        $demande = fn (EtatStageEnum $etat) => [
+            'stagePeriode' => '/api/stage_periodes/'.$periode->getId(),
+            'etudiant' => '/api/etudiants/'.$alice->getId(),
+            'dateDebutStage' => '2027-04-05', 'dateFinStage' => '2027-05-28', 'dureeHebdomadaire' => 35,
+            'etatStage' => $etat->value,
+        ];
+        $creer = fn (EtatStageEnum $etat) => $this->requete('POST', '/api/stage_etudiants', $alice, $demande($etat), [], 'application/ld+json');
+
+        self::assertSame(403, $creer(EtatStageEnum::VALIDE)->getStatusCode());
+
+        $depot = $creer(EtatStageEnum::DEPOSE);
+        self::assertSame(201, $depot->getStatusCode(), (string) $depot->getContent());
+        self::assertNotNull($this->json($depot)['dateDepotFormulaire']);
+    }
+
     public function testLesReglesLegalesBloquentUnDepotSansGratification(): void
     {
         $alice = $this->etudiant();

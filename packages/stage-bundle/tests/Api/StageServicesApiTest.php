@@ -62,10 +62,11 @@ class StageServicesApiTest extends StageApiTestCase
 
         self::assertSame(422, $this->requete('POST', '/api/stage_avenants', $alice, $avenant($nonSigne))->getStatusCode(), 'avant signature, on modifie la demande');
 
-        $cree = $this->requete('POST', '/api/stage_avenants', $alice, $avenant($signe, true));
+        self::assertSame(403, $this->requete('POST', '/api/stage_avenants', $alice, $avenant($signe, true))->getStatusCode(), 'un étudiant ne peut pas créer un avenant déjà validé');
+        $cree = $this->requete('POST', '/api/stage_avenants', $alice, $avenant($signe));
         self::assertSame(201, $cree->getStatusCode(), (string) $cree->getContent());
         $id = $this->json($cree)['id'];
-        self::assertFalse($this->json($cree)['valide'], 'un étudiant ne peut pas créer un avenant déjà validé');
+        self::assertFalse($this->json($cree)['valide']);
 
         self::assertSame(403, $this->requete('POST', '/api/stage_avenants/'.$id.'/validate', $alice)->getStatusCode());
         self::assertSame(200, $this->requete('POST', '/api/stage_avenants/'.$id.'/validate', $gestionnaire)->getStatusCode());
@@ -114,6 +115,7 @@ class StageServicesApiTest extends StageApiTestCase
         $deptB = $this->departement('B');
         $gestionnaireA = $this->personnel($deptA, ['ROLE_STAGE_MANAGER']);
         $responsableB = $this->personnel($deptB);
+        $gestionnaireB = $this->personnel($deptB, ['ROLE_STAGE_MANAGER']);
         $periodeA = $this->periode($deptA);
         $periodeB = $this->periode($deptB, $responsableB);
         $this->enregistrer();
@@ -121,7 +123,8 @@ class StageServicesApiTest extends StageApiTestCase
         $ids = fn ($user) => array_column($this->json($this->requete('GET', '/api/stage_periodes?geres=1&pagination=false', $user)), 'id');
         self::assertContains($periodeA->getId(), $ids($gestionnaireA));
         self::assertNotContains($periodeB->getId(), $ids($gestionnaireA));
-        self::assertSame([$periodeB->getId()], $ids($responsableB), 'responsable de la seule période B');
+        self::assertSame([], $ids($responsableB), 'être responsable d\'une période ne remplace pas le rôle (docs/VOTERS.md)');
+        self::assertSame([$periodeB->getId()], $ids($gestionnaireB));
 
         self::assertSame(403, $this->requete('PATCH', '/api/stage_periodes/'.$periodeB->getId(), $gestionnaireA, ['libelle' => 'x'])->getStatusCode());
     }
