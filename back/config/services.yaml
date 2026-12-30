@@ -4,6 +4,9 @@
 # Put parameters here that don't need to change on each machine where the app is deployed
 # https://symfony.com/doc/current/best_practices.html#use-parameters-for-application-configuration
 parameters:
+  # Fichiers déposés par les utilisateurs (pièces jointes, documents), hors du dossier web. À sauvegarder.
+  app.fichiers_dir_defaut: '%kernel.project_dir%/var/fichiers'
+  app.fichiers_dir: '%env(default:app.fichiers_dir_defaut:FICHIERS_DIR)%'
   # Réglages surchargés par distribution (config/distributions/<nom>.yaml).
   app.paquets_implicites: []
   app.applications_etudiant: ['intranet']

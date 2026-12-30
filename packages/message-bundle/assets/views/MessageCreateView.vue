@@ -130,9 +130,18 @@ const handleFilesDropped = (event) => {
 
 const addFiles = (files) => {
   const maxFileSize = 10 * 1024 * 1024; // 10 Mo par fichier
+  const conseil = 'Utilisez un outil de transfert de fichiers (FileSender, par exemple) et collez le lien.';
   for (const file of files) {
+    if (!/\.(pdf|png|jpe?g|gif|webp|docx|xlsx|pptx|odt|ods|odp|txt|csv)$/i.test(file.name)) {
+      errorMessage.value = `Le format de "${file.name}" n'est pas accepté. ${conseil}`;
+      continue;
+    }
+    if (attachedFiles.value.length >= 5) {
+      errorMessage.value = `5 pièces jointes au maximum. ${conseil}`;
+      break;
+    }
     if (file.size > maxFileSize) {
-      errorMessage.value = `Le fichier "${file.name}" dépasse 10 Mo.`;
+      errorMessage.value = `Le fichier "${file.name}" dépasse 10 Mo. ${conseil}`;
       continue;
     }
     if (!attachedFiles.value.some(f => f.name === file.name && f.size === file.size)) {
@@ -700,6 +709,7 @@ const submitMessage = async () => {
             ref="fileInputRef"
             type="file"
             multiple
+            accept=".pdf,.png,.jpg,.jpeg,.gif,.webp,.docx,.xlsx,.pptx,.odt,.ods,.odp,.txt,.csv"
             class="hidden"
             @change="handleFilesSelected"
           />
@@ -714,7 +724,7 @@ const submitMessage = async () => {
             <p class="text-xs font-semibold text-surface-800 dark:text-surface-200 m-0">
               Cliquez ou glissez-déposez des fichiers ici pour les joindre
             </p>
-            <span class="text-[11px] text-surface-400">PDF, Word, Excel, images (max 10 Mo par fichier)</span>
+            <span class="text-[11px] text-surface-400">PDF, images, documents bureautiques, texte et CSV (5 fichiers, 10 Mo chacun). Pour le reste, utilisez un outil de transfert (FileSender, par exemple) et collez le lien.</span>
           </div>
 
           <!-- Liste des fichiers sélectionnés -->

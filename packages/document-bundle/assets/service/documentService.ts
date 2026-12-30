@@ -143,7 +143,8 @@ export const getDocumentsService = async (params?: { categoryId?: string; isFavo
           isFavorite: !!item.isFavorite,
           author: item.author || 'Inconnu',
           version: item.version || 'v1.0',
-          tags: Array.isArray(item.tags) ? item.tags : []
+          tags: Array.isArray(item.tags) ? item.tags : [],
+          fichierDisponible: !!item.fichierDisponible
         };
       });
 
@@ -164,6 +165,10 @@ export const getDocumentsService = async (params?: { categoryId?: string; isFavo
       }
       return docs;
 };
+
+/** Contenu du fichier : les droits sont vérifiés par le serveur, qui ne le sert qu'en téléchargement. */
+export const getFichierDocumentService = async (documentId: string, showToast = false): Promise<Blob> =>
+  appel('getFichierDocumentService', api.get, [`/api/documents/${documentId}/fichier`, { responseType: 'blob' }], 'Fichier récupéré', 'Fichier indisponible', showToast);
 
 // ----------------------------------------------
 // ------------------- UPDATE -------------------
@@ -186,31 +191,40 @@ export const toggleFavoriteDocumentService = async (documentId: string, currentS
 export const createDocumentService = async (newDoc: {
     titre: string;
     description?: string;
-    type: string;
     categoryId?: string;
     departementId?: string;
     tags?: string[];
     author?: string;
     partageInstance?: boolean;
+    visibility?: string;
+    fichier: File;
   }, showToast = true): Promise<Document> => {
     const item = await appel('createDocumentService', api.post, ['/api/documents', {
       titre: newDoc.titre,
       description: newDoc.description || '',
-      filename: newDoc.titre.toLowerCase().replace(/[^a-z0-9]/g, '_') + '.' + (newDoc.type === 'excel' ? 'xlsx' : 'pdf'),
-      mimeType: 'application/pdf',
-      fileSize: Math.floor(Math.random() * 5000000) + 1024,
-      type: newDoc.type,
-      author: newDoc.author || 'Utilisateur Connecté',
+      author: newDoc.author || '',
       version: 'v1.0',
       tags: newDoc.tags || [],
       isFavorite: false,
-      visibility: 'PUBLIC',
+      visibility: newDoc.visibility || 'PUBLIC',
       partageInstance: newDoc.partageInstance ?? false,
       category: newDoc.categoryId ? `/api/document_categories/${newDoc.categoryId}` : null,
       departement: newDoc.departementId ? `/api/structure_departements/${newDoc.departementId}` : null
     }, {
       headers: { ...defaultHeaders, 'Content-Type': 'application/ld+json' }
-    }], 'Document créé', 'Impossible de créer le document', showToast);
+    }], 'Fiche créée', 'Impossible de créer le document', false);
+
+    // Sans fichier accepté, la fiche n'a pas lieu d'être.
+    const donnees = new FormData();
+    donnees.append('file', newDoc.fichier);
+    let depot: any;
+    try {
+      depot = await appel('deposerFichierDocumentService', api.post, [`/api/documents/${item.id}/fichier`, donnees, { headers: { 'Content-Type': 'multipart/form-data' } }], 'Document déposé', 'Impossible de déposer le fichier', showToast);
+    } catch (error) {
+      await deleteDocumentService(String(item.id), false);
+      throw error;
+    }
+    Object.assign(item, depot, { fichierDisponible: true });
 
     let categoryId = newDoc.categoryId || '';
     if (item.category) {
@@ -233,8 +247,9 @@ export const createDocumentService = async (newDoc: {
       isFavorite: item.isFavorite,
       author: item.author,
       version: item.version,
-      tags: item.tags || []
-    };
+      tags: item.tags || [],
+      fichierDisponible: !!item.fichierDisponible
+    } as Document;
 };
 
 // ----------------------------------------------

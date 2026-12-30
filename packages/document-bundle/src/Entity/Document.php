@@ -59,19 +59,19 @@ class Document implements TimestampableInterface
     private ?string $description = null;
 
     #[ORM\Column(length: 255)]
-    #[Groups(['document:read', 'document:write'])]
-    private ?string $filename = null;
+    /** Chemin du fichier déposé (« documents/… ») ou nom repris de l'intranet V3 ; jamais exposé. */
+    private ?string $filename = '';
 
     #[ORM\Column(length: 100)]
-    #[Groups(['document:read', 'document:write'])]
+    #[Groups(['document:read'])]
     private ?string $mimeType = 'application/pdf';
 
     #[ORM\Column]
-    #[Groups(['document:read', 'document:write'])]
+    #[Groups(['document:read'])]
     private int $fileSize = 0;
 
     #[ORM\Column(length: 50)]
-    #[Groups(['document:read', 'document:write'])]
+    #[Groups(['document:read'])]
     private string $type = 'pdf'; // pdf, excel, word, powerpoint, image, video, audio, text, archive
 
     #[ORM\Column(length: 150, nullable: true)]
@@ -116,6 +116,24 @@ class Document implements TimestampableInterface
     public function getId(): ?int
     {
         return $this->id;
+    }
+
+    public const VISIBILITES = ['PUBLIC', 'ETUDIANT', 'PERSONNEL', 'DEPARTEMENT'];
+
+    #[Groups(['document:read'])]
+    public function getFichierDisponible(): bool
+    {
+        return str_contains((string) $this->filename, '/') || ($this->getOldId() !== null && (string) $this->filename !== '');
+    }
+
+    /** Chemin relatif dans le stockage : les fichiers repris de V3 sont copiés dans « documents/v3 ». */
+    public function getCheminFichier(): ?string
+    {
+        if (!$this->getFichierDisponible()) {
+            return null;
+        }
+
+        return str_starts_with((string) $this->filename, 'documents/') ? $this->filename : 'documents/v3/'.basename((string) $this->filename);
     }
 
     public function getTitre(): ?string
