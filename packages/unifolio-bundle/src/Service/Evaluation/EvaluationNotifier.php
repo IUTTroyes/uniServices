@@ -43,7 +43,7 @@ class EvaluationNotifier
         ];
         $quoi = $trace !== null ? sprintf('votre trace « %s »', $trace->getTitre()) : 'votre bilan de l\'année';
 
-        return $this->notifications->notifier(
+        return null !== $this->notifications->notifier(
             $e->getEtudiant(),
             TypeNotificationEnum::EVALUATION_RENDUE->cle(),
             sprintf('%s a évalué %s.', $e->getEvaluateur()->getDisplay(), $quoi),
@@ -78,7 +78,7 @@ class EvaluationNotifier
             'urlPortal' => $trace !== null ? '/app/unifolio/traces/' . $trace->getUuidString() : '/app/unifolio/auto-evaluation',
         ];
 
-        return $this->notifications->notifier(
+        return null !== $this->notifications->notifier(
             $etudiant,
             TypeNotificationEnum::EVALUATION_RENDUE->cle(),
             $trace !== null
@@ -104,7 +104,7 @@ class EvaluationNotifier
             'urlPortal' => '/app/unifolio/traces/' . $trace->getUuidString() . '/modifier',
         ];
 
-        return $this->notifications->notifier(
+        return null !== $this->notifications->notifier(
             $e->getEtudiant(),
             TypeNotificationEnum::REVISION_DEMANDEE->cle(),
             sprintf('%s vous demande de réviser la trace « %s ».', $e->getEvaluateur()->getDisplay(), $trace->getTitre()),
@@ -132,7 +132,7 @@ class EvaluationNotifier
         ];
 
         // Un rappel qui part « dans un résumé » n'aurait pas de sens : seuls « tout de suite » et « jamais » sont possibles.
-        return $this->notifications->notifier(
+        return null !== $this->notifications->notifier(
             $evaluateur,
             TypeNotificationEnum::RELANCE_EVALUATEUR->cle(),
             sprintf('%d évaluation(s) en attente — %s', $nbAEvaluer, $campagne->getLibelle()),

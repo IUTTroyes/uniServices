@@ -133,11 +133,8 @@ class ScolEvaluationInitProcessor implements ProcessorInterface
         if ($total > 0 && $completed >= $total) {
             $etat = EtatEvaluationEnum::ETAT_COMPLETEE;
         } else {
-            $today = new \DateTimeImmutable('today');
-            $evaluationDate = \DateTimeImmutable::createFromInterface($data->getDate());
-            $etat = $evaluationDate < $today
-                ? EtatEvaluationEnum::ETAT_TERMINEE
-                : EtatEvaluationEnum::ETAT_PLANIFIEE;
+            // Une évaluation passée mais incomplète reste planifiée : la saisie des notes la fera passer à « complétée ».
+            $etat = EtatEvaluationEnum::ETAT_PLANIFIEE;
         }
         $data->setEtat($etat);
         $this->em->flush();
