@@ -44,7 +44,7 @@ test-back:
 	$(MAKE) -C $(BACK_DIR) test
 
 test-front:
-	pnpm -r --if-present test
+	pnpm exec vitest run
 
 build-front:
 	pnpm --filter @uni-service/shell build

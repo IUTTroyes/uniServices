@@ -159,7 +159,8 @@ const htmlStable = () => document.body.innerHTML
   .replace(/pv_id_\d+/g, 'pv_id_N')
   .replace(/ p-[a-z-]+-(?:enter|leave)-(?:from|to|active)/g, '')
   .replace(/ (?:modelvalue|list)="[^"]*"/g, '') // attributs du simulacre de draggable (v-model ou :list)
-  .replace(/ autofocus=""/g, ''); // posé par le piège à focus des dialogues, selon le timing
+  .replace(/ autofocus=""/g, '') // posé par le piège à focus des dialogues, selon le timing
+  .replace(/ pc\d+=""/g, ''); // compteur global PrimeVue : dépend de ce qui a été monté avant
 
 const demonter = (m) => {
   try {
