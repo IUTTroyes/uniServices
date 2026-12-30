@@ -246,6 +246,9 @@ const downloadCsv = () => {
               Fichier csv (séparateur ";"). Télécharger un modèle ici :
               <a class="font-bold underline! hover:cursor-pointer" @click.prevent="downloadCsv">Modèle d'import d'une liste d'étudiants</a>
             </Message>
+            <Message severity="info" icon="pi pi-id-card" class="mx-auto">
+              Renseignez le numéro étudiant de chaque ligne : il sert à retrouver le login et le mail universitaires dans l'annuaire.
+            </Message>
             <Button label="Voir les codes étape" class="mx-auto" @click="visible = true"/>
           </div>
           <!--    todo: définir la taille max du fichier      -->

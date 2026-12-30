@@ -25,6 +25,8 @@ class PostVoter extends Voter
     /** Coordonnées, naissance, INE, bourse et aménagements : données que la liste des étudiants ne montre pas à tout le personnel. */
     public const CAN_VIEW_ETUDIANT_SENSIBLE = 'CAN_VIEW_ETUDIANT_SENSIBLE';
     public const CAN_EDIT_ETUDIANT = 'CAN_EDIT_ETUDIANT';
+    /** Le mail personnel reçoit le lien de réinitialisation d'un compte qui a un mot de passe local : seul l'étudiant le modifie alors. */
+    public const CAN_EDIT_ETUDIANT_MAIL_PERSO = 'CAN_EDIT_ETUDIANT_MAIL_PERSO';
     public const CAN_DELETE_ETUDIANT = 'CAN_DELETE_ETUDIANT';
 
     // Permissions Scolarité (EtudiantScolarite)
@@ -59,6 +61,7 @@ class PostVoter extends Voter
         self::CAN_VIEW_ETUDIANT,
         self::CAN_VIEW_ETUDIANT_SENSIBLE,
         self::CAN_EDIT_ETUDIANT,
+        self::CAN_EDIT_ETUDIANT_MAIL_PERSO,
         self::CAN_DELETE_ETUDIANT,
         self::CAN_VIEW_ETUDIANT_SCOLARITE,
         self::CAN_EDIT_ETUDIANT_SCOLARITE,
@@ -119,6 +122,8 @@ class PostVoter extends Voter
             self::CAN_VIEW_ETUDIANT => $this->canViewEtudiant($subject, $user),
             self::CAN_VIEW_ETUDIANT_SENSIBLE => $this->canViewEtudiantSensible($subject, $user),
             self::CAN_EDIT_ETUDIANT => $this->canEditEtudiant($subject, $user),
+            self::CAN_EDIT_ETUDIANT_MAIL_PERSO => $this->canEditEtudiant($subject, $user)
+                && ($subject === $user || (string) $subject->getPassword() === ''),
             self::CAN_DELETE_ETUDIANT => $this->canDeleteEtudiant($user),
 
             // Scolarité

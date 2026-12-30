@@ -79,12 +79,6 @@ parameters:
 			path: ../packages/intranet-bundle/src/Controller/CommissionController.php
 
 		-
-			message: '#^Call to function is_array\(\) with array will always evaluate to true\.$#'
-			identifier: function.alreadyNarrowedType
-			count: 1
-			path: ../packages/intranet-bundle/src/Controller/CreateEtudiantController.php
-
-		-
 			message: '#^Method IntranetBundle\\Controller\\GroupesParSemestreController\:\:__invoke\(\) has no return type specified\.$#'
 			identifier: missingType.return
 			count: 1
@@ -803,12 +797,6 @@ parameters:
 			identifier: method.notFound
 			count: 1
 			path: src/EventListener/JWTCreatedListener.php
-
-		-
-			message: '#^Method App\\EventListener\\Scheduler\\SchedulerEventListener\:\:updateTaskExecution\(\) has parameter \$context with no type specified\.$#'
-			identifier: missingType.parameter
-			count: 1
-			path: src/EventListener/Scheduler/SchedulerEventListener.php
 
 		-
 			message: '#^Method App\\Filter\\AnneeFilter\:\:filterProperty\(\) has parameter \$value with no type specified\.$#'

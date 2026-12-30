@@ -32,6 +32,7 @@ const panelMenuCommunicationItems = computed(() => isSuperAdmin.value ? [
 const panelMenuTechnicalItems = computed(() => {
   const items = [];
   if (isSuperAdmin.value) {
+    items.push({ label: 'Pilotage (services et alertes)', icon: 'pi pi-gauge', route: '/auth/configuration/pilotage' });
     items.push({ label: 'Planificateur de tâches', icon: 'pi pi-calendar', route: '/auth/configuration/scheduler' });
   }
   return items;

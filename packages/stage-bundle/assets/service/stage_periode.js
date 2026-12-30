@@ -17,6 +17,22 @@ const getStagePeriodesService = async (params = {}, showToast = false) => {
     }
 };
 
+/** Responsables de période sans le droit de la gérer (super administrateur). */
+const getResponsablesSansRoleService = async (showToast = false) => {
+    try {
+        return await apiCall(
+            api.get,
+            ['/api/stage/responsables-sans-role'],
+            'Contrôle effectué',
+            'Impossible de contrôler les droits des responsables',
+            showToast
+        );
+    } catch (error) {
+        console.error('Erreur dans getResponsablesSansRoleService:', error);
+        throw error;
+    }
+};
+
 const getStagePeriodeService = async (id, showToast = false) => {
     try {
         return await apiCall(
@@ -78,6 +94,7 @@ const deleteStagePeriodeService = async (id, showToast = true) => {
 };
 
 export {
+    getResponsablesSansRoleService,
     getStagePeriodesService,
     getStagePeriodeService,
     createStagePeriodeService,

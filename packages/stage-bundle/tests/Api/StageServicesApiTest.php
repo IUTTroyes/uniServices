@@ -129,6 +129,24 @@ class StageServicesApiTest extends StageApiTestCase
         self::assertSame(403, $this->requete('PATCH', '/api/stage_periodes/'.$periodeB->getId(), $gestionnaireA, ['libelle' => 'x'])->getStatusCode());
     }
 
+    public function testLeSuperAdminEstAvertiDesResponsablesSansRole(): void
+    {
+        $dept = $this->departement();
+        $gestionnaire = $this->personnel($dept, ['ROLE_STAGE_MANAGER']);
+        $sansRole = $this->personnel($dept);
+        $admin = $this->personnel($this->departement(), ['SUPER_ADMIN']);
+        $periode = $this->periode($dept, $gestionnaire)->addCoResponsable($sansRole);
+        $this->enregistrer();
+
+        self::assertSame(403, $this->requete('GET', '/api/stage/responsables-sans-role', $gestionnaire)->getStatusCode());
+        $reponse = $this->requete('GET', '/api/stage/responsables-sans-role', $admin);
+        self::assertSame(200, $reponse->getStatusCode(), (string) $reponse->getContent());
+        self::assertSame(
+            [[$periode->getId(), $sansRole->getDisplay(), 'co-responsable']],
+            array_map(static fn (array $a) => [$a['periodeId'], $a['personne'], $a['fonction']], $this->json($reponse)),
+        );
+    }
+
     public function testLesSoutenancesSontReserveesAuGestionnaireDuDepartement(): void
     {
         $deptA = $this->departement('A');

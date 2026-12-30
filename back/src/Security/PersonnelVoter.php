@@ -19,6 +19,10 @@ class PersonnelVoter extends Voter
     public const CAN_EDIT_PERSONNEL = 'CAN_EDIT_PERSONNEL';
     /** La catégorie ouvre des rôles calculés : un personnel ne la modifie pas sur sa propre fiche. */
     public const CAN_EDIT_PERSONNEL_CATEGORIE = 'CAN_EDIT_PERSONNEL_CATEGORIE';
+    /** Login et mail universitaire désignent le compte à la connexion : sur une fiche existante, super administrateur seul. */
+    public const CAN_EDIT_PERSONNEL_IDENTIFIANTS = 'CAN_EDIT_PERSONNEL_IDENTIFIANTS';
+    /** Le mail personnel reçoit le lien de réinitialisation d'un compte qui a un mot de passe local. */
+    public const CAN_EDIT_PERSONNEL_MAIL_PERSO = 'CAN_EDIT_PERSONNEL_MAIL_PERSO';
     public const CAN_DELETE_PERSONNEL = 'CAN_DELETE_PERSONNEL';
 
     // Permissions Département-Personnel
@@ -30,6 +34,8 @@ class PersonnelVoter extends Voter
         self::CAN_VIEW_PERSONNEL,
         self::CAN_EDIT_PERSONNEL,
         self::CAN_EDIT_PERSONNEL_CATEGORIE,
+        self::CAN_EDIT_PERSONNEL_IDENTIFIANTS,
+        self::CAN_EDIT_PERSONNEL_MAIL_PERSO,
         self::CAN_DELETE_PERSONNEL,
         self::CAN_VIEW_DEPT_PERSONNEL,
     ];
@@ -75,6 +81,10 @@ class PersonnelVoter extends Voter
             self::CAN_EDIT_PERSONNEL => $this->canEditPersonnel($subject, $user),
             self::CAN_EDIT_PERSONNEL_CATEGORIE => $user instanceof Personnel && $subject instanceof Personnel
                 && $this->hasPersonnelPermissions($user, $subject, ['ROLE_ADMIN_DEPARTEMENT']),
+            self::CAN_EDIT_PERSONNEL_IDENTIFIANTS => $subject instanceof Personnel && $subject->getId() === null
+                && $this->canEditPersonnel($subject, $user),
+            self::CAN_EDIT_PERSONNEL_MAIL_PERSO => $this->canEditPersonnel($subject, $user)
+                && ($subject === $user || (string) $subject->getPassword() === ''),
             self::CAN_DELETE_PERSONNEL => $this->canDeletePersonnel($subject, $user),
 
             // Département-Personnel
