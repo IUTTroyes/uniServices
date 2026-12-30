@@ -14,11 +14,11 @@ use Doctrine\ORM\Mapping as ORM;
 use Symfony\Component\Serializer\Attribute\Groups;
 
 #[ORM\Entity(repositoryClass: StageConventionTemplateRepository::class)]
-// Modèles communs à tous les départements : modification réservée au super administrateur.
+// Modèles communs à tous les départements : réservés au super administrateur (les PDF sont produits côté serveur).
 #[ApiResource(
     operations: [
-        new Get(normalizationContext: ['groups' => ['stage_template:read']]),
-        new GetCollection(normalizationContext: ['groups' => ['stage_template:read']]),
+        new Get(security: "is_granted('IS_SUPER_ADMIN')", normalizationContext: ['groups' => ['stage_template:read']]),
+        new GetCollection(security: "is_granted('IS_SUPER_ADMIN')", normalizationContext: ['groups' => ['stage_template:read']]),
         new Post(securityPostDenormalize: "is_granted('IS_SUPER_ADMIN')", normalizationContext: ['groups' => ['stage_template:read']],
             denormalizationContext: ['groups' => ['stage_template:write']]),
         new Patch(securityPostDenormalize: "is_granted('IS_SUPER_ADMIN')", normalizationContext: ['groups' => ['stage_template:read']],

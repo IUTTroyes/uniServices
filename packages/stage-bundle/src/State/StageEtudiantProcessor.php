@@ -7,6 +7,7 @@ use ApiPlatform\State\ProcessorInterface;
 use App\Entity\Users\Etudiant;
 use App\Entity\Users\Personnel;
 use StageBundle\Entity\Stages\StageEtudiant;
+use StageBundle\Entity\Stages\StagePeriode;
 use StageBundle\Enum\EtatStageEnum;
 use StageBundle\Security\StageAccess;
 use StageBundle\Service\Notification\StageNotifier;
@@ -146,6 +147,9 @@ final class StageEtudiantProcessor implements ProcessorInterface
                     ? 'Votre convention est signée : contactez le service des stages pour toute modification (avenant).'
                     : 'La saisie de votre demande de convention n\'est pas ouverte.');
             }
+            if ($avant === null && !self::periodeDeSonAnnee($auteur, $stage->getStagePeriode())) {
+                throw new AccessDeniedHttpException('Cette période ne correspond pas à votre semestre.');
+            }
             $interdits = array_values(array_intersect($cles, self::INTERDITS_ETUDIANT));
             if ($interdits !== []) {
                 throw new AccessDeniedHttpException(sprintf('Champs réservés au service des stages : %s.', implode(', ', $interdits)));
@@ -169,6 +173,27 @@ final class StageEtudiantProcessor implements ProcessorInterface
         }
 
         throw new AccessDeniedHttpException('Vous ne pouvez pas modifier ce dossier de stage.');
+    }
+
+    /** La période vise une année de formation d'un des semestres de la scolarité en cours. */
+    private static function periodeDeSonAnnee(Etudiant $etudiant, ?StagePeriode $periode): bool
+    {
+        $annee = $periode?->getSemestreProgramme()?->getAnnee();
+        if ($annee === null) {
+            return false;
+        }
+        foreach ($etudiant->getScolarites() as $scolarite) {
+            if (!$scolarite->isActif()) {
+                continue;
+            }
+            foreach ($scolarite->getScolariteSemestre() as $inscription) {
+                if ($inscription->getSemestre()?->getAnnee() === $annee) {
+                    return true;
+                }
+            }
+        }
+
+        return false;
     }
 
     /** @return list<string> */

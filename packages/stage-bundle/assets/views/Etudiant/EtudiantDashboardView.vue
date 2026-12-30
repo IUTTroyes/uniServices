@@ -204,6 +204,7 @@ const mapStudentStageData = (matchedStage, respName) => {
     statusHeaderLabel,
     statusBadgeSeverity,
     reportUploaded: !!matchedStage.reportUploaded,
+    reportDeadline: matchedStage.rapportDateLimite || null,
     reportName: matchedStage.reportName || '',
     motifRefus: matchedStage.motifRefus || '',
     avenants: matchedStage.avenants || [],

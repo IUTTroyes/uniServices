@@ -688,6 +688,21 @@ class StageEtudiant implements TimestampableInterface
         return $this;
     }
 
+    /** Dernier jour pour déposer ou modifier le rapport : la plus tardive des sessions de soutenance. */
+    #[Groups(['stage_etudiant:read'])]
+    public function getRapportDateLimite(): ?\DateTimeInterface
+    {
+        $limite = null;
+        foreach ($this->stagePeriode?->getPeriodesSoutenance() ?? [] as $session) {
+            $date = $session->getDateRenduRapport();
+            if ($date !== null && ($limite === null || $date > $limite)) {
+                $limite = $date;
+            }
+        }
+
+        return $limite;
+    }
+
     public function getReportUploaded(): bool
     {
         return $this->reportUploaded;

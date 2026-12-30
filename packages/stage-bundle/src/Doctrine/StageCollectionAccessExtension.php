@@ -11,7 +11,6 @@ use App\Security\UserEffectivePermissionService;
 use Doctrine\ORM\QueryBuilder;
 use StageBundle\Entity\Stages\StageAvenant;
 use StageBundle\Entity\Stages\StageEtudiant;
-use StageBundle\Entity\Stages\StagePeriode;
 use StageBundle\Entity\Stages\StageSoutenance;
 use Symfony\Bundle\SecurityBundle\Security;
 
@@ -30,8 +29,7 @@ final readonly class StageCollectionAccessExtension implements QueryCollectionEx
         array $context = [],
     ): void {
         $stage = in_array($resourceClass, [StageEtudiant::class, StageAvenant::class, StageSoutenance::class], true);
-        $period = $resourceClass === StagePeriode::class;
-        if (!$stage && !$period) {
+        if (!$stage) { // Périodes et paramétrage : StagePeriodeAccessExtension.
             return;
         }
 
@@ -41,7 +39,7 @@ final readonly class StageCollectionAccessExtension implements QueryCollectionEx
         }
 
         $root = $queryBuilder->getRootAliases()[0];
-        if ($stage && $user instanceof Etudiant) {
+        if ($user instanceof Etudiant) {
             $studentStage = $resourceClass === StageEtudiant::class
                 ? $root
                 : $this->join($queryBuilder, $queryNameGenerator, $root, 'stageEtudiant');
@@ -51,9 +49,7 @@ final readonly class StageCollectionAccessExtension implements QueryCollectionEx
             return;
         }
 
-        $roles = $period
-            ? ['ROLE_STAGE_MANAGER', 'ROLE_ADMIN_DEPARTEMENT']
-            : ['ROLE_STAGE_VIEW', 'ROLE_ADMIN_DEPARTEMENT'];
+        $roles = ['ROLE_STAGE_VIEW', 'ROLE_ADMIN_DEPARTEMENT'];
 
         if ($user instanceof Personnel && $this->permissions->hasAnyInstancePermission($user, $roles)) {
             return;
@@ -80,7 +76,7 @@ final readonly class StageCollectionAccessExtension implements QueryCollectionEx
         $periodOwner = $resourceClass === StageAvenant::class
             ? $this->join($queryBuilder, $queryNameGenerator, $root, 'stageEtudiant')
             : $root;
-        $periodAlias = $period ? $root : $this->join($queryBuilder, $queryNameGenerator, $periodOwner, 'stagePeriode');
+        $periodAlias = $this->join($queryBuilder, $queryNameGenerator, $periodOwner, 'stagePeriode');
         $semester = $this->join($queryBuilder, $queryNameGenerator, $periodAlias, 'semestreProgramme');
         $year = $this->join($queryBuilder, $queryNameGenerator, $semester, 'annee');
         $program = $this->join($queryBuilder, $queryNameGenerator, $year, 'pn');
