@@ -443,10 +443,13 @@ class Questionnaire implements TimestampableInterface, HorsAnneeInterface, Depar
         return (bool) ($this->getOpt()['modificationReponses'] ?? true);
     }
 
+    /** Aucun réglage ne descend sous ce nombre pour un questionnaire anonyme. */
+    public const SEUIL_PLANCHER = 3;
+
     /** Seuil d'anonymat : nombre minimal de réponses envoyées pour consulter les résultats (0 si sans objet). */
     public function seuilResultats(): int
     {
-        return $this->estAnonyme() ? max(0, (int) ($this->getOpt()['seuilMinReponses'] ?? 0)) : 0;
+        return $this->estAnonyme() ? max(self::SEUIL_PLANCHER, (int) ($this->getOpt()['seuilMinReponses'] ?? 0)) : 0;
     }
 
     /** Ouvert aux réponses : publié, et dans la période d'ouverture si elle est fixée. */

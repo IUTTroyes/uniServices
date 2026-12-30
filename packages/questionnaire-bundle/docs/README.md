@@ -137,3 +137,10 @@ npx vitest run packages/questionnaire-bundle            # tests de rendu des com
 
 Les e-mails sont capturés par un écouteur `MessageEvent` (`QuestionnaireApiTestCase::capturerEmails()`) avec
 `MAILER_DSN=null://null` : rien ne part réellement.
+
+## Anonymat d'un questionnaire anonyme
+
+- Détail des résultats et exports disponibles **après la clôture** seulement. Avant, seuls le super administrateur et le référent qualité du département y accèdent.
+- Au moins 3 réponses, quel que soit le réglage.
+- Les réponses libres sont triées par ordre alphabétique, pas par ordre d'arrivée.
+- La liste des invitations donne le statut, sans les heures de début ni d'envoi.

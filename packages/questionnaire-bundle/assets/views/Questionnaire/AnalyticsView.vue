@@ -382,7 +382,9 @@ onMounted(async () => {
     icon="pi pi-eye-slash"
     color="amber"
     title="Résultats détaillés masqués"
-    :description="`Questionnaire anonyme : le détail des réponses et les exports sont disponibles à partir de ${detailedAnalytics.seuilMinReponses} réponses envoyées (${detailedAnalytics.totalResponses} pour l'instant).`"
+    :description="detailedAnalytics.attenteCloture
+      ? 'Questionnaire anonyme : le détail des réponses et les exports sont disponibles après la clôture, pour que personne ne puisse être identifié au fil des réponses.'
+      : `Questionnaire anonyme : le détail des réponses et les exports sont disponibles à partir de ${detailedAnalytics.seuilMinReponses} réponses envoyées (${detailedAnalytics.totalResponses} pour l'instant).`"
   />
 
   <!-- Question Analytics -->
