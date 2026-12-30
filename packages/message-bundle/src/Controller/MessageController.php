@@ -15,6 +15,8 @@ use App\Repository\Structure\StructureGroupeRepository;
 use App\Repository\Structure\StructureSemestreRepository;
 use App\Security\UserEffectivePermissionService;
 use App\Service\Email\EmailService;
+use App\Service\Fichier\FichierRefuseException;
+use App\Service\Fichier\StockageFichiers;
 use Doctrine\ORM\EntityManagerInterface;
 use MessageBundle\Entity\Message;
 use MessageBundle\Entity\MessageDestinataire;
@@ -36,6 +38,7 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 #[\App\AnneeUniversitaire\ContexteAnnuel('transversal', 'Historique, cursus, publications ou ressources explicitement choisis par le métier.')]
 class MessageController extends AbstractController
 {
+    private const PIECES_JOINTES_MAX = 5;
     private const PERMANENTS_STATUTS = ['MCF', 'PU', 'PRCE', 'PRAG', 'CONTRACTUEL', 'CONTRAC', 'PRCACDD', 'CDD'];
     private const VACATAIRES_STATUTS = ['VAC', 'VACATAIRE', 'ATER', 'ENSAM', 'DO', 'PRO', 'PROFESSION', 'PR'];
 
@@ -49,6 +52,7 @@ class MessageController extends AbstractController
         private readonly StructureSemestreRepository $semestreRepository,
         private readonly UserEffectivePermissionService $permissions,
         private readonly ContexteEtablissement $contexte,
+        private readonly StockageFichiers $fichiers,
         private readonly ?EmailService $emailService = null,
     ) {
     }
@@ -253,21 +257,12 @@ class MessageController extends AbstractController
             return new JsonResponse(['message' => 'Pièce jointe introuvable'], Response::HTTP_NOT_FOUND);
         }
 
-        $filePath = $this->getParameter('kernel.project_dir') . '/public/uploads/messages/' . $pieceJointe->getFichier();
-        if (!file_exists($filePath)) {
+        $filePath = $this->cheminPieceJointe($pieceJointe);
+        if (!is_file($filePath)) {
             return new JsonResponse(['message' => 'Fichier introuvable sur le serveur'], Response::HTTP_NOT_FOUND);
         }
 
-        $response = new BinaryFileResponse($filePath);
-        $response->setContentDisposition(
-            ResponseHeaderBag::DISPOSITION_INLINE,
-            $pieceJointe->getNomOriginal()
-        );
-        if ($pieceJointe->getMimeType()) {
-            $response->headers->set('Content-Type', $pieceJointe->getMimeType());
-        }
-
-        return $response;
+        return StockageFichiers::reponse($filePath, (string) $pieceJointe->getNomOriginal());
     }
 
     /**
@@ -816,27 +811,24 @@ class MessageController extends AbstractController
             $uploadedFiles = [];
         }
 
-        $uploadDir = $this->getParameter('kernel.project_dir') . '/public/uploads/messages';
-        if (!empty($uploadedFiles) && !is_dir($uploadDir)) {
-            mkdir($uploadDir, 0775, true);
+        // Tout le lot est vérifié avant le premier enregistrement.
+        if (\count($uploadedFiles) > self::PIECES_JOINTES_MAX) {
+            return new JsonResponse(['message' => sprintf('%d pièces jointes au maximum. %s', self::PIECES_JOINTES_MAX, StockageFichiers::CONSEIL)], Response::HTTP_UNPROCESSABLE_ENTITY);
+        }
+        $uploadedFiles = array_values(array_filter($uploadedFiles, static fn ($f): bool => $f instanceof UploadedFile));
+        try {
+            array_map($this->fichiers->verifier(...), $uploadedFiles);
+        } catch (FichierRefuseException $e) {
+            return new JsonResponse(['message' => $e->getMessage()], Response::HTTP_UNPROCESSABLE_ENTITY);
         }
 
         foreach ($uploadedFiles as $file) {
-            if ($file instanceof UploadedFile) {
-                $originalName = $file->getClientOriginalName();
-                $mimeType = $file->getMimeType() ?: $file->getClientMimeType();
-                $size = (int) $file->getSize();
-                $ext = $file->getClientOriginalExtension() ?: 'bin';
-                $safeName = sprintf('pj_%s_%s.%s', uniqid(), bin2hex(random_bytes(4)), $ext);
-                $file->move($uploadDir, $safeName);
-
-                $pj = new MessagePieceJointe();
-                $pj->setNomOriginal($originalName);
-                $pj->setFichier($safeName);
-                $pj->setTaille($size);
-                $pj->setMimeType($mimeType);
-                $message->addPieceJointe($pj);
-            }
+            $depot = $this->fichiers->enregistrer($file, 'messages');
+            $message->addPieceJointe((new MessagePieceJointe())
+                ->setNomOriginal($depot['nom'])
+                ->setFichier($depot['chemin'])
+                ->setTaille($depot['taille'])
+                ->setMimeType($depot['mimeType']));
         }
 
         $this->em->persist($message);
@@ -862,9 +854,8 @@ class MessageController extends AbstractController
         }
 
         $emailAttachments = [];
-        $uploadDir = $this->getParameter('kernel.project_dir') . '/public/uploads/messages';
         foreach ($message->getPiecesJointes() as $pj) {
-            $filePath = $uploadDir . '/' . $pj->getFichier();
+            $filePath = $this->cheminPieceJointe($pj);
             if (file_exists($filePath)) {
                 $emailAttachments[] = [
                     'path' => $filePath,
@@ -916,6 +907,16 @@ class MessageController extends AbstractController
                 // Ne pas bloquer l'enregistrement du message si l'envoi individuel échoue
             }
         }
+    }
+
+    /** Les pièces jointes antérieures (nom seul, sans dossier) sont restées dans public/uploads/messages. */
+    private function cheminPieceJointe(MessagePieceJointe $pj): string
+    {
+        $fichier = (string) $pj->getFichier();
+
+        return str_contains($fichier, '/')
+            ? $this->fichiers->cheminAbsolu($fichier)
+            : $this->getParameter('kernel.project_dir').'/public/uploads/messages/'.basename($fichier);
     }
 
     private function estEnseignant(Personnel $personnel): bool

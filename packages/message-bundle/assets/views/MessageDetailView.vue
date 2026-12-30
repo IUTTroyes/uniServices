@@ -206,7 +206,8 @@ const getFileIcon = (mimeType, filename) => {
 
       <!-- Contenu du message -->
       <div class="py-2 text-surface-800 dark:text-surface-200 text-base leading-relaxed whitespace-pre-line prose dark:prose-invert max-w-none">
-        <div v-html="message.contenu" />
+        <!-- Texte brut : jamais de v-html sur un contenu saisi par un utilisateur. -->
+        <div>{{ message.contenu }}</div>
       </div>
 
       <!-- Pièces jointes attachées -->

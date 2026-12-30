@@ -24,6 +24,7 @@ class CleanOldMessagesCommand extends Command
         private readonly EntityManagerInterface $em,
         private readonly MessageRepository $messageRepository,
         private readonly KernelInterface $kernel,
+        private readonly \App\Service\Fichier\StockageFichiers $fichiers,
     ) {
         parent::__construct();
     }
@@ -142,7 +143,8 @@ class CleanOldMessagesCommand extends Command
                 foreach ($message->getPiecesJointes() as $pj) {
                     $fileName = $pj->getFichier();
                     if (!empty($fileName)) {
-                        $filePath = $uploadDir . '/' . $fileName;
+                        // Nom seul : ancienne pièce jointe, restée dans public/uploads/messages.
+                        $filePath = str_contains($fileName, '/') ? $this->fichiers->cheminAbsolu($fileName) : $uploadDir . '/' . $fileName;
                         if (file_exists($filePath) && is_file($filePath)) {
                             $size = filesize($filePath) ?: $pj->getTaille();
                             if (@unlink($filePath)) {
