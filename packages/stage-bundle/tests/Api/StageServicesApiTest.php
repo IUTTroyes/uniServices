@@ -199,6 +199,14 @@ class StageServicesApiTest extends StageApiTestCase
         self::assertSame(400, $this->requete('POST', '/api/stage_soutenances/bulk-generate', $gestionnaireB, [...$creneaux, 'duree' => 0])->getStatusCode(), 'durée nulle refusée');
         $genere = $this->requete('POST', '/api/stage_soutenances/bulk-generate', $gestionnaireB, $creneaux);
         self::assertSame(2, $this->json($genere)['slotsCreated'] ?? null, (string) $genere->getContent());
+
+        $periodeA = $this->periode($this->em->find($deptA::class, $deptA->getId()));
+        $dossierB = $this->dossier($this->em->find($periodeB::class, $periodeB->getId()), $this->etudiant());
+        $this->enregistrer();
+        $controle = $this->requete('POST', '/api/stage_soutenances/validate-conflict', $gestionnaireA, [
+            'stagePeriodeId' => $periodeA->getId(), 'stageEtudiantId' => $dossierB->getId(), 'dateSoutenance' => '2027-06-28 09:00',
+        ]);
+        self::assertSame(400, $controle->getStatusCode(), 'dossier d\'un autre département : ' . $controle->getContent());
     }
 
     public function testLeModeleDeConventionEstReserveAuSuperAdmin(): void
