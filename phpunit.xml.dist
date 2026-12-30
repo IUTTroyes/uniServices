@@ -11,6 +11,7 @@
     <testsuites>
         <testsuite name="Core">
             <directory>tests/AnneeUniversitaire</directory>
+            <directory>tests/Evaluation</directory>
             <directory>tests/Filter</directory>
             <directory>tests/Notification</directory>
             <directory>tests/Email</directory>

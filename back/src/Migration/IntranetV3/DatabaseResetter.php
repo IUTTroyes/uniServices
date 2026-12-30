@@ -3,6 +3,7 @@
 namespace App\Migration\IntranetV3;
 
 use Doctrine\DBAL\Connection;
+use Doctrine\DBAL\Platforms\AbstractMySQLPlatform;
 
 final readonly class DatabaseResetter
 {
@@ -37,15 +38,15 @@ final readonly class DatabaseResetter
             return 0;
         }
 
-        $platform = $this->connection->getDatabasePlatform()->getName();
+        $platform = $this->connection->getDatabasePlatform();
 
-        if (in_array($platform, ['mysql', 'mariadb'], true)) {
+        if ($platform instanceof AbstractMySQLPlatform) {
             return $this->resetMySql($tables, $onTableReset);
         }
 
         throw new \RuntimeException(sprintf(
             'Database reset is not implemented for platform "%s". Refusing to delete data.',
-            $platform,
+            $platform::class,
         ));
     }
 

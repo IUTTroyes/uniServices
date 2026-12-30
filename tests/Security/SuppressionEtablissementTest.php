@@ -149,12 +149,14 @@ final class SuppressionEtablissementTest extends TestCase
         $i['evaluation'] = $this->inserer('scol_evaluation', ['libelle' => "$p éval", 'visible' => 1, 'modifiable' => 1, 'etat' => 'planifie', 'semestre_id' => $i['semestre']]);
 
         $etudiant = fn (string $nom) => $this->inserer('etudiant', ['username' => "$p-$nom", 'mail_univ' => "$p-$nom@example.invalid", 'roles' => '[]', 'prenom' => $nom, 'nom' => $p, 'boursier' => 0, 'annee_sortie' => 0]);
-        $scolarite = fn (int $etudiantId, int $departement) => $this->inserer('etudiant_scolarite', ['ordre' => 1, 'nb_absences' => 0, 'public' => 0, 'packages' => '[]', 'etudiant_id' => $etudiantId, 'annee_universitaire_id' => $i['anneeUniv'], 'departement_id' => $departement]);
+        // Une seule scolarité par étudiant et par année : celle de B date de l'année précédente.
+        $i['anneePrecedente'] = $this->inserer('structure_annee_universitaire', ['libelle' => '2098/2099', 'annee' => 2098, 'actif' => 0]);
+        $scolarite = fn (int $etudiantId, int $departement, string $annee = 'anneeUniv') => $this->inserer('etudiant_scolarite', ['ordre' => 1, 'nb_absences' => 0, 'public' => 0, 'packages' => '[]', 'etudiant_id' => $etudiantId, 'annee_universitaire_id' => $i[$annee], 'departement_id' => $departement]);
         $i['etudiantSeul'] = $etudiant('seul');
         $i['etudiantPartage'] = $etudiant('partage');
         $i['scolSeul'] = $scolarite($i['etudiantSeul'], $i['depA']);
         $i['scolPartageA'] = $scolarite($i['etudiantPartage'], $i['depA']);
-        $i['scolB'] = $scolarite($i['etudiantPartage'], $i['depB']);
+        $i['scolB'] = $scolarite($i['etudiantPartage'], $i['depB'], 'anneePrecedente');
         foreach (['scolSeul', 'scolPartageA'] as $scol) {
             $inscription = $this->inserer('etudiant_scolarite_semestre', ['scolarite_id' => $i[$scol], 'semestre_id' => $i['semestre']]);
             $this->inserer('etudiant_note', ['presence_statut' => 'present', 'publiee' => 0, 'evaluation_id' => $i['evaluation'], 'scolarite_semestre_id' => $inscription]);

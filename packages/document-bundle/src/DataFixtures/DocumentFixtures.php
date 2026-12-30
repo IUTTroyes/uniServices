@@ -2,6 +2,7 @@
 
 namespace DocumentBundle\DataFixtures;
 
+use App\Entity\Etablissement;
 use DocumentBundle\Entity\Document;
 use DocumentBundle\Entity\DocumentCategory;
 use Doctrine\Bundle\FixturesBundle\Fixture;
@@ -82,9 +83,11 @@ class DocumentFixtures extends Fixture implements OrderedFixtureInterface, Fixtu
         $tagsList = ['important', 'urgent', 'validé', 'stage', 'RH', 'brouillon', 'public', 'finance'];
 
         $createdCategories = [];
+        $etablissement = $manager->getRepository(Etablissement::class)->findOneBy(['isMain' => true]);
 
         foreach ($categoriesData as $catData) {
             $parentCat = new DocumentCategory();
+            $parentCat->setEtablissement($etablissement);
             $parentCat->setLibelle($catData['libelle'])
                 ->setIcon($catData['icon'])
                 ->setColor($catData['color'])
@@ -97,6 +100,7 @@ class DocumentFixtures extends Fixture implements OrderedFixtureInterface, Fixtu
             if (isset($catData['children'])) {
                 foreach ($catData['children'] as $childData) {
                     $childCat = new DocumentCategory();
+                    $childCat->setEtablissement($etablissement);
                     $childCat->setLibelle($childData['libelle'])
                         ->setIcon($childData['icon'])
                         ->setColor($childData['color'])
@@ -122,6 +126,7 @@ class DocumentFixtures extends Fixture implements OrderedFixtureInterface, Fixtu
                 $tags = array_intersect_key($tagsList, array_flip((array) array_rand($tagsList, rand(1, 3))));
 
                 $doc = new Document();
+                $doc->setEtablissement($etablissement);
                 $doc->setTitre($title)
                     ->setDescription('Document d\'exemple pour la catégorie ' . $category->getLibelle())
                     ->setFilename('document_' . $docIndex . '.' . ($type === 'excel' ? 'xlsx' : ($type === 'word' ? 'docx' : $type)))

@@ -13,6 +13,7 @@
         "build:unifolio-renderer": "cd packages/unifolio-bundle/renderer && vite build -c vite.ssr.config.js && vite build -c vite.css.config.js && rm -f dist/style.tmp.js",
         "test": "npm run test:backend && npm run test:frontend",
         "test:frontend": "vitest run",
+        "test:e2e": "bash scripts/e2e.sh",
         "test:frontend:message": "vitest run packages/message-bundle",
         "test:backend": "./vendor/bin/phpunit",
         "test:backend:message": "./vendor/bin/phpunit packages/message-bundle/tests",

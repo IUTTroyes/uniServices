@@ -214,7 +214,11 @@ final class ChampsSensiblesUtilisateursApiTest extends StageApiTestCase
         $this->enregistrer();
         $etablissement = $this->em->find(StructureDepartement::class, $dept->getId())->getEtablissement();
         foreach ($personnels as $personnel) {
-            $this->em->persist((new PersonnelEtablissement())->setPersonnel($this->em->find(Personnel::class, $personnel->getId()))->setEtablissement($etablissement));
+            $rattachement = ['personnel' => $this->em->find(Personnel::class, $personnel->getId()), 'etablissement' => $etablissement];
+            // La fabrique rattache déjà le personnel créé avec un département.
+            if ($this->em->getRepository(PersonnelEtablissement::class)->findOneBy($rattachement) === null) {
+                $this->em->persist((new PersonnelEtablissement())->setPersonnel($rattachement['personnel'])->setEtablissement($etablissement));
+            }
         }
         $this->em->flush();
         $this->em->clear();

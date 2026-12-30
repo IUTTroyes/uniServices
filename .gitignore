@@ -61,3 +61,8 @@ packages/*/assets/node_modules/
 /.github/workflows/CI-cypress.yml
 
 /packages/unifolio-bundle/renderer/dist/
+
+# Cypress
+cypress/screenshots/
+cypress/videos/
+cypress/downloads/
