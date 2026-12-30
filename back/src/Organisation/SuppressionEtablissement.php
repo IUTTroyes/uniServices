@@ -53,7 +53,6 @@ final class SuppressionEtablissement
         'moyenne_ue' => 'Moyennes d’UE',
         'edt_event' => 'Créneaux d’emploi du temps',
         'edt_appel' => 'Appels',
-        'edt_contraintes_semestre' => 'Contraintes EDT',
         'etudiant_absence' => 'Absences',
         'etudiant_absence_justificatif' => 'Justificatifs d’absence',
         'intranet_sous_commission' => 'Sous-commissions',
@@ -206,7 +205,6 @@ final class SuppressionEtablissement
         $q('moyenne_ue', 'SELECT id FROM moyenne_ue WHERE etudiant_scolarite_semestre_id IN ({etudiant_scolarite_semestre}) OR ue_id IN ({structure_ue})');
         $q('edt_event', 'SELECT id FROM edt_event WHERE semestre_id IN ({structure_semestre}) OR groupe_id IN ({structure_groupe}) OR enseignement_id IN ({scol_enseignement})');
         $q('edt_appel', 'SELECT id FROM edt_appel WHERE edt_event_id IN ({edt_event})');
-        $q('edt_contraintes_semestre', 'SELECT id FROM edt_contraintes_semestre WHERE semestre_id IN ({structure_semestre})');
         $q('etudiant_absence', 'SELECT id FROM etudiant_absence WHERE event_id IN ({edt_event}) OR scolarite_semestre_id IN ({etudiant_scolarite_semestre})');
         $q('etudiant_absence_justificatif', 'SELECT id FROM etudiant_absence_justificatif WHERE scolarite_semestre_id IN ({etudiant_scolarite_semestre})');
         $q('intranet_sous_commission', 'SELECT id FROM intranet_sous_commission WHERE semestre_id IN ({structure_semestre})');
