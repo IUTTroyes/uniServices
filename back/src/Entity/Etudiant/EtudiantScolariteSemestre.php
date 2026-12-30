@@ -13,6 +13,7 @@ use App\Entity\Structure\StructureGroupe;
 use App\Entity\Structure\StructureSemestre;
 use App\Filter\EtudiantScolariteSemestreFilter;
 use App\Repository\EtudiantScolariteSemestreRepository;
+use App\State\Processor\EtudiantScolariteSemestre\AffectationGroupesProcessor;
 use App\State\Processor\EtudiantScolariteSemestre\SynchroSemestrePreviousProcessor;
 use App\State\Provider\EtudiantScolariteSemestre\EtudiantScolariteSemestreProvider;
 use Doctrine\Common\Collections\ArrayCollection;
@@ -46,7 +47,7 @@ use Symfony\Component\Serializer\Attribute\Groups;
             output: false,
         ),
         new GetCollection(normalizationContext: ['groups' => ['scolarite-semestre:detail', 'semestre:light', 'annee:light', 'groupe:light']]),
-        new Patch(normalizationContext: ['groups' => ['scolarite-semestre:write']], security: "is_granted('CAN_EDIT_SCOL', object)", securityPostDenormalize: "is_granted('CAN_EDIT_SCOL', object)"),
+        new Patch(normalizationContext: ['groups' => ['scolarite-semestre:write']], denormalizationContext: ['groups' => ['scolarite-semestre:write']], processor: AffectationGroupesProcessor::class, security: "is_granted('CAN_EDIT_SCOL', object)", securityPostDenormalize: "is_granted('CAN_EDIT_SCOL', object)"),
     ],
     parameters: [
         'scolarite' => new QueryParameter(filter: EtudiantScolariteSemestreFilter::class),
