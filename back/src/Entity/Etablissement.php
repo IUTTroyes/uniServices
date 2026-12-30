@@ -100,9 +100,21 @@ class Etablissement
     #[Groups(['etablissement:read', 'etablissement:write'])]
     private ?string $directeurNom = null;
 
+    #[ORM\Column(length: 180, nullable: true)]
+    #[Groups(['etablissement:read', 'etablissement:write'])]
+    #[Assert\Email(message: 'L’e-mail de la direction n’est pas valide.')]
+    #[Assert\Length(max: 180)]
+    private ?string $directeurEmail = null;
+
+    #[ORM\Column(length: 20, nullable: true)]
+    #[Groups(['etablissement:read', 'etablissement:write'])]
+    #[Assert\Length(max: 20, maxMessage: 'Le téléphone de la direction ne doit pas dépasser {{ limit }} caractères.')]
+    private ?string $directeurTelephone = null;
+
     /** Université de rattachement (colonnes universite_*). */
     #[ORM\Embedded(class: Universite::class, columnPrefix: 'universite_')]
     #[Groups(['etablissement:read', 'etablissement:write'])]
+    #[Assert\Valid]
     private Universite $universite;
 
     /** Signataire des conventions de stage (souvent le directeur, par délégation du président de l'université). */
@@ -246,6 +258,30 @@ class Etablissement
     public function setDirecteurNom(?string $directeurNom): static
     {
         $this->directeurNom = $directeurNom !== null && trim($directeurNom) !== '' ? trim($directeurNom) : null;
+
+        return $this;
+    }
+
+    public function getDirecteurEmail(): ?string
+    {
+        return $this->directeurEmail;
+    }
+
+    public function setDirecteurEmail(?string $directeurEmail): static
+    {
+        $this->directeurEmail = $directeurEmail !== null && trim($directeurEmail) !== '' ? trim($directeurEmail) : null;
+
+        return $this;
+    }
+
+    public function getDirecteurTelephone(): ?string
+    {
+        return $this->directeurTelephone;
+    }
+
+    public function setDirecteurTelephone(?string $directeurTelephone): static
+    {
+        $this->directeurTelephone = $directeurTelephone !== null && trim($directeurTelephone) !== '' ? trim($directeurTelephone) : null;
 
         return $this;
     }

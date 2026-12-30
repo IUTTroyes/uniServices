@@ -56,6 +56,8 @@ const ensureUniversite = (universite) => ({
   libelle: universite?.libelle ?? '',
   telephone: universite?.telephone ?? '',
   president: universite?.president ?? '',
+  presidentEmail: universite?.presidentEmail ?? '',
+  presidentTelephone: universite?.presidentTelephone ?? '',
   adresse: ensureAdresseObject(universite?.adresse)
 });
 
@@ -87,12 +89,16 @@ const updateEtablissement = async () => {
       site_web: etablissement.value.site_web,
       telephone: etablissement.value.telephone,
       directeurNom: nullIfEmpty(etablissement.value.directeurNom),
+      directeurEmail: nullIfEmpty(etablissement.value.directeurEmail),
+      directeurTelephone: nullIfEmpty(etablissement.value.directeurTelephone),
       signataireNom: nullIfEmpty(etablissement.value.signataireNom),
       signataireQualite: nullIfEmpty(etablissement.value.signataireQualite),
       universite: {
         libelle: nullIfEmpty(universite.libelle),
         telephone: nullIfEmpty(universite.telephone),
         president: nullIfEmpty(universite.president),
+        presidentEmail: nullIfEmpty(universite.presidentEmail),
+        presidentTelephone: nullIfEmpty(universite.presidentTelephone),
         adresse: universite.adresse
       }
     }, true);
@@ -203,6 +209,24 @@ const handleValidation = (field, result) => {
             help-text="Prénom et nom de la personne qui dirige l'établissement"
             class="w-full"
             />
+          <ValidatedInput
+            v-model="etablissement.directeurEmail"
+            name="directeurEmail"
+            label="E-mail de la direction"
+            type="email"
+            :rules="[validationRules.email]"
+            @validation="result => handleValidation('directeurEmail', result)"
+            class="w-full"
+            />
+          <ValidatedInput
+            v-model="etablissement.directeurTelephone"
+            name="directeurTelephone"
+            label="Téléphone de la direction"
+            type="text"
+            :rules="[]"
+            @validation="result => handleValidation('directeurTelephone', result)"
+            class="w-full"
+            />
 
           <h3 class="text-lg font-bold mt-4 mb-1">Université de rattachement</h3>
           <ValidatedInput
@@ -244,6 +268,24 @@ const handleValidation = (field, result) => {
             :rules="[]"
             @validation="result => handleValidation('universitePresident', result)"
             help-text="Prénom et nom"
+            class="w-full"
+            />
+          <ValidatedInput
+            v-model="etablissement.universite.presidentEmail"
+            name="universitePresidentEmail"
+            label="E-mail de la présidence"
+            type="email"
+            :rules="[validationRules.email]"
+            @validation="result => handleValidation('universitePresidentEmail', result)"
+            class="w-full"
+            />
+          <ValidatedInput
+            v-model="etablissement.universite.presidentTelephone"
+            name="universitePresidentTelephone"
+            label="Téléphone de la présidence"
+            type="text"
+            :rules="[]"
+            @validation="result => handleValidation('universitePresidentTelephone', result)"
             class="w-full"
             />
 
