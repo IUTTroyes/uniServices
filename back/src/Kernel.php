@@ -29,6 +29,7 @@ class Kernel extends BaseKernel
         AffectationsEnseignementInterface::class => 'app.affectations_enseignement',
         PerimetreAnnuelProviderInterface::class => 'app.perimetre_annuel',
         SuppressionBloqueeInterface::class => 'app.suppression_bloquee',
+        \App\Extension\AlerteProviderInterface::class => 'app.alerte_provider',
         \App\Extension\PerimetreGlobalInterface::class => 'app.perimetre_global',
     ];
 

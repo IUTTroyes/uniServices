@@ -30,6 +30,16 @@ class AnnuaireLdap
     }
 
     /**
+     * Ouvre une connexion authentifiée avec un délai court, sans recherche.
+     *
+     * @throws LdapException si l'annuaire est injoignable ou refuse le compte de service
+     */
+    public function tester(int $delai = 2): void
+    {
+        $this->ouvrir($delai);
+    }
+
+    /**
      * @return array{login: ?string, mail: ?string, nom: ?string, prenom: ?string}|null null si aucun résultat unique
      *
      * @throws LdapException si l'annuaire est injoignable ou mal configuré
@@ -57,12 +67,14 @@ class AnnuaireLdap
     /** Une seule connexion pour toutes les recherches d'un import. */
     private function connexion(): LdapInterface
     {
-        if ($this->connexion === null) {
-            $ldap = Ldap::create('ext_ldap', ['connection_string' => $this->host, 'version' => 3, 'options' => ['network_timeout' => self::DELAI]]);
-            $ldap->bind($this->login, $this->password);
-            $this->connexion = $ldap;
-        }
+        return $this->connexion ??= $this->ouvrir(self::DELAI);
+    }
 
-        return $this->connexion;
+    private function ouvrir(int $delai): LdapInterface
+    {
+        $ldap = Ldap::create('ext_ldap', ['connection_string' => $this->host, 'version' => 3, 'options' => ['network_timeout' => $delai]]);
+        $ldap->bind($this->login, $this->password);
+
+        return $ldap;
     }
 }
