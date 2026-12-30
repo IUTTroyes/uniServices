@@ -40,6 +40,8 @@ final class StageEtudiantProcessor implements ProcessorInterface
     private const AUTORISES_TUTEUR = ['suiviRencontres', 'evaluationNote', 'evaluationCommentaire'];
     /** États dans lesquels l'étudiant ne peut plus toucher à son dossier : saisie fermée, convention signée. */
     private const VERROUILLES_ETUDIANT = [EtatStageEnum::INCOMPLET, EtatStageEnum::CONVENTION_RECUE];
+    /** États validés : une modification de l'étudiant renvoie la demande en validation. */
+    private const A_REVALIDER = [EtatStageEnum::VALIDE, EtatStageEnum::CONVENTION_IMPRIMEE, EtatStageEnum::CONVENTION_ENVOYEE];
 
     public function __construct(
         #[Autowire(service: 'api_platform.doctrine.orm.state.persist_processor')]
@@ -67,9 +69,14 @@ final class StageEtudiantProcessor implements ProcessorInterface
         $etatAvant = $avant?->getEtatStage();
         $tuteurAvant = $avant?->getTuteurUniversitaire();
 
+        if ($auteur instanceof Etudiant && \in_array($etatAvant, self::A_REVALIDER, true)) {
+            $data->setEtatStage(EtatStageEnum::DEPOSE);
+            $data->setDateValidation(null);
+        }
+
         $this->controlerTransition($data, $etatAvant, $auteur);
 
-        $this->entreprises->resoudre($data, $avant?->getEntreprise(), $avant?->getTuteur());
+        $this->entreprises->resoudre($data, $avant?->getEntreprise(), $avant?->getTuteur(), $this->access->peutGerer($auteur, $avant ?? $data));
         $this->horodater($data, $etatAvant, $auteur);
 
         $resultat = $this->persist->process($data, $operation, $uriVariables, $context);

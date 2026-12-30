@@ -43,7 +43,7 @@ class StageNotifier
             $texte = sprintf(
                 '%s a %s sa demande de convention%s (%s).',
                 $etudiant->getDisplay(),
-                $etatAvant === EtatStageEnum::DEPOSE ? 'modifié' : 'déposé',
+                \in_array($etatAvant, [null, EtatStageEnum::AUTORISE, EtatStageEnum::INCOMPLET], true) ? 'déposé' : 'modifié',
                 $entreprise ? ' chez '.$entreprise : '',
                 $periode
             );

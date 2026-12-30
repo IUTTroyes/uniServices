@@ -14,8 +14,11 @@ use StageBundle\Entity\Stages\StageEtudiant;
  *    jour en place ;
  *  - tuteur entreprise : le contact déjà lié au dossier est mis à jour en place.
  *
- * Limite connue : le signataire est porté par l'entreprise ; le modifier pour un dossier le modifie pour tous les
- * dossiers rattachés à cette entreprise.
+ * Une entreprise utilisée par d'autres dossiers (signataire compris) n'est modifiée que par un gestionnaire : la saisie
+ * d'un étudiant la rattache telle quelle (même SIRET) ou crée une entreprise distincte.
+ *
+ * Limite connue : le signataire est porté par l'entreprise ; un gestionnaire qui le modifie pour un dossier le modifie
+ * pour tous les dossiers rattachés à cette entreprise.
  */
 class StageEntrepriseResolver
 {
@@ -23,8 +26,12 @@ class StageEntrepriseResolver
     {
     }
 
-    public function resoudre(StageEtudiant $stage, ?StageEntreprise $entrepriseAvant, ?StageContact $tuteurAvant): void
+    public function resoudre(StageEtudiant $stage, ?StageEntreprise $entrepriseAvant, ?StageContact $tuteurAvant, bool $gestion): void
     {
+        if (!$gestion) {
+            $this->restaurerPartagee($stage);
+        }
+
         $saisie = $stage->getEntreprise();
         if ($saisie !== null && $saisie->getId() === null) {
             $cible = $this->parSiret($saisie->getSiret());
@@ -32,7 +39,9 @@ class StageEntrepriseResolver
                 $cible = $entrepriseAvant;
             }
             if ($cible !== null) {
-                $cible->copierDepuis($saisie);
+                if ($gestion || !$this->partagee($cible, $stage)) {
+                    $cible->copierDepuis($saisie);
+                }
                 $stage->setEntreprise($cible);
             }
         }
@@ -42,6 +51,42 @@ class StageEntrepriseResolver
             $tuteurAvant->copierDepuis($tuteur);
             $stage->setTuteur($tuteurAvant);
         }
+    }
+
+    /**
+     * Sur un PATCH, les valeurs saisies sont écrites directement dans l'entreprise déjà liée au dossier. Si elle est
+     * partagée, on la relit en base et la saisie modifiée repart comme une nouvelle entreprise.
+     */
+    private function restaurerPartagee(StageEtudiant $stage): void
+    {
+        $entreprise = $stage->getEntreprise();
+        if ($entreprise === null || $entreprise->getId() === null || !$this->partagee($entreprise, $stage)) {
+            return;
+        }
+
+        $saisie = (new StageEntreprise())->copierDepuis($entreprise);
+        // Copie du signataire : la saisie ne doit pas désigner le contact partagé.
+        $saisie->setResponsable($entreprise->getResponsable()?->dupliquer());
+        $empreinte = $this->empreinte($entreprise);
+
+        $this->em->refresh($entreprise);
+        if ($entreprise->getResponsable() !== null) {
+            $this->em->refresh($entreprise->getResponsable());
+        }
+
+        if ($this->empreinte($entreprise) !== $empreinte) {
+            $stage->setEntreprise($saisie);
+        }
+    }
+
+    private function empreinte(StageEntreprise $entreprise): string
+    {
+        $c = $entreprise->getResponsable();
+
+        return serialize([
+            $entreprise->getRaisonSociale(), StageEntreprise::normaliserSiret($entreprise->getSiret()), $entreprise->getAdresse()?->toArray(),
+            $c === null ? null : [$c->getCivilite(), $c->getNom(), $c->getPrenom(), $c->getFonction(), $c->getTelephone(), $c->getPortable(), $c->getEmail(), $c->getFax(), $c->getAdresse()?->toArray()],
+        ]);
     }
 
     private function parSiret(?string $siret): ?StageEntreprise

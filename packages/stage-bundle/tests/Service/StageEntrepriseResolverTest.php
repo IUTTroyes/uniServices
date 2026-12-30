@@ -44,7 +44,7 @@ class StageEntrepriseResolverTest extends TestCase
             ->setResponsable((new StageContact())->setNom('Nouveau'));
         $stage = (new StageEtudiant())->setEntreprise($saisie);
 
-        $this->resolver($existante)->resoudre($stage, null, null);
+        $this->resolver($existante)->resoudre($stage, null, null, true);
 
         self::assertSame($existante, $stage->getEntreprise(), 'pas de nouvelle entreprise');
         self::assertSame('ACME SAS', $existante->getRaisonSociale());
@@ -57,7 +57,7 @@ class StageEntrepriseResolverTest extends TestCase
         $ancien = $this->avecId((new StageContact())->setNom('Martin'), 9);
         $stage = (new StageEtudiant())->setTuteur((new StageContact())->setNom('Durand')->setEmail('d@acme.fr'));
 
-        $this->resolver(null)->resoudre($stage, null, $ancien);
+        $this->resolver(null)->resoudre($stage, null, $ancien, true);
 
         self::assertSame($ancien, $stage->getTuteur());
         self::assertSame('Durand', $ancien->getNom());
@@ -69,7 +69,7 @@ class StageEntrepriseResolverTest extends TestCase
         $saisie = (new StageEntreprise())->setRaisonSociale('Nouvelle')->setSiret('999');
         $stage = (new StageEtudiant())->setEntreprise($saisie);
 
-        $this->resolver(null)->resoudre($stage, null, null);
+        $this->resolver(null)->resoudre($stage, null, null, true);
 
         self::assertSame($saisie, $stage->getEntreprise());
     }
