@@ -74,6 +74,12 @@ class FinanceAccess
         return $this->estSuperAdmin($user) || ($user instanceof Personnel && $this->voter->rolePourCommande($user, self::ROLE_GESTIONNAIRE, $commande));
     }
 
+    /** Service financier (et non gestionnaire d'un seul département) : montants après l'avis, taux de TVA. */
+    public function estServiceFinancier(mixed $user, ?FinanceBonCommande $commande = null): bool
+    {
+        return $user instanceof Personnel && $this->voter->estServiceFinancier($user, $commande);
+    }
+
     /** Avis de l'étape 1 : valideur du département ; pour un service, le service financier. */
     public function estValideur(mixed $user, FinanceBonCommande $commande): bool
     {

@@ -2,12 +2,11 @@
 
 namespace FinanceBundle\Entity;
 
+use ApiPlatform\Metadata\ApiProperty;
 use ApiPlatform\Metadata\ApiResource;
 use ApiPlatform\Metadata\Get;
 use ApiPlatform\Metadata\GetCollection;
-use ApiPlatform\Metadata\Post;
 use ApiPlatform\Metadata\Patch;
-use ApiPlatform\Metadata\Delete;
 use App\Entity\Users\Personnel;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
@@ -25,12 +24,10 @@ use Symfony\Component\Serializer\Attribute\Groups;
             paginationClientItemsPerPage: true,
             paginationMaximumItemsPerPage: 100),
         new Get(security: "is_granted('CAN_VIEW_FINANCE', object)", normalizationContext: ['groups' => ['reception:read']]),
-        // Le service fait se constate par la transition « constater_service_fait » (avec le ou les bons de livraison) ;
-        // le service financier vise ensuite chaque réception (POST /api/finance_receptions/{id}/viser) et complète les
-        // informations SIFAC (numéros MIGO…). La demande n'est choisie qu'à la création.
-        new Post(securityPostDenormalize: "is_granted('CAN_MANAGE_FINANCE', object)", denormalizationContext: ['groups' => ['reception:write', 'reception:create']]),
-        new Patch(security: "is_granted('CAN_MANAGE_FINANCE', object)", securityPostDenormalize: "is_granted('CAN_MANAGE_FINANCE', object)", denormalizationContext: ['groups' => ['reception:write']]),
-        new Delete(security: "is_granted('CAN_MANAGE_FINANCE', object)"),
+        // Une réception ne se crée que par la transition « constater_service_fait » et ne se supprime pas : le service
+        // fait garde sa trace. Le PATCH sert au service financier pour les informations SIFAC ; ce qui a été constaté
+        // (type, date, conformité, réceptionnaire) ne se réécrit pas, et le montant constaté seulement par lui.
+        new Patch(security: "is_granted('CAN_MANAGE_FINANCE', object)", denormalizationContext: ['groups' => ['reception:write']]),
     ]
 )]
 class FinanceReception
@@ -43,28 +40,29 @@ class FinanceReception
 
     #[ORM\ManyToOne(inversedBy: 'receptions')]
     #[ORM\JoinColumn(nullable: false, onDelete: 'CASCADE')]
-    #[Groups(['reception:read', 'reception:create'])]
+    #[Groups(['reception:read'])]
     private ?FinanceBonCommande $bonCommande = null;
 
     // Date effective de réception / livraison
     #[ORM\Column(type: Types::DATETIME_MUTABLE, nullable: true)]
-    #[Groups(['reception:read', 'reception:write', 'finance:read', 'finance:list'])]
+    #[Groups(['reception:read', 'finance:read', 'finance:list'])]
     private ?\DateTimeInterface $dateEffectiveReception = null;
 
     #[ORM\Column(length: 20, enumType: TypeReceptionEnum::class)]
-    #[Groups(['reception:read', 'reception:write', 'finance:read', 'finance:list'])]
+    #[Groups(['reception:read', 'finance:read', 'finance:list'])]
     private TypeReceptionEnum $typeReception = TypeReceptionEnum::TOTALE;
 
     #[ORM\Column(type: Types::DECIMAL, precision: 10, scale: 2, nullable: true)]
     #[Groups(['reception:read', 'reception:write', 'finance:read', 'finance:list'])]
+    #[ApiProperty(securityPostDenormalize: "is_granted('FINANCE_SERVICE_FINANCIER', object)")]
     private ?string $montantTtcConstate = null;
 
     #[ORM\Column(type: Types::BOOLEAN, options: ['default' => true])]
-    #[Groups(['reception:read', 'reception:write', 'finance:read', 'finance:list'])]
+    #[Groups(['reception:read', 'finance:read', 'finance:list'])]
     private bool $prestationsConformes = true;
 
     #[ORM\Column(type: Types::TEXT, nullable: true)]
-    #[Groups(['reception:read', 'reception:write', 'finance:read', 'finance:list'])]
+    #[Groups(['reception:read', 'finance:read', 'finance:list'])]
     private ?string $detailsReceptionPartielle = null;
 
     // Numéros MIGO (SIFAC)
@@ -86,11 +84,11 @@ class FinanceReception
 
     // Demandeur de l'achat ou personne désignée pour réceptionner le bien/service
     #[ORM\ManyToOne]
-    #[Groups(['reception:read', 'reception:write', 'finance:read', 'finance:list'])]
+    #[Groups(['reception:read', 'finance:read', 'finance:list'])]
     private ?Personnel $receptionnaire = null;
 
     #[ORM\Column(length: 100, nullable: true)]
-    #[Groups(['reception:read', 'reception:write', 'finance:read'])]
+    #[Groups(['reception:read', 'finance:read'])]
     private ?string $qualiteReceptionnaire = null; // Ex: Technicien d'atelier, Enseignant, etc.
 
     #[ORM\Column(type: Types::DATETIME_MUTABLE, nullable: true)]
