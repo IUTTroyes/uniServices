@@ -2,7 +2,10 @@
 
 namespace QuestionnaireBundle\Services\Analytics;
 
+use App\Entity\Users\Personnel;
 use Doctrine\ORM\EntityManagerInterface;
+use QuestionnaireBundle\Services\QuestionnaireReglages;
+use Symfony\Bundle\SecurityBundle\Security;
 use QuestionnaireBundle\Entity\Questionnaires\Questionnaire;
 use QuestionnaireBundle\Entity\Questionnaires\QuestionnaireAnswer;
 use QuestionnaireBundle\Entity\Questionnaires\QuestionnaireSectionInstance;
@@ -15,7 +18,30 @@ use QuestionnaireBundle\ApiDto\Questionnaire\Analytics\QuestionStatsDto;
 
 class QuestionnaireAnalyticsService
 {
-    public function __construct(private readonly EntityManagerInterface $em) {}
+    public function __construct(
+        private readonly EntityManagerInterface $em,
+        private readonly Security $security,
+    ) {
+    }
+
+    /**
+     * Anonymat : pendant la collecte, voir les résultats évoluer d'une réponse à l'autre permettrait d'attribuer la
+     * dernière à la personne qui vient de répondre. Seuls le super administrateur et le référent qualité du
+     * département y ont accès avant la clôture.
+     */
+    private function attendLaCloture(Questionnaire $q): bool
+    {
+        if (!$q->estAnonyme() || $q->getClotureLe() !== null) {
+            return false;
+        }
+        $user = $this->security->getUser();
+        if ($user === null || $this->security->isGranted('SUPER_ADMIN')) {
+            return false; // sans personne connectée : traitements planifiés (archivage)
+        }
+
+        return !$user instanceof Personnel || $user->getId() === null
+            || QuestionnaireReglages::responsableQualiteId($q->getDepartement()) !== $user->getId();
+    }
 
     /**
      * Statistiques agrégées. $sections limite le détail à ces sections publiées (destinataire des résultats) ; le seuil
@@ -243,6 +269,11 @@ class QuestionnaireAnalyticsService
 
                     $avgLength = $textCount > 0 ? $totalLength / $textCount : 0.0;
 
+                    // Ordre alphabétique : l'ordre d'arrivée des réponses ne doit pas désigner leur auteur.
+                    if ($q->estAnonyme()) {
+                        sort($samples, \SORT_STRING | \SORT_FLAG_CASE);
+                    }
+
                     $stats = [
                         'averageLength' => round($avgLength),
                         'samples' => $samples,
@@ -319,7 +350,8 @@ class QuestionnaireAnalyticsService
         }
 
         // Seuil d'anonymat : sous ce nombre de réponses, le détail permettrait d'identifier les répondants.
-        $seuilAtteint = $totalResponses >= $seuil;
+        $attenteCloture = $this->attendLaCloture($q);
+        $seuilAtteint = !$attenteCloture && $totalResponses >= $seuil;
 
         return new QuestionnaireAnalyticsDto(
             surveyId: $q->getUuidString(),
@@ -332,6 +364,7 @@ class QuestionnaireAnalyticsService
             sections: $seuilAtteint ? $sectionsAnalytics : [],
             seuilMinReponses: $seuil,
             seuilAtteint: $seuilAtteint,
+            attenteCloture: $attenteCloture,
             title: (string) $q->getTitle(),
             openingDate: $q->getOpeningDate()?->format(\DateTimeInterface::ATOM),
             publishedAt: $q->getPublishedAt()?->format(\DateTimeInterface::ATOM),

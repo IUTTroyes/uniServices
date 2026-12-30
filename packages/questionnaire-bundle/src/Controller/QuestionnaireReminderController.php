@@ -38,7 +38,7 @@ class QuestionnaireReminderController extends AbstractController
 
         $data = json_decode($request->getContent(), true);
         $data = is_array($data) ? $data : [];
-        // Invitations désignées par leur identifiant (le jeton, clé d'accès du répondant, n'est jamais exposé).
+        // Invitations désignées par leur identifiant (le jeton, clé d'accès du répondant, ne circule pas ici).
         $ids = array_values(array_filter(array_map('intval', is_array($data['invitations'] ?? null) ? $data['invitations'] : [])));
         if ($ids === []) {
             return new JsonResponse(['error' => 'Aucun participant spécifié.'], Response::HTTP_BAD_REQUEST);

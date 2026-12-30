@@ -72,6 +72,11 @@ class StageSoutenanceController extends AbstractController
         }
         $this->denyAccessUnlessGranted(StageVoter::STAGE_PERIODE_MANAGE, $stagePeriode);
 
+        // Le dossier d'une autre période (donc d'un autre département) ferait apparaître son tuteur dans les messages.
+        if ($stageEtudiant !== null && $stageEtudiant->getStagePeriode() !== $stagePeriode) {
+            return new JsonResponse(['error' => 'L\'étudiant n\'appartient pas à cette période de stage.'], Response::HTTP_BAD_REQUEST);
+        }
+
         $enseignantJury = $enseignantJuryId ? $this->em->getRepository(Personnel::class)->find($enseignantJuryId) : null;
         $start = $this->parseDate($dateStr);
         if ($start === null || !$this->dureeValide($duree)) {

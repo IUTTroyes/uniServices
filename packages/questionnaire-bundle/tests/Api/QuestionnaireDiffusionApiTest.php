@@ -37,7 +37,7 @@ final class QuestionnaireDiffusionApiTest extends QuestionnaireApiTestCase
             ['name' => 'Ressource R1', 'enseignementId' => $r1->getId()],
             ['name' => 'Ressource R2', 'enseignementId' => $r2->getId(), 'personnelId' => $prof2->getId()],
         ]);
-        $invitations = $this->publier($q, $gestionnaire, ['un@exemple.test', 'deux@exemple.test']);
+        $invitations = $this->publier($q, $gestionnaire, ['un@exemple.test', 'deux@exemple.test', 'trois@exemple.test']);
 
         return [$this->em->getRepository(Questionnaire::class)->find($q->getId()), $this->recharger($gestionnaire), $this->recharger($prof1), $this->recharger($prof2), $invitations];
     }
@@ -76,11 +76,11 @@ final class QuestionnaireDiffusionApiTest extends QuestionnaireApiTestCase
 
     public function testRestitutionFiltreeEtSeuilParSection(): void
     {
-        [$q, $gestionnaire, $prof1, , $invitations] = $this->campagne(true, 2);
+        [$q, $gestionnaire, $prof1, , $invitations] = $this->campagne(true, 3);
         $uri = '/api/questionnaires/'.$q->getUuidString();
         $sections = array_column($this->json($this->requete('GET', $uri.'/diffusion', $gestionnaire))['sections'], 'id', 'titre');
 
-        // Deux répondants à la section générale, un seul à R1.
+        // Trois répondants à la section générale, un seul à R1.
         foreach ($invitations as $i => $invitation) {
             $reponses = [[$sections['Section 1'], $this->premiereQuestion($q)->getId(), 'Bien']];
             if ($i === 0) {
@@ -98,13 +98,13 @@ final class QuestionnaireDiffusionApiTest extends QuestionnaireApiTestCase
         $vue = $this->json($this->requete('GET', $uri.'/analytics', $prof1));
         self::assertFalse($vue['gestion']);
         self::assertSame(['Ressource R1'], array_column($vue['sections'], 'sectionTitle'), 'Le destinataire ne voit que sa section.');
-        self::assertTrue($vue['sections'][0]['masquee'], 'Un seul répondant sous le seuil de 2 : masqué.');
+        self::assertTrue($vue['sections'][0]['masquee'], 'Un seul répondant sous le seuil de 3 : masqué.');
         self::assertSame([], $vue['sections'][0]['questions']);
 
         $equipe = array_column($this->json($this->requete('GET', $uri.'/analytics', $gestionnaire))['sections'], null, 'sectionTitle');
         self::assertCount(3, $equipe);
         self::assertFalse($equipe['Section 1']['masquee']);
-        self::assertSame(2, $equipe['Section 1']['reponses']);
+        self::assertSame(3, $equipe['Section 1']['reponses']);
 
         $mes = $this->json($this->requete('GET', '/api/questionnaire/mes-resultats', $prof1));
         self::assertSame([$q->getUuidString()], array_column($mes, 'uuid'));

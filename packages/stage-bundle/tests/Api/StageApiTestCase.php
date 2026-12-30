@@ -232,6 +232,9 @@ abstract class StageApiTestCase extends TestCase
         $scolarite->setActif(true);
         $etudiant->addScolarite($scolarite);
         $this->em->persist($scolarite);
+        $inscription = (new \App\Entity\Etudiant\EtudiantScolariteSemestre())->setScolarite($scolarite)->setSemestre($periode->getSemestreProgramme());
+        $scolarite->addScolariteSemestre($inscription);
+        $this->em->persist($inscription);
     }
 
     protected function dossier(StagePeriode $periode, Etudiant $etudiant, EtatStageEnum $etat = EtatStageEnum::AUTORISE, ?Personnel $tuteur = null): StageEtudiant

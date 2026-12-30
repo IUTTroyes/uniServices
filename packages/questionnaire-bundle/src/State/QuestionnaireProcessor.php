@@ -72,7 +72,7 @@ final class QuestionnaireProcessor implements ProcessorInterface
             if ($avant->estAnonyme() !== $data->estAnonyme()) {
                 throw new ConflictHttpException('L\'anonymat d\'un questionnaire publié ne peut plus être modifié.');
             }
-            if ($avant->seuilResultats() !== $data->seuilResultats()) {
+            if ((int) ($avant->getOpt()['seuilMinReponses'] ?? 0) !== (int) ($data->getOpt()['seuilMinReponses'] ?? 0)) {
                 throw new ConflictHttpException('Le seuil d\'anonymat d\'un questionnaire publié ne peut plus être modifié.');
             }
         }

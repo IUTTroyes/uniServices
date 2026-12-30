@@ -797,7 +797,7 @@ const getInitials = (name) => {
             </div>
 
             <div class="flex flex-col gap-1.5">
-              <ValidatedInput v-model="commentsInput" name="appreciation-stage" label="Appréciations pédagogiques" type="textarea" :rows="3" placeholder="Rédigez l'appréciation globale qui figurera sur le procès-verbal de stage..." />
+              <ValidatedInput v-model="commentsInput" name="appreciation-stage" label="Appréciations pédagogiques" help-text="La note et l'appréciation sont visibles par l'étudiant dans son espace." type="textarea" :rows="3" placeholder="Rédigez l'appréciation globale qui figurera sur le procès-verbal de stage..." />
             </div>
 
             <button @click="saveGrading"

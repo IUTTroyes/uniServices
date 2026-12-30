@@ -42,6 +42,9 @@ final class FinanceVoter extends Voter
     public const BC_GERER = 'FINANCE_BC_GERER';
     public const BC_DEPOSER_DOCUMENT = 'FINANCE_BC_DEPOSER_DOCUMENT';
 
+    /** Service financier (gestionnaire sur l'instance, l'établissement ou un service ; pas sur un seul département). */
+    public const SERVICE_FINANCIER = 'FINANCE_SERVICE_FINANCIER';
+
     private const SUR_COMMANDE = [self::BC_VOIR, self::BC_MODIFIER, self::BC_SUPPRIMER, self::BC_CREER, self::BC_GERER, self::BC_DEPOSER_DOCUMENT];
 
     public const VIEW = 'CAN_VIEW_FINANCE';
@@ -58,12 +61,13 @@ final class FinanceVoter extends Voter
 
     public function supportsAttribute(string $attribute): bool
     {
-        return in_array($attribute, [self::VIEW, self::CREATE, self::EDIT, self::MANAGE, self::ACCES, self::REFERENTIEL_GERER, ...self::SUR_COMMANDE], true);
+        return in_array($attribute, [self::VIEW, self::CREATE, self::EDIT, self::MANAGE, self::ACCES, self::REFERENTIEL_GERER, self::SERVICE_FINANCIER, ...self::SUR_COMMANDE], true);
     }
 
     protected function supports(string $attribute, mixed $subject): bool
     {
-        if ($attribute === self::ACCES || $attribute === self::REFERENTIEL_GERER) return true;
+        if (\in_array($attribute, [self::ACCES, self::REFERENTIEL_GERER], true)) return true;
+        if ($attribute === self::SERVICE_FINANCIER && $subject === null) return true;
         return $this->supportsAttribute($attribute)
             && ($subject instanceof FinanceBonCommande || $subject instanceof FinanceReception);
     }
@@ -86,6 +90,9 @@ final class FinanceVoter extends Voter
         }
         if ($attribute === self::REFERENTIEL_GERER) {
             return $superAdmin || $this->roleQuelquePart($user, self::ROLE_GESTIONNAIRE);
+        }
+        if ($attribute === self::SERVICE_FINANCIER) {
+            return $this->estServiceFinancier($user, $subject instanceof FinanceReception ? $subject->getBonCommande() : $subject);
         }
         $precis = $attribute; // BC_SUPPRIMER et BC_DEPOSER_DOCUMENT dépendent du statut de la demande
         $attribute = match ($attribute) {
@@ -141,6 +148,21 @@ final class FinanceVoter extends Voter
         return FinanceAccess::memePersonne($commande->getDemandeur(), $user)
             || FinanceAccess::memePersonne($commande->getResponsable(), $user)
             || ($departement !== null && $this->roleDans($user, self::ROLE_VALIDEUR, $departement));
+    }
+
+    /** Sans demande : membre du service financier d'au moins un établissement (référentiels communs). */
+    public function estServiceFinancier(Personnel $user, mixed $commande = null): bool
+    {
+        if ($this->permissions->isSuperAdmin($user) || $this->permissions->hasAnyInstancePermission($user, [self::ROLE_GESTIONNAIRE])) {
+            return true;
+        }
+        $etablissements = $this->etablissementsAvecRole($user, self::ROLE_GESTIONNAIRE);
+        if (!$commande instanceof FinanceBonCommande) {
+            return $etablissements !== [];
+        }
+        $etablissement = $commande->getDepartement()?->getEtablissement() ?? $commande->getService()?->getEtablissement();
+
+        return $etablissement !== null && \in_array($etablissement->getId(), $etablissements, true);
     }
 
     /** L'auteur de la demande qui a (encore) le rôle de demandeur : sans lui, aucun droit d'écriture. */

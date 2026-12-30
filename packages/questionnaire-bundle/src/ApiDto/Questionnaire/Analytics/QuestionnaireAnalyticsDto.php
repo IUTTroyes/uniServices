@@ -49,6 +49,9 @@ final class QuestionnaireAnalyticsDto
         /** Faux si le seuil n'est pas atteint : le détail des réponses (sections) est alors masqué. */
         #[Groups(['questionnaire:read'])]
         public bool $seuilAtteint = true,
+        /** Questionnaire anonyme encore ouvert : le détail n'est donné qu'après la clôture. */
+        #[Groups(['questionnaire:read'])]
+        public bool $attenteCloture = false,
         #[Groups(['questionnaire:read'])]
         public string $title = '',
         #[Groups(['questionnaire:read'])]

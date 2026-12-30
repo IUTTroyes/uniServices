@@ -71,15 +71,12 @@ class QuestionnaireInvitation implements TimestampableInterface
     private ?\DateTimeImmutable $createdAt = null;
 
     #[ORM\Column]
-    #[Groups(['invitation:read'])]
     private ?\DateTimeImmutable $updatedAt = null;
 
     #[ORM\Column(nullable: true)]
-    #[Groups(['invitation:read'])]
     private ?\DateTimeImmutable $startedAt = null;
 
     #[ORM\Column(nullable: true)]
-    #[Groups(['invitation:read'])]
     private ?\DateTimeImmutable $submittedAt = null;
 
     #[ORM\Column(nullable: true)]
@@ -196,6 +193,31 @@ class QuestionnaireInvitation implements TimestampableInterface
         $this->submittedAt = $submittedAt;
 
         return $this;
+    }
+
+    /**
+     * Anonyme : le statut reste (relances), mais pas l'heure de la réponse, qui permettrait de la rapprocher des
+     * résultats.
+     */
+    #[Groups(['invitation:read'])]
+    #[SerializedName('updatedAt')]
+    public function getDateMajVisible(): ?\DateTimeImmutable
+    {
+        return $this->questionnaire?->estAnonyme() === false ? $this->updatedAt : null;
+    }
+
+    #[Groups(['invitation:read'])]
+    #[SerializedName('startedAt')]
+    public function getDateDebutVisible(): ?\DateTimeImmutable
+    {
+        return $this->questionnaire?->estAnonyme() === false ? $this->startedAt : null;
+    }
+
+    #[Groups(['invitation:read'])]
+    #[SerializedName('submittedAt')]
+    public function getDateEnvoiVisible(): ?\DateTimeImmutable
+    {
+        return $this->questionnaire?->estAnonyme() === false ? $this->submittedAt : null;
     }
 
     /**

@@ -276,7 +276,7 @@ final class QuestionnaireSecuriteApiTest extends QuestionnaireApiTestCase
         [$invitation] = $this->publier($q, $gestionnaire, [$etudiant->getMailUniv()]);
         $base = '/api/questionnaires/'.$q->getUuidString();
 
-        foreach (['GET' => [$base, $base.'/preview', $base.'/analytics', $base.'/export-excel', $base.'/questionnaire_sections', '/api/questionnaire/reglages/'.$a->getId(), '/api/questionnaire/mes-resultats']] as $methode => $uris) {
+        foreach (['GET' => [$base, $base.'/preview', $base.'/analytics', $base.'/export-excel', $base.'/questionnaire_sections', $base.'/comparaison', '/api/questionnaire/reglages/'.$a->getId(), '/api/questionnaire/mes-resultats']] as $methode => $uris) {
             foreach ($uris as $uri) {
                 // Refus (403) ou ressource masquée par le filtre d'établissement (404) : jamais de contenu.
                 self::assertContains($this->requete($methode, $uri, $etudiant)->getStatusCode(), [403, 404], $uri);
@@ -318,6 +318,112 @@ final class QuestionnaireSecuriteApiTest extends QuestionnaireApiTestCase
 
         $detail = $this->json($this->requete('GET', '/api/questionnaire_invitations/'.$parEmail[$etudiant->getMailUniv()]['id'], $gestionnaire));
         self::assertSame($etudiant->getDisplay(), $detail['participantName'] ?? null);
+    }
+
+    public function testSeulUnGestionnaireObtientLeLienDUneInvitationNonEnvoyee(): void
+    {
+        $a = $this->departement('A');
+        $gestionnaire = $this->personnel($a, ['ROLE_QUESTIONNAIRE_MANAGER']);
+        $direction = $this->personnel($a, ['ROLE_CHEF_DEPARTEMENT']);
+        $etudiant = $this->etudiant();
+        $q = $this->questionnaire($a);
+        $autre = $this->questionnaire($a);
+        [$invitation] = $this->publier($q, $gestionnaire, [$etudiant->getMailUniv()]);
+        $uri = '/api/questionnaires/'.$q->getUuidString().'/invitations/'.$invitation->getId().'/lien';
+
+        foreach ([$direction, $etudiant, null] as $utilisateur) {
+            self::assertContains($this->requete('GET', $uri, $utilisateur)->getStatusCode(), [401, 403, 404]);
+        }
+        $reponse = $this->requete('GET', $uri, $gestionnaire);
+        self::assertStatut(200, $reponse);
+        self::assertStringEndsWith('/app/questionnaire-reponse/'.$invitation->getToken(), $this->json($reponse)['lien']);
+        self::assertStatut(404, $this->requete('GET', '/api/questionnaires/'.$autre->getUuidString().'/invitations/'.$invitation->getId().'/lien', $gestionnaire));
+
+        $base = '/api/invitations/'.$invitation->getToken();
+        self::assertStatut(200, $this->requete('PATCH', $base.'/answers', null, ['publishedSectionInstanceId' => $this->instance($q), 'answers' => [['questionId' => $this->premiereQuestion($q)->getId(), 'value' => 'ok']]]));
+        self::assertStatut(201, $this->requete('POST', $base.'/submit', null, []));
+        self::assertStatut(409, $this->requete('GET', $uri, $gestionnaire));
+    }
+
+    public function testUnEtudiantDuDepartementNeLitPasLesResultats(): void
+    {
+        $a = $this->departement('A');
+        $gestionnaire = $this->personnel($a, ['ROLE_QUESTIONNAIRE_MANAGER']);
+        $etudiant = $this->etudiant();
+        $q = $this->questionnaire($a);
+        $scolarite = new \App\Entity\Etudiant\EtudiantScolarite();
+        $scolarite->setEtudiant($etudiant);
+        $scolarite->setDepartement($a);
+        $scolarite->setActif(true);
+        $scolarite->setAnneeUniversitaire($q->getAnneeUniversitaire());
+        $etudiant->addScolarite($scolarite);
+        $this->em->persist($scolarite);
+        $this->publier($q, $gestionnaire, [$etudiant->getMailUniv()]);
+        $base = '/api/questionnaires/'.$q->getUuidString();
+
+        self::assertStatut(200, $this->requete('GET', $base.'/comparaison', $gestionnaire));
+        foreach ([$base.'/comparaison', $base, $base.'/preview'] as $uri) {
+            self::assertContains($this->requete('GET', $uri, $etudiant)->getStatusCode(), [403, 404], $uri);
+        }
+    }
+
+    public function testLAdressePersonnelleNeDonneAccesAAucuneInvitation(): void
+    {
+        $a = $this->departement('A');
+        $gestionnaire = $this->personnel($a, ['ROLE_QUESTIONNAIRE_MANAGER']);
+        $victime = $this->personnel($a);
+        // L'usurpateur est un étudiant : ses comptes sont cherchés avant ceux des personnels.
+        $usurpateur = $this->etudiant()->setMailPerso($victime->getMailUniv());
+        $autre = $this->personnel($a)->setMailPerso('externe@exemple.test');
+        $q = $this->questionnaire($a);
+        $this->capturerEmails();
+        $this->publier($q, $gestionnaire, [$victime->getMailUniv(), 'externe@exemple.test']);
+
+        foreach ([$usurpateur, $autre] as $compte) {
+            self::assertSame([], $this->json($this->requete('GET', '/api/questionnaire/mes-invitations', $compte)));
+        }
+        self::assertCount(1, $this->json($this->requete('GET', '/api/questionnaire/mes-invitations', $victime)));
+        self::assertSame(0, (int) $this->em->getConnection()->fetchOne('SELECT COUNT(*) FROM notification WHERE type LIKE ? AND etudiant_id = ?', ['questionnaire.%', $usurpateur->getId()]));
+        $destinataires = array_merge(...array_map(static fn ($e) => array_map(static fn ($adresse) => $adresse->getAddress(), $e->getTo()), $this->emails));
+        self::assertContains('externe@exemple.test', $destinataires, 'L\'adresse personnelle reçoit toujours son lien par e-mail.');
+    }
+
+    public function testExportExcelNInterpretePasLesReponsesLibres(): void
+    {
+        $a = $this->departement('A');
+        $gestionnaire = $this->personnel($a, ['ROLE_QUESTIONNAIRE_MANAGER']);
+        $q = $this->questionnaire($a, null, false)->setTitle('=1+1');
+        $question = $this->premiereQuestion($q);
+        $saisies = ['=HYPERLINK("http://exemple.invalid","x")', '2026-01-01 bonjour'];
+        $invitations = $this->publier($q, $gestionnaire, ['r1@exemple.test', 'r2@exemple.test']);
+        $section = $this->instance($q);
+        foreach ($invitations as $i => $invitation) {
+            $base = '/api/invitations/'.$invitation->getToken();
+            $reponses = ['publishedSectionInstanceId' => $section, 'answers' => [['questionId' => $question->getId(), 'value' => $saisies[$i]]]];
+            self::assertStatut(200, $this->requete('PATCH', $base.'/answers', null, $reponses));
+            self::assertStatut(201, $this->requete('POST', $base.'/submit', null, []));
+        }
+
+        $reponse = $this->requete('GET', '/api/questionnaires/'.$q->getUuidString().'/export-excel', $gestionnaire);
+        self::assertStatut(200, $reponse);
+        ob_start();
+        $reponse->sendContent();
+        $fichier = tempnam(sys_get_temp_dir(), 'xlsx');
+        file_put_contents($fichier, ob_get_clean());
+        $classeur = \PhpOffice\PhpSpreadsheet\IOFactory::load($fichier);
+        unlink($fichier);
+
+        $textes = [];
+        foreach ($classeur->getAllSheets() as $feuille) {
+            foreach ($feuille->getCellCollection()->getCoordinates() as $coordonnee) {
+                $cellule = $feuille->getCell($coordonnee);
+                self::assertNotSame('f', $cellule->getDataType(), $feuille->getTitle().'!'.$coordonnee);
+                $textes[] = (string) $cellule->getValue();
+            }
+        }
+        foreach (['=1+1', ...$saisies] as $attendu) {
+            self::assertContains($attendu, $textes);
+        }
     }
 
     private function instance(Questionnaire $q): int

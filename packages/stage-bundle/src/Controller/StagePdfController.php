@@ -28,6 +28,7 @@ class StagePdfController extends AbstractController
     public function __construct(
         private readonly EntityManagerInterface $em,
         private readonly GotenbergService $gotenbergService,
+        private readonly \StageBundle\Service\EchecsPdf $echecsPdf,
         private readonly PdfExportService $pdfExportService,
         private readonly StageNotifier $notifier,
         private readonly LoggerInterface $logger,
@@ -114,6 +115,7 @@ class StagePdfController extends AbstractController
                 ]);
             } catch (\Throwable $e) {
                 $this->logger->error('Convention : échec du rendu du modèle en base, repli sur le gabarit intégré.', ['stage' => $stage->getId(), 'erreur' => $e->getMessage()]);
+                $this->echecsPdf->signaler('Convention (modèle personnalisé, gabarit de secours utilisé)', (int) $stage->getId());
             }
         }
 
@@ -130,6 +132,7 @@ class StagePdfController extends AbstractController
             );
         } catch (\Throwable $e) {
             $this->logger->error('Convention : échec de la génération PDF.', ['stage' => $stage->getId(), 'erreur' => $e->getMessage()]);
+            $this->echecsPdf->signaler('Convention', (int) $stage->getId());
 
             return new Response('La convention n\'a pas pu être générée. Réessayez plus tard ou contactez le service des stages.', Response::HTTP_INTERNAL_SERVER_ERROR);
         }
@@ -207,7 +210,10 @@ class StagePdfController extends AbstractController
         try {
             $pdfBytes = $this->gotenbergService->convertHtmlToPdf($html);
         } catch (\Exception $e) {
-            return new Response('Erreur lors de la génération PDF de l\'avenant : ' . $e->getMessage(), Response::HTTP_INTERNAL_SERVER_ERROR);
+            $this->logger->error('Avenant : échec de la génération PDF.', ['avenant' => $avenant->getId(), 'erreur' => $e->getMessage()]);
+            $this->echecsPdf->signaler('Avenant', (int) $stage->getId());
+
+            return new Response('L\'avenant n\'a pas pu être généré. Réessayez plus tard ou contactez le service des stages.', Response::HTTP_INTERNAL_SERVER_ERROR);
         }
 
         return new Response($pdfBytes, Response::HTTP_OK, [
