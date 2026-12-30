@@ -85,6 +85,8 @@ services:
       - "../src/Services/Dashboard/Provider/"
       - "../src/Notification/NotificationType.php"
       - "../src/Notification/NotificationEmailDefinition.php"
+      - "../src/Pilotage/Alerte.php"
+      - "../src/Pilotage/ResultatControle.php"
 
   App\Service\Pdf\PdfExportService:
     public: true
