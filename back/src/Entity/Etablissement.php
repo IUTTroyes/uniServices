@@ -274,6 +274,63 @@ class Etablissement
         return $this;
     }
 
+    /** Contact d'assistance saisi pour cet établissement (hors héritage de l'installation). */
+    #[Groups(['etablissement:read'])]
+    #[SerializedName('contactSupport')]
+    #[Assert\Email]
+    public function getContactSupport(): ?string
+    {
+        return $this->settings['contact_support'] ?? null;
+    }
+
+    /** Une valeur vide retire la saisie locale, sans matérialiser les autres paramètres hérités. */
+    #[Groups(['etablissement:write'])]
+    #[SerializedName('contactSupport')]
+    public function setContactSupport(?string $contact): static
+    {
+        $settings = $this->settings ?? [];
+        unset($settings['contact_support']);
+        if (trim((string) $contact) !== '') {
+            $settings['contact_support'] = trim($contact);
+        }
+        $this->settings = $settings;
+
+        return $this;
+    }
+
+    /** Textes des pages légales saisis pour cet établissement (hors héritage de l'installation). */
+    #[Groups(['etablissement:read'])]
+    #[SerializedName('pagesLegales')]
+    #[Assert\Collection(
+        fields: [
+            'mentions_legales' => new Assert\Length(max: 20000),
+            'donnees_personnelles' => new Assert\Length(max: 20000),
+            'accessibilite' => new Assert\Length(max: 20000),
+            'accessibilite_statut' => new Assert\Choice(choices: self::STATUTS_ACCESSIBILITE),
+        ],
+        allowMissingFields: true,
+    )]
+    public function getPagesLegales(): array
+    {
+        return $this->settings['pages_legales'] ?? [];
+    }
+
+    /** Seules les valeurs renseignées sont conservées ; les autres paramètres hérités ne sont pas matérialisés. */
+    #[Groups(['etablissement:write'])]
+    #[SerializedName('pagesLegales')]
+    public function setPagesLegales(array $pages): static
+    {
+        $settings = $this->settings ?? [];
+        unset($settings['pages_legales']);
+        $pages = array_filter($pages, static fn ($texte) => is_string($texte) ? trim($texte) !== '' : $texte !== null);
+        if ($pages !== []) {
+            $settings['pages_legales'] = $pages;
+        }
+        $this->settings = $settings;
+
+        return $this;
+    }
+
     public function getDirecteurTelephone(): ?string
     {
         return $this->directeurTelephone;
@@ -361,6 +418,13 @@ class Etablissement
         $resolver->setAllowedTypes('integrations', 'array');
         $resolver->setNormalizer('integrations', static fn ($options, array $integrations): array => \App\Organisation\IntegrationCatalog::resoudre($integrations));
 
+        // Sans valeur par défaut : une clé absente laisse s'appliquer la configuration de l'installation.
+        $resolver->setDefined('contact_support');
+        $resolver->setAllowedTypes('contact_support', ['null', 'string']);
+
+        $resolver->setDefined('pages_legales');
+        $resolver->setAllowedTypes('pages_legales', 'array');
+
         $resolver->setAllowedTypes('emails', 'array');
         $resolver->setNormalizer('emails', function ($options, array $emails): array {
             $emailsResolver = new OptionsResolver();
@@ -398,6 +462,8 @@ class Etablissement
             'emails' => self::HABILLAGE_EMAILS_DEFAUT,
         ];
     }
+
+    public const STATUTS_ACCESSIBILITE = ['non', 'partiellement', 'totalement'];
 
     /**
      * Habillage des e-mails de l'établissement (écran « Habillage des e-mails ») : couleur, expéditeur, signature et

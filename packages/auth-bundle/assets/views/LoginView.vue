@@ -5,11 +5,14 @@ import LogoIut from '@images/logo/logo_iut.png';
 import { loginService, getLoginBrandingService } from '@/service/connexionService.js';
 import { tools } from '@config/uniServices.js';
 import {ValidatedInput, validationRules} from "@components";
+import { useContactSupport } from '@composables/useContactSupport.js';
+import LiensLegaux from '@components/components/legal/LiensLegaux.vue';
 import { resolveLogoEtablissementUrl } from "@/utils/logo.js";
 import { useRouter } from 'vue-router';
 import { getEtatInstallationService } from '@/service/installationService';
 
 const router = useRouter();
+const { contactSupport } = useContactSupport();
 
 const username = ref('');
 const password = ref('');
@@ -199,8 +202,9 @@ onMounted(async () => {
             </div>
           </div>
         </form>
-        <small class="text-muted-color">En cas de problème de connexion, contactez le support à cette adresse :
-          <a href="mailto:intranet.iut-troyes@univ-reims.fr" class="underline">intranet.iut-troyes@univ-reims.fr</a></small>
+        <small v-if="contactSupport" class="text-muted-color">En cas de problème de connexion, contactez le support à cette adresse :
+          <a :href="`mailto:${contactSupport}`" class="underline">{{ contactSupport }}</a></small>
+        <LiensLegaux class="text-sm" />
       </div>
     </div>
 

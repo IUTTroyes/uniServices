@@ -2,6 +2,7 @@
 import {onMounted, ref} from "vue";
 import {useEtablissementStore} from "@stores";
 import { ValidatedInput, validationRules, ErrorState, ListSkeleton } from "@components";
+import {STATUTS_ACCESSIBILITE} from "@utils/pagesLegales.js";
 import {getEtablissementByIdService, updateEtablissementService, uploadEtablissementLogoService} from "@requests"
 
 /** Sans identifiant : établissement du contexte. Avec : établissement édité depuis sa fiche (super administrateur). */
@@ -70,6 +71,8 @@ onMounted(async () => {
       : await etablissementStore.etablissement;
     etablissement.value.adresse = ensureAdresseObject(etablissement.value?.adresse);
     etablissement.value.universite = ensureUniversite(etablissement.value?.universite);
+    // L'API renvoie un tableau vide quand aucun texte n'est saisi.
+    etablissement.value.pagesLegales = { ...etablissement.value.pagesLegales };
   } catch (error) {
     hasError.value = true;
     console.error('Error fetching etablissement:', error)
@@ -88,6 +91,8 @@ const updateEtablissement = async () => {
       adresse: etablissement.value.adresse,
       site_web: etablissement.value.site_web,
       telephone: etablissement.value.telephone,
+      contactSupport: nullIfEmpty(etablissement.value.contactSupport),
+      pagesLegales: etablissement.value.pagesLegales,
       directeurNom: nullIfEmpty(etablissement.value.directeurNom),
       directeurEmail: nullIfEmpty(etablissement.value.directeurEmail),
       directeurTelephone: nullIfEmpty(etablissement.value.directeurTelephone),
@@ -200,6 +205,16 @@ const handleValidation = (field, result) => {
             class="w-full"
             />
           <ValidatedInput
+            v-model="etablissement.contactSupport"
+            name="contactSupport"
+            label="E-mail d'assistance"
+            type="email"
+            :rules="[validationRules.email]"
+            @validation="result => handleValidation('contactSupport', result)"
+            help-text="Affiché en pied de page, sur la page de connexion et sur les pages d'erreur"
+            class="w-full"
+            />
+          <ValidatedInput
             v-model="etablissement.directeurNom"
             name="directeurNom"
             label="Directeur ou directrice"
@@ -308,6 +323,45 @@ const handleValidation = (field, result) => {
             :rules="[]"
             @validation="result => handleValidation('signataireQualite', result)"
             help-text="Ex. : Directeur de l'IUT, par délégation du Président"
+            class="w-full"
+            />
+
+          <h3 class="text-lg font-bold mt-4 mb-1">Pages légales</h3>
+          <p class="text-sm text-muted-color mb-3">L'identité, l'adresse et la direction ci-dessus sont reprises automatiquement. Le contact pour les données personnelles se règle dans « Habillage des e-mails ».</p>
+          <ValidatedInput
+            v-model="etablissement.pagesLegales.mentions_legales"
+            name="mentionsLegales"
+            label="Mentions légales (compléments : hébergeur, propriété intellectuelle…)"
+            type="textarea"
+            :rows="6"
+            :rules="[]"
+            class="w-full"
+            />
+          <ValidatedInput
+            v-model="etablissement.pagesLegales.donnees_personnelles"
+            name="donneesPersonnelles"
+            label="Données personnelles (finalités, base légale, durées, destinataires…)"
+            type="textarea"
+            :rows="6"
+            :rules="[]"
+            class="w-full"
+            />
+          <ValidatedInput
+            v-model="etablissement.pagesLegales.accessibilite_statut"
+            name="accessibiliteStatut"
+            label="État de conformité à l'accessibilité"
+            type="select"
+            :options="STATUTS_ACCESSIBILITE"
+            help-text="« Non conforme » est affiché tant qu'aucun choix n'est fait"
+            class="w-full"
+            />
+          <ValidatedInput
+            v-model="etablissement.pagesLegales.accessibilite"
+            name="accessibilite"
+            label="Déclaration d'accessibilité"
+            type="textarea"
+            :rows="6"
+            :rules="[]"
             class="w-full"
             />
 
