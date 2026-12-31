@@ -1,7 +1,7 @@
 <script setup>
 import { ref, onMounted, computed } from "vue";
 import { useRoute, useRouter } from "vue-router";
-import { ValidatedInput, validationRules, ErrorState, PermissionGuard, ListSkeleton, Access } from "@components";
+import { HeaderComponent, Card, EmptyState, ValidatedInput, validationRules, ErrorState, PermissionGuard, ListSkeleton, Access } from "@components";
 import { getAnneeUniversitaireService, updateAnneeUniversitaireService, getDiplomesService } from "@requests";
 import {useAnneeUnivStore} from "@stores";
 
@@ -159,21 +159,15 @@ const goBack = () => {
 </script>
 
 <template>
-  <div class="card">
-    <div class="card-title mb-8">
-      <div class="flex items-center gap-4 justify-between">
-        <div class="flex items-center gap-4">
-          <Button icon="pi pi-arrow-left" severity="secondary" text rounded @click="goBack" v-tooltip.top="'Retour'" />
-          <div>
-            <h1 class="text-2xl! mb-0! font-bold">Modifier l'Année Universitaire</h1>
-            <p class="text-muted-color" v-if="anneeUniv">
-              Année universitaire <strong>{{ anneeUniv.libelle }}</strong>
-            </p>
-          </div>
-        </div>
-      </div>
-    </div>
+  <HeaderComponent
+    icon="pi pi-calendar"
+    color="indigo"
+    titre="Modifier l'année universitaire"
+    :description="`Année universitaire ${anneeUniv.libelle}`"
+    :back-url="{ name: 'annee-universitaire' }"
+  />
 
+  <Card>
     <ErrorState v-if="hasError"/>
     <ListSkeleton v-else-if="isLoading" :count="5" />
     <template v-else>
@@ -233,23 +227,20 @@ const goBack = () => {
             />
           </div>
 
-          <Divider></Divider>
+          <Divider />
 
           <div>
-            <div class="card-title mb-4">
-              <h1 class="text-xl! mb-0! font-bold">Gestion des diplômes</h1>
-              <p class="text-muted-color">Modifiez les diplômes associés à cette année universitaire.</p>
-            </div>
+            <h2 class="text-xl! font-bold mb-1!">Diplômes associés</h2>
+            <p class="text-sm text-muted-color mb-4">Modifiez les diplômes associés à cette année universitaire.</p>
 
             <ListSkeleton v-if="isLoading" :count="3" class="mb-4" />
             <template v-else>
-              <div v-if="diplomes.length === 0" class="text-muted-color text-center py-4">
-                Aucun diplôme disponible.
-              </div>
+              <EmptyState v-if="diplomes.length === 0" compact title="Aucun diplôme disponible." icon="pi pi-book" />
               <Tabs v-else v-model:value="activeTabIndex">
                 <TabList>
-                  <Tab v-for="(dept, index) in diplomes" :key="dept.id" :value="index" :class="!dept.actif ? 'text-red-500!' : ''">
+                  <Tab v-for="(dept, index) in diplomes" :key="dept.id" :value="index">
                     {{ dept.libelle }}
+                    <Tag v-if="!dept.actif" value="Inactif" severity="danger" class="ml-2" />
                     <Badge
                         :value="dept.diplomes.filter(d => isDiplomeSelected(d.id)).length + '/' + dept.diplomes.length"
                         :severity="dept.diplomes.filter(d => isDiplomeSelected(d.id)).length > 0 ? 'success' : 'secondary'"
@@ -278,9 +269,9 @@ const goBack = () => {
             </template>
           </div>
 
-          <div class="flex justify-center items-center gap-4 mt-4">
-            <Button label="Enregistrer les modifications" type="submit" :disabled="!formValid" />
+          <div class="flex justify-end items-center gap-2 mt-6">
             <Button label="Annuler" severity="secondary" @click="goBack()" />
+            <Button label="Enregistrer les modifications" type="submit" :disabled="!formValid" />
           </div>
         </form>
         <template #fallback>
@@ -288,7 +279,7 @@ const goBack = () => {
         </template>
       </PermissionGuard>
     </template>
-  </div>
+  </Card>
 </template>
 
 <style scoped>
