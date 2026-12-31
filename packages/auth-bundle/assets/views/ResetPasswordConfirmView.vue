@@ -5,10 +5,12 @@ import Logo from '@components/components/Logo.vue';
 import { ValidatedInput, validationRules } from "@components";
 import { resetPasswordService } from "@requests";
 import { useToast } from "primevue/usetoast";
+import { useContactSupport } from '@composables/useContactSupport.js';
 
 const toast = useToast();
 const route = useRoute();
 const router = useRouter();
+const { contactSupport } = useContactSupport();
 
 const password = ref('');
 const confirmPassword = ref('');
@@ -112,8 +114,8 @@ const handleSubmit = async () => {
                       severity="secondary"></Button>
             </div>
           </form>
-          <small class="text-muted-color">En cas de problème de connexion, contactez le support à cette adresse :
-            intranet.iut-troyes@univ-reims.fr</small>
+          <small v-if="contactSupport" class="text-muted-color">En cas de problème de connexion, contactez le support à cette adresse :
+            <a :href="`mailto:${contactSupport}`" class="underline">{{ contactSupport }}</a></small>
         </div>
       </div>
     </div>

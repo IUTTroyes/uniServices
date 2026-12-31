@@ -1,6 +1,7 @@
 <script setup>
 import { ref } from 'vue';
 import EmptyState from './EmptyState.vue';
+import { useContactSupport } from '@composables/useContactSupport.js';
 
 const props = defineProps({
   message: {
@@ -19,6 +20,7 @@ const props = defineProps({
 });
 
 const copied = ref(false);
+const { contactSupport } = useContactSupport();
 
 const copyDebugMessage = async () => {
   if (!props.debugMessage) {
@@ -42,7 +44,7 @@ const copyDebugMessage = async () => {
     <p role="alert" class="m-0">{{ message }}</p>
     <template v-if="showNavigation || debugMessage" #action>
       <div class="flex w-full flex-col items-center gap-4">
-        <a v-if="showNavigation" href="mailto:intranet.iut-troyes@univ-reims.fr" class="text-sm underline">
+        <a v-if="showNavigation && contactSupport" :href="`mailto:${contactSupport}`" class="text-sm underline">
           Contacter les administrateurs du site
           <i class="pi pi-external-link text-xs" aria-hidden="true"></i>
         </a>

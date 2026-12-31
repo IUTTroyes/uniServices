@@ -88,6 +88,31 @@ class MotDePasseOublieTest extends TestCase
         self::assertSame('https://compte.example.org', json_decode((string) $reponse->getContent(), true)['url_mot_de_passe_cas']);
     }
 
+    public function testLeContactDAssistanceSeSaisitEtSeRetireSansFigerLesAutresParametres(): void
+    {
+        $etablissement = (new Etablissement())->setContactSupport(' aide@example.org ');
+
+        self::assertSame('aide@example.org', $etablissement->getContactSupport());
+        self::assertSame(['contact_support' => 'aide@example.org'], $etablissement->getSettingsOverrides());
+
+        $etablissement->setContactSupport('');
+
+        self::assertSame([], $etablissement->getSettingsOverrides());
+    }
+
+    public function testLesPagesLegalesSontPubliquesSansExposerLesAutresParametres(): void
+    {
+        $this->preparer(null);
+
+        $reponse = $this->requete('GET', '/api/public/informations-legales');
+
+        self::assertSame(200, $reponse->getStatusCode(), (string) $reponse->getContent());
+        $json = json_decode((string) $reponse->getContent(), true);
+        self::assertSame('IUT de Test', $json['etablissement']['libelle']);
+        self::assertSame('non', $json['accessibilite_statut']);
+        self::assertArrayNotHasKey('settings', $json);
+    }
+
     #[DataProvider('adresses')]
     public function testSeuleUneAdresseWebEstAcceptee(?string $saisie, ?string $attendue): void
     {
