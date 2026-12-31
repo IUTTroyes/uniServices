@@ -3,6 +3,7 @@
 namespace QuestionnaireBundle\Controller;
 
 use App\Entity\Users\Personnel;
+use Doctrine\ORM\EntityManagerInterface;
 use QuestionnaireBundle\Entity\Questionnaires\Questionnaire;
 use QuestionnaireBundle\Entity\Questionnaires\QuestionnaireAnswer;
 use QuestionnaireBundle\Entity\Questionnaires\QuestionnaireSignalement;
@@ -10,7 +11,7 @@ use QuestionnaireBundle\Enum\QuestStatutEnum;
 use QuestionnaireBundle\Security\QuestionnaireResolver;
 use QuestionnaireBundle\Security\QuestionnaireVoter;
 use QuestionnaireBundle\Services\Moderation\ModerationService;
-use QuestionnaireBundle\Services\QuestionnaireReglages;
+use QuestionnaireBundle\Services\Analytics\AccesReponses;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -27,6 +28,7 @@ use Symfony\Component\Routing\Attribute\Route;
  * GET  /api/questionnaires/{uuid}/moderation                  suivi ; avec les commentaires pour qui modère (?tous=1)
  * POST /api/questionnaires/{uuid}/moderation/analyser         analyse le lot suivant (à répéter tant que restants > 0)
  * PUT  /api/questionnaires/{uuid}/moderation/commentaires/{id} {"decision": "conserve|masque|retire|a_traiter", "texte": "…"}
+ * PUT  /api/questionnaires/{uuid}/publication-departements {"publie": true|false}  ouvre ou referme les résultats
  */
 #[\App\AnneeUniversitaire\ContexteAnnuel('ressource', 'Questionnaire explicitement identifié.', Questionnaire::class, 'uuid', 'uuid')]
 class QuestionnaireModerationController extends AbstractController
@@ -34,6 +36,8 @@ class QuestionnaireModerationController extends AbstractController
     public function __construct(
         private readonly QuestionnaireResolver $questionnaires,
         private readonly ModerationService $moderation,
+        private readonly AccesReponses $acces,
+        private readonly EntityManagerInterface $em,
         #[Autowire('%kernel.secret%')] private readonly string $secret,
     ) {
     }
@@ -86,6 +90,24 @@ class QuestionnaireModerationController extends AbstractController
         return new JsonResponse($this->representation($q));
     }
 
+    #[Route('/api/questionnaires/{uuid}/publication-departements', name: 'api_questionnaire_publication_departements', methods: ['PUT'])]
+    public function publierAuxDepartements(string $uuid, Request $request): JsonResponse
+    {
+        $q = $this->aModerer($uuid);
+        $donnees = json_decode($request->getContent(), true);
+        $publie = \is_array($donnees) ? ($donnees['publie'] ?? null) : null;
+        if (!\is_bool($publie)) {
+            throw new UnprocessableEntityHttpException('Indiquez « publie » : true ou false.');
+        }
+        if ($publie && $this->moderation->bloquePublication($q)) {
+            throw new ConflictHttpException('Analysez les commentaires et traitez les signalements avant de publier les résultats.');
+        }
+        $q->publierAuxDepartements($publie);
+        $this->em->flush();
+
+        return new JsonResponse($this->representation($q));
+    }
+
     /** Identifiant opaque : les numéros de réponse, consécutifs, regrouperaient les commentaires d'un même auteur. */
     private function cle(QuestionnaireAnswer $reponse): string
     {
@@ -95,7 +117,7 @@ class QuestionnaireModerationController extends AbstractController
     private function aModerer(string $uuid): Questionnaire
     {
         $q = $this->questionnaires->charger($uuid, QuestionnaireVoter::CAN_VIEW_QUESTIONNAIRE);
-        if (!$this->peutModerer($q)) {
+        if (!$this->acces->estReferent($q)) {
             throw $this->createAccessDeniedException('La modération revient au responsable qualité.');
         }
         if ($q->getStatus() !== QuestStatutEnum::CLOSED) {
@@ -105,24 +127,15 @@ class QuestionnaireModerationController extends AbstractController
         return $q;
     }
 
-    private function peutModerer(Questionnaire $q): bool
-    {
-        if ($this->isGranted('SUPER_ADMIN')) {
-            return true;
-        }
-        $responsable = QuestionnaireReglages::responsableQualiteId($q->getDepartement());
-        $user = $this->getUser();
-
-        return $responsable !== null
-            ? $user instanceof Personnel && $user->getId() === $responsable
-            : $this->isGranted(QuestionnaireVoter::CAN_PUBLISH_QUESTIONNAIRE, $q);
-    }
-
     /** @return array<string, mixed> */
     private function representation(Questionnaire $q, bool $tous = false): array
     {
-        $peutModerer = $this->peutModerer($q) && $q->getStatus() === QuestStatutEnum::CLOSED;
-        $etat = ['configuree' => $this->moderation->estConfiguree(), 'peutModerer' => $peutModerer] + $this->moderation->resume($q);
+        $peutModerer = $this->acces->estReferent($q) && $q->getStatus() === QuestStatutEnum::CLOSED;
+        $etat = [
+            'configuree' => $this->moderation->estConfiguree(),
+            'peutModerer' => $peutModerer,
+            'publieDepartementsLe' => $q->getPublieDepartementsLe()?->format(\DateTimeInterface::ATOM),
+        ] + $this->moderation->resume($q);
         if (!$peutModerer) {
             return $etat;
         }

@@ -21,6 +21,7 @@ class QuestionnaireAnalyticsService
     public function __construct(
         private readonly EntityManagerInterface $em,
         private readonly Security $security,
+        private readonly AccesReponses $acces,
     ) {
     }
 
@@ -53,7 +54,14 @@ class QuestionnaireAnalyticsService
     {
         // Réponses purgées : on restitue les statistiques archivées au moment de la purge.
         if ($q->getResultatsArchives() !== null) {
-            return QuestionnaireAnalyticsDto::depuisArchive($q->getResultatsArchives(), $sections, $q->getPurgeLe()?->format(\DateTimeInterface::ATOM));
+            $archive = QuestionnaireAnalyticsDto::depuisArchive($q->getResultatsArchives(), $sections, $q->getPurgeLe()?->format(\DateTimeInterface::ATOM));
+            if ($this->acces->sontMasquees($q)) {
+                $archive->attentePublication = true;
+                $archive->seuilAtteint = false;
+                $archive->sections = [];
+            }
+
+            return $archive;
         }
 
         $seuil = $q->seuilResultats();
@@ -351,7 +359,8 @@ class QuestionnaireAnalyticsService
 
         // Seuil d'anonymat : sous ce nombre de réponses, le détail permettrait d'identifier les répondants.
         $attenteCloture = $this->attendLaCloture($q);
-        $seuilAtteint = !$attenteCloture && $totalResponses >= $seuil;
+        $attentePublication = $this->acces->sontMasquees($q);
+        $seuilAtteint = !$attenteCloture && !$attentePublication && $totalResponses >= $seuil;
 
         return new QuestionnaireAnalyticsDto(
             surveyId: $q->getUuidString(),
@@ -365,6 +374,7 @@ class QuestionnaireAnalyticsService
             seuilMinReponses: $seuil,
             seuilAtteint: $seuilAtteint,
             attenteCloture: $attenteCloture,
+            attentePublication: $attentePublication,
             title: (string) $q->getTitle(),
             openingDate: $q->getOpeningDate()?->format(\DateTimeInterface::ATOM),
             publishedAt: $q->getPublishedAt()?->format(\DateTimeInterface::ATOM),

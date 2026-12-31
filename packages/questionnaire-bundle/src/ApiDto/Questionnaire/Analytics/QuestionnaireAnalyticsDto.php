@@ -66,6 +66,9 @@ final class QuestionnaireAnalyticsDto
         /** Réponses purgées : statistiques issues de l'archive (figées à la date de purge). */
         #[Groups(['questionnaire:read'])]
         public ?string $archiveLe = null,
+        /** Résultats non publiés : le détail est réservé au référent qualité. */
+        #[Groups(['questionnaire:read'])]
+        public bool $attentePublication = false,
     ) {}
 
     /**

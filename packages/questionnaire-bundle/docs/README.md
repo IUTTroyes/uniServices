@@ -56,8 +56,17 @@ questionnaire.
 - Service : API compatible OpenAI, variables `QUESTIONNAIRE_IA_URL` (jusqu'à `/v1`), `QUESTIONNAIRE_IA_CLE` (dans
   `.env.local`) et `QUESTIONNAIRE_IA_MODELE`. Vides : pas d'analyse ni de blocage, relecture manuelle possible.
 - Service configuré : la publication des résultats (manuelle ou automatique) attend que tout soit analysé et traité.
-- Limites : l'analyse peut manquer des propos, y compris si un commentaire cherche à la tromper. Avant publication,
-  les personnes qui consultent les résultats (direction, auteur, responsable de parcours) voient les textes saisis.
+- Limites : l'analyse peut manquer des propos, y compris si un commentaire cherche à la tromper.
+
+## Publication aux départements (`Services/Analytics/AccesReponses`)
+
+Tant que le référent qualité n'a pas publié (`publieDepartementsLe`), statistiques, textes, réponses individuelles et
+exports lui sont réservés ; la participation reste visible. Référent : responsable qualité du département ou super
+administrateur ; sans responsable désigné, les personnes qui peuvent publier le questionnaire.
+
+- Bascule depuis la page des résultats d'un questionnaire clôturé (`PUT /api/questionnaires/{uuid}/publication-departements`),
+  réversible ; bloquée tant que la modération configurée n'est pas traitée.
+- La diffusion aux intervenants reste distincte : ses destinataires voient leurs sections dès qu'elle est publiée.
 
 ## Réglages du département (`Services/QuestionnaireReglages`)
 

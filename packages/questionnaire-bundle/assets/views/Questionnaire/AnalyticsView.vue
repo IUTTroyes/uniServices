@@ -385,7 +385,9 @@ onMounted(async () => {
     icon="pi pi-eye-slash"
     color="amber"
     title="Résultats détaillés masqués"
-    :description="detailedAnalytics.attenteCloture
+    :description="detailedAnalytics.attentePublication
+      ? 'Les réponses sont réservées au référent qualité jusqu\u2019à la publication des résultats. La participation reste visible.'
+      : detailedAnalytics.attenteCloture
       ? 'Questionnaire anonyme : le détail des réponses et les exports sont disponibles après la clôture, pour que personne ne puisse être identifié au fil des réponses.'
       : `Questionnaire anonyme : le détail des réponses et les exports sont disponibles à partir de ${detailedAnalytics.seuilMinReponses} réponses envoyées (${detailedAnalytics.totalResponses} pour l'instant).`"
   />

@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue';
-import { getModerationService } from '@/service/questionnaire_service';
+import { useConfirmation } from '@composables/useConfirmation';
+import { getModerationService, publierAuxDepartementsService } from '@/service/questionnaire_service';
 
-/** Bandeau de suivi : les commentaires ont-ils été analysés et les signalements traités ? */
+/** Bandeau de suivi : commentaires analysés et traités ? résultats publiés aux départements ? */
 const props = defineProps<{ uuid: string }>();
 const etat = ref<any | null>(null);
 
@@ -12,6 +13,30 @@ const STATUTS: Record<string, { libelle: string; severite: string }> = {
   traite: { libelle: 'Commentaires analysés et traités', severite: 'success' },
   sans_commentaire: { libelle: 'Aucun commentaire à analyser', severite: 'secondary' },
 };
+
+const { confirmer } = useConfirmation();
+const enCours = ref(false);
+
+/** La page recharge pour que les résultats suivent le nouvel état. */
+async function basculerPublication() {
+  const publie = !etat.value.publieDepartementsLe;
+  const ok = await confirmer({
+    titre: publie ? 'Publier aux départements' : 'Dépublier les résultats',
+    message: publie
+      ? 'Les départements auront accès aux résultats et aux réponses de ce questionnaire.'
+      : 'Seul le référent qualité aura de nouveau accès aux résultats et aux réponses.',
+    libelle: publie ? 'Publier' : 'Dépublier',
+  });
+  if (!ok) return;
+  enCours.value = true;
+  try {
+    etat.value = await publierAuxDepartementsService(props.uuid, publie);
+  } catch (e) {
+    // apiCall a affiché l'erreur.
+  } finally {
+    enCours.value = false;
+  }
+}
 
 onMounted(async () => {
   try {
@@ -26,13 +51,20 @@ onMounted(async () => {
 <template>
   <div v-if="etat && STATUTS[etat.statut]" class="flex flex-wrap items-center justify-between gap-3 mb-4 p-3 rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800">
     <div class="flex flex-wrap items-center gap-2 text-sm">
+      <Tag :value="etat.publieDepartementsLe ? 'Résultats publiés aux départements' : 'Résultats non publiés'"
+        :severity="etat.publieDepartementsLe ? 'success' : 'warn'" />
       <Tag :value="STATUTS[etat.statut].libelle" :severity="STATUTS[etat.statut].severite" />
       <span v-if="etat.total" class="text-gray-600 dark:text-gray-400">
         {{ etat.total }} commentaire(s)<span v-if="etat.restants">, {{ etat.restants }} à analyser</span><span v-if="etat.aTraiter">, {{ etat.aTraiter }} à traiter</span>
       </span>
     </div>
-    <router-link v-if="etat.peutModerer && etat.total" :to="{ name: 'questionnaire_moderation', params: { id: uuid } }">
-      <Button label="Modérer les commentaires" icon="pi pi-shield" size="small" outlined />
-    </router-link>
+    <div v-if="etat.peutModerer" class="flex flex-wrap items-center gap-2">
+      <router-link v-if="etat.total" :to="{ name: 'questionnaire_moderation', params: { id: uuid } }">
+        <Button label="Modérer les commentaires" icon="pi pi-shield" size="small" outlined />
+      </router-link>
+      <Button :label="etat.publieDepartementsLe ? 'Dépublier' : 'Publier aux départements'"
+        :icon="etat.publieDepartementsLe ? 'pi pi-eye-slash' : 'pi pi-send'"
+        :severity="etat.publieDepartementsLe ? 'secondary' : 'primary'" size="small" :loading="enCours" @click="basculerPublication" />
+    </div>
   </div>
 </template>

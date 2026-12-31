@@ -34,4 +34,16 @@ const deciderCommentaireService = async (uuid, id, decision, texte = null, showT
     }
 };
 
-export { getModerationService, analyserCommentairesService, deciderCommentaireService };
+/** Ouvre ou referme les résultats aux départements. */
+const publierAuxDepartementsService = async (uuid, publie, showToast = true) => {
+    try {
+        return await apiCall(api.put, [`/api/questionnaires/${uuid}/publication-departements`, { publie }],
+            publie ? 'Résultats publiés aux départements' : 'Résultats réservés au référent qualité',
+            'Impossible de modifier la publication des résultats', showToast);
+    } catch (error) {
+        console.error('publierAuxDepartementsService', error);
+        throw error;
+    }
+};
+
+export { getModerationService, analyserCommentairesService, deciderCommentaireService, publierAuxDepartementsService };

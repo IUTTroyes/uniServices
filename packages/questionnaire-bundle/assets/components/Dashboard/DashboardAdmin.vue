@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import SelectButton from 'primevue/selectbutton';
 import { useEtablissement } from '@/composables/useEtablissement';
 import { ref, computed, onMounted } from 'vue';
 import { useRouter } from 'vue-router';
@@ -10,7 +11,6 @@ import {
   ChatBubbleLeftRightIcon,
   RocketLaunchIcon,
   DocumentDuplicateIcon,
-  BuildingOfficeIcon,
   ChartBarIcon,
 } from '@heroicons/vue/24/outline';
 import Tag from 'primevue/tag';
@@ -24,12 +24,12 @@ import { useResponseStore } from '@/stores/responses';
 import { useUsersStore } from '@stores';
 import { hasPermission } from '@utils/permissions';
 import { formatDate } from '@/utils/date';
-import { Card, DepartementSelect, EmptyState, ErrorState, Kpi, ListSkeleton, QuickActionCard } from '@components';
+import { Card, EmptyState, ErrorState, Kpi, ListSkeleton, QuickActionCard } from '@components';
 import SurveyActions from '@/components/Questionnaire/SurveyActions.vue';
 import DiffusionTab from '@/components/Dashboard/DiffusionTab.vue';
 import RestitutionTab from '@/components/Dashboard/RestitutionTab.vue';
 import type { Survey } from '@types';
-const { libelle: libelleEtablissement, libelleGlobal } = useEtablissement();
+const { libelleGlobal } = useEtablissement();
 
 const router = useRouter();
 const surveyStore = useSurveyStore();
@@ -40,13 +40,12 @@ const activeTab = ref('campagnes');
 // Scope management
 const isGlobalQuality = computed(() => hasPermission('canViewAllQuestionnaires'));
 
-const currentDepartmentName = computed(() => {
-  return userStore?.departementDefaut?.libelle || 
-         userStore?.departementDefaut?.sigle || 
-         (userStore?.departements?.[0]?.libelle ?? 'Mon Département');
-});
-
-const selectedDepartement = ref<string | number>('all');
+// Le département est celui choisi dans la barre du haut ; le pilotage global peut élargir à tous.
+const tousLesDepartements = ref(false);
+const porteeOptions = [
+  { label: 'Département sélectionné', value: false },
+  { label: 'Tous les départements', value: true },
+];
 
 onMounted(async () => {
   if (!surveyStore.surveys || surveyStore.surveys.length === 0) {
@@ -61,22 +60,15 @@ function normalizeDeptColor(color?: string | null, fallback = '#16a34a'): string
   return /^[0-9a-fA-F]{3,8}$/.test(trimmed) ? `#${trimmed}` : trimmed;
 }
 
-// Scoped Surveys
+// Questionnaires du département sélectionné, et ceux sans département (établissement ou service).
 const scopedSurveys = computed<Survey[]>(() => {
-  if (!surveyStore.surveys || surveyStore.surveys.length === 0) return [];
-  if (isGlobalQuality.value && selectedDepartement.value === 'all') {
-    return surveyStore.surveys;
-  }
-  if (selectedDepartement.value === 'global') {
-    return surveyStore.surveys.filter(s => !s.departement && !(s as any).departementId);
-  }
-  if (selectedDepartement.value !== 'all') {
-    return surveyStore.surveys.filter(s => {
-      const sDept = (s as any).departementId || s.departement?.id;
-      return !sDept || String(sDept) === String(selectedDepartement.value);
-    });
-  }
-  return surveyStore.surveys;
+  const surveys = surveyStore.surveys ?? [];
+  const departement = userStore?.departementDefaut?.id;
+  if (!departement || (isGlobalQuality.value && tousLesDepartements.value)) return surveys;
+  return surveys.filter(s => {
+    const sDept = (s as any).departementId || s.departement?.id;
+    return !sDept || String(sDept) === String(departement);
+  });
 });
 
 const scopedPublishedSurveys = computed(() => 
@@ -135,48 +127,8 @@ function getSurveyStats(surveyUuid: string) {
 
 <template>
   <div class="space-y-8">
-    <!-- Scope / Périmètre de Pilotage Bar -->
-    <div class="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-2xl p-4.5 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
-      <div class="flex items-center gap-3.5">
-        <div class="w-11 h-11 rounded-xl bg-blue-50 dark:bg-blue-950/50 border border-blue-200 dark:border-blue-800 flex items-center justify-center text-blue-600 dark:text-blue-400 shrink-0">
-          <BuildingOfficeIcon class="w-6 h-6" />
-        </div>
-        <div>
-          <div class="text-sm font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider">
-            Périmètre de pilotage qualité
-          </div>
-          <div class="text-base font-bold text-gray-900 dark:text-white flex items-center gap-2 mt-0.5">
-            <span v-if="isGlobalQuality">Démarche qualité — {{ libelleEtablissement }}</span>
-            <span v-else>Département {{ currentDepartmentName }}</span>
-            <Tag 
-              :value="isGlobalQuality ? 'Tous départements' : 'Département'" 
-              :severity="isGlobalQuality ? 'info' : 'secondary'"
-              class="text-sm font-semibold"
-            />
-          </div>
-        </div>
-      </div>
-
-      <!-- Scope Selector for Global Quality Managers -->
-      <div v-if="isGlobalQuality" class="flex flex-col sm:flex-row sm:items-center gap-2.5">
-        <label for="dept-scope-select" class="text-sm font-semibold text-gray-600 dark:text-gray-300 whitespace-nowrap">
-          Filtrer par département :
-        </label>
-        <DepartementSelect
-          input-id="dept-scope-select"
-          v-model="selectedDepartement"
-          include-all
-          :all-label="`Tous les départements (${libelleEtablissement})`"
-          include-global
-          :global-label="`Uniquement ${libelleGlobal}`"
-          global-value="global"
-          filter
-          class="w-full sm:w-72"
-        />
-      </div>
-      <div v-else class="text-sm text-gray-500 dark:text-gray-400 italic">
-        Vue restreinte aux enquêtes et formations de votre département
-      </div>
+    <div v-if="isGlobalQuality" class="flex justify-end">
+      <SelectButton v-model="tousLesDepartements" :options="porteeOptions" option-label="label" option-value="value" :allow-empty="false" size="small" aria-label="Portée du tableau de bord" />
     </div>
 
     <!-- Base Quality Metrics Banner -->

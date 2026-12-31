@@ -300,7 +300,7 @@ describe('ModerationView', () => {
 });
 
 describe('DashboardAdmin', () => {
-  it('utilise DepartementSelect et affiche les questionnaires complétés à la place de l\'activité récente', async () => {
+  it('suit le département de la barre du haut et affiche les questionnaires complétés à la place de l\'activité récente', async () => {
     api.get.mockImplementation(async (url) => {
       if (url.includes('structure_departements')) {
         return {
@@ -348,6 +348,11 @@ describe('DashboardAdmin', () => {
     });
 
     const { el } = await monter(DashboardAdmin);
+    const choisirPortee = async (libelle) => {
+      [...el.querySelectorAll('button')].find(b => b.textContent.trim() === libelle).click();
+      await attendre();
+    };
+    await choisirPortee('Tous les départements');
     const texte = el.textContent;
 
     expect(texte).not.toContain('Activité récente');
@@ -375,17 +380,9 @@ describe('DashboardAdmin', () => {
     expect(completedSection.textContent).toContain('Enquête 100 % Info');
     expect(completedSection.textContent).not.toContain('Enquête en cours');
 
-    // Filtrage par département via DepartementSelect
-    const selectTrigger = el.querySelector('#dept-scope-select');
-    expect(selectTrigger).toBeTruthy();
-    selectTrigger.click();
-    await attendre();
-    const mmiOption = [...document.body.querySelectorAll('.p-select-option')].find(o => o.textContent.includes('MMI'));
-    expect(mmiOption).toBeTruthy();
-    mmiOption.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
-    await attendre();
-
-    expect(completedSection.textContent).toContain('Enquête clôturée MMI');
-    expect(completedSection.textContent).not.toContain('Enquête 100 % Info');
+    // Retour au département de la barre du haut (Informatique) : les questionnaires MMI sortent.
+    await choisirPortee('Département sélectionné');
+    expect(completedSection.textContent).toContain('Enquête 100 % Info');
+    expect(completedSection.textContent).not.toContain('Enquête clôturée MMI');
   });
 });

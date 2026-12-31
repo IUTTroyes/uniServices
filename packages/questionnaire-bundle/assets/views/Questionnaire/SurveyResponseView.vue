@@ -294,7 +294,7 @@ function getProgress(response: Response): number {
     sum + (section.questions?.length || 0), 0
   );
 
-  const answeredQuestions = response.answers ? Object.keys(response.answers).length : 0;
+  const answeredQuestions = (response as any).nbReponses || Object.keys(response.answers ?? {}).length;
 
   return totalQuestions > 0 ? Math.round((answeredQuestions / totalQuestions) * 100) : 0;
 }
