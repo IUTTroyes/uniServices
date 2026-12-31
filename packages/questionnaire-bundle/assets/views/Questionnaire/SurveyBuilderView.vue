@@ -337,7 +337,8 @@ onMounted(async () => {
   <ListSkeleton v-else-if="isLoadingSurvey" />
   <div v-else class="flex dark:bg-gray-900">
     <!-- Left Panel - Survey Structure -->
-    <div class="w-80 bg-white dark:bg-gray-800 border-r border-gray-200 dark:border-gray-700 flex flex-col me-3">
+    <!-- Même habillage et même marge basse que les cartes de questions, pour finir à la même hauteur. -->
+    <div class="w-80 bg-white dark:bg-gray-800 border border-slate-200 dark:border-slate-700/80 rounded-2xl overflow-hidden flex flex-col me-3 mb-4">
       <!-- Survey Info -->
       <div class="p-4 border-b border-slate-200 dark:border-slate-700/80 bg-slate-50/50 dark:bg-slate-900/30 space-y-3">
         <div class="space-y-3">
