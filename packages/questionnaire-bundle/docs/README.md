@@ -36,6 +36,39 @@
   structure (sections, questions) figée après publication (409, `State/QuestionnaireStructureProcessor`) ;
   anonymat et seuil figés après publication.
 
+## Vous avez dit, nous avons fait (`Controller/QuestionnaireRestitutionController`)
+
+Retour aux répondants d'un questionnaire **clôturé** : jusqu'à 20 points « vous avez dit / nous avons fait », rédigés
+depuis le tableau de bord par les personnes qui peuvent publier le questionnaire. Brouillon tant qu'il n'est pas publié ;
+publié, il est lisible dans *Mes questionnaires* par les personnes invitées (adresse universitaire), qu'elles aient
+répondu ou non. Il ne donne accès à aucun résultat et n'envoie pas de notification.
+
+## Modération des commentaires (`Services/Moderation`)
+
+Sur un questionnaire **clôturé**, les réponses libres (texte court ou long) envoyées sont analysées par un modèle de
+langage, puis jugées : conserver, masquer (texte proposé avec `***`, modifiable) ou retirer. Le **responsable qualité**
+du département décide (ou un super administrateur) ; sans responsable désigné, les personnes qui peuvent publier le
+questionnaire.
+
+- L'original est conservé (`value`) ; résultats, exports, diffusion et liste des réponses montrent `valeurMasquee`.
+- Questionnaires anonymes et sections sous le seuil compris. Seuls le texte et un numéro d'ordre partent vers le
+  service ; l'écran de modération n'affiche rien sur l'auteur (ordre alphabétique, identifiants opaques).
+- Service : API compatible OpenAI, variables `QUESTIONNAIRE_IA_URL` (jusqu'à `/v1`), `QUESTIONNAIRE_IA_CLE` (dans
+  `.env.local`) et `QUESTIONNAIRE_IA_MODELE`. Vides : pas d'analyse ni de blocage, relecture manuelle possible.
+- Service configuré : la publication des résultats (manuelle ou automatique) attend que tout soit analysé et traité.
+- Limites : l'analyse peut manquer des propos, y compris si un commentaire cherche à la tromper.
+
+## Publication aux départements (`Services/Analytics/AccesReponses`)
+
+Tant que le référent qualité n'a pas publié (`publieDepartementsLe`), statistiques, textes, réponses individuelles et
+exports lui sont réservés ; la participation reste visible. Référent : responsable qualité du département ou super
+administrateur ; sans responsable désigné, les personnes qui peuvent publier le questionnaire.
+
+- Bascule depuis la page des résultats d'un questionnaire clôturé (`PUT /api/questionnaires/{uuid}/publication-departements`),
+  réversible ; bloquée tant que la modération configurée n'est pas traitée.
+- La diffusion aux intervenants (manuelle ou automatique) et la rédaction de « Vous avez dit, nous avons fait »
+  supposent cette publication. Dépublier suspend l'accès des destinataires ; republier le rétablit.
+
 ## Réglages du département (`Services/QuestionnaireReglages`)
 
 Stockés dans les options du département (`structure_departement.opt`, clé `questionnaire`), modifiables par les
@@ -100,6 +133,9 @@ l'auteur et au référent qualité). Le seuil d'anonymat s'applique au questionn
 - Chaque question garde sa **question d'origine** (`origine`) au fil des copies : `GET …/comparaison` compare les campagnes
   d'un même modèle (participation, moyennes des échelles, répartition des choix), campagne par campagne (année
   universitaire). Une campagne sous le seuil d'anonymat ne contribue qu'à la participation.
+- *Enregistrer comme modèle* rattache le questionnaire d'origine au nouveau modèle, s'il n'en avait pas et que la
+  personne peut le gérer. La comparaison indique pourquoi une campagne n'a pas de résultats (non publiée, ouverte, sous
+  le seuil). La bibliothèque affiche le nombre de campagnes de chaque modèle (`GET /api/questionnaire/modeles/usages`).
 
 ## Durée de conservation (`questionnaire:purger`)
 

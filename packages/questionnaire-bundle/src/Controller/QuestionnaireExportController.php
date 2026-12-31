@@ -100,6 +100,9 @@ class QuestionnaireExportController extends AbstractController
             $sections = $sections === null ? $demandees : array_values(array_intersect($sections, $demandees));
         }
         $analytics = $this->analyticsService->getAnalytics($q, $sections);
+        if ($analytics->attentePublication) {
+            throw new ConflictHttpException('Les résultats sont réservés au référent qualité jusqu\'à leur publication.');
+        }
         if ($analytics->attenteCloture) {
             throw new ConflictHttpException('Questionnaire anonyme : les résultats sont disponibles après sa clôture.');
         }

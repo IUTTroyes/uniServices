@@ -23,6 +23,8 @@ final class QuestionnaireModeleApiTest extends QuestionnaireApiTestCase
 
         $modele = $this->json($this->requete('POST', $uri.'/modele', $gestionnaireA, ['title' => 'Modèle A']));
         self::assertTrue($modele['estModele']);
+        self::assertSame($modele['uuid'], $this->json($this->requete('GET', $uri, $gestionnaireA))['modeleOrigineResume']['uuid'], 'La campagne d\'origine rejoint son modèle.');
+        self::assertSame(1, $this->json($this->requete('GET', '/api/questionnaire/modeles/usages', $gestionnaireA))[$modele['uuid']]['campagnes']);
         self::assertStatut(409, $this->requete('POST', '/api/questionnaires/'.$modele['uuid'].'/publish', $gestionnaireA, ['recipients' => ['x@exemple.test']]), 'Un modèle ne se publie pas.');
         self::assertStatut(422, $this->requete('PATCH', '/api/questionnaires/'.$modele['uuid'], $gestionnaireA, ['estModele' => false]));
 

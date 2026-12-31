@@ -178,6 +178,10 @@ class Questionnaire implements TimestampableInterface, HorsAnneeInterface, Depar
     #[Groups(['questionnaire:read'])]
     private ?\DateTimeImmutable $clotureLe = null;
 
+    /** Publication des résultats aux départements par le référent qualité (null = non publiés). */
+    #[ORM\Column(nullable: true)]
+    private ?\DateTimeImmutable $publieDepartementsLe = null;
+
     /** La diffusion a été pré-remplie (suggestions calculées au moins une fois). */
     #[ORM\Column(options: ['default' => false])]
     private bool $diffusionInitialisee = false;
@@ -575,6 +579,18 @@ class Questionnaire implements TimestampableInterface, HorsAnneeInterface, Depar
     }
 
     /** Clôture (manuelle ou automatique) : plus de réponses, début de la relecture des résultats. */
+    #[Groups(['questionnaire:read'])]
+    public function getPublieDepartementsLe(): ?\DateTimeImmutable
+    {
+        return $this->publieDepartementsLe;
+    }
+
+    /** Résultats et réponses ouverts aux départements (false : réservés au référent qualité). */
+    public function publierAuxDepartements(bool $publie): void
+    {
+        $this->publieDepartementsLe = $publie ? ($this->publieDepartementsLe ?? new \DateTimeImmutable()) : null;
+    }
+
     public function cloturer(): void
     {
         $this->status = QuestStatutEnum::CLOSED;
@@ -637,9 +653,10 @@ class Questionnaire implements TimestampableInterface, HorsAnneeInterface, Depar
         return $this->resultatsPubliesLe;
     }
 
+    /** Diffusion aux intervenants active : suspendue tant que les résultats sont dépubliés des départements. */
     public function resultatsPublies(): bool
     {
-        return $this->resultatsPubliesLe !== null;
+        return $this->resultatsPubliesLe !== null && $this->publieDepartementsLe !== null;
     }
 
     public function publierResultats(): void

@@ -115,10 +115,23 @@ final class QuestionnaireReglagesApiTest extends QuestionnaireApiTestCase
         self::assertStringNotContainsString('submittedAt":"', json_encode($invitation));
 
         self::assertStatut(200, $this->requete('POST', '/api/questionnaires/'.$q->getUuidString().'/cloture', $gestionnaire));
+
+        // Clôturé mais non publié aux départements : réservé au référent qualité, qui seul peut publier.
+        $publication = '/api/questionnaires/'.$q->getUuidString().'/publication-departements';
+        $stats = $this->json($this->requete('GET', $analytics, $gestionnaire));
+        self::assertTrue($stats['attentePublication']);
+        self::assertSame([], $stats['sections']);
+        self::assertStatut(409, $this->requete('GET', '/api/questionnaires/'.$q->getUuidString().'/export-excel', $gestionnaire));
+        self::assertNotSame([], $this->json($this->requete('GET', $analytics, $referent))['sections']);
+        self::assertStatut(403, $this->requete('PUT', $publication, $gestionnaire, ['publie' => true]));
+        self::assertStatut(200, $this->requete('PUT', $publication, $referent, ['publie' => true]));
         $stats = $this->json($this->requete('GET', $analytics, $gestionnaire));
         self::assertSame(['A', 'B', 'C'], $stats['sections'][0]['questions'][0]['stats']['samples'], 'Ordre d\'arrivée non conservé.');
         self::assertTrue($stats['seuilAtteint']);
         self::assertNotSame([], $stats['sections']);
+
+        self::assertStatut(200, $this->requete('PUT', $publication, $referent, ['publie' => false]));
+        self::assertSame([], $this->json($this->requete('GET', $analytics, $gestionnaire))['sections'], 'Dépublié.');
     }
 
     public function testClotureManuelleQuandLaClotureAutomatiqueEstDesactivee(): void

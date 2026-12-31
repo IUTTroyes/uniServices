@@ -8,6 +8,7 @@ use QuestionnaireBundle\Repository\Questionnaires\QuestionnaireReponseRepository
 use Doctrine\ORM\Mapping as ORM;
 
 use Symfony\Component\Serializer\Attribute\Groups;
+use Symfony\Component\Serializer\Attribute\SerializedName;
 
 #[ORM\Entity(repositoryClass: QuestionnaireReponseRepository::class)]
 #[ORM\UniqueConstraint(name: 'uniq_answer', columns: ['invitation_id', 'section_id', 'question_id'])]
@@ -36,9 +37,17 @@ class QuestionnaireAnswer implements TimestampableInterface
     #[Groups(['invitation:read'])]
     private ?QuestionnaireQuestion $question = null;
 
+    /** Texte saisi par le répondant : lu par lui seul et, en modération, par le responsable qualité. */
     #[ORM\Column(type: 'json', nullable: true)]
-    #[Groups(['invitation:read'])]
     private mixed $value = null;
+
+    /** Version retenue par la modération à la place de la saisie ('' = commentaire retiré des résultats). */
+    #[ORM\Column(type: 'text', nullable: true)]
+    private ?string $valeurMasquee = null;
+
+    /** Dernière analyse du commentaire (null = à analyser). */
+    #[ORM\Column(nullable: true)]
+    private ?\DateTimeImmutable $analyseLe = null;
 
     public function __construct(QuestionnaireInvitation $inv, QuestionnaireSectionInstance $psi, QuestionnaireQuestion $qt, mixed $value)
     {
@@ -94,8 +103,41 @@ class QuestionnaireAnswer implements TimestampableInterface
         return $this->value;
     }
 
+    /** Valeur montrée dans les résultats, exports et listes de réponses : la version modérée si elle existe. */
+    #[Groups(['invitation:read'])]
+    #[SerializedName('value')]
+    public function getValeurPubliee(): mixed
+    {
+        return $this->valeurMasquee ?? $this->value;
+    }
+
+    public function getValeurMasquee(): ?string
+    {
+        return $this->valeurMasquee;
+    }
+
+    public function masquer(?string $valeur): void
+    {
+        $this->valeurMasquee = $valeur;
+    }
+
+    public function getAnalyseLe(): ?\DateTimeImmutable
+    {
+        return $this->analyseLe;
+    }
+
+    public function marquerAnalysee(): void
+    {
+        $this->analyseLe = new \DateTimeImmutable();
+    }
+
     public function setValue(mixed $value): static
     {
+        // Un texte modifié doit être analysé à nouveau.
+        if ($value !== $this->value) {
+            $this->valeurMasquee = null;
+            $this->analyseLe = null;
+        }
         $this->value = $value;
 
         return $this;

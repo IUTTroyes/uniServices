@@ -195,6 +195,29 @@ class QuestionnaireInvitation implements TimestampableInterface
         return $this;
     }
 
+    /** Posé à la lecture par l'API : résultats non publiés et lecteur autre que le référent qualité. */
+    private bool $reponsesMasquees = false;
+
+    public function masquerReponses(): void
+    {
+        $this->reponsesMasquees = true;
+    }
+
+    #[Groups(['invitation:read'])]
+    #[SerializedName('reponsesMasquees')]
+    public function getReponsesMasquees(): bool
+    {
+        return $this->reponsesMasquees;
+    }
+
+    /** Avancement : nombre de réponses, sans leur contenu (jamais pour un questionnaire anonyme). */
+    #[Groups(['invitation:read'])]
+    #[SerializedName('nbReponses')]
+    public function getNbReponses(): int
+    {
+        return $this->questionnaire?->estAnonyme() === false ? $this->questionnaireReponses->count() : 0;
+    }
+
     /**
      * Anonyme : le statut reste (relances), mais pas l'heure de la réponse, qui permettrait de la rapprocher des
      * résultats.
@@ -230,7 +253,7 @@ class QuestionnaireInvitation implements TimestampableInterface
     #[SerializedName('questionnaireReponses')]
     public function getReponsesVisibles(): array
     {
-        if ($this->questionnaire === null || $this->questionnaire->estAnonyme()) {
+        if ($this->reponsesMasquees || $this->questionnaire === null || $this->questionnaire->estAnonyme()) {
             return [];
         }
 

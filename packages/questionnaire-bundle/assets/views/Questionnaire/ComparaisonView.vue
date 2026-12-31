@@ -17,6 +17,12 @@ const donnees = ref<any>(null);
 const campagnes = computed(() => donnees.value?.campagnes ?? []);
 const questions = computed(() => donnees.value?.questions ?? []);
 
+const MOTIFS: Record<string, string> = {
+  non_publie: 'Non publié aux départements',
+  ouvert: 'Encore ouvert',
+  sous_seuil: 'Sous le seuil d’anonymat',
+};
+
 function cellule(valeur: any, question: any): string {
   if (!valeur) return '—';
   if (valeur.moyenne !== null && valeur.moyenne !== undefined) return `${valeur.moyenne} (${valeur.n} rép.)`;
@@ -42,7 +48,7 @@ onMounted(async () => {
   <div class="space-y-6">
     <HeaderComponent
       :titre="`Comparaison — ${donnees?.modele?.title ?? 'campagnes'}`"
-      description="Évolution des campagnes créées à partir du même modèle. Une campagne sous le seuil d'anonymat n'apparaît que dans la participation."
+      description="Évolution des campagnes créées à partir du même modèle. Une campagne non publiée ou sous le seuil d'anonymat n'apparaît que dans la participation."
       icon="pi pi-chart-line"
       color="green"
     />
@@ -72,7 +78,10 @@ onMounted(async () => {
           </thead>
           <tbody>
             <tr v-for="c in campagnes" :key="c.uuid" class="border-b border-slate-100 dark:border-slate-800">
-              <th scope="row" class="py-1 font-normal">{{ c.title }}</th>
+              <th scope="row" class="py-1 font-normal">
+                {{ c.title }}
+                <Tag v-if="c.motifMasquage" :value="MOTIFS[c.motifMasquage]" severity="warn" class="ml-2" />
+              </th>
               <td class="py-1">{{ c.annee || '—' }}</td>
               <td class="py-1 text-right">{{ c.invites }}</td>
               <td class="py-1 text-right">{{ c.reponses }}</td>
@@ -96,7 +105,10 @@ onMounted(async () => {
             <tbody>
               <tr v-for="q in questions" :key="q.cle" class="border-b border-slate-100 dark:border-slate-800 align-top">
                 <th scope="row" class="py-1 font-normal">{{ q.label }}</th>
-                <td v-for="(v, i) in q.valeurs" :key="i" class="py-1">{{ cellule(v, q) }}</td>
+                <td v-for="(v, i) in q.valeurs" :key="i" class="py-1">
+                  <span v-if="campagnes[i]?.motifMasquage" class="text-gray-500 dark:text-gray-400 italic">{{ MOTIFS[campagnes[i].motifMasquage] }}</span>
+                  <template v-else>{{ cellule(v, q) }}</template>
+                </td>
               </tr>
             </tbody>
           </table>
