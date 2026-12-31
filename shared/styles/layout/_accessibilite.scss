@@ -1,0 +1,32 @@
+// Réglages d'affichage choisis par la personne (shared/utils/affichage.js pose les classes sur <html>).
+// L'interface est dimensionnée en rem : agrandir la racine agrandit textes, champs et boutons.
+html.a11y-texte-grand {
+    font-size: 16px;
+}
+
+html.a11y-texte-tres-grand {
+    font-size: 18px;
+}
+
+html.a11y-liens a:not(.p-button):not(.layout-topbar-action):not(.layout-topbar-logo):not(.layout-menu a) {
+    text-decoration: underline !important;
+}
+
+// Valeurs d'espacement du critère WCAG 1.4.12.
+html.a11y-espacement body {
+    letter-spacing: 0.12em;
+    word-spacing: 0.16em;
+
+    p, li, td, th, label, dd {
+        line-height: 1.8 !important;
+    }
+}
+
+html.a11y-animations {
+    *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+    }
+}

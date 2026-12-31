@@ -3,7 +3,7 @@ import { useLayout } from './composables/layout.js';
 import { computed, onMounted, onBeforeUnmount, ref, watch } from 'vue';
 import { AVAILABLE_ROLES } from "@utils/permissions";
 import Logo from '@components/components/Logo.vue';
-import { useUsersStore, useSecurity } from "@stores";
+import { useUsersStore, useSecurity, useAccessibiliteStore } from "@stores";
 import Tag from 'primevue/tag';
 import { useRoute, useRouter } from 'vue-router';
 import { tools } from '@config/uniServices.js';
@@ -86,7 +86,9 @@ const props = defineProps({
   },
 });
 
-const { onMenuToggle, toggleDarkMode, isDarkTheme } = useLayout();
+const { onMenuToggle, isDarkTheme } = useLayout();
+const accessibilite = useAccessibiliteStore();
+const toggleDarkMode = () => accessibilite.modifier({ theme: isDarkTheme.value ? 'clair' : 'sombre' });
 
 const search = ref('');
 
@@ -275,8 +277,14 @@ const showRolesMenu = computed(() => userStore.isPersonnel && userStore.rolesAct
           </button>
           <EtablissementSelect v-if="userStore.userType === 'personnels'" />
       <NotificationBell />
+          <button type="button" class="layout-topbar-action" aria-haspopup="dialog" aria-label="Accessibilité"
+            v-tooltip.bottom="'Accessibilité'" data-test="ouvrir-accessibilite" @click="accessibilite.panneauOuvert = true">
+            <i class="pi pi-eye" aria-hidden="true"></i>
+            <span>Accessibilité</span>
+          </button>
           <div class="layout-config-menu">
-            <button type="button" class="layout-topbar-action" @click="toggleDarkMode">
+            <button type="button" class="layout-topbar-action" @click="toggleDarkMode"
+              :aria-label="isDarkTheme ? 'Passer au thème clair' : 'Passer au thème sombre'">
               <i :class="['pi', { 'pi-moon': isDarkTheme, 'pi-sun': !isDarkTheme }]"></i>
             </button>
           </div>
