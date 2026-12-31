@@ -378,6 +378,19 @@ onMounted(async () => {
           <ClockIcon class="w-3.5 h-3.5 text-slate-400 shrink-0" />
           <span>Temps estimé : <strong class="text-slate-700 dark:text-slate-300 font-semibold">{{ formatEstimatedTime(estimatedTime) }}</strong></span>
         </div>
+
+        <div class="space-y-2">
+          <Tag v-if="currentSurvey?.estModele" severity="info" value="Modèle" icon="pi pi-bookmark" />
+          <Button severity="secondary" @click="showSettings = true" class="w-full text-sm">
+            <Cog6ToothIcon class="w-4 h-4" />
+            Paramètres du questionnaire
+          </Button>
+          <Button v-if="currentSurvey && currentSurvey.status === 'draft' && !currentSurvey.estModele" @click="publishSurvey" severity="primary"
+            class="w-full text-sm">
+            <RocketLaunchIcon class="w-4 h-4" />
+            <span class="hidden sm:inline">Publier</span>
+          </Button>
+        </div>
       </div>
 
 
@@ -431,20 +444,6 @@ onMounted(async () => {
             </div>
           </draggable>
         </div>
-      </div>
-
-      <!-- Survey Settings -->
-      <div class="p-4 border-t border-gray-200 dark:border-gray-700">
-        <Button severity="secondary" @click="showSettings = true" class="w-full text-sm">
-          <Cog6ToothIcon class="w-4 h-4" />
-          Paramètres du questionnaire
-        </Button>
-        <Tag v-if="currentSurvey?.estModele" severity="info" value="Modèle" icon="pi pi-bookmark" />
-        <Button v-if="currentSurvey && currentSurvey.status === 'draft' && !currentSurvey.estModele" @click="publishSurvey" severity="primary"
-          class="w-full mt-2 text-sm">
-          <RocketLaunchIcon class="w-4 h-4" />
-          <span class="hidden sm:inline">Publier</span>
-        </Button>
       </div>
     </div>
 
