@@ -1,11 +1,19 @@
 <script setup>
-import { onMounted, ref } from 'vue';
-import Button from 'primevue/button';
+import { computed, onMounted, ref } from 'vue';
 import Column from 'primevue/column';
 import DataTable from 'primevue/datatable';
 import Message from 'primevue/message';
 import Tag from 'primevue/tag';
-import { EmptyState, ErrorState, ListSkeleton, SimpleSkeleton } from '@components';
+import {
+  ActionButtonVertical,
+  Card,
+  EmptyState,
+  ErrorState,
+  HeaderComponent,
+  Kpi,
+  ListSkeleton,
+  SimpleSkeleton
+} from '@components';
 import {
   getPilotageAlertesService,
   getPilotageServiceService,
@@ -54,6 +62,20 @@ const controler = async ({ cle }) => {
   }
 };
 
+// Indicateurs de synthèse : « — » tant que la donnée manque, pour ne pas annoncer un faux zéro.
+const nbAlertes = computed(() => alertes.value.data
+  ? alertes.value.data.alertes.length + alertes.value.data.indisponibles.length
+  : '—');
+const controlesTermines = computed(() => !!services.value.data
+  && services.value.data.every(service => resultats.value[service.cle]));
+const nbServicesASurveiller = computed(() => controlesTermines.value
+  ? Object.values(resultats.value).filter(r => ['erreur', 'avertissement'].includes(r.etat)).length
+  : '—');
+const nbTachesEnAnomalie = computed(() => taches.value.data
+  ? taches.value.data.filter(t => ['echec', 'retard', 'invalide'].includes(t.etat)).length
+  : '—');
+const couleur = valeur => valeur === 0 ? 'emerald' : valeur === '—' ? 'gray' : 'amber';
+
 const actualiser = () => {
   charger(alertes, getPilotageAlertesService);
   charger(taches, getPilotageTachesService);
@@ -66,17 +88,38 @@ onMounted(actualiser);
 </script>
 
 <template>
-  <div class="card flex flex-col gap-8">
-    <div class="flex flex-wrap items-center justify-between gap-4">
-      <div>
-        <h1 class="text-2xl font-bold">Pilotage</h1>
-        <p class="text-muted-color">État des services, tâches planifiées et anomalies signalées par les applications.</p>
-      </div>
-      <Button label="Actualiser" icon="pi pi-refresh" severity="secondary" @click="actualiser" />
+  <div class="space-y-6">
+    <HeaderComponent
+      titre="Pilotage"
+      description="État des services, tâches planifiées et anomalies signalées par les applications."
+      icon="pi pi-gauge"
+      color="blue"
+      back-url="/auth/configuration"
+    >
+      <template #actions>
+        <ActionButtonVertical icon="pi pi-refresh" label="Actualiser" @click="actualiser" />
+      </template>
+    </HeaderComponent>
+
+    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+      <Kpi label="Alertes" :value="nbAlertes" icon="pi pi-bell" :color="couleur(nbAlertes)" :loading="alertes.isLoading" />
+      <Kpi
+        label="Services à surveiller"
+        :value="nbServicesASurveiller"
+        icon="pi pi-server"
+        :color="couleur(nbServicesASurveiller)"
+        :loading="services.isLoading || (!!services.data && !controlesTermines)"
+      />
+      <Kpi
+        label="Tâches en anomalie"
+        :value="nbTachesEnAnomalie"
+        icon="pi pi-calendar"
+        :color="couleur(nbTachesEnAnomalie)"
+        :loading="taches.isLoading"
+      />
     </div>
 
-    <section class="flex flex-col gap-3">
-      <h2 class="text-lg font-semibold">Alertes des applications</h2>
+    <Card title="Alertes des applications" icon="pi pi-bell" color="amber" body-class="flex flex-col gap-3">
       <SimpleSkeleton v-if="alertes.isLoading" />
       <ErrorState v-else-if="alertes.hasError" compact />
       <template v-else>
@@ -99,26 +142,28 @@ onMounted(actualiser);
         <EmptyState
           v-if="!alertes.data.alertes.length && !alertes.data.indisponibles.length"
           compact
-          title="Aucune alerte."
+          title="Aucune alerte"
+          description="Aucune application ne signale d'anomalie."
           icon="pi pi-check-circle"
+          color="emerald"
         />
       </template>
-    </section>
+    </Card>
 
-    <section class="flex flex-col gap-3">
-      <h2 class="text-lg font-semibold">Services</h2>
-      <SimpleSkeleton v-if="services.isLoading" />
+    <Card title="Services" icon="pi pi-server" color="blue">
+      <ListSkeleton v-if="services.isLoading" />
       <ErrorState v-else-if="services.hasError" compact />
-      <div v-else class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+      <div v-else class="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
         <div
           v-for="service in services.data"
           :key="service.cle"
           class="flex flex-col gap-2 rounded-xl border border-surface-200 dark:border-surface-700 p-4"
         >
           <div class="flex items-start justify-between gap-2">
-            <h3 class="font-semibold">{{ service.libelle }}</h3>
+            <span class="text-sm font-semibold">{{ service.libelle }}</span>
             <Tag
               v-if="resultats[service.cle]"
+              class="shrink-0"
               :severity="ETATS_SERVICE[resultats[service.cle].etat]?.severity"
               :value="ETATS_SERVICE[resultats[service.cle].etat]?.libelle"
             />
@@ -127,37 +172,36 @@ onMounted(actualiser);
           <SimpleSkeleton v-else />
         </div>
       </div>
-    </section>
+    </Card>
 
-    <section class="flex flex-col gap-3">
-      <div class="flex flex-wrap items-center justify-between gap-2">
-        <h2 class="text-lg font-semibold">Tâches planifiées</h2>
+    <Card title="Tâches planifiées" icon="pi pi-calendar" color="indigo" body-class="flex flex-col gap-3">
+      <template #header-actions>
         <router-link to="/auth/configuration/scheduler" class="text-sm underline">Ouvrir le planificateur</router-link>
-      </div>
+      </template>
       <ListSkeleton v-if="taches.isLoading" />
       <ErrorState v-else-if="taches.hasError" compact />
       <template v-else>
         <Message v-if="taches.data.some(t => t.etat === 'retard')" severity="warn" :closable="false">
           Des tâches sont en retard : vérifiez que le worker (<code>messenger:consume scheduler_default</code>) est démarré.
         </Message>
-        <DataTable :value="taches.data" data-key="id" responsive-layout="scroll">
+        <DataTable :value="taches.data" data-key="id" striped-rows responsive-layout="scroll">
           <template #empty>
-            <EmptyState compact title="Aucune tâche planifiée enregistrée." icon="pi pi-calendar-times" />
+            <EmptyState compact title="Aucune tâche planifiée enregistrée" icon="pi pi-calendar-times" />
           </template>
-          <Column field="nom" header="Tâche" />
-          <Column header="État">
+          <Column field="nom" header="Tâche" sortable />
+          <Column field="etat" header="État" sortable>
             <template #body="{ data }">
               <Tag :severity="ETATS_TACHE[data.etat]?.severity" :value="ETATS_TACHE[data.etat]?.libelle" />
             </template>
           </Column>
-          <Column header="Dernière exécution">
+          <Column field="derniereExecution" header="Dernière exécution" sortable>
             <template #body="{ data }">{{ formaterDate(data.derniereExecution) }}</template>
           </Column>
-          <Column header="Dernier échec">
+          <Column field="dernierEchec" header="Dernier échec" sortable>
             <template #body="{ data }">{{ formaterDate(data.dernierEchec) }}</template>
           </Column>
         </DataTable>
       </template>
-    </section>
+    </Card>
   </div>
 </template>

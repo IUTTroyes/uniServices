@@ -17,14 +17,15 @@ const lire = async (nom, url, erreur, showToast) => {
 // ------------------- GET ----------------------
 // ----------------------------------------------
 
+// apiCall enveloppe les tableaux dans une collection : les listes sont lues dans « member ».
 const getPilotageServicesService = async (showToast = false) =>
-    lire('getPilotageServicesService', '/api/pilotage/services', 'Impossible de charger la liste des services.', showToast);
+    (await lire('getPilotageServicesService', '/api/pilotage/services', 'Impossible de charger la liste des services.', showToast)).member;
 
 const getPilotageServiceService = async (cle, showToast = false) =>
     lire('getPilotageServiceService', `/api/pilotage/services/${cle}`, 'Impossible de contrôler le service.', showToast);
 
 const getPilotageTachesService = async (showToast = false) =>
-    lire('getPilotageTachesService', '/api/pilotage/taches', 'Impossible de charger les tâches planifiées.', showToast);
+    (await lire('getPilotageTachesService', '/api/pilotage/taches', 'Impossible de charger les tâches planifiées.', showToast)).member;
 
 const getPilotageAlertesService = async (showToast = false) =>
     lire('getPilotageAlertesService', '/api/pilotage/alertes', 'Impossible de charger les alertes.', showToast);
