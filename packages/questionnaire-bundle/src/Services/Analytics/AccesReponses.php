@@ -10,8 +10,8 @@ use Symfony\Bundle\SecurityBundle\Security;
 
 /**
  * Tant que le référent qualité n'a pas publié les résultats aux départements, les réponses (statistiques, textes,
- * réponses individuelles, exports) lui sont réservées. La participation reste visible. Les destinataires de la diffusion
- * gardent l'accès à leurs sections dès que celle-ci est publiée.
+ * réponses individuelles, exports) lui sont réservées. La participation reste visible. La diffusion aux intervenants
+ * suppose cette publication (Questionnaire::resultatsPublies()).
  */
 class AccesReponses
 {
@@ -39,10 +39,6 @@ class AccesReponses
     public function sontMasquees(Questionnaire $q): bool
     {
         // Sans personne connectée : traitements planifiés (archivage).
-        if ($q->getPublieDepartementsLe() !== null || $this->security->getUser() === null || $this->estReferent($q)) {
-            return false;
-        }
-
-        return !$q->resultatsPublies() || $this->security->isGranted(QuestionnaireVoter::VIEW, $q);
+        return $q->getPublieDepartementsLe() === null && $this->security->getUser() !== null && !$this->estReferent($q);
     }
 }

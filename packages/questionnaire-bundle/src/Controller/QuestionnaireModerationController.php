@@ -11,6 +11,7 @@ use QuestionnaireBundle\Enum\QuestStatutEnum;
 use QuestionnaireBundle\Security\QuestionnaireResolver;
 use QuestionnaireBundle\Security\QuestionnaireVoter;
 use QuestionnaireBundle\Services\Moderation\ModerationService;
+use QuestionnaireBundle\Services\QuestionnaireReglages;
 use QuestionnaireBundle\Services\Analytics\AccesReponses;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
@@ -134,6 +135,7 @@ class QuestionnaireModerationController extends AbstractController
         $etat = [
             'configuree' => $this->moderation->estConfiguree(),
             'peutModerer' => $peutModerer,
+            'referentDesigne' => QuestionnaireReglages::responsableQualiteId($q->getDepartement()) !== null,
             'publieDepartementsLe' => $q->getPublieDepartementsLe()?->format(\DateTimeInterface::ATOM),
         ] + $this->moderation->resume($q);
         if (!$peutModerer) {

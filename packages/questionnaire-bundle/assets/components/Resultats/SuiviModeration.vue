@@ -23,8 +23,8 @@ async function basculerPublication() {
   const ok = await confirmer({
     titre: publie ? 'Publier aux départements' : 'Dépublier les résultats',
     message: publie
-      ? 'Les départements auront accès aux résultats et aux réponses de ce questionnaire.'
-      : 'Seul le référent qualité aura de nouveau accès aux résultats et aux réponses.',
+      ? `${['non_analyse', 'a_traiter'].includes(etat.value.statut) ? 'Attention : des commentaires n’ont pas été relus ou traités. ' : ''}Les départements auront accès aux résultats et aux réponses de ce questionnaire.`
+      : 'Seul le référent qualité aura de nouveau accès aux résultats et aux réponses ; la diffusion aux intervenants est suspendue.',
     libelle: publie ? 'Publier' : 'Dépublier',
   });
   if (!ok) return;
@@ -49,6 +49,10 @@ onMounted(async () => {
 </script>
 
 <template>
+  <div v-if="etat && etat.referentDesigne === false" class="q-callout q-callout-warning text-sm mb-4" role="note">
+    <i class="pi pi-exclamation-triangle" aria-hidden="true" />
+    <p>Aucun référent qualité désigné : les personnes qui peuvent publier ce questionnaire voient les résultats non publiés. Désignez-en un dans les réglages du département.</p>
+  </div>
   <div v-if="etat && STATUTS[etat.statut]" class="flex flex-wrap items-center justify-between gap-3 mb-4 p-3 rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800">
     <div class="flex flex-wrap items-center gap-2 text-sm">
       <Tag :value="etat.publieDepartementsLe ? 'Résultats publiés aux départements' : 'Résultats non publiés'"

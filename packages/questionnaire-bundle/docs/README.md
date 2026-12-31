@@ -66,7 +66,8 @@ administrateur ; sans responsable désigné, les personnes qui peuvent publier l
 
 - Bascule depuis la page des résultats d'un questionnaire clôturé (`PUT /api/questionnaires/{uuid}/publication-departements`),
   réversible ; bloquée tant que la modération configurée n'est pas traitée.
-- La diffusion aux intervenants reste distincte : ses destinataires voient leurs sections dès qu'elle est publiée.
+- La diffusion aux intervenants (manuelle ou automatique) et la rédaction de « Vous avez dit, nous avons fait »
+  supposent cette publication. Dépublier suspend l'accès des destinataires ; republier le rétablit.
 
 ## Réglages du département (`Services/QuestionnaireReglages`)
 

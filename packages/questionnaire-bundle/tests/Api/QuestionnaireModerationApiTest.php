@@ -65,6 +65,7 @@ class QuestionnaireModerationApiTest extends QuestionnaireApiTestCase
         $resultats = (string) $this->requete('GET', $uri.'/analytics', $gestionnaire)->getContent();
         self::assertStringContainsString('*** arrive en retard', $resultats);
         self::assertStringNotContainsString('Durand', $resultats);
+        self::assertStatut(200, $this->requete('PUT', $uri.'/publication-departements', $gestionnaire, ['publie' => true]));
         self::assertStatut(200, $this->requete('POST', $uri.'/resultats/publier', $gestionnaire));
     }
 }

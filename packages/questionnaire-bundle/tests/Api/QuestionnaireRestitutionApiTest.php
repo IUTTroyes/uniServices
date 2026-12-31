@@ -24,6 +24,8 @@ class QuestionnaireRestitutionApiTest extends QuestionnaireApiTestCase
         self::assertStatut(200, $this->requete('POST', $uri.'/cloture', $gestionnaire));
         self::assertStatut(403, $this->requete('PUT', $uri.'/restitution', $autre, $corps));
         self::assertStatut(403, $this->requete('PUT', $uri.'/restitution', $invite, $corps));
+        self::assertStatut(409, $this->requete('PUT', $uri.'/restitution', $gestionnaire, $corps), 'Pas avant la publication aux départements.');
+        self::assertStatut(200, $this->requete('PUT', $uri.'/publication-departements', $gestionnaire, ['publie' => true]));
         self::assertStatut(422, $this->requete('PUT', $uri.'/restitution', $gestionnaire, ['points' => [['dit' => 'Seul', 'fait' => '']], 'publier' => true]));
 
         // Brouillon : invisible des répondants.

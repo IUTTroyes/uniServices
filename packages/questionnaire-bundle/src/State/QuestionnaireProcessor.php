@@ -29,7 +29,7 @@ final class QuestionnaireProcessor implements ProcessorInterface
     public const CHAMPS_SERVEUR = [
         'uuid', 'status', 'publishedAt', 'author', 'completionNotified', 'completionNotifiedAt',
         'sections', 'sectionInstances', 'invitations', 'totalInvited', 'totalResponses', 'created', 'updated',
-        'clotureLe', 'diffusionValideeLe', 'resultatsPubliesLe', 'etapeResultats', 'anneeUniversitaire',
+        'clotureLe', 'diffusionValideeLe', 'resultatsPubliesLe', 'publieDepartementsLe', 'etapeResultats', 'anneeUniversitaire',
         'modeleOrigine', 'modeleOrigineResume',
     ];
 

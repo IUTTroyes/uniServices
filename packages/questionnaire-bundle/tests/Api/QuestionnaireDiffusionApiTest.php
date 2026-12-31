@@ -63,6 +63,8 @@ final class QuestionnaireDiffusionApiTest extends QuestionnaireApiTestCase
         self::assertStatut(403, $this->requete('GET', $uri.'/analytics', $prof1), 'Rien avant la publication.');
 
         self::assertStatut(200, $this->requete('POST', $uri.'/cloture', $gestionnaire));
+        self::assertStatut(409, $this->requete('POST', $uri.'/resultats/publier', $gestionnaire), 'Pas avant la publication aux départements.');
+        self::assertStatut(200, $this->requete('PUT', $uri.'/publication-departements', $gestionnaire, ['publie' => true]));
         $publication = $this->json($this->requete('POST', $uri.'/resultats/publier', $gestionnaire));
         self::assertSame(2, $publication['notifies'], 'Une notification par personne.');
         self::assertSame(2, (int) $this->em->getConnection()->fetchOne("SELECT COUNT(*) FROM notification WHERE type = 'questionnaire.resultats'"));
@@ -93,8 +95,12 @@ final class QuestionnaireDiffusionApiTest extends QuestionnaireApiTestCase
         }
         $this->requete('PUT', $uri.'/diffusion', $gestionnaire, ['sections' => [], 'valider' => true]);
         $this->requete('POST', $uri.'/cloture', $gestionnaire);
+        $this->requete('PUT', $uri.'/publication-departements', $gestionnaire, ['publie' => true]);
         self::assertStatut(200, $this->requete('POST', $uri.'/resultats/publier', $gestionnaire));
 
+        self::assertStatut(200, $this->requete('PUT', $uri.'/publication-departements', $gestionnaire, ['publie' => false]));
+        self::assertStatut(403, $this->requete('GET', $uri.'/analytics', $prof1), 'Dépublier suspend la diffusion.');
+        $this->requete('PUT', $uri.'/publication-departements', $gestionnaire, ['publie' => true]);
         $vue = $this->json($this->requete('GET', $uri.'/analytics', $prof1));
         self::assertFalse($vue['gestion']);
         self::assertSame(['Ressource R1'], array_column($vue['sections'], 'sectionTitle'), 'Le destinataire ne voit que sa section.');
@@ -119,6 +125,7 @@ final class QuestionnaireDiffusionApiTest extends QuestionnaireApiTestCase
         $this->requete('PUT', $uri.'/diffusion', $gestionnaire, ['sections' => [], 'valider' => true]);
         self::assertStatut(403, $this->requete('PUT', $uri.'/retours', $prof1, ['section' => $sections['Ressource R1'], 'commentaire' => 'Trop tôt']));
         $this->requete('POST', $uri.'/cloture', $gestionnaire);
+        $this->requete('PUT', $uri.'/publication-departements', $gestionnaire, ['publie' => true]);
         $this->requete('POST', $uri.'/resultats/publier', $gestionnaire);
 
         self::assertStatut(200, $this->requete('PUT', $uri.'/retours', $prof1, ['section' => $sections['Ressource R1'], 'commentaire' => 'Merci', 'planAction' => 'Plus d\'exercices']));
@@ -143,6 +150,9 @@ final class QuestionnaireDiffusionApiTest extends QuestionnaireApiTestCase
         self::assertTrue($q->isDiffusionInitialisee());
 
         $this->requete('PUT', '/api/questionnaires/'.$q->getUuidString().'/diffusion', $this->recharger($gestionnaire), ['sections' => [], 'valider' => true]);
+        $this->commande('app:questionnaire:check-completed');
+        self::assertSame('relecture', $this->em->getRepository(Questionnaire::class)->find($q->getId())->getEtapeResultats(), 'Attend la publication aux départements.');
+        $this->requete('PUT', '/api/questionnaires/'.$q->getUuidString().'/publication-departements', $this->recharger($gestionnaire), ['publie' => true]);
         $this->commande('app:questionnaire:check-completed');
         self::assertSame('publies', $this->em->getRepository(Questionnaire::class)->find($q->getId())->getEtapeResultats());
     }

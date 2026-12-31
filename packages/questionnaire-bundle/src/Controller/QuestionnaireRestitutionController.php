@@ -55,6 +55,9 @@ class QuestionnaireRestitutionController extends AbstractController
         if ($q->getStatus() !== QuestStatutEnum::CLOSED) {
             throw new ConflictHttpException('Clôturez le questionnaire avant de rédiger son retour aux répondants.');
         }
+        if ($q->getPublieDepartementsLe() === null) {
+            throw new ConflictHttpException('Le retour se rédige une fois les résultats publiés aux départements.');
+        }
         $donnees = json_decode($request->getContent(), true);
         if (!\is_array($donnees) || !\is_array($donnees['points'] ?? null) || \count($donnees['points']) > self::POINTS_MAX) {
             throw new UnprocessableEntityHttpException(sprintf('Corps attendu : {"points": [{"dit": "…", "fait": "…"}], "publier": bool}, %d points au plus.', self::POINTS_MAX));

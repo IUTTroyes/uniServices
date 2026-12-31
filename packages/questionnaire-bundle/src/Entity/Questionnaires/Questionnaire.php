@@ -579,6 +579,7 @@ class Questionnaire implements TimestampableInterface, HorsAnneeInterface, Depar
     }
 
     /** Clôture (manuelle ou automatique) : plus de réponses, début de la relecture des résultats. */
+    #[Groups(['questionnaire:read'])]
     public function getPublieDepartementsLe(): ?\DateTimeImmutable
     {
         return $this->publieDepartementsLe;
@@ -652,9 +653,10 @@ class Questionnaire implements TimestampableInterface, HorsAnneeInterface, Depar
         return $this->resultatsPubliesLe;
     }
 
+    /** Diffusion aux intervenants active : suspendue tant que les résultats sont dépubliés des départements. */
     public function resultatsPublies(): bool
     {
-        return $this->resultatsPubliesLe !== null;
+        return $this->resultatsPubliesLe !== null && $this->publieDepartementsLe !== null;
     }
 
     public function publierResultats(): void

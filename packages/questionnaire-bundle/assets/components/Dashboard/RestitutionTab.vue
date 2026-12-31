@@ -62,8 +62,11 @@ async function enregistrer(publier: boolean) {
       :key="s.uuid"
       class="flex flex-wrap items-center justify-between gap-3 p-3 rounded-lg border border-gray-200 dark:border-gray-700"
     >
-      <p class="font-semibold text-gray-900 dark:text-white">{{ s.title }}</p>
-      <Button label="Rédiger le retour" icon="pi pi-pencil" size="small" @click="ouvrir(s)" />
+      <div>
+        <p class="font-semibold text-gray-900 dark:text-white">{{ s.title }}</p>
+        <p v-if="!s.publieDepartementsLe" class="text-sm text-gray-500 dark:text-gray-400">Disponible une fois les résultats publiés aux départements.</p>
+      </div>
+      <Button label="Rédiger le retour" icon="pi pi-pencil" size="small" :disabled="!s.publieDepartementsLe" @click="ouvrir(s)" />
     </li>
   </ul>
 

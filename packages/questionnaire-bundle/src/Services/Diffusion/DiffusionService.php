@@ -156,6 +156,9 @@ class DiffusionService
         if ($q->getDiffusionValideeLe() === null) {
             throw new ConflictHttpException('Validez la liste des destinataires avant de publier les résultats.');
         }
+        if ($q->getPublieDepartementsLe() === null) {
+            throw new ConflictHttpException('Le référent qualité doit d\'abord publier les résultats aux départements.');
+        }
         if ($this->moderation->bloquePublication($q)) {
             throw new ConflictHttpException('Analysez les commentaires et traitez les signalements avant de publier les résultats.');
         }
@@ -170,7 +173,7 @@ class DiffusionService
     {
         $reglages = $this->reglages->pour($q->getDepartement());
         if (!$reglages['publication_auto'] || $q->resultatsPublies() || $q->getStatus() !== QuestStatutEnum::CLOSED
-            || $q->getDiffusionValideeLe() === null || $q->getClotureLe() === null) {
+            || $q->getDiffusionValideeLe() === null || $q->getClotureLe() === null || $q->getPublieDepartementsLe() === null) {
             return false;
         }
         if ($q->getClotureLe()->modify(sprintf('+%d days', $reglages['delai_relecture_jours'])) > $maintenant) {
