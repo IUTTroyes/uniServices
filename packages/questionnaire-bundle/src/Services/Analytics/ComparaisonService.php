@@ -56,6 +56,12 @@ class ComparaisonService
                 'reponses' => $stats->totalResponses,
                 'taux' => round($stats->completionRate, 1),
                 'seuilAtteint' => $stats->seuilAtteint,
+                'motifMasquage' => match (true) {
+                    $stats->seuilAtteint => null,
+                    $stats->attentePublication => 'non_publie',
+                    $stats->attenteCloture => 'ouvert',
+                    default => 'sous_seuil',
+                },
             ];
             if (!$stats->seuilAtteint) {
                 continue;

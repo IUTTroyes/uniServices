@@ -133,6 +133,9 @@ l'auteur et au référent qualité). Le seuil d'anonymat s'applique au questionn
 - Chaque question garde sa **question d'origine** (`origine`) au fil des copies : `GET …/comparaison` compare les campagnes
   d'un même modèle (participation, moyennes des échelles, répartition des choix), campagne par campagne (année
   universitaire). Une campagne sous le seuil d'anonymat ne contribue qu'à la participation.
+- *Enregistrer comme modèle* rattache le questionnaire d'origine au nouveau modèle, s'il n'en avait pas et que la
+  personne peut le gérer. La comparaison indique pourquoi une campagne n'a pas de résultats (non publiée, ouverte, sous
+  le seuil). La bibliothèque affiche le nombre de campagnes de chaque modèle (`GET /api/questionnaire/modeles/usages`).
 
 ## Durée de conservation (`questionnaire:purger`)
 
