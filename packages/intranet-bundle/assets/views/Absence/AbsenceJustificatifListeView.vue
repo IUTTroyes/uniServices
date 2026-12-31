@@ -339,7 +339,7 @@ const showValidate = item => {
       >
         <Column field="etudiant.display" header="Étudiant" style="min-width: 6rem" sortable :showFilterMenu="false">
           <template #filter="{ filterModel, filterCallback }">
-            <InputText v-model="filterModel.value" type="text" @input="filterCallback()" placeholder="Filtrer par étudiant"/>
+            <InputText v-model="filterModel.value" type="text" @input="filterCallback()" aria-label="Filtrer par étudiant" placeholder="Filtrer par étudiant"/>
           </template>
         </Column>
         <Column field="periode" header="Période" sortable :showFilterMenu="false">
@@ -364,7 +364,7 @@ const showValidate = item => {
         </Column>
         <Column field="motif" header="Motif" :showFilterMenu="false">
           <template #filter="{ filterModel, filterCallback }">
-            <InputText v-model="filterModel.value" type="text" @input="filterCallback()" placeholder="Filtrer par motif"/>
+            <InputText v-model="filterModel.value" type="text" @input="filterCallback()" aria-label="Filtrer par motif" placeholder="Filtrer par motif"/>
           </template>
         </Column>
         <Column field="etat" header="État" sortable :showFilterMenu="false">

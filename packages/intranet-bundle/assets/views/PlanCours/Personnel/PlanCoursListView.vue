@@ -222,7 +222,7 @@ const getEtatLabel = (etat) => {
         <div class="w-full md:w-80">
           <IconField>
             <InputIcon class="pi pi-search" />
-            <InputText v-model="searchQuery" placeholder="Rechercher par code ou intitulé..." class="w-full" />
+            <InputText v-model="searchQuery" aria-label="Rechercher par code ou intitulé" placeholder="Rechercher par code ou intitulé..." class="w-full" />
           </IconField>
         </div>
 

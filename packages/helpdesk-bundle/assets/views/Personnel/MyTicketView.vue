@@ -196,7 +196,7 @@ const fetchTickets = async () => {
                 <InputIcon>
                   <i class="pi pi-search" />
                 </InputIcon>
-                <InputText placeholder="Search" />
+                <InputText aria-label="Rechercher" placeholder="Rechercher" />
               </IconField>
             </template>
           </Toolbar>
@@ -223,7 +223,7 @@ const fetchTickets = async () => {
                 <InputIcon>
                   <i class="pi pi-search" />
                 </InputIcon>
-                <InputText placeholder="Search" />
+                <InputText aria-label="Rechercher" placeholder="Rechercher" />
               </IconField>
             </template>
           </Toolbar>

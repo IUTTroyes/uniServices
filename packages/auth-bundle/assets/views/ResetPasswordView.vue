@@ -50,10 +50,10 @@ onMounted(async () => {
 </script>
 
 <template>
-  <div class="w-full min-h-screen flex justify-center items-center p-4 bg-surface-50 dark:bg-surface-950">
+  <main class="w-full min-h-screen flex justify-center items-center p-4 bg-surface-50 dark:bg-surface-950">
     <div class="w-full max-w-lg flex flex-col gap-4">
       <div class="flex items-center gap-4">
-        <Logo :logo-url="logoUrl" alt="logo de l'établissement" class="w-16 rounded-lg shrink-0" />
+        <Logo :logo-url="logoUrl" alt="Logo de l'établissement" class="w-16 rounded-lg shrink-0" />
         <div class="text-xl font-bold">UniServices</div>
       </div>
 
@@ -83,5 +83,5 @@ onMounted(async () => {
         <Button as="a" :href="urlCas" rel="noopener noreferrer" label="Gérer mon mot de passe universitaire" icon="pi pi-external-link" severity="secondary" class="w-full" />
       </Card>
     </div>
-  </div>
+  </main>
 </template>

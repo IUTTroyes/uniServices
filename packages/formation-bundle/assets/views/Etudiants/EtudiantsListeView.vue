@@ -393,7 +393,7 @@ const deleteEtudiant = async etudiant => {
             {{ data.etudiant.nom }}
           </template>
           <template #filter="{ filterModel, filterCallback }">
-            <InputText v-model="filterModel.value" type="text" @input="filterCallback()" placeholder="Filtrer par nom" />
+            <InputText v-model="filterModel.value" type="text" @input="filterCallback()" aria-label="Filtrer par nom" placeholder="Filtrer par nom" />
           </template>
         </Column>
         <Column field="prenom" :showFilterMenu="false" header="Prénom" style="min-width: 12rem">
@@ -401,7 +401,7 @@ const deleteEtudiant = async etudiant => {
             {{ data.etudiant.prenom }}
           </template>
           <template #filter="{ filterModel, filterCallback }">
-            <InputText v-model="filterModel.value" type="text" @input="filterCallback()" placeholder="Filtrer par prénom" />
+            <InputText v-model="filterModel.value" type="text" @input="filterCallback()" aria-label="Filtrer par prénom" placeholder="Filtrer par prénom" />
           </template>
         </Column>
         <Column field="annee" :showFilterMenu="false" header="Année" style="min-width: 12rem">
@@ -433,7 +433,7 @@ const deleteEtudiant = async etudiant => {
             {{ data.etudiant.mailUniv }}
           </template>
           <template #filter="{ filterModel, filterCallback }">
-            <InputText v-model="filterModel.value" type="text" @input="filterCallback()" placeholder="Filtrer par email" />
+            <InputText v-model="filterModel.value" type="text" @input="filterCallback()" aria-label="Filtrer par email" placeholder="Filtrer par email" />
           </template>
         </Column>
         <Column header="Applications" style="min-width: 14rem">

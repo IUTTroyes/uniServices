@@ -143,9 +143,9 @@ const computedBottomMenuItems = computed(() => {
           <div id="page-retour"></div>
         </div>
       </div>
-      <div class="layout-main">
+      <main class="layout-main">
         <router-view></router-view>
-      </div>
+      </main>
       <app-footer></app-footer>
     </div>
     <div class="layout-mask animate-fadein"></div>

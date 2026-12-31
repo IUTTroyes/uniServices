@@ -4,6 +4,7 @@ import Toast from 'primevue/toast'
 import { watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { useAccessibiliteStore, useUsersStore } from '@stores'
+import LienEvitement from '@components/components/Accessibilite/LienEvitement.vue'
 import PanneauAccessibilite from '@components/components/Accessibilite/PanneauAccessibilite.vue'
 
 initializeToast()
@@ -20,6 +21,7 @@ watch(
 </script>
 
 <template>
+  <LienEvitement />
   <Toast />
   <ConfirmDialog></ConfirmDialog>
   <router-view />

@@ -30,3 +30,32 @@ html.a11y-animations {
         scroll-behavior: auto !important;
     }
 }
+
+// Focus au clavier sur le menu latéral et les sélecteurs de l’en-tête, que le thème n'affiche pas.
+.layout-sidebar .layout-menu a:focus-visible {
+    outline: 2px solid var(--primary-color);
+    outline-offset: -2px;
+}
+
+html .layout-header .p-select:has(:focus-visible) {
+    outline: 2px solid var(--primary-color);
+    outline-offset: 2px;
+}
+
+// Lien d'évitement : hors de l'écran tant qu'il n'a pas le focus.
+.lien-evitement {
+    position: fixed;
+    top: 0.5rem;
+    left: 0.5rem;
+    z-index: 10000;
+    padding: 0.5rem 1rem;
+    border-radius: var(--ui-radius-control);
+    background: var(--p-content-background);
+    color: var(--p-text-color);
+    box-shadow: 0 2px 8px rgb(0 0 0 / 30%);
+    transform: translateY(-200%);
+
+    &:focus {
+        transform: none;
+    }
+}
