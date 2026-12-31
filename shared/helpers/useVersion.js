@@ -1,7 +1,8 @@
-import packageJson from '@/../package.json';
+// Version publiée, tenue à jour par release-please.
+import manifeste from '../../.release-please-manifest.json';
 
 
 export function useVersion() {
-  const version = packageJson.version;
+  const version = manifeste['.'];
   return { version };
 }

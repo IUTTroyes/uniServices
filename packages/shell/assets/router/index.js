@@ -4,6 +4,7 @@ import { useUsersStore, useSecurity } from '@stores';
 import { hasPermission } from '@utils';
 import { applyBundleTheme } from '../composables/useBundleTheme';
 import { initializeAppData } from '@requests/initializeData';
+import { PAGES_LEGALES } from '@utils/pagesLegales.js';
 
 let privateDataInitialization;
 
@@ -47,6 +48,12 @@ const router = createRouter({
       redirect: '/auth/profil'
     },
     ...bundleRoutes,
+    ...PAGES_LEGALES.map(({ page, path, titre }) => ({
+      path,
+      component: () => import('@components/pages/PageLegale.vue'),
+      props: { page },
+      meta: { title: titre, public: true }
+    })),
     {
       path: '/access',
       name: 'access',
