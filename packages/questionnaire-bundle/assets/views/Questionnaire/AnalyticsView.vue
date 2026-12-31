@@ -24,6 +24,7 @@ import { Line, Bar, Doughnut } from 'vue-chartjs';
 import { useSurveyStore } from '@/stores/survey';
 import { useResponseStore } from '@/stores/responses';
 import ActionButtonVertical from '@components/components/ActionButtonVertical.vue';
+import SuiviModeration from '@/components/Resultats/SuiviModeration.vue';
 import { format, subDays } from 'date-fns';
 import { fr } from 'date-fns/locale';
 import { formatDuration } from '@/utils/date';
@@ -341,6 +342,8 @@ onMounted(async () => {
         <ActionButtonVertical :icon="DocumentArrowDownIcon" label="PDF" severity="secondary" :disabled="isExportingPdf" @click="exportPdf" />
       </template>
     </HeaderComponent>
+
+    <SuiviModeration v-if="gestion && detailedAnalytics" :uuid="surveyId" />
 
     <!-- Overview Stats / KPIs -->
     <div class="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">

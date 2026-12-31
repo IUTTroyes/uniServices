@@ -77,6 +77,20 @@ export default [
     }
   },
   {
+    // Sans meta.permission : le serveur réserve la modération au responsable qualité.
+    path: 'qualite/enquetes/moderation/:id',
+    name: 'questionnaire_moderation',
+    component: () => import('@/views/Questionnaire/ModerationView.vue'),
+    meta: {
+      breadcrumb: [
+        { label: 'Dashboard', route: '/' },
+        { label: 'Qualité', route: null },
+        { label: 'Liste des questionnaires', route: '/questionnaire/qualite/enquetes/liste' },
+        { label: 'Modération des commentaires', route: null }
+      ]
+    }
+  },
+  {
     path: 'qualite/enquetes/modeles',
     name: 'questionnaire_modeles',
     component: () => import('@/views/Questionnaire/ModelesView.vue'),

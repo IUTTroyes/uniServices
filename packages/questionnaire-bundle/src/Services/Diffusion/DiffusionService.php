@@ -10,6 +10,7 @@ use QuestionnaireBundle\Entity\Questionnaires\Questionnaire;
 use QuestionnaireBundle\Entity\Questionnaires\QuestionnaireDiffusion;
 use QuestionnaireBundle\Entity\Questionnaires\QuestionnaireSectionInstance;
 use QuestionnaireBundle\Enum\QuestStatutEnum;
+use QuestionnaireBundle\Services\Moderation\ModerationService;
 use QuestionnaireBundle\Services\Notification\QuestionnaireNotifier;
 use QuestionnaireBundle\Services\QuestionnaireReglages;
 use Symfony\Component\HttpKernel\Exception\ConflictHttpException;
@@ -32,6 +33,7 @@ class DiffusionService
         private readonly QuestionnaireReglages $reglages,
         private readonly QuestionnaireNotifier $notifier,
         private readonly AffectationsEnseignement $affectations,
+        private readonly ModerationService $moderation,
     ) {
     }
 
@@ -154,6 +156,9 @@ class DiffusionService
         if ($q->getDiffusionValideeLe() === null) {
             throw new ConflictHttpException('Validez la liste des destinataires avant de publier les résultats.');
         }
+        if ($this->moderation->bloquePublication($q)) {
+            throw new ConflictHttpException('Analysez les commentaires et traitez les signalements avant de publier les résultats.');
+        }
         $q->publierResultats();
         $this->em->flush();
 
@@ -169,6 +174,9 @@ class DiffusionService
             return false;
         }
         if ($q->getClotureLe()->modify(sprintf('+%d days', $reglages['delai_relecture_jours'])) > $maintenant) {
+            return false;
+        }
+        if ($this->moderation->bloquePublication($q)) {
             return false;
         }
         $this->publier($q);

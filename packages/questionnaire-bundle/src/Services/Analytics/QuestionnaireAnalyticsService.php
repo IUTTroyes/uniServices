@@ -117,7 +117,7 @@ class QuestionnaireAnalyticsService
             $secId = $ans->getSection()->getId();
             $repondants[$secId][$ans->getInvitation()?->getId()] = true;
             $qId = $ans->getQuestion()->getId();
-            $val = $ans->getValue();
+            $val = $ans->getValeurPubliee();
 
             if ($val !== null && $val !== '') {
                 $answersMap[$secId][$qId][] = $val;

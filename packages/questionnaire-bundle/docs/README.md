@@ -36,6 +36,29 @@
   structure (sections, questions) figée après publication (409, `State/QuestionnaireStructureProcessor`) ;
   anonymat et seuil figés après publication.
 
+## Vous avez dit, nous avons fait (`Controller/QuestionnaireRestitutionController`)
+
+Retour aux répondants d'un questionnaire **clôturé** : jusqu'à 20 points « vous avez dit / nous avons fait », rédigés
+depuis le tableau de bord par les personnes qui peuvent publier le questionnaire. Brouillon tant qu'il n'est pas publié ;
+publié, il est lisible dans *Mes questionnaires* par les personnes invitées (adresse universitaire), qu'elles aient
+répondu ou non. Il ne donne accès à aucun résultat et n'envoie pas de notification.
+
+## Modération des commentaires (`Services/Moderation`)
+
+Sur un questionnaire **clôturé**, les réponses libres (texte court ou long) envoyées sont analysées par un modèle de
+langage, puis jugées : conserver, masquer (texte proposé avec `***`, modifiable) ou retirer. Le **responsable qualité**
+du département décide (ou un super administrateur) ; sans responsable désigné, les personnes qui peuvent publier le
+questionnaire.
+
+- L'original est conservé (`value`) ; résultats, exports, diffusion et liste des réponses montrent `valeurMasquee`.
+- Questionnaires anonymes et sections sous le seuil compris. Seuls le texte et un numéro d'ordre partent vers le
+  service ; l'écran de modération n'affiche rien sur l'auteur (ordre alphabétique, identifiants opaques).
+- Service : API compatible OpenAI, variables `QUESTIONNAIRE_IA_URL` (jusqu'à `/v1`), `QUESTIONNAIRE_IA_CLE` (dans
+  `.env.local`) et `QUESTIONNAIRE_IA_MODELE`. Vides : pas d'analyse ni de blocage, relecture manuelle possible.
+- Service configuré : la publication des résultats (manuelle ou automatique) attend que tout soit analysé et traité.
+- Limites : l'analyse peut manquer des propos, y compris si un commentaire cherche à la tromper. Avant publication,
+  les personnes qui consultent les résultats (direction, auteur, responsable de parcours) voient les textes saisis.
+
 ## Réglages du département (`Services/QuestionnaireReglages`)
 
 Stockés dans les options du département (`structure_departement.opt`, clé `questionnaire`), modifiables par les

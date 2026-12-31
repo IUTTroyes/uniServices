@@ -99,6 +99,13 @@ abstract class QuestionnaireApiTestCase extends TestCase
         $this->service('doctrine')->getManager()->clear();
     }
 
+    /** Repart d'un conteneur neuf : nécessaire avant de remplacer un service déjà instancié par un test précédent. */
+    protected static function redemarrerNoyau(): void
+    {
+        self::$noyau?->shutdown();
+        self::$noyau?->boot();
+    }
+
     protected function service(string $id): mixed
     {
         return self::$noyau->getContainer()->get('test.service_container')->get($id);
