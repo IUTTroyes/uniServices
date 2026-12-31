@@ -62,7 +62,13 @@ onMounted(async () => {
         {{ etat.total }} commentaire(s)<span v-if="etat.restants">, {{ etat.restants }} à analyser</span><span v-if="etat.aTraiter">, {{ etat.aTraiter }} à traiter</span>
       </span>
     </div>
-    <div v-if="etat.peutModerer" class="flex flex-wrap items-center gap-2">
+    <p v-if="!etat.peutModerer" class="flex items-center gap-2 text-sm text-gray-600 dark:text-gray-400">
+      <i :class="etat.cloture ? 'pi pi-user' : 'pi pi-lock'" aria-hidden="true" />
+      {{ etat.cloture
+        ? 'La modération et la publication reviennent au référent qualité.'
+        : 'Questionnaire encore ouvert : modération et publication aux départements possibles après sa clôture.' }}
+    </p>
+    <div v-else class="flex flex-wrap items-center gap-2">
       <router-link v-if="etat.total" :to="{ name: 'questionnaire_moderation', params: { id: uuid } }">
         <Button label="Modérer les commentaires" icon="pi pi-shield" size="small" outlined />
       </router-link>

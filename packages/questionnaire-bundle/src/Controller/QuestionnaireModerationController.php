@@ -135,6 +135,7 @@ class QuestionnaireModerationController extends AbstractController
         $etat = [
             'configuree' => $this->moderation->estConfiguree(),
             'peutModerer' => $peutModerer,
+            'cloture' => $q->getStatus() === QuestStatutEnum::CLOSED,
             'referentDesigne' => QuestionnaireReglages::responsableQualiteId($q->getDepartement()) !== null,
             'publieDepartementsLe' => $q->getPublieDepartementsLe()?->format(\DateTimeInterface::ATOM),
         ] + $this->moderation->resume($q);
