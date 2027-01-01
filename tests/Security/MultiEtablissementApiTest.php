@@ -112,6 +112,51 @@ final class MultiEtablissementApiTest extends TestCase
         $this->get('/api/me/security-context', $this->b->getId(), 403, $this->departement->getId());
     }
 
+    public function testModuleFormationSuitLaFonctionEtLeSuperAdministrateur(): void
+    {
+        // Scolarité de A : consultation des formations ; aucune fonction sur B.
+        self::assertContains('formation', $this->get('/api/me/security-context', $this->a->getId(), 200)['packages']);
+        self::assertNotContains('formation', $this->get('/api/me/security-context', $this->b->getId(), 200)['packages']);
+
+        $this->em->getConnection()->update('personnel', ['instance_permissions' => json_encode(['SUPER_ADMIN'])], ['id' => $this->user->getId()]);
+        $this->em->clear();
+        self::assertContains('formation', $this->get('/api/me/security-context', $this->b->getId(), 200)['packages']);
+    }
+
+    #[\PHPUnit\Framework\Attributes\DataProvider('fonctionsDeDepartement')]
+    public function testModuleFormationSelonLaFonctionDeDepartement(array $roles, bool $attendu): void
+    {
+        $affectation = (new \App\Entity\Structure\StructureDepartementPersonnel())->setPersonnel($this->user)
+            ->setDepartement($this->departement)->setDefaut(true)->setPackages(['intranet'])->setPermissions($roles);
+        $this->user->addDepartementPersonnel($affectation);
+        // Sans le rôle d'établissement posé par défaut.
+        foreach ($this->user->getEtablissementsPersonnel() as $rattachement) {
+            $rattachement->setPermissions([]);
+        }
+        if (\in_array('ROLE_RESP_PARCOURS', $roles, true)) {
+            $diplome = (new \App\Entity\Structure\StructureDiplome())->setLibelle('Diplôme')->setDepartement($this->departement);
+            $this->em->persist($diplome);
+            $affectation->addResponsableParcoursDiplome($diplome);
+        }
+        $this->em->persist($affectation);
+        $this->em->flush();
+
+        $packages = $this->get('/api/me/security-context', $this->a->getId(), 200, $this->departement->getId())['packages'];
+
+        self::assertSame($attendu, \in_array('formation', $packages, true));
+    }
+
+    public static function fonctionsDeDepartement(): iterable
+    {
+        yield 'assistant' => [['ROLE_ASSISTANT'], true];
+        yield 'directeur des études' => [['ROLE_DIRECTEUR_ETUDES'], true];
+        yield 'administrateur de département' => [['ROLE_ADMIN_DEPARTEMENT'], true];
+        yield 'responsable des notes' => [['ROLE_NOTES_MANAGER'], true];
+        yield 'responsable de parcours' => [['ROLE_RESP_PARCOURS'], true];
+        yield 'sans fonction' => [[], false];
+        yield 'absences seulement' => [['ROLE_ABSENCE'], false];
+    }
+
     public function testDepartementsCloisonnes(): void
     {
         $departements = $this->get('/api/structure_departements', $this->a->getId(), 200);
