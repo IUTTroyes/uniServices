@@ -8,12 +8,16 @@ use ApiPlatform\Metadata\BackwardCompatibleFilterDescriptionTrait;
 use ApiPlatform\Metadata\Operation;
 use Doctrine\ORM\QueryBuilder;
 use App\Entity\Structure\StructureDepartementPersonnel;
+use App\Service\Enseignement\AffectationsEnseignement;
 use App\Enum\CategoriePersonnelEnum;
-use IntranetBundle\Entity\Previsionnel\Previsionnel;
 
 class PersonnelFilter implements FilterInterface
 {
     use BackwardCompatibleFilterDescriptionTrait;
+
+    public function __construct(private readonly AffectationsEnseignement $affectations)
+    {
+    }
 
     public function apply(QueryBuilder $queryBuilder, QueryNameGeneratorInterface $queryNameGenerator, string $resourceClass, ?Operation $operation = null, array $context = []): void
     {
@@ -63,15 +67,17 @@ class PersonnelFilter implements FilterInterface
                 ->setParameter('departement', $value);
         }
         if ('enseignement' === $property) {
-            $enseignementPersonnelAlias = $queryNameGenerator->generateJoinAlias('enseignementPersonnels');
-            $enseignementAlias = $queryNameGenerator->generateJoinAlias('enseignement');
-
-            $queryBuilder
-                ->leftJoin(sprintf('%s.previsionnels', $alias), $enseignementPersonnelAlias)
-                ->leftJoin(sprintf('%s.enseignement', $enseignementPersonnelAlias), $enseignementAlias)
-                ->andWhere(sprintf('%s.id = :enseignement', $enseignementAlias))
-                ->setParameter('enseignement', $value);
+            $source = $this->affectations->source();
+            if ($source === null) {
+                $queryBuilder->andWhere('1 = 0');
+            } else {
+                $enseignement = $queryNameGenerator->generateParameterName('enseignement');
+                $queryBuilder->setParameter($enseignement, $value)->andWhere(sprintf('%s.id IN (%s)', $alias, $source->dqlPersonnels(
+                    $queryNameGenerator->generateJoinAlias('affectation'), $enseignement,
+                )));
+            }
         }
+
         if (in_array($property, ['enseignant', 'biatss'], true) && filter_var($value, FILTER_VALIDATE_BOOLEAN)) {
             // Même règle que les rôles calculés de UserEffectivePermissionService : catégorie du personnel,
             // et pour l'enseignant, un prévisionnel sur l'année universitaire active.
@@ -79,13 +85,14 @@ class PersonnelFilter implements FilterInterface
             if ($property === 'biatss') {
                 $queryBuilder->andWhere(sprintf('%s.categorie = :%s', $alias, $categorieParameter))
                     ->setParameter($categorieParameter, CategoriePersonnelEnum::BIATSS->value);
+            } elseif (($source = $this->affectations->source()) !== null) {
+                $affectationAlias = $queryNameGenerator->generateJoinAlias('affectationActive');
+                $queryBuilder->andWhere(sprintf('(%1$s.categorie = :%2$s OR %1$s.id IN (%3$s))', $alias, $categorieParameter, $source->dqlPersonnelsActifs($affectationAlias)))
+                    ->setParameter($categorieParameter, CategoriePersonnelEnum::ENSEIGNANT->value);
             } else {
-                $previsionnelAlias = $queryNameGenerator->generateJoinAlias('previsionnelActivite');
-                $anneeAlias = $queryNameGenerator->generateJoinAlias('anneeActivite');
-                $queryBuilder->andWhere(sprintf(
-                    '(%1$s.categorie = :%2$s OR EXISTS (SELECT %3$s.id FROM %4$s %3$s JOIN %3$s.anneeUniversitaire %5$s WHERE %3$s.personnel = %1$s AND %5$s.actif = true))',
-                    $alias, $categorieParameter, $previsionnelAlias, Previsionnel::class, $anneeAlias,
-                ))->setParameter($categorieParameter, CategoriePersonnelEnum::ENSEIGNANT->value);
+                // Sans source d'affectations, seule la catégorie fait l'enseignant.
+                $queryBuilder->andWhere(sprintf('%s.categorie = :%s', $alias, $categorieParameter))
+                    ->setParameter($categorieParameter, CategoriePersonnelEnum::ENSEIGNANT->value);
             }
         }
 

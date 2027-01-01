@@ -4,14 +4,16 @@ import { computed, onMounted, onBeforeUnmount, ref, watch } from 'vue';
 import { AVAILABLE_ROLES } from "@utils/permissions";
 import Logo from '@components/components/Logo.vue';
 import UniLogo from '../Brand/UniLogo.vue';
-import { useUsersStore, useSecurity } from "@stores";
+import { useUsersStore, useSecurity, useAccessibiliteStore } from "@stores";
 import Tag from 'primevue/tag';
 import { useRoute, useRouter } from 'vue-router';
 import { tools } from '@config/uniServices.js';
+import { estInstalle } from '../../../utils/distribution.js';
 import noImage from "@images/photos_etudiants/noimage.png";
 import { PermissionGuard } from "@components";
 import ApplicationBadge from '../Application/ApplicationBadge.vue';
 import NotificationBell from './NotificationBell.vue';
+import RechercheGlobale from '../Recherche/RechercheGlobale.vue';
 import DepartementSelect from './DepartementSelect.vue';
 import EtablissementSelect from './EtablissementSelect.vue';
 import AnneeUniversitaireSelect from './AnneeUniversitaireSelect.vue';
@@ -23,6 +25,28 @@ const route = useRoute();
 const router = useRouter();
 
 const hasError = ref(false);
+
+const menuOuvert = ref(false);
+const boutonMenu = ref(null);
+const menuBarre = ref(null);
+const fermerMenuAuClicExterieur = event => {
+  if (!menuOuvert.value || boutonMenu.value?.contains(event.target) || menuBarre.value?.contains(event.target)) return;
+  menuOuvert.value = false;
+};
+const fermerMenuAvecEchap = event => {
+  if (event.key !== 'Escape' || !menuOuvert.value) return;
+  menuOuvert.value = false;
+  boutonMenu.value?.focus();
+};
+onMounted(() => {
+  document.addEventListener('click', fermerMenuAuClicExterieur);
+  document.addEventListener('keydown', fermerMenuAvecEchap);
+});
+onBeforeUnmount(() => {
+  document.removeEventListener('click', fermerMenuAuClicExterieur);
+  document.removeEventListener('keydown', fermerMenuAvecEchap);
+});
+watch(() => route.fullPath, () => { menuOuvert.value = false; });
 
 const header = ref(null);
 let headerObserver;
@@ -55,9 +79,10 @@ const selectedRoles = computed({
 });
 
 const unreadMessagesCount = ref(0);
+const messagerieInstallee = estInstalle('message');
 
 const fetchUnreadMessages = async () => {
-  if (!userStore.user) return;
+  if (!userStore.user || !messagerieInstallee) return;
   try {
     const res = await getMessagesNonLusService();
     unreadMessagesCount.value = res?.unreadCount ?? 0;
@@ -85,9 +110,13 @@ const props = defineProps({
   },
 });
 
-const { onMenuToggle, toggleDarkMode, isDarkTheme } = useLayout();
+const { onMenuToggle, isDarkTheme } = useLayout();
+const accessibilite = useAccessibiliteStore();
+const toggleDarkMode = () => accessibilite.modifier({ theme: isDarkTheme.value ? 'clair' : 'sombre' });
 
-const search = ref('');
+const rechercheOuverte = ref(false);
+// Raccourci affiché selon le système ; Ctrl et Cmd sont acceptés partout.
+const raccourciRecherche = /Mac|iPhone|iPad/.test(navigator.userAgent) ? '⌘K' : 'Ctrl+K';
 
 // Identité de l'application courante, déduite du premier segment de la route.
 const brandKey = computed(() => getApplicationMeta(route.path?.split('/').filter(Boolean)[0]).brand);
@@ -182,7 +211,7 @@ const showRolesMenu = computed(() => userStore.isPersonnel && userStore.rolesAct
   <header ref="header" class="layout-header">
   <div class="layout-topbar">
     <div class="layout-topbar-logo-container">
-      <button v-if="route.name !== 'portail'" class="layout-menu-button layout-topbar-action" @click="onMenuToggle">
+      <button v-if="route.name !== 'portail'" class="layout-menu-button layout-topbar-action" aria-label="Menu" @click="onMenuToggle">
         <i class="pi pi-bars"></i>
       </button>
 
@@ -195,26 +224,27 @@ const showRolesMenu = computed(() => userStore.isPersonnel && userStore.rolesAct
     </div>
 
     <div v-if="route.name !== 'portail'" class="layout-topbar-search hidden lg:block">
-      <IconField>
-        <InputIcon class="pi pi-search" />
-        <InputText v-model="search" placeholder="Recherche" />
-      </IconField>
+      <button type="button" class="flex w-60 items-center gap-2 rounded-lg border border-surface-300 dark:border-surface-600 bg-transparent px-3 py-2 text-muted-color cursor-pointer"
+        aria-haspopup="dialog" :aria-expanded="rechercheOuverte" aria-keyshortcuts="Control+K Meta+K" data-test="ouvrir-recherche" @click="rechercheOuverte = true">
+        <i class="pi pi-search" aria-hidden="true"></i>
+        <span class="flex-1 text-left">Rechercher</span>
+        <kbd class="text-xs" aria-hidden="true">{{ raccourciRecherche }}</kbd>
+      </button>
     </div>
 
     <div class="layout-topbar-actions">
-      <div v-if="route.name !== 'portail'" class="layout-topbar-search lg:hidden">
-        <IconField>
-          <InputIcon class="pi pi-search" />
-          <InputText v-model="search" placeholder="Recherche" />
-        </IconField>
-      </div>
-
-      <button class="layout-topbar-menu-button layout-topbar-action"
-        v-styleclass="{ selector: '@next', enterFromClass: 'hidden', enterActiveClass: 'animate-scalein', leaveToClass: 'hidden', leaveActiveClass: 'animate-fadeout', hideOnOutsideClick: true }">
-        <i class="pi pi-ellipsis-v"></i>
+      <button v-if="route.name !== 'portail'" type="button" class="layout-topbar-action lg:hidden!" aria-label="Rechercher"
+        aria-haspopup="dialog" :aria-expanded="rechercheOuverte" @click="rechercheOuverte = true">
+        <i class="pi pi-search" aria-hidden="true"></i>
       </button>
 
-      <div class="layout-topbar-menu lg:block">
+      <button ref="boutonMenu" class="layout-topbar-menu-button layout-topbar-action" type="button" aria-label="Autres actions"
+        aria-controls="topbar_menu" :aria-expanded="menuOuvert" @click="menuOuvert = !menuOuvert">
+        <i class="pi pi-ellipsis-v" aria-hidden="true"></i>
+      </button>
+
+      <!-- Sur petit écran, le menu reste fermé tant qu'il n'est pas demandé. -->
+      <div id="topbar_menu" ref="menuBarre" class="layout-topbar-menu lg:block" :class="menuOuvert ? 'animate-scalein' : 'hidden'">
         <div class="layout-topbar-menu-content">
           <router-link :to="{ name: 'portail' }" v-if="route.name !== 'portail'"
             class="layout-topbar-action layout-topbar-action-text">
@@ -262,6 +292,7 @@ const showRolesMenu = computed(() => userStore.isPersonnel && userStore.rolesAct
           </Popover>
 
           <button
+            v-if="messagerieInstallee"
             type="button"
             class="layout-topbar-action relative"
             @click="goToMessages"
@@ -278,13 +309,19 @@ const showRolesMenu = computed(() => userStore.isPersonnel && userStore.rolesAct
           </button>
           <EtablissementSelect v-if="userStore.userType === 'personnels'" />
       <NotificationBell />
+          <button type="button" class="layout-topbar-action" aria-haspopup="dialog" aria-label="Accessibilité"
+            v-tooltip.bottom="'Accessibilité'" data-test="ouvrir-accessibilite" @click="accessibilite.panneauOuvert = true">
+            <i class="pi pi-eye" aria-hidden="true"></i>
+            <span>Accessibilité</span>
+          </button>
           <div class="layout-config-menu">
-            <button type="button" class="layout-topbar-action" @click="toggleDarkMode">
+            <button type="button" class="layout-topbar-action" @click="toggleDarkMode"
+              :aria-label="isDarkTheme ? 'Passer au thème clair' : 'Passer au thème sombre'">
               <i :class="['pi', { 'pi-moon': isDarkTheme, 'pi-sun': !isDarkTheme }]"></i>
             </button>
           </div>
           <Button severity="secondary" rounded @click="toggleProfileMenu" aria-haspopup="true"
-            aria-controls="profile_menu" class="layout-topbar-action p-0!">
+            aria-controls="profile_menu" aria-label="Mon compte" class="layout-topbar-action p-0!">
             <template v-if="userStore.userPhoto">
               <img :src="userStore.userPhoto" alt="photo de profil" class="rounded-full max-w-12 mx-auto">
             </template>
@@ -319,6 +356,7 @@ const showRolesMenu = computed(() => userStore.isPersonnel && userStore.rolesAct
       <AnneeUniversitaireSelect />
     </PermissionGuard>
   </section>
+  <RechercheGlobale v-model:visible="rechercheOuverte" />
   </header>
 </template>
 

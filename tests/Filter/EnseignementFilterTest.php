@@ -25,7 +25,8 @@ use App\Security\UserEffectivePermissionService;
 use Doctrine\DBAL\DriverManager;
 use Doctrine\ORM\EntityManager;
 use Doctrine\ORM\ORMSetup;
-use IntranetBundle\Doctrine\AssociationsNoyauListener;
+use App\Service\Enseignement\AffectationsEnseignement;
+use IntranetBundle\Service\Previsionnel\AffectationsPrevisionnel;
 use PHPUnit\Framework\TestCase;
 use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\DependencyInjection\ServiceLocator;
@@ -61,7 +62,6 @@ final class EnseignementFilterTest extends TestCase
         $config = ORMSetup::createAttributeMetadataConfig([], true);
         $config->enableNativeLazyObjects(true);
         $em = new EntityManager($connection, $config);
-        $em->getEventManager()->addEventListener(['loadClassMetadata'], new AssociationsNoyauListener());
         $qb = $em->createQueryBuilder()->select('o.id')->from(ScolEnseignement::class, 'o');
 
         // Seules les colonnes utilisées par le SQL Doctrine sont nécessaires en mémoire.
@@ -112,7 +112,7 @@ final class EnseignementFilterTest extends TestCase
         $annualContext = new AnneeUniversitaireContext($requests, $em, new PerimetreAnnuelRegistry());
         $qng = new QueryNameGenerator();
         if ($groupes) {
-            (new EnseignementFilter())->apply($qb, $qng, ScolEnseignement::class, null, ['filters' => $criteres]);
+            (new EnseignementFilter(new AffectationsEnseignement([new AffectationsPrevisionnel($em)])))->apply($qb, $qng, ScolEnseignement::class, null, ['filters' => $criteres]);
             $orgExtension->applyToCollection($qb, $qng, ScolEnseignement::class);
             if (!isset($criteres['anneeUniversitaire'])) {
                 $annualContext->apply($qb, ScolEnseignement::class, 'o', 9);
@@ -123,7 +123,7 @@ final class EnseignementFilterTest extends TestCase
             $resource = (new \ReflectionClass(ScolEnseignement::class))->getAttributes(ApiResource::class)[0]->newInstance();
             $parameters = $resource->getParameters();
             $extension = new ParameterExtension(new ServiceLocator([
-                EnseignementFilter::class => static fn () => new EnseignementFilter(),
+                EnseignementFilter::class => static fn () => new EnseignementFilter(new AffectationsEnseignement([new AffectationsPrevisionnel($em)])),
             ]));
             foreach ($criteres as $key => $value) {
                 $parameters->add($key, $parameters->get($key)->withKey($key)->setValue($value));

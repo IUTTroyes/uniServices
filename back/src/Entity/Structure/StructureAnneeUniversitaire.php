@@ -17,7 +17,6 @@ use App\Entity\Edt\EdtEvent;
 use App\Entity\Etudiant\EtudiantScolarite;
 use App\Entity\Personnel\PersonnelEnseignantHrs;
 use App\Filter\AnneeUniversitaireFilter;
-use IntranetBundle\Entity\Previsionnel\Previsionnel;
 use App\Entity\Scolarite\ScolEvaluation;
 use App\Entity\Contracts\TimestampableInterface;
 use App\Entity\Traits\TimestampableTrait;
@@ -28,6 +27,7 @@ use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
+use Symfony\Bridge\Doctrine\Validator\Constraints\UniqueEntity;
 use Symfony\Component\Serializer\Attribute\Groups;
 use Symfony\Component\Validator\Constraints as Assert;
 use Symfony\Component\Validator\Context\ExecutionContextInterface;
@@ -59,6 +59,8 @@ use Symfony\Component\Validator\Context\ExecutionContextInterface;
         'until' => new QueryParameter(filter: AnneeUniversitaireFilter::class)
     ]
 )]
+#[UniqueEntity(fields: ['libelle'], message: 'Une année universitaire porte déjà ce libellé.')]
+#[UniqueEntity(fields: ['annee'], message: 'Une année universitaire existe déjà pour cette année.')]
 class StructureAnneeUniversitaire implements TimestampableInterface
 {
     use TimestampableTrait;
@@ -72,10 +74,13 @@ class StructureAnneeUniversitaire implements TimestampableInterface
 
     #[ORM\Column(length: 30)]
     #[Groups(['annee_universitaire:detail', 'annee_universitaire:write', 'scolarite:read', 'annee-univ:light', 'annee_univ:light', 'pn:light', 'scolarite:user', 'stage_periode:read'])]
+    #[Assert\NotBlank(message: 'Le libellé est obligatoire.')]
+    #[Assert\Regex(pattern: '/^\d{4}-\d{4}$/D', message: 'Le libellé doit être au format 2026-2027.')]
     private ?string $libelle = null;
 
     #[ORM\Column]
     #[Groups(['annee_universitaire:detail', 'annee_universitaire:write', 'scolarite:read', 'annee-univ:light', 'annee_univ:light', 'stage_periode:read'])]
+    #[Assert\Range(min: 2000, max: 2100, notInRangeMessage: 'L’année doit être comprise entre {{ min }} et {{ max }}.')]
     private int $annee;
 
     #[ORM\Column(type: Types::DATETIME_IMMUTABLE, nullable: true)]
@@ -91,6 +96,15 @@ class StructureAnneeUniversitaire implements TimestampableInterface
     {
         $this->dateDebutSemaineFormation = $date?->setTime(0, 0);
         return $this;
+    }
+
+    #[Assert\Callback]
+    public function validateAnneesDuLibelle(ExecutionContextInterface $context): void
+    {
+        if (preg_match('/^(\d{4})-(\d{4})$/D', (string) $this->libelle, $annees) === 1 && (int) $annees[2] !== (int) $annees[1] + 1) {
+            $context->buildViolation('Le libellé doit porter deux années consécutives.')
+                ->atPath('libelle')->addViolation();
+        }
     }
 
     #[Assert\Callback]
@@ -141,22 +155,10 @@ class StructureAnneeUniversitaire implements TimestampableInterface
     private Collection $edtEvents;
 
     /**
-     * @var Collection<int, Previsionnel>
-     */
-    // Relation inverse déclarée par IntranetBundle (Doctrine\AssociationsNoyauListener) quand le module est actif.
-    private ?Collection $previsionnels = null;
-
-    /**
      * @var Collection<int, PersonnelEnseignantHrs>
      */
     #[ORM\OneToMany(targetEntity: PersonnelEnseignantHrs::class, mappedBy: 'annee_universitaire')]
     private Collection $enseignantHrs;
-
-    /**
-     * @var Collection<int, StructureDiplome>
-     */
-    // Stockage historique conservé sans lecture/écriture métier. La liste publique est calculée via les PN.
-    private Collection $legacyDiplomes;
 
     /** Sélection explicite du formulaire d'initialisation ; null signifie « ne pas modifier les PN ». */
     #[Groups(['annee_universitaire:write'])]
@@ -170,7 +172,6 @@ class StructureAnneeUniversitaire implements TimestampableInterface
         $this->edtEvents = new ArrayCollection();
 
         $this->annee = (int) date('Y');
-        $this->previsionnels = new ArrayCollection();
         $this->enseignantHrs = new ArrayCollection();
     }
 
@@ -346,37 +347,6 @@ class StructureAnneeUniversitaire implements TimestampableInterface
 
         return $this;
     }
-
-    /**
-     * @return Collection<int, Previsionnel>
-     */
-    public function getPrevisionnels(): Collection
-    {
-        return $this->previsionnels ??= new ArrayCollection();
-    }
-
-    public function addPrevisionnel(Previsionnel $previsionnel): static
-    {
-        if (!$this->getPrevisionnels()->contains($previsionnel)) {
-            $this->getPrevisionnels()->add($previsionnel);
-            $previsionnel->setAnneeUniversitaire($this);
-        }
-
-        return $this;
-    }
-
-    public function removePrevisionnel(Previsionnel $previsionnel): static
-    {
-        if ($this->getPrevisionnels()->removeElement($previsionnel)) {
-            // set the owning side to null (unless already changed)
-            if ($previsionnel->getAnneeUniversitaire() === $this) {
-                $previsionnel->setAnneeUniversitaire(null);
-            }
-        }
-
-        return $this;
-    }
-
 
     /**
      * @return Collection<int, PersonnelEnseignantHrs>

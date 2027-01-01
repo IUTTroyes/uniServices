@@ -175,7 +175,7 @@ const getInitiales = (nom, prenom) => {
         <i class="pi pi-search absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
         <InputText
           v-model="searchInput"
-          placeholder="Rechercher un message ou un enseignant..."
+          aria-label="Rechercher un message ou un enseignant" placeholder="Rechercher un message ou un enseignant..."
           class="w-full pl-9!"
         />
       </div>
@@ -268,7 +268,7 @@ const getInitiales = (nom, prenom) => {
             </h4>
 
             <p class="text-sm text-gray-600 dark:text-gray-400 line-clamp-2">
-              {{ msg.contenu?.replace(/<[^>]*>?/gm, '') }}
+              {{ msg.contenu }}
             </p>
           </div>
         </div>

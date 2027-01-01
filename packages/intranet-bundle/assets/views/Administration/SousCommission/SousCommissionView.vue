@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import ContexteSelection from '@/components/Structure/ContexteSelection.vue';
+import ContexteSelection from '@components/components/Structure/ContexteSelection.vue';
 import { ref, computed, onMounted, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { ErrorState, HeaderComponent, ListSkeleton, SimpleSkeleton, Kpi, ValidatedInput, validationRules } from '@components';
@@ -430,7 +430,7 @@ watch([departementId, selectedAnneeUnivId], async () => {
           <i class="pi pi-search absolute left-3 top-1/2 -translate-y-1/2 text-surface-400 text-xs"></i>
           <InputText
             v-model="searchQuery"
-            placeholder="Rechercher un étudiant..."
+            aria-label="Rechercher un étudiant" placeholder="Rechercher un étudiant..."
             class="pl-8 text-xs w-48 sm:w-56"
             size="small"
           />

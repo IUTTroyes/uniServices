@@ -1,5 +1,5 @@
 <script setup>
-import { defineProps, computed } from "vue";
+import { defineProps, computed, onMounted, ref } from "vue";
 import { getApplicationMeta } from "@utils/applicationColors";
 
 const props = defineProps({
@@ -40,6 +40,12 @@ const props = defineProps({
     type: String,
     default: ''
   }
+});
+
+// « Retour » rejoint la ligne du fil d'Ariane quand la mise en page l'offre, sinon il reste au-dessus du titre.
+const surLigneDuFil = ref(false);
+onMounted(() => {
+  surLigneDuFil.value = !!document.getElementById('page-retour');
 });
 
 const colorMap = {
@@ -123,11 +129,16 @@ const colorClasses = computed(() => {
 
 <template>
   <div class="mb-8">
-    <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
-      <div>
-        <h1 class="text-[length:var(--ui-page-title-size)] font-bold text-gray-900 dark:text-white tracking-tight flex items-center gap-3 mb-0!">
+    <Teleport to="#page-retour" v-if="props.showBack && surLigneDuFil">
+      <Button severity="secondary" text size="small" label="Retour" icon="pi pi-arrow-left" @click="props.backUrl ? $router.push(props.backUrl) : $router.go(-1)" />
+    </Teleport>
+    <Button v-else-if="props.showBack" severity="secondary" text size="small" label="Retour" icon="pi pi-arrow-left" class="-ml-3 mb-1" @click="props.backUrl ? $router.push(props.backUrl) : $router.go(-1)" />
+    <!-- Les actions restent à droite du titre s'il garde une largeur lisible, sinon elles passent dessous. -->
+    <div class="flex flex-wrap items-start justify-between gap-4">
+      <div class="flex items-start gap-3 min-w-0 flex-[1_1_24rem]">
         <span v-if="headerIcon" :class="[
-          colorClasses ? 'w-10 h-10 rounded-xl flex items-center justify-center border transition-all shrink-0' : '',
+          'w-10 h-10 flex items-center justify-center shrink-0',
+          colorClasses ? 'rounded-xl border transition-all' : '',
           colorClasses ? `${colorClasses.bg} ${colorClasses.text} ${colorClasses.border}` : '',
           iconBgClass
         ]">
@@ -135,15 +146,17 @@ const colorClasses = computed(() => {
           <i v-if="typeof headerIcon === 'string'" :class="[headerIcon, colorClasses ? 'text-lg' : 'text-primary-500 text-2xl!', colorClasses ? '' : iconClass]" />
           <component v-else :is="headerIcon" :class="[colorClasses ? 'w-5 h-5' : 'w-7 h-7 text-primary-500', colorClasses ? '' : iconClass]" />
         </span>
-          <span>{{ title }}</span>
-        </h1>
-        <p class="text-gray-600 dark:text-gray-400 mt-1" :class="[headerIcon && colorClasses ? 'pl-[52px]' : '']">
-          {{ props.description }}
-        </p>
+        <div class="min-w-0">
+          <h1 class="text-[length:var(--ui-page-title-size)] leading-tight! font-bold text-gray-900 dark:text-white tracking-tight text-balance break-words mb-0!">
+            {{ title }}
+          </h1>
+          <p class="text-gray-600 dark:text-gray-400 mt-1">
+            {{ props.description }}
+          </p>
+        </div>
       </div>
-      <div class="flex flex-wrap items-center gap-3">
+      <div v-if="$slots.actions" class="flex flex-wrap items-stretch justify-end gap-2 ml-auto [&>div]:flex-wrap [&>div]:items-stretch">
         <slot name="actions" />
-        <Button v-if="props.showBack" severity="secondary" text label="Retour" icon="pi pi-arrow-left" @click="props.backUrl ? $router.push(props.backUrl) : $router.go(-1)" />
       </div>
     </div>
   </div>

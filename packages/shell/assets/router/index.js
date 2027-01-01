@@ -1,10 +1,11 @@
 import { createRouter, createWebHistory } from 'vue-router';
-import { bundles } from '../bundles-registry';
+import { bundles } from '@bundles-registry';
 import { useUsersStore, useSecurity } from '@stores';
 import { hasPermission } from '@utils';
+import { titreDePage } from '@utils/titrePage.js';
 import { applyBundleTheme } from '../composables/useBundleTheme';
 import { initializeAppData } from '@requests/initializeData';
-import { getApplicationMeta } from '../../../../shared/utils/applicationColors';
+import { PAGES_LEGALES } from '@utils/pagesLegales.js';
 
 let privateDataInitialization;
 
@@ -33,6 +34,11 @@ const router = createRouter({
       redirect: '/auth/login'
     },
     {
+      // Ancienne adresse, encore présente dans des favoris.
+      path: '/reset-password',
+      redirect: (to) => ({ path: '/auth/reset-password', query: to.query })
+    },
+    {
       path: '/portail',
       redirect: '/auth/portail'
     },
@@ -45,6 +51,12 @@ const router = createRouter({
       redirect: '/auth/profil'
     },
     ...bundleRoutes,
+    ...PAGES_LEGALES.map(({ page, path, titre }) => ({
+      path,
+      component: () => import('@components/pages/PageLegale.vue'),
+      props: { page },
+      meta: { title: titre, public: true }
+    })),
     {
       path: '/access',
       name: 'access',
@@ -70,10 +82,8 @@ const router = createRouter({
 });
 
 router.beforeEach(async (to, from) => {
-  // Titre de l'onglet : la page, à défaut l'application, suivie du nom du portail
-  const application = getApplicationMeta(to.path.split('/')[1]);
-  const page = to.meta.title || (application.brand ? application.name : portalName);
-  document.title = page === portalName ? portalName : `${page} | ${portalName}`;
+  // Update document title
+  document.title = titreDePage(to);
 
   const userStore = useUsersStore();
 

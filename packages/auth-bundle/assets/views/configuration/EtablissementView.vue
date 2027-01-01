@@ -2,6 +2,7 @@
 import {onMounted, ref} from "vue";
 import {useEtablissementStore} from "@stores";
 import { ValidatedInput, validationRules, ErrorState, ListSkeleton } from "@components";
+import {STATUTS_ACCESSIBILITE} from "@utils/pagesLegales.js";
 import {getEtablissementByIdService, updateEtablissementService, uploadEtablissementLogoService} from "@requests"
 
 /** Sans identifiant : établissement du contexte. Avec : établissement édité depuis sa fiche (super administrateur). */
@@ -56,6 +57,8 @@ const ensureUniversite = (universite) => ({
   libelle: universite?.libelle ?? '',
   telephone: universite?.telephone ?? '',
   president: universite?.president ?? '',
+  presidentEmail: universite?.presidentEmail ?? '',
+  presidentTelephone: universite?.presidentTelephone ?? '',
   adresse: ensureAdresseObject(universite?.adresse)
 });
 
@@ -68,6 +71,8 @@ onMounted(async () => {
       : await etablissementStore.etablissement;
     etablissement.value.adresse = ensureAdresseObject(etablissement.value?.adresse);
     etablissement.value.universite = ensureUniversite(etablissement.value?.universite);
+    // L'API renvoie un tableau vide quand aucun texte n'est saisi.
+    etablissement.value.pagesLegales = { ...etablissement.value.pagesLegales };
   } catch (error) {
     hasError.value = true;
     console.error('Error fetching etablissement:', error)
@@ -86,13 +91,19 @@ const updateEtablissement = async () => {
       adresse: etablissement.value.adresse,
       site_web: etablissement.value.site_web,
       telephone: etablissement.value.telephone,
+      contactSupport: nullIfEmpty(etablissement.value.contactSupport),
+      pagesLegales: etablissement.value.pagesLegales,
       directeurNom: nullIfEmpty(etablissement.value.directeurNom),
+      directeurEmail: nullIfEmpty(etablissement.value.directeurEmail),
+      directeurTelephone: nullIfEmpty(etablissement.value.directeurTelephone),
       signataireNom: nullIfEmpty(etablissement.value.signataireNom),
       signataireQualite: nullIfEmpty(etablissement.value.signataireQualite),
       universite: {
         libelle: nullIfEmpty(universite.libelle),
         telephone: nullIfEmpty(universite.telephone),
         president: nullIfEmpty(universite.president),
+        presidentEmail: nullIfEmpty(universite.presidentEmail),
+        presidentTelephone: nullIfEmpty(universite.presidentTelephone),
         adresse: universite.adresse
       }
     }, true);
@@ -194,6 +205,16 @@ const handleValidation = (field, result) => {
             class="w-full"
             />
           <ValidatedInput
+            v-model="etablissement.contactSupport"
+            name="contactSupport"
+            label="E-mail d'assistance"
+            type="email"
+            :rules="[validationRules.email]"
+            @validation="result => handleValidation('contactSupport', result)"
+            help-text="Affiché en pied de page, sur la page de connexion et sur les pages d'erreur"
+            class="w-full"
+            />
+          <ValidatedInput
             v-model="etablissement.directeurNom"
             name="directeurNom"
             label="Directeur ou directrice"
@@ -201,6 +222,24 @@ const handleValidation = (field, result) => {
             :rules="[]"
             @validation="result => handleValidation('directeurNom', result)"
             help-text="Prénom et nom de la personne qui dirige l'établissement"
+            class="w-full"
+            />
+          <ValidatedInput
+            v-model="etablissement.directeurEmail"
+            name="directeurEmail"
+            label="E-mail de la direction"
+            type="email"
+            :rules="[validationRules.email]"
+            @validation="result => handleValidation('directeurEmail', result)"
+            class="w-full"
+            />
+          <ValidatedInput
+            v-model="etablissement.directeurTelephone"
+            name="directeurTelephone"
+            label="Téléphone de la direction"
+            type="text"
+            :rules="[]"
+            @validation="result => handleValidation('directeurTelephone', result)"
             class="w-full"
             />
 
@@ -246,6 +285,24 @@ const handleValidation = (field, result) => {
             help-text="Prénom et nom"
             class="w-full"
             />
+          <ValidatedInput
+            v-model="etablissement.universite.presidentEmail"
+            name="universitePresidentEmail"
+            label="E-mail de la présidence"
+            type="email"
+            :rules="[validationRules.email]"
+            @validation="result => handleValidation('universitePresidentEmail', result)"
+            class="w-full"
+            />
+          <ValidatedInput
+            v-model="etablissement.universite.presidentTelephone"
+            name="universitePresidentTelephone"
+            label="Téléphone de la présidence"
+            type="text"
+            :rules="[]"
+            @validation="result => handleValidation('universitePresidentTelephone', result)"
+            class="w-full"
+            />
 
           <h3 class="text-lg font-bold mt-4 mb-1">Conventions de stage</h3>
           <ValidatedInput
@@ -266,6 +323,45 @@ const handleValidation = (field, result) => {
             :rules="[]"
             @validation="result => handleValidation('signataireQualite', result)"
             help-text="Ex. : Directeur de l'IUT, par délégation du Président"
+            class="w-full"
+            />
+
+          <h3 class="text-lg font-bold mt-4 mb-1">Pages légales</h3>
+          <p class="text-sm text-muted-color mb-3">L'identité, l'adresse et la direction ci-dessus sont reprises automatiquement. Le contact pour les données personnelles se règle dans « Habillage des e-mails ».</p>
+          <ValidatedInput
+            v-model="etablissement.pagesLegales.mentions_legales"
+            name="mentionsLegales"
+            label="Mentions légales (compléments : hébergeur, propriété intellectuelle…)"
+            type="textarea"
+            :rows="6"
+            :rules="[]"
+            class="w-full"
+            />
+          <ValidatedInput
+            v-model="etablissement.pagesLegales.donnees_personnelles"
+            name="donneesPersonnelles"
+            label="Données personnelles (finalités, base légale, durées, destinataires…)"
+            type="textarea"
+            :rows="6"
+            :rules="[]"
+            class="w-full"
+            />
+          <ValidatedInput
+            v-model="etablissement.pagesLegales.accessibilite_statut"
+            name="accessibiliteStatut"
+            label="État de conformité à l'accessibilité"
+            type="select"
+            :options="STATUTS_ACCESSIBILITE"
+            help-text="« Non conforme » est affiché tant qu'aucun choix n'est fait"
+            class="w-full"
+            />
+          <ValidatedInput
+            v-model="etablissement.pagesLegales.accessibilite"
+            name="accessibilite"
+            label="Déclaration d'accessibilité"
+            type="textarea"
+            :rows="6"
+            :rules="[]"
             class="w-full"
             />
 

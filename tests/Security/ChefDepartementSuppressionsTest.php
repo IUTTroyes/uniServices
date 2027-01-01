@@ -24,6 +24,8 @@ use App\Security\PermissionRegistry;
 use App\Security\PermissionResolver;
 use App\Security\PersonnelVoter;
 use App\Security\PostVoter;
+use IntranetBundle\Security\Voter\AbsenceVoter;
+use App\Service\Enseignement\AffectationsEnseignement;
 use App\Security\ScolariteVoter;
 use App\Security\StructureVoter;
 use App\Security\UserEffectivePermissionService;
@@ -92,12 +94,12 @@ final class ChefDepartementSuppressionsTest extends TestCase
      */
     private function suppressionsIntranet(): array
     {
-        $post = new PostVoter($this->permissions);
+        $post = new PostVoter($this->permissions, new AffectationsEnseignement());
         return [
             [$post, PostVoter::CAN_DELETE_SCOL, fn ($d) => $this->inscription($d)],
             [$post, PostVoter::CAN_DELETE_NOTES, fn ($d) => $this->inscription($d)],
-            [$post, PostVoter::CAN_DELETE_ABSENCE, fn ($d) => (new EtudiantAbsence())->setScolariteSemestre($this->inscription($d))],
-            [$post, PostVoter::CAN_DELETE_JUSTIFICATIF, fn ($d) => (new EtudiantAbsenceJustificatif())->setScolariteSemestre($this->inscription($d))],
+            [new AbsenceVoter($this->permissions), AbsenceVoter::CAN_DELETE_ABSENCE, fn ($d) => (new EtudiantAbsence())->setScolariteSemestre($this->inscription($d))],
+            [new AbsenceVoter($this->permissions), AbsenceVoter::CAN_DELETE_JUSTIFICATIF, fn ($d) => (new EtudiantAbsenceJustificatif())->setScolariteSemestre($this->inscription($d))],
             [$post, PostVoter::CAN_DELETE_ETUDIANT_SCOLARITE, fn ($d) => (new EtudiantScolarite())->setDepartement($d)],
             [new ApcVoter($this->permissions), ApcVoter::CAN_DELETE_APC_PARCOURS, fn ($d) => (new ApcReferentiel())->setDepartement($d)],
         ];
@@ -192,7 +194,7 @@ final class ChefDepartementSuppressionsTest extends TestCase
 
     public function testSuppressionDUnEtudiantSelonLeDepartementActif(): void
     {
-        $voter = new PostVoter($this->permissions);
+        $voter = new PostVoter($this->permissions, new AffectationsEnseignement());
         self::assertTrue($this->accorde($voter, $this->chef($this->deptA), PostVoter::CAN_DELETE_ETUDIANT, null));
         $scolarite = (new Personnel())->addDepartementPersonnel((new StructureDepartementPersonnel())->setDepartement($this->deptA)
             ->setPermissions(['ROLE_SCOLARITE'])->setPackages(['intranet'])->setDefaut(true));

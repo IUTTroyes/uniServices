@@ -1,0 +1,61 @@
+// Réglages d'affichage choisis par la personne (shared/utils/affichage.js pose les classes sur <html>).
+// L'interface est dimensionnée en rem : agrandir la racine agrandit textes, champs et boutons.
+html.a11y-texte-grand {
+    font-size: 16px;
+}
+
+html.a11y-texte-tres-grand {
+    font-size: 18px;
+}
+
+html.a11y-liens a:not(.p-button):not(.layout-topbar-action):not(.layout-topbar-logo):not(.layout-menu a) {
+    text-decoration: underline !important;
+}
+
+// Valeurs d'espacement du critère WCAG 1.4.12.
+html.a11y-espacement body {
+    letter-spacing: 0.12em;
+    word-spacing: 0.16em;
+
+    p, li, td, th, label, dd {
+        line-height: 1.8 !important;
+    }
+}
+
+html.a11y-animations {
+    *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+    }
+}
+
+// Focus au clavier sur le menu latéral et les sélecteurs de l’en-tête, que le thème n'affiche pas.
+.layout-sidebar .layout-menu a:focus-visible {
+    outline: 2px solid var(--primary-color);
+    outline-offset: -2px;
+}
+
+html .layout-header .p-select:has(:focus-visible) {
+    outline: 2px solid var(--primary-color);
+    outline-offset: 2px;
+}
+
+// Lien d'évitement : hors de l'écran tant qu'il n'a pas le focus.
+.lien-evitement {
+    position: fixed;
+    top: 0.5rem;
+    left: 0.5rem;
+    z-index: 10000;
+    padding: 0.5rem 1rem;
+    border-radius: var(--ui-radius-control);
+    background: var(--p-content-background);
+    color: var(--p-text-color);
+    box-shadow: 0 2px 8px rgb(0 0 0 / 30%);
+    transform: translateY(-200%);
+
+    &:focus {
+        transform: none;
+    }
+}

@@ -2,14 +2,12 @@
 
 namespace AuthBundle;
 
-use App\Bundle\ModuleBundle;
+use Symfony\Component\HttpKernel\Bundle\Bundle;
 
-/** Services, entités, templates et routes : voir App\Bundle\ModuleBundle. */
-class AuthBundle extends ModuleBundle
+class AuthBundle extends Bundle
 {
-    /** Seul l'assistant d'installation est routé : AuthBundle\Controller\AuthController double App\Controller\AuthController. */
-    public function routes(): array
+    public function getPath(): string
     {
-        return [$this->getPath().'/src/Controller/InstallationController.php'];
+        return \dirname(__DIR__);
     }
 }

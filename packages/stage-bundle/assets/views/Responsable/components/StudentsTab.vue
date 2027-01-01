@@ -841,7 +841,7 @@ const finalizeSignature = (student) => {
               <InputIcon>
                 <MagnifyingGlassIcon class="w-4 h-4 text-slate-400" />
               </InputIcon>
-              <InputText v-model="filters['global'].value" placeholder="Rechercher un étudiant, une entreprise..."
+              <InputText v-model="filters['global'].value" aria-label="Rechercher un étudiant, une entreprise" placeholder="Rechercher un étudiant, une entreprise..."
                 class="py-1.5 px-3 text-xs rounded-lg shadow-sm border border-gray-300 dark:border-gray-700 focus:outline-none focus:ring-1 focus:ring-primary-500 w-64" />
             </IconField>
           </div>
@@ -862,7 +862,7 @@ const finalizeSignature = (student) => {
             </div>
           </template>
           <template #filter="{ filterModel, filterCallback }">
-            <InputText v-model="filterModel.value" type="text" @input="filterCallback()" placeholder="Filtrer..."
+            <InputText v-model="filterModel.value" type="text" @input="filterCallback()" aria-label="Filtrer par étudiant" placeholder="Filtrer..."
               class="w-full text-xs border border-gray-300 dark:border-gray-700 rounded p-1 px-2 focus:ring-1 focus:ring-primary-500 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100" />
           </template>
         </Column>
@@ -888,7 +888,7 @@ const finalizeSignature = (student) => {
             </div>
           </template>
           <template #filter="{ filterModel, filterCallback }">
-            <InputText v-model="filterModel.value" type="text" @input="filterCallback()" placeholder="Filtrer..."
+            <InputText v-model="filterModel.value" type="text" @input="filterCallback()" aria-label="Filtrer par état placement" placeholder="Filtrer..."
               class="w-full text-xs border border-gray-300 dark:border-gray-700 rounded p-1 px-2 focus:ring-1 focus:ring-primary-500 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100" />
           </template>
         </Column>
@@ -953,7 +953,7 @@ const finalizeSignature = (student) => {
             <span v-else class="text-[10px] text-slate-400 italic">Sans stage</span>
           </template>
           <template #filter="{ filterModel, filterCallback }">
-            <InputText v-model="filterModel.value" type="text" @input="filterCallback()" placeholder="Filtrer..."
+            <InputText v-model="filterModel.value" type="text" @input="filterCallback()" aria-label="Filtrer par tuteur universitaire" placeholder="Filtrer..."
               class="w-full text-xs border border-gray-300 dark:border-gray-700 rounded p-1 px-2 focus:ring-1 focus:ring-primary-500 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100" />
           </template>
         </Column>

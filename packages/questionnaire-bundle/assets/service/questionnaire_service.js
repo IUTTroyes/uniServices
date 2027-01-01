@@ -6,3 +6,5 @@ export * from './resultats';
 export * from './referentiel';
 export * from './diffusion';
 export * from './modeles';
+export * from './restitution';
+export * from './moderation';

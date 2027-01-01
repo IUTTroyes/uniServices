@@ -5,6 +5,7 @@ namespace App\Security;
 use App\Entity\Users\Etudiant;
 use App\Entity\Users\Personnel;
 use App\Repository\Structure\StructureDepartementPersonnelRepository;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
 /**
  * Packages (applications) dont dispose une personne : source unique, utilisée par le contexte de sécurité du front
@@ -19,10 +20,22 @@ class UserPackageResolver
     private const TOUJOURS = ['auth', 'core'];
     /** Anciens noms → nom canonique (même table que le front : securityStore.hasPackage). */
     private const ALIAS = ['stages' => 'stage', 'document' => 'documents'];
+    /**
+     * Rôles qui ouvrent le module Formations, avec le responsable de parcours (« canViewAdministration » côté front).
+     * Le module n'est attribuable à personne : il suit la fonction. Il n'ouvre que la consultation, les écritures
+     * restent jugées par les voters.
+     */
+    private const ROLES_FORMATION = [...CorePermissionProvider::ROLES_ADMINISTRATION_INTRANET, 'ROLE_DIRECTEUR_ETUDES', 'ROLE_SCOLARITE', 'ROLE_NOTES_MANAGER'];
 
     public function __construct(
         private readonly StructureDepartementPersonnelRepository $affectations,
         private readonly UserEffectivePermissionService $permissions,
+        /** @var list<string> */
+        #[Autowire('%app.paquets_implicites%')]
+        private readonly array $paquetsImplicites = [],
+        /** @var list<string> */
+        #[Autowire('%app.applications_etudiant%')]
+        private readonly array $applicationsEtudiant = ['intranet'],
         private readonly ?\App\Organisation\ContexteEtablissement $contexte = null,
         private readonly ?\App\Service\Etablissement\EtablissementSettingsService $settings = null,
     ) {
@@ -32,9 +45,9 @@ class UserPackageResolver
     public function packages(Personnel|Etudiant $user): array
     {
         if ($user instanceof Etudiant) {
-            $brutes = array_map(static fn ($a) => (string) $a, $user->getApplications() ?? ['Intranet']);
+            $brutes = array_map(static fn ($a) => (string) $a, $user->getApplications() ?? []);
 
-            $packages = $this->normaliser($brutes === [] ? ['intranet'] : $brutes);
+            $packages = $this->normaliser(array_merge($brutes === [] ? $this->applicationsEtudiant : $brutes, $this->paquetsImplicites));
             $e = $this->contexte?->courant();
             return $e !== null && $this->settings !== null ? array_values(array_filter($packages, fn ($bundle) => $this->settings->bundleActif($e, $bundle))) : $packages;
         }
@@ -42,7 +55,7 @@ class UserPackageResolver
         $etablissement = $this->contexte?->courant();
         if ($this->permissions->isSuperAdmin($user)) {
             // Le super administrateur a tous les modules, même désactivés pour l'établissement ou l'installation.
-            return $this->normaliser(['auth', 'intranet', 'finance', 'helpdesk', 'parcauto', 'questionnaire', 'unifolio', 'stage', 'documents', 'message']);
+            return $this->normaliser(['auth', 'formation', 'intranet', 'finance', 'helpdesk', 'parcauto', 'questionnaire', 'unifolio', 'stage', 'documents', 'message']);
         }
         $brutes = $user->getInstancePackages();
         $assignment = $this->permissions->getActiveDepartementPersonnel($user);
@@ -55,7 +68,11 @@ class UserPackageResolver
                 }
             }
         }
-        $packages = $this->normaliser($brutes);
+        if ($this->permissions->hasAnyPermission($user, self::ROLES_FORMATION)
+            || isset($this->permissions->getScopedPermissions($user)['ROLE_RESP_PARCOURS'])) {
+            $brutes[] = 'formation';
+        }
+        $packages = $this->normaliser(array_merge($brutes, $this->paquetsImplicites));
         return $etablissement !== null && $this->settings !== null
             ? array_values(array_filter($packages, fn ($bundle) => $this->settings->bundleActif($etablissement, $bundle))) : $packages;
     }

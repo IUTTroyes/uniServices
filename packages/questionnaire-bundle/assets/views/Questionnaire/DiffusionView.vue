@@ -34,6 +34,8 @@ const personnels = ref<any[]>([]);
 const retours = ref<any[]>([]);
 const action = ref<string | null>(null);
 
+import SuiviModeration from '@/components/Resultats/SuiviModeration.vue';
+
 const ORIGINES: Record<string, { libelle: string; severite: string }> = {
   previsionnel: { libelle: 'Prévisionnel', severite: 'info' },
   edt: { libelle: 'Emploi du temps', severite: 'secondary' },
@@ -132,17 +134,24 @@ onMounted(charger);
             icon="pi pi-send"
             label="Publier"
             severity="success"
-            :disabled="!!action || etat?.etape !== 'relecture' || !etat?.validee"
+            :disabled="!!action || etat?.etape !== 'relecture' || !etat?.validee || !etat?.publieDepartements"
             @click="publier"
           />
         </div>
       </template>
     </HeaderComponent>
 
+    <div v-if="etat && etat.etape === 'relecture' && !etat.publieDepartements" class="q-callout q-callout-info text-sm" role="note">
+      <i class="pi pi-lock" aria-hidden="true" />
+      <p>La diffusion aux intervenants attend que le référent qualité publie les résultats aux départements.</p>
+    </div>
+
     <ErrorState v-if="hasError" />
     <ListSkeleton v-else-if="chargement" />
 
     <template v-else-if="etat">
+      <SuiviModeration :uuid="uuid" />
+
       <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
         <Kpi label="Étape" :value="ETAPES[etat.etape]?.libelle ?? etat.etape" icon="pi pi-flag" color="green" />
         <Kpi label="Diffusion" :value="etat.validee ? 'Validée' : 'À valider'" :description="etat.validee ? `le ${formatDate(etat.validee)}${etat.valideePar ? ' par ' + etat.valideePar : ''}` : ''" icon="pi pi-check-square" :color="etat.validee ? 'emerald' : 'amber'" />

@@ -1,7 +1,7 @@
 import { updatePreset } from '@primeuix/themes';
 import { getApplicationMeta } from '../../../../shared/utils/applicationColors';
-import { bundles } from '../bundles-registry';
-import { faviconUrl } from '../../../../shared/components/components/Brand/uniBrand';
+import { bundles } from '@bundles-registry';
+import { faviconUrl } from '@components/components/Brand/uniBrand';
 
 function applyFavicon(brand) {
   const href = faviconUrl(brand);

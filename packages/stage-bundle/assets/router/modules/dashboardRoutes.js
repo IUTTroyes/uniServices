@@ -5,6 +5,7 @@ export default [
         component: () => import('@/views/DashboardView.vue'),
         name: 'StageDashboard',
         meta: {
+            title: 'Accueil Stages',
             breadcrumb: [{ label: 'Dashboard', route: '/' }]
         },
     },

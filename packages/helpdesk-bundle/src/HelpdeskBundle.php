@@ -2,8 +2,12 @@
 
 namespace HelpdeskBundle;
 
-use App\Bundle\ModuleBundle;
+use Symfony\Component\HttpKernel\Bundle\Bundle;
 
-/** Services, entités, templates et routes : voir App\Bundle\ModuleBundle. */
-class HelpdeskBundle extends ModuleBundle
-{}
+class HelpdeskBundle extends Bundle
+{
+    public function getPath(): string
+    {
+        return \dirname(__DIR__);
+    }
+}

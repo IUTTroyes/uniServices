@@ -22,8 +22,7 @@ const intranetMenu = {
     { label: 'Agenda', icon: 'pi pi-fw pi-calendar', to: '/intranet/agenda' },
     { label: 'Trombinoscope',
       icon: 'pi pi-fw pi-users',
-      to: '/intranet/trombinoscope',
-      permission: 'isPersonnel'
+      to: '/intranet/trombinoscope'
     },
     {
       label: 'Pédagogie',

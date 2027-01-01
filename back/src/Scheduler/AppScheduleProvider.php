@@ -26,13 +26,7 @@ class AppScheduleProvider implements ScheduleProviderInterface
             foreach ($activeTasks as $task) {
                 $trigger = CronExpressionTrigger::fromSpec($task->getCronExpression());
 
-                $commandLine = $task->getCommand();
-                $args = $task->getArguments() ?? [];
-                if (!empty($args)) {
-                    $commandLine .= ' ' . implode(' ', $args);
-                }
-
-                $message = new RunCommandMessage($commandLine);
+                $message = new RunCommandMessage($task->getLigneCommande());
 
                 $schedule = $schedule->with(
                     RecurringMessage::trigger($trigger, $message)

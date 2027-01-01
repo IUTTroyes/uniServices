@@ -79,9 +79,9 @@ describe('NotificationBell', () => {
     [...document.body.querySelectorAll('button')].find((b) => b.textContent.includes('Tout marquer')).click();
     await attendre();
     expect(api.post).toHaveBeenCalledWith('/api/notifications/lues');
-    document.body.querySelector('button[aria-label="Notifications"]').click();
+    // Le panneau reste ouvert : recliquer sur la cloche le refermerait, avec un résultat dépendant de la transition.
     await attendre();
-    [...document.body.querySelectorAll('button')].find((b) => b.textContent.includes('Préférences de notification'))?.click();
+    [...document.body.querySelectorAll('button')].find((b) => b.textContent.includes('Préférences de notification')).click();
     await attendre();
     expect(router.push).toHaveBeenCalledWith('/auth/notifications');
     m.app.unmount();

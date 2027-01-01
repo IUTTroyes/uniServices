@@ -2,6 +2,7 @@
 import { computed } from 'vue';
 import {ErrorState} from "@components";
 import { hasPermission } from "@utils/permissions";
+import { estInstalle } from "@utils/distribution";
 
 // Accès : super administrateur ou administrateur d'établissement (ROLE_ETAB_ADMIN, limité par le serveur à ses établissements).
 // Restent au super administrateur les écrans communs à l'installation : configuration commune, années universitaires,
@@ -31,6 +32,7 @@ const panelMenuCommunicationItems = computed(() => isSuperAdmin.value ? [
 const panelMenuTechnicalItems = computed(() => {
   const items = [];
   if (isSuperAdmin.value) {
+    items.push({ label: 'Pilotage (services et alertes)', icon: 'pi pi-gauge', route: '/auth/configuration/pilotage' });
     items.push({ label: 'Planificateur de tâches', icon: 'pi pi-calendar', route: '/auth/configuration/scheduler' });
   }
   return items;

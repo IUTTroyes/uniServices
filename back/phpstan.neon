@@ -1,3 +1,7 @@
+# Erreurs antérieures gelées : ne pas en ajouter, retirer les entrées à mesure des corrections.
+includes:
+    - phpstan-baseline.neon
+
 parameters:
     symfony:
         containerXmlPath: var/cache/dev/App_KernelDevDebugContainer.xml

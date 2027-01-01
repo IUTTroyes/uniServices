@@ -24,8 +24,7 @@ final class ScolariteDetailsMigrator extends AbstractMigrator
         #[Autowire(service: 'doctrine.dbal.copy_connection')]
         Connection $source,
         EntityManagerInterface $entityManager,
-        // Absent (null) sans IntranetBundle : aucun garde de commission à lever.
-        private readonly ?CommissionWriteContext $resultsWriteContext = null,
+        private readonly CommissionWriteContext $resultsWriteContext,
     ) {
         parent::__construct($source, $entityManager);
     }
@@ -36,9 +35,7 @@ final class ScolariteDetailsMigrator extends AbstractMigrator
      */
     protected function flush(MigrationContext $context): void
     {
-        $this->resultsWriteContext
-            ? $this->resultsWriteContext->run(fn () => parent::flush($context))
-            : parent::flush($context);
+        $this->resultsWriteContext->run(fn () => parent::flush($context));
     }
 
     public function getName(): string

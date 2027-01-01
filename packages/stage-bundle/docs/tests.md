@@ -13,7 +13,7 @@ vendor/bin/phpunit --testsuite StageBundle
 Requêtes HTTP réelles traitées par le noyau Symfony (environnement `test`), authentifiées par un vrai jeton JWT, sur
 la base `<base>_test`. Chaque test tourne dans une transaction annulée à la fin : la base de test reste vide. Les
 rapports déposés vont dans un dossier temporaire (`STAGE_RAPPORT_DIR`), jamais dans `var/stage/rapports`.
-Sans base de test joignable, ces tests sont **ignorés** (la CI sans base reste verte).
+Sans base de test joignable, ces tests sont **ignorés**. La CI les exécute avec une base MySQL et échoue s'ils sont ignorés.
 
 Mise en place, une fois par poste :
 

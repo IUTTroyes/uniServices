@@ -70,6 +70,19 @@
         "showInPortal": true
     },
     {
+        "name": "Formations",
+        "description": "Diplômes, maquettes, compétences, étudiants et personnels",
+        "urlSlug": "formation",
+        "url": "/app/formation",
+        "shortLabel": "Formations",
+        "brand": null,
+        "primaryColor": "blue",
+        "icon": "pi pi-sitemap",
+        "aliases": [],
+        "isDefault": false,
+        "showInPortal": false
+    },
+    {
         "name": "UniTicket",
         "description": "Assistance et suivi des demandes",
         "urlSlug": "helpdesk",

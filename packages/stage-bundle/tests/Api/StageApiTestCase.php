@@ -11,6 +11,7 @@ use App\Entity\Structure\StructurePn;
 use App\Entity\Structure\StructureSemestre;
 use App\Entity\Structure\StructureTypeDiplome;
 use App\Entity\Users\Etudiant;
+use App\Entity\Personnel\PersonnelEtablissement;
 use App\Entity\Users\Personnel;
 use App\Kernel;
 use Doctrine\ORM\EntityManagerInterface;
@@ -196,6 +197,12 @@ abstract class StageApiTestCase extends TestCase
         }
         $this->em->persist($p);
         if ($departement !== null) {
+            // Une affectation de département suppose le rattachement à son établissement.
+            if ($departement->getEtablissement() !== null) {
+                $rattachement = (new PersonnelEtablissement())->setEtablissement($departement->getEtablissement());
+                $p->addEtablissementPersonnel($rattachement);
+                $this->em->persist($rattachement);
+            }
             $dp = (new StructureDepartementPersonnel())->setPersonnel($p)->setDepartement($departement)
                 ->setPermissions($permissions)->setPackages(['intranet', 'stage'])->setDefaut(true)->setAffectation(true);
             $p->addDepartementPersonnel($dp);
@@ -215,14 +222,24 @@ abstract class StageApiTestCase extends TestCase
         return $e;
     }
 
+    /** Scolarité de l'année dans le département de la période (sans effet si l'étudiant en a déjà une). */
+    protected function inscrire(Etudiant $etudiant, StagePeriode $periode): void
+    {
+        if (!$etudiant->getScolarites()->isEmpty()) {
+            return;
+        }
+        $scolarite = (new \App\Entity\Etudiant\EtudiantScolarite())->setEtudiant($etudiant)->setDepartement($periode->getDepartement())->setAnneeUniversitaire($periode->getAnneeUniversitaire());
+        $scolarite->setActif(true);
+        $etudiant->addScolarite($scolarite);
+        $this->em->persist($scolarite);
+        $inscription = (new \App\Entity\Etudiant\EtudiantScolariteSemestre())->setScolarite($scolarite)->setSemestre($periode->getSemestreProgramme());
+        $scolarite->addScolariteSemestre($inscription);
+        $this->em->persist($inscription);
+    }
+
     protected function dossier(StagePeriode $periode, Etudiant $etudiant, EtatStageEnum $etat = EtatStageEnum::AUTORISE, ?Personnel $tuteur = null): StageEtudiant
     {
-        if ($etudiant->getScolarites()->isEmpty()) {
-            $scolarite = (new \App\Entity\Etudiant\EtudiantScolarite())->setEtudiant($etudiant)->setDepartement($periode->getDepartement())->setAnneeUniversitaire($periode->getAnneeUniversitaire());
-            $scolarite->setActif(true);
-            $etudiant->addScolarite($scolarite);
-            $this->em->persist($scolarite);
-        }
+        $this->inscrire($etudiant, $periode);
         $s = (new StageEtudiant())->setStagePeriode($periode)->setEtudiant($etudiant)->setEtatStage($etat)->setTuteurUniversitaire($tuteur)
             ->setDateDebutStage(new \DateTime('2027-04-05'))->setDateFinStage(new \DateTime('2027-05-28'))->setDureeHebdomadaire(35.0);
         $this->em->persist($s);

@@ -6,8 +6,10 @@ use ApiPlatform\Doctrine\Orm\Util\QueryNameGenerator;
 use App\Entity\Users\Personnel;
 use App\Enum\CategoriePersonnelEnum;
 use App\Filter\PersonnelFilter;
+use App\Service\Enseignement\AffectationsEnseignement;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\QueryBuilder;
+use IntranetBundle\Service\Previsionnel\AffectationsPrevisionnel;
 use PHPUnit\Framework\TestCase;
 
 /** Filtres enseignant / biatss de /api/personnels combinés au filtre departement. */
@@ -16,10 +18,11 @@ final class PersonnelFilterTest extends TestCase
     /** @param array<string, mixed> $filtres */
     private function filtrer(array $filtres): QueryBuilder
     {
-        $queryBuilder = (new QueryBuilder($this->createMock(EntityManagerInterface::class)))
+        $em = $this->createMock(EntityManagerInterface::class);
+        $queryBuilder = (new QueryBuilder($em))
             ->select('o')
             ->from(Personnel::class, 'o');
-        (new PersonnelFilter())->apply($queryBuilder, new QueryNameGenerator(), Personnel::class, null, ['filters' => $filtres]);
+        (new PersonnelFilter(new AffectationsEnseignement([new AffectationsPrevisionnel($em)])))->apply($queryBuilder, new QueryNameGenerator(), Personnel::class, null, ['filters' => $filtres]);
 
         return $queryBuilder;
     }
@@ -39,7 +42,7 @@ final class PersonnelFilterTest extends TestCase
         self::assertStringContainsString('.id = :departement', $dql);
         self::assertSame(7, $this->parametre($queryBuilder, 'departement'));
         // Puis la règle du rôle calculé : catégorie Enseignant ou prévisionnel sur l'année active.
-        self::assertMatchesRegularExpression('/o\.categorie = :categorie\w* OR EXISTS \(SELECT .+\.actif = true\)/', $dql);
+        self::assertMatchesRegularExpression('/o\.categorie = :categorie\w* OR o\.id IN \(SELECT .+\.actif = true\)/', $dql);
         self::assertStringContainsString(' AND ', $dql);
     }
 

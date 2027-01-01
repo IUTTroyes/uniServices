@@ -33,6 +33,22 @@ const inviteParticipantsService = async (surveyUuid, emails, showToast = true) =
     }
 }
 
+/** Lien de réponse d'une invitation (gestionnaires) : { lien }. */
+const getLienInvitationService = async (surveyUuid, invitationId, showToast = false) => {
+    try {
+        return await apiCall(
+            api.get,
+            [`/api/questionnaires/${surveyUuid}/invitations/${invitationId}/lien`],
+            'Lien récupéré',
+            'Impossible d\'obtenir le lien de réponse',
+            showToast
+        );
+    } catch (error) {
+        console.error('Erreur dans getLienInvitationService:', error);
+        throw error;
+    }
+}
+
 const sendRemindersService = async (surveyUuid, invitations, subject, message, showToast = true) => {
     try {
         return await apiCall(
@@ -136,6 +152,7 @@ const submitInvitationService = async (token, showToast = true) => {
 export {
     getQuestionnaireInvitationsService,
     inviteParticipantsService,
+    getLienInvitationService,
     sendRemindersService,
     getMesInvitationsService,
     getInvitationService,

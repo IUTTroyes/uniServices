@@ -224,7 +224,14 @@ class StageEtudiantProcessorTest extends TestCase
     public function testCreationParLEtudiant(): void
     {
         $etu = new Etudiant();
+        $annee = new \App\Entity\Structure\StructureAnnee();
+        $semestre = (new \App\Entity\Structure\StructureSemestre())->setAnnee($annee);
+        $scolarite = new \App\Entity\Etudiant\EtudiantScolarite();
+        $scolarite->setActif(true);
+        $scolarite->addScolariteSemestre((new \App\Entity\Etudiant\EtudiantScolariteSemestre())->setSemestre($semestre));
+        $etu->addScolarite($scolarite);
         $stage = $this->stage($etu, EtatStageEnum::DEPOSE);
+        $stage->getStagePeriode()->setSemestreProgramme($semestre);
         $request = new Request(content: json_encode(['etatStage' => 'ETAT_STAGE_DEPOSE', 'etudiant' => '/api/etudiants/1']));
 
         $this->processor($etu)->process($stage, new Post(), [], ['request' => $request]);

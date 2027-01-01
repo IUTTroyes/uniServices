@@ -450,7 +450,7 @@ const getInitials = (name) => {
                       <InputIcon>
                         <MagnifyingGlassIcon class="w-4 h-4 text-slate-400" />
                       </InputIcon>
-                      <InputText v-model="filters.global.value" placeholder="Rechercher..." class="py-1.5 px-3 text-xs w-[180px] bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl focus:outline-none" />
+                      <InputText v-model="filters.global.value" aria-label="Rechercher" placeholder="Rechercher..." class="py-1.5 px-3 text-xs w-[180px] bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl focus:outline-none" />
                     </IconField>
                     
                     <!-- Filter by Period -->
@@ -569,7 +569,7 @@ const getInitials = (name) => {
                       <InputIcon>
                         <MagnifyingGlassIcon class="w-4 h-4 text-slate-400" />
                       </InputIcon>
-                      <InputText v-model="archiveFilters.global.value" placeholder="Rechercher..." class="py-1.5 px-3 text-xs w-[180px] bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl focus:outline-none" />
+                      <InputText v-model="archiveFilters.global.value" aria-label="Rechercher" placeholder="Rechercher..." class="py-1.5 px-3 text-xs w-[180px] bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl focus:outline-none" />
                     </IconField>
                     
                     <!-- Filter by Année Universitaire -->
@@ -796,7 +796,7 @@ const getInitials = (name) => {
             </div>
 
             <div class="flex flex-col gap-1.5">
-              <ValidatedInput v-model="commentsInput" name="appreciation-stage" label="Appréciations pédagogiques" type="textarea" :rows="3" placeholder="Rédigez l'appréciation globale qui figurera sur le procès-verbal de stage..." />
+              <ValidatedInput v-model="commentsInput" name="appreciation-stage" label="Appréciations pédagogiques" help-text="La note et l'appréciation sont visibles par l'étudiant dans son espace." type="textarea" :rows="3" placeholder="Rédigez l'appréciation globale qui figurera sur le procès-verbal de stage..." />
             </div>
 
             <button @click="saveGrading"

@@ -25,6 +25,15 @@
         <p class="text-xs text-gray-500 mt-1">{{ formatFileSize(document.size) }}</p>
       </div>
 
+      <!-- Aperçu : PDF et images seulement, lus depuis une copie locale au navigateur. -->
+      <div v-if="apercuPossible" class="space-y-2">
+        <button v-if="!apercu" type="button" class="w-full py-2 px-3 border border-gray-300 rounded-lg text-sm hover:bg-gray-50" @click="afficherApercu">
+          Afficher un aperçu
+        </button>
+        <img v-else-if="document.type === 'image'" :src="apercu" :alt="document.title" class="max-w-full rounded-lg border border-gray-200" />
+        <iframe v-else :src="apercu" :title="document.title" class="w-full h-96 rounded-lg border border-gray-200" />
+      </div>
+
       <!-- Quick Actions -->
       <div class="flex space-x-2">
         <button
@@ -112,7 +121,9 @@
 </template>
 
 <script setup lang="ts">
+import { computed, onBeforeUnmount, ref, watch } from 'vue';
 import Sidebar from 'primevue/sidebar';
+import { getFichierDocumentService } from '@/service/documentService';
 import type { Document } from '@types';
 import { ButtonDelete } from '@components';
 import { getFileIcon, getFileIconColor, formatFileSize, formatDate, getFileExtension } from '@/service/utils/fileUtils';
@@ -123,7 +134,28 @@ interface Props {
   categoryName?: string;
 }
 
-defineProps<Props>();
+const props = defineProps<Props>();
+
+const apercu = ref('');
+const apercuPossible = computed(() => !!(props.document as any)?.fichierDisponible && ['pdf', 'image'].includes(props.document!.type));
+
+const liberer = () => {
+  if (apercu.value) URL.revokeObjectURL(apercu.value);
+  apercu.value = '';
+};
+
+const afficherApercu = async () => {
+  try {
+    const blob = await getFichierDocumentService(props.document!.id, false);
+    // Seuls ces contenus sont affichés ; tout autre type reste un téléchargement.
+    if (blob.type === 'application/pdf' || /^image\/(png|jpeg|gif|webp)$/.test(blob.type)) apercu.value = URL.createObjectURL(blob);
+  } catch {
+    // Erreur affichée par apiCall.
+  }
+};
+
+watch(() => props.document?.id, liberer);
+onBeforeUnmount(liberer);
 
 defineEmits<{
   'update:visible': [value: boolean];

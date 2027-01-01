@@ -1,5 +1,5 @@
 <script setup>
-import ContexteSelection from '@/components/Structure/ContexteSelection.vue';
+import ContexteSelection from '@components/components/Structure/ContexteSelection.vue';
 import { onMounted, ref, computed, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { useAnneeUnivStore, useUsersStore } from '@stores'
@@ -296,7 +296,7 @@ const getBadgeSeverity = (etat) => {
           <div class="w-full sm:w-72">
             <IconField>
               <InputIcon class="pi pi-search" />
-              <InputText v-model="searchQuery" placeholder="Filtrer les enseignements..." class="w-full" />
+              <InputText v-model="searchQuery" aria-label="Filtrer les enseignements" placeholder="Filtrer les enseignements..." class="w-full" />
             </IconField>
           </div>
         </div>

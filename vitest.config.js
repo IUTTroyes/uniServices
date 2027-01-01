@@ -2,6 +2,9 @@ import { defineConfig } from 'vitest/config';
 import vue from '@vitejs/plugin-vue';
 import path from 'path';
 
+// Les dates sont affichées en heure locale : sans fuseau fixe, les instantanés diffèrent entre un poste et la CI (UTC).
+process.env.TZ = 'Europe/Paris';
+
 export default defineConfig({
   plugins: [vue()],
   resolve: {
@@ -17,6 +20,7 @@ export default defineConfig({
           return this.resolve(path.resolve(base, source), importer, { skipSelf: true });
         },
       },
+      { find: '@bundles-registry', replacement: path.resolve(__dirname, 'packages/shell/assets/bundles-registry.js') },
       { find: '@types', replacement: path.resolve(__dirname, 'shared/types') },
       { find: '@components', replacement: path.resolve(__dirname, 'shared/components') },
       { find: '@config', replacement: path.resolve(__dirname, 'shared/global-data') },

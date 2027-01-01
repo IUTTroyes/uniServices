@@ -18,4 +18,8 @@ const instancierModeleService = async (uuid, donnees) =>
 const getComparaisonService = async (uuid) =>
     apiCall(api.get, [`/api/questionnaires/${uuid}/comparaison`], '', 'Impossible de charger la comparaison', false);
 
-export { getModelesService, enregistrerModeleService, instancierModeleService, getComparaisonService };
+/** Usage de chaque modèle : { uuid: { campagnes, derniereLe } }. */
+const getUsagesModelesService = async () =>
+    apiCall(api.get, ['/api/questionnaire/modeles/usages'], '', 'Impossible de charger l\'usage des modèles', false);
+
+export { getUsagesModelesService, getModelesService, enregistrerModeleService, instancierModeleService, getComparaisonService };

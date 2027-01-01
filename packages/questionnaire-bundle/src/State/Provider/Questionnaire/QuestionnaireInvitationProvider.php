@@ -10,6 +10,7 @@ use ApiPlatform\State\Pagination\PaginatorInterface;
 use ApiPlatform\State\Pagination\TraversablePaginator;
 use ApiPlatform\State\ProviderInterface;
 use QuestionnaireBundle\Entity\Questionnaires\QuestionnaireInvitation;
+use QuestionnaireBundle\Services\Analytics\AccesReponses;
 use QuestionnaireBundle\Services\Notification\DestinataireResolver;
 
 /**
@@ -24,6 +25,7 @@ final class QuestionnaireInvitationProvider implements ProviderInterface
         private readonly CollectionProvider $collectionProvider,
         private readonly ItemProvider $itemProvider,
         private readonly DestinataireResolver $destinataires,
+        private readonly AccesReponses $acces,
     ) {
     }
 
@@ -73,6 +75,13 @@ final class QuestionnaireInvitationProvider implements ProviderInterface
 
         if ($liste === []) {
             return;
+        }
+
+        foreach ($liste as $invitation) {
+            $q = $invitation->getQuestionnaire();
+            if ($q !== null && $this->acces->sontMasquees($q)) {
+                $invitation->masquerReponses();
+            }
         }
 
         $noms = $this->destinataires->nomsParAdresses($emails);

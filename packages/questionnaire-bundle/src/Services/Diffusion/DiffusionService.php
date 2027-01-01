@@ -4,11 +4,13 @@ namespace QuestionnaireBundle\Services\Diffusion;
 
 use App\Entity\Edt\EdtEvent;
 use App\Entity\Users\Personnel;
+use App\Service\Enseignement\AffectationsEnseignement;
 use Doctrine\ORM\EntityManagerInterface;
 use QuestionnaireBundle\Entity\Questionnaires\Questionnaire;
 use QuestionnaireBundle\Entity\Questionnaires\QuestionnaireDiffusion;
 use QuestionnaireBundle\Entity\Questionnaires\QuestionnaireSectionInstance;
 use QuestionnaireBundle\Enum\QuestStatutEnum;
+use QuestionnaireBundle\Services\Moderation\ModerationService;
 use QuestionnaireBundle\Services\Notification\QuestionnaireNotifier;
 use QuestionnaireBundle\Services\QuestionnaireReglages;
 use Symfony\Component\HttpKernel\Exception\ConflictHttpException;
@@ -26,13 +28,12 @@ use Symfony\Component\HttpKernel\Exception\UnprocessableEntityHttpException;
  */
 class DiffusionService
 {
-    /** Le prévisionnel appartient au package intranet : lu seulement s'il est installé (pas de dépendance dure). */
-    private const PREVISIONNEL = 'IntranetBundle\Entity\Previsionnel\Previsionnel';
-
     public function __construct(
         private readonly EntityManagerInterface $em,
         private readonly QuestionnaireReglages $reglages,
         private readonly QuestionnaireNotifier $notifier,
+        private readonly AffectationsEnseignement $affectations,
+        private readonly ModerationService $moderation,
     ) {
     }
 
@@ -58,22 +59,12 @@ class DiffusionService
         }
         $annee = $section->getQuestionnaire()?->getAnneeUniversitaire();
 
-        if (class_exists(self::PREVISIONNEL)) {
-            $qb = $this->em->getRepository(self::PREVISIONNEL)->createQueryBuilder('p')
-                ->where('p.enseignement = :enseignement')->setParameter('enseignement', $enseignement)
-                ->andWhere('p.personnel IS NOT NULL')
-                ->orderBy('p.referent', 'DESC');
-            if ($annee !== null) {
-                $qb->andWhere('p.anneeUniversitaire = :annee')->setParameter('annee', $annee);
-            }
-            $personnels = [];
-            foreach ($qb->getQuery()->getResult() as $previsionnel) {
-                $personnel = $previsionnel->getPersonnel();
-                $personnels[$personnel->getId()] ??= [$personnel, QuestionnaireDiffusion::ORIGINE_PREVISIONNEL];
-            }
-            if ($personnels !== []) {
-                return array_values($personnels);
-            }
+        $personnels = array_map(
+            static fn (Personnel $p) => [$p, QuestionnaireDiffusion::ORIGINE_PREVISIONNEL],
+            $this->affectations->personnels($enseignement, $annee),
+        );
+        if ($personnels !== []) {
+            return $personnels;
         }
 
         $qb = $this->em->getRepository(EdtEvent::class)->createQueryBuilder('e')
@@ -165,6 +156,12 @@ class DiffusionService
         if ($q->getDiffusionValideeLe() === null) {
             throw new ConflictHttpException('Validez la liste des destinataires avant de publier les résultats.');
         }
+        if ($q->getPublieDepartementsLe() === null) {
+            throw new ConflictHttpException('Le référent qualité doit d\'abord publier les résultats aux départements.');
+        }
+        if ($this->moderation->bloquePublication($q)) {
+            throw new ConflictHttpException('Analysez les commentaires et traitez les signalements avant de publier les résultats.');
+        }
         $q->publierResultats();
         $this->em->flush();
 
@@ -176,10 +173,13 @@ class DiffusionService
     {
         $reglages = $this->reglages->pour($q->getDepartement());
         if (!$reglages['publication_auto'] || $q->resultatsPublies() || $q->getStatus() !== QuestStatutEnum::CLOSED
-            || $q->getDiffusionValideeLe() === null || $q->getClotureLe() === null) {
+            || $q->getDiffusionValideeLe() === null || $q->getClotureLe() === null || $q->getPublieDepartementsLe() === null) {
             return false;
         }
         if ($q->getClotureLe()->modify(sprintf('+%d days', $reglages['delai_relecture_jours'])) > $maintenant) {
+            return false;
+        }
+        if ($this->moderation->bloquePublication($q)) {
             return false;
         }
         $this->publier($q);

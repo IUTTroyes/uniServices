@@ -133,22 +133,12 @@ const computeModifiedData = () => {
       continue;
     }
 
-    // objets (adresses -> comparer champs individuellement)
+    // objets (adresses -> comparaison champ par champ)
     if (b && typeof b === "object") {
       if (key === "adresseEtudiante" || key === "adresseParentale") {
-        const sub = {};
-        const subKeys = new Set([...Object.keys(a || {}), ...Object.keys(b || {})]);
-        for (const sk of subKeys) {
-          const aval = (a || {})[sk];
-          const bval = (b || {})[sk];
-          // considérer null/undefined et "" comme équivalents pour éviter les faux positifs
-          const avalNorm = (aval === null || aval === undefined) ? "" : aval;
-          const bvalNorm = (bval === null || bval === undefined) ? "" : bval;
-          if (JSON.stringify(avalNorm) !== JSON.stringify(bvalNorm)) {
-            sub[sk] = bval;
-          }
-        }
-        if (Object.keys(sub).length) modified[key] = sub;
+        // null/undefined et "" sont équivalents ; l'API remplace l'adresse entière : l'envoyer complète.
+        const subKeys = new Set([...Object.keys(a || {}), ...Object.keys(b)]);
+        if ([...subKeys].some(sk => (a?.[sk] ?? "") !== (b[sk] ?? ""))) modified[key] = b;
       } else {
         // autres objets : comparaison profonde par JSON
         if (JSON.stringify(a) !== JSON.stringify(b)) modified[key] = b;
@@ -175,7 +165,6 @@ const updateEtudiantData = async () => {
   }
 
   const modifiedData = computeModifiedData();
-  console.log("modifiedData", modifiedData);
   if (!modifiedData || Object.keys(modifiedData).length === 0) {
     toast.add({
       severity: "info",

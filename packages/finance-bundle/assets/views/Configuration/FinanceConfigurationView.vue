@@ -4,9 +4,11 @@ import DataTable from 'primevue/datatable';
 import Column from 'primevue/column';
 import Button from 'primevue/button';
 import Tag from 'primevue/tag';
+import Message from 'primevue/message';
 import Dialog from 'primevue/dialog';
 import { HeaderComponent, Card, EmptyState, ListSkeleton, ErrorState, ButtonDelete, ValidatedInput, validationRules } from '@components';
 import {
+    getFinanceDroitsService,
     getFinanceTauxTvaService,
     createFinanceTauxTvaService,
     updateFinanceTauxTvaService,
@@ -22,6 +24,7 @@ import { messageErreurApi } from '@/utils/finance';
 const chargement = ref(true);
 const erreur = ref('');
 const taux = ref([]);
+const gerable = ref(false); // réservé au service financier (réponse du serveur)
 const dialogue = ref(false);
 const enregistrement = ref(false);
 const edition = ref(null); // taux en cours de modification (null : création)
@@ -34,7 +37,9 @@ async function charger() {
     erreur.value = '';
     chargement.value = true;
     try {
-        taux.value = await getFinanceTauxTvaService();
+        const [liste, droits] = await Promise.all([getFinanceTauxTvaService(), getFinanceDroitsService()]);
+        taux.value = liste;
+        gerable.value = droits.gererTauxTva;
     } catch (e) {
         erreur.value = messageErreurApi(e, 'Impossible de charger les taux de TVA.');
     } finally {
@@ -96,16 +101,20 @@ onMounted(charger);
             :back-url="{ name: 'finance_dashboard' }"
         />
 
+        <Message v-if="!chargement && !erreur && !gerable" severity="info" :closable="false">
+            Les taux de TVA sont communs à tout l'établissement : seul le service financier les modifie.
+        </Message>
+
         <ListSkeleton v-if="chargement" />
         <ErrorState v-else-if="erreur" :message="erreur" />
 
         <Card v-else title="Taux de TVA" subtitle="Seuls les taux actifs sont proposés ; le taux par défaut est présélectionné" icon="pi pi-percentage" color="emerald">
-            <template #header-actions>
+            <template v-if="gerable" #header-actions>
                 <Button label="Ajouter un taux" icon="pi pi-plus" size="small" @click="ouvrir()" />
             </template>
             <DataTable :value="taux" data-key="id" class="ui-table-compact">
                 <template #empty>
-                    <EmptyState title="Aucun taux de TVA" description="Ajoutez les taux applicables (20 %, 10 %, 5,5 %…)." icon="pi pi-percentage" compact action-label="Ajouter un taux" action-icon="pi pi-plus" @action="ouvrir()" />
+                    <EmptyState title="Aucun taux de TVA" description="Ajoutez les taux applicables (20 %, 10 %, 5,5 %…)." icon="pi pi-percentage" :compact="true" :action-label="gerable ? 'Ajouter un taux' : undefined" action-icon="pi pi-plus" @action="ouvrir()" />
                 </template>
                 <Column field="libelle" header="Libellé" />
                 <Column field="taux" header="Taux" body-class="text-right" header-class="text-right">
@@ -119,7 +128,7 @@ onMounted(charger);
                         </div>
                     </template>
                 </Column>
-                <Column header="Actions" body-class="text-right" header-class="text-right">
+                <Column v-if="gerable" header="Actions" body-class="text-right" header-class="text-right">
                     <template #body="{ data }">
                         <div class="flex justify-end gap-1">
                             <Button :label="data.actif ? 'Désactiver' : 'Activer'" severity="secondary" text size="small" @click="basculer(data)" />

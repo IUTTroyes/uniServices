@@ -309,6 +309,8 @@ importers:
 
   packages/finance-bundle: {}
 
+  packages/formation-bundle: {}
+
   packages/helpdesk-bundle: {}
 
   packages/intranet-bundle: {}

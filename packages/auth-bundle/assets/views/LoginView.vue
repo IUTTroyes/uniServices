@@ -7,11 +7,14 @@ import { tools } from '@config/uniServices.js';
 import {ValidatedInput, validationRules} from "@components";
 import UniLogo from '@components/components/Brand/UniLogo.vue';
 import { useLayout } from '@components/components/layout/composables/layout.js';
+import { useContactSupport } from '@composables/useContactSupport.js';
+import LiensLegaux from '@components/components/legal/LiensLegaux.vue';
 import { resolveLogoEtablissementUrl } from "@/utils/logo.js";
 import { useRouter } from 'vue-router';
 import { getEtatInstallationService } from '@/service/installationService';
 
 const router = useRouter();
+const { contactSupport } = useContactSupport();
 
 const { isDarkTheme } = useLayout();
 const username = ref('');
@@ -110,11 +113,11 @@ onMounted(async () => {
 <template>
   <div class="bg w-full h-screen fixed top-0 left-0 -z-10" aria-hidden="true">
   </div>
-  <div class="w-full min-h-screen flex justify-center items-center py-6 sm:py-10 p-4">
+  <main class="w-full min-h-screen flex justify-center items-center py-6 sm:py-10 p-4">
     <div class="w-full max-w-5xl flex md:flex-row flex-col shadow-lg rounded-2xl overflow-hidden border border-surface-200 dark:border-surface-700">
       <div class="bg-surface-50 dark:bg-surface-900 text-surface-900 dark:text-surface-0 p-6 lg:p-8 w-full md:w-2/5 flex flex-col gap-4">
         <div class="flex items-center w-full gap-4">
-          <Logo :logo-url="logoUrl" alt="logo de l'iut" class="w-16 rounded-lg shrink-0"/>
+          <Logo :logo-url="logoUrl" alt="Logo de l'établissement" class="w-16 rounded-lg shrink-0"/>
           <div>
             <h1 class="m-0! text-xl! font-bold flex flex-col items-start gap-2">
               <span>Bienvenue sur</span>
@@ -164,7 +167,7 @@ onMounted(async () => {
       </div>
       <div class="bg-white dark:bg-surface-950 p-6 lg:p-8 w-full md:w-3/5 flex flex-col gap-4">
         <div class="text-center mb-8">
-          <div class="text-surface-900 dark:text-surface-0 text-3xl font-bold">Connexion</div>
+          <h1 class="m-0! text-surface-900 dark:text-surface-0 text-3xl! font-bold">Connexion</h1>
           <span class="text-muted-color font-medium">Etudiants, personnels de l'Université et vacataires, connectez-vous avec l'authentification de l'Université.</span>
         </div>
         <Button label="Connexion URCA" class="w-full" as="router-link" to="/"></Button>
@@ -176,6 +179,7 @@ onMounted(async () => {
           <ValidatedInput
               v-model="username"
               name="username"
+              :input-attrs="{ autocomplete: 'username' }"
               label="Login"
               type="text"
               :rules="validationRules.required"
@@ -185,6 +189,7 @@ onMounted(async () => {
               class="pwd"
               v-model="password"
               name="password"
+              :input-attrs="{ autocomplete: 'current-password' }"
               label="Mot de passe"
               type="password"
               :feedback="false"
@@ -195,7 +200,7 @@ onMounted(async () => {
           <div class="flex flex-col justify-between gap-4">
             <ValidatedInput v-model="checked" name="rememberme1" type="checkbox" label="Se souvenir de moi" compact />
             <div class="flex justify-end items-center">
-              <router-link to="/reset-password" class="font-medium underline ml-2 text-right cursor-pointer text-surface-700 dark:text-surface-200">Mot de passe oublié ?</router-link>
+              <router-link to="/auth/reset-password" class="font-medium underline ml-2 text-right cursor-pointer text-surface-700 dark:text-surface-200">Mot de passe oublié ?</router-link>
             </div>
             <div class="w-full flex flex-col gap-2">
               <Message v-if="errorMessage" severity="error">
@@ -206,12 +211,13 @@ onMounted(async () => {
             </div>
           </div>
         </form>
-        <small class="text-muted-color">En cas de problème de connexion, contactez le support à cette adresse :
-          <a href="mailto:intranet.iut-troyes@univ-reims.fr" class="underline">intranet.iut-troyes@univ-reims.fr</a></small>
+        <small v-if="contactSupport" class="text-muted-color">En cas de problème de connexion, contactez le support à cette adresse :
+          <a :href="`mailto:${contactSupport}`" class="underline">{{ contactSupport }}</a></small>
+        <LiensLegaux class="text-sm" />
       </div>
     </div>
 
-  </div>
+  </main>
 </template>
 
 <style scoped>

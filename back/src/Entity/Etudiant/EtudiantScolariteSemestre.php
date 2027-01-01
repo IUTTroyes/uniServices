@@ -13,6 +13,7 @@ use App\Entity\Structure\StructureGroupe;
 use App\Entity\Structure\StructureSemestre;
 use App\Filter\EtudiantScolariteSemestreFilter;
 use App\Repository\EtudiantScolariteSemestreRepository;
+use App\State\Processor\EtudiantScolariteSemestre\AffectationGroupesProcessor;
 use App\State\Processor\EtudiantScolariteSemestre\SynchroSemestrePreviousProcessor;
 use App\State\Provider\EtudiantScolariteSemestre\EtudiantScolariteSemestreProvider;
 use Doctrine\Common\Collections\ArrayCollection;
@@ -46,7 +47,7 @@ use Symfony\Component\Serializer\Attribute\Groups;
             output: false,
         ),
         new GetCollection(normalizationContext: ['groups' => ['scolarite-semestre:detail', 'semestre:light', 'annee:light', 'groupe:light']]),
-        new Patch(normalizationContext: ['groups' => ['scolarite-semestre:write']], security: "is_granted('CAN_EDIT_SCOL', object)", securityPostDenormalize: "is_granted('CAN_EDIT_SCOL', object)"),
+        new Patch(normalizationContext: ['groups' => ['scolarite-semestre:write']], denormalizationContext: ['groups' => ['scolarite-semestre:write']], processor: AffectationGroupesProcessor::class, security: "is_granted('CAN_EDIT_SCOL', object)", securityPostDenormalize: "is_granted('CAN_EDIT_SCOL', object)"),
     ],
     parameters: [
         'scolarite' => new QueryParameter(filter: EtudiantScolariteSemestreFilter::class),
@@ -76,13 +77,6 @@ class EtudiantScolariteSemestre
     #[ORM\Column(type: Types::JSON, nullable: true)]
     #[Groups(['scolarite-semestre:detail', 'etudiant:read', 'scolarite:light', 'scolarite:user'])]
     private ?array $legacyContext = null;
-
-    /**
-     * @var Collection<int, \IntranetBundle\Entity\Etudiant\EtudiantAbsence>
-     */
-    // Relation inverse déclarée par IntranetBundle (Doctrine\AssociationsNoyauListener) quand le module est actif.
-    #[Groups(['scolarite-semestre:absence'])]
-    private ?Collection $absence = null;
 
     /**
      * @var Collection<int, EtudiantNote>
@@ -124,7 +118,6 @@ class EtudiantScolariteSemestre
 
     public function __construct()
     {
-        $this->absence = new ArrayCollection();
         $this->note = new ArrayCollection();
         $this->groupes = new ArrayCollection();
     }
@@ -154,32 +147,6 @@ class EtudiantScolariteSemestre
     public function setLegacyContext(?array $legacyContext): static
     {
         $this->legacyContext = $legacyContext;
-
-        return $this;
-    }
-
-    public function getAbsence(): Collection
-    {
-        return $this->absence ??= new ArrayCollection();
-    }
-
-    public function addAbsence(\IntranetBundle\Entity\Etudiant\EtudiantAbsence $absence): static
-    {
-        if (!$this->getAbsence()->contains($absence)) {
-            $this->getAbsence()->add($absence);
-            $absence->setScolariteSemestre($this);
-        }
-
-        return $this;
-    }
-
-    public function removeAbsence(\IntranetBundle\Entity\Etudiant\EtudiantAbsence $absence): static
-    {
-        if ($this->getAbsence()->removeElement($absence)) {
-            if ($absence->getScolariteSemestre() === $this) {
-                $absence->setScolariteSemestre(null);
-            }
-        }
 
         return $this;
     }

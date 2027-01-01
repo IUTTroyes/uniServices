@@ -117,6 +117,8 @@ Pour une liste de rôles attribués et une liste de modules :
 
 `EtablissementSettingsService::bundleActif()` : `auth` et `core` sont toujours actifs ; un module désactivé dans `InstanceConfiguration` l'est partout ; sinon la valeur explicite de `Etablissement.bundles` s'applique ; à défaut, un module pédagogique n'est actif que dans un établissement pédagogique. Indépendamment des droits, `ContexteEtablissementListener` refuse toute route d'un module désactivé pour l'établissement courant (« Application désactivée pour cet établissement »). Le super administrateur accède à tous les modules, même désactivés pour l'établissement ou pour toute l'installation : `UserPackageResolver` les lui donne tous et le listener ne le limite pas (décision du 17/12/2026). Côté front, chaque route d'un module porte son package (`packages/shell/assets/router/index.js`) et le garde refuse à un personnel un module absent de ses packages ; la topbar et le Portail n'affichent que ces packages.
 
+**Module Formations (`formation`).** Il ne s'attribue à personne : `UserPackageResolver` le donne au super administrateur et aux fonctions qui consultent les formations (`ROLE_ADMIN_DEPARTEMENT` et qui en hérite, `ROLE_ASSISTANT`, `ROLE_INTRANET_ADMIN`, `ROLE_DIRECTEUR_ETUDES`, `ROLE_NOTES_MANAGER`, `ROLE_SCOLARITE`, responsable de parcours avec un diplôme), dans le contexte courant. Il n'ouvre que la consultation : les écritures restent jugées par les voters.
+
 ### 3.3 Contexte de la requête : établissement et département actifs
 
 | Élément | Source | Contrôle |

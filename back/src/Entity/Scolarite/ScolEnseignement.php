@@ -12,7 +12,6 @@ use ApiPlatform\Metadata\Post;
 use App\Entity\Apc\ApcApprentissageCritique;
 use App\Entity\Edt\EdtEvent;
 use App\Entity\Structure\StructureDiplome;
-use IntranetBundle\Entity\Previsionnel\Previsionnel;
 use App\Entity\Traits\ApogeeTrait;
 use App\Entity\Traits\OldIdTrait;
 use App\Enum\TypeEnseignementEnum;
@@ -28,7 +27,7 @@ use Symfony\Component\Serializer\Attribute\Groups;
 #[ORM\Entity(repositoryClass: ScolEnseignementRepository::class)]
 #[ApiResource(
     operations: [
-        new Get(normalizationContext: ['groups' => ['enseignement:detail', 'enseignement_ue:read']]),
+        new Get(normalizationContext: ['groups' => ['enseignement:detail', 'enseignement_ue:read', 'enseignement:fiche']]),
         new GetCollection(normalizationContext: ['groups' => ['enseignement:detail']]),
         new GetCollection(
             normalizationContext: ['groups' => ['enseignement:dashboard']],
@@ -150,7 +149,6 @@ class ScolEnseignement
     #[Groups(['enseignement:detail'])]
     private Collection $apprentissageCritique;
 
-
     /**
      * @var Collection<int, ScolEvaluation>
      */
@@ -171,13 +169,6 @@ class ScolEnseignement
     #[Groups(['enseignement:detail'])]
     private Collection $enseignementUes;
 
-    /**
-     * @var Collection<int, Previsionnel>
-     */
-    // Relation inverse déclarée par IntranetBundle (Doctrine\AssociationsNoyauListener) quand le module est actif.
-    #[Groups(['enseignement:detail', 'edt_event:read:agenda'])]
-    private ?Collection $previsionnels = null;
-
     public function __construct()
     {
         $this->enfants = new ArrayCollection();
@@ -185,7 +176,6 @@ class ScolEnseignement
         $this->evaluations = new ArrayCollection();
         $this->edtEvents = new ArrayCollection();
         $this->enseignementUes = new ArrayCollection();
-        $this->previsionnels = new ArrayCollection();
     }
 
     public function getId(): ?int
@@ -471,7 +461,6 @@ class ScolEnseignement
         return $this;
     }
 
-
     /**
      * @return Collection<int, ScolEvaluation>
      */
@@ -563,36 +552,6 @@ class ScolEnseignement
     }
 
     /**
-     * @return Collection<int, Previsionnel>
-     */
-    public function getPrevisionnels(): Collection
-    {
-        return $this->previsionnels ??= new ArrayCollection();
-    }
-
-    public function addPrevisionnel(Previsionnel $previsionnel): static
-    {
-        if (!$this->getPrevisionnels()->contains($previsionnel)) {
-            $this->getPrevisionnels()->add($previsionnel);
-            $previsionnel->setEnseignement($this);
-        }
-
-        return $this;
-    }
-
-    public function removePrevisionnel(Previsionnel $previsionnel): static
-    {
-        if ($this->getPrevisionnels()->removeElement($previsionnel)) {
-            // set the owning side to null (unless already changed)
-            if ($previsionnel->getEnseignement() === $this) {
-                $previsionnel->setEnseignement(null);
-            }
-        }
-
-        return $this;
-    }
-
-    /**
      * @return Collection<int, ScolEnseignement>
      */
     public function getEnfants(): Collection
@@ -642,6 +601,23 @@ class ScolEnseignement
         return null;
     }
 
+    /** @return list<string> semestres où l'enseignement figure, pour sa fiche (pas pour les collections) */
+    #[Groups(['enseignement:fiche'])]
+    public function getSemestresLibelles(): array
+    {
+        $libelles = [];
+        foreach ($this->enseignementUes as $lien) {
+            $libelle = $lien->getUe()?->getSemestre()?->getLibelle();
+            if ($libelle !== null) {
+                $libelles[$libelle] = true;
+            }
+        }
+        $libelles = array_map(strval(...), array_keys($libelles));
+        natsort($libelles);
+
+        return array_values($libelles);
+    }
+
     #[Groups(['enseignement:dashboard'])]
     public function getSemestre()
     {
@@ -656,5 +632,4 @@ class ScolEnseignement
     {
         return $this->getSemestre()?->getAnnee()?->getId();
     }
-
 }

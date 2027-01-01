@@ -6,12 +6,16 @@ on:
     paths:
       - 'back/**'
       - 'packages/**'
+      - 'tests/**'
+      - 'phpunit.xml.dist'
       - '.github/workflows/CI-back.yml'
   pull_request:
     branches: [main]
     paths:
       - 'back/**'
       - 'packages/**'
+      - 'tests/**'
+      - 'phpunit.xml.dist'
       - '.github/workflows/CI-back.yml'
 
 permissions:
@@ -49,3 +53,86 @@ jobs:
 
       - name: Run backend quality checks
         run: make composer-validate lint-container doctrine-validate phpstan
+
+  # Job distinct : l'isolation des packages reste visible même si les autres contrôles échouent.
+  # Aucun serveur de base de données n'est nécessaire.
+  architecture:
+    name: Isolation et distributions
+    runs-on: ubuntu-latest
+    env:
+      DATABASE_URL: 'mysql://ci:ci@127.0.0.1:3306/ci?serverVersion=8.0.32'
+      DATABASE_URL_ORIGINAL: 'mysql://ci:ci@127.0.0.1:3306/ci?serverVersion=8.0.32'
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v5
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: mbstring, intl, pdo_mysql, iconv, simplexml, gd
+          coverage: none
+          tools: composer:v2
+
+      - name: Installer les dépendances
+        run: |
+          composer install --no-progress --no-interaction --prefer-dist --no-scripts
+          composer install --no-progress --no-interaction --prefer-dist --no-scripts --working-dir=back
+
+      - name: Vérifier l'architecture
+        run: vendor/bin/phpunit tests/Architecture
+
+  # Suite PHPUnit complète : les tests d'API ont besoin d'une base, sans laquelle ils sont ignorés.
+  phpunit:
+    name: Tests PHP avec base
+    runs-on: ubuntu-latest
+    env:
+      APP_ENV: test
+      # En environnement « test », Doctrine ajoute le suffixe « _test » au nom de la base.
+      DATABASE_URL: 'mysql://root:ci@127.0.0.1:3306/uniservices?serverVersion=8.0.32&charset=utf8mb4'
+      DATABASE_URL_ORIGINAL: 'mysql://root:ci@127.0.0.1:3306/uniservices?serverVersion=8.0.32&charset=utf8mb4'
+      MAILER_DSN: 'null://null'
+
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: ci
+          MYSQL_DATABASE: uniservices_test
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -pci"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=20
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v5
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: mbstring, intl, pdo_mysql, iconv, simplexml, gd, zip
+          coverage: none
+          tools: composer:v2
+
+      - name: Installer les dépendances
+        run: |
+          composer install --no-progress --no-interaction --prefer-dist --no-scripts
+          composer install --no-progress --no-interaction --prefer-dist --no-scripts --working-dir=back
+
+      - name: Générer les clés JWT
+        run: |
+          rm -f back/config/jwt
+          php back/bin/console lexik:jwt:generate-keypair --no-interaction
+
+      - name: Créer le schéma de test
+        run: php back/bin/console doctrine:schema:create
+
+      # Un test ignoré (base injoignable) doit faire échouer le job.
+      - name: Lancer les tests
+        run: vendor/bin/phpunit --fail-on-skipped

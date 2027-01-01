@@ -70,14 +70,7 @@ class ScolEvaluationInitProcessor implements ProcessorInterface
         }
 
         // Récupération des groupes du semestre pour le type choisi
-        $groupes = $this->groupeRepository->createQueryBuilder('g')
-            ->join('g.semestres', 's')
-            ->andWhere('s.id = :semestreId')
-            ->andWhere('g.type = :type')
-            ->setParameter('semestreId', $semestre->getId())
-            ->setParameter('type', $typeGroupe)
-            ->getQuery()
-            ->getResult();
+        $groupes = $this->groupeRepository->findBySemestreEtType($semestre, $typeGroupe);
 
         // Construire l'ensemble des scolarités semestre cibles (unique)
         $targets = [];
@@ -133,11 +126,8 @@ class ScolEvaluationInitProcessor implements ProcessorInterface
         if ($total > 0 && $completed >= $total) {
             $etat = EtatEvaluationEnum::ETAT_COMPLETEE;
         } else {
-            $today = new \DateTimeImmutable('today');
-            $evaluationDate = \DateTimeImmutable::createFromInterface($data->getDate());
-            $etat = $evaluationDate < $today
-                ? EtatEvaluationEnum::ETAT_TERMINEE
-                : EtatEvaluationEnum::ETAT_PLANIFIEE;
+            // Une évaluation passée mais incomplète reste planifiée : la saisie des notes la fera passer à « complétée ».
+            $etat = EtatEvaluationEnum::ETAT_PLANIFIEE;
         }
         $data->setEtat($etat);
         $this->em->flush();

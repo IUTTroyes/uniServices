@@ -53,7 +53,8 @@ class EdtVoter extends Voter
     ];
 
     public function __construct(
-        private readonly UserEffectivePermissionService $effectivePermissionService
+        private readonly UserEffectivePermissionService $effectivePermissionService,
+        private readonly \App\Service\Enseignement\AffectationsEnseignement $affectations = new \App\Service\Enseignement\AffectationsEnseignement(),
     ) {}
 
     public function supportsAttribute(string $attribute): bool
@@ -227,7 +228,7 @@ class EdtVoter extends Voter
     private function progressionPermission(mixed $subject, Personnel|Etudiant $user, array $roles): bool
     {
         if (!$user instanceof Personnel || !$subject instanceof \App\Entity\Edt\EdtProgression) return false;
-        $teaching = $subject->getPrevisionnel()?->getEnseignement();
+        $teaching = $this->affectations->enseignementDeProgression($subject);
         return $teaching !== null && $this->effectivePermissionService->hasAnyPermissionForTeaching($user, $teaching, $roles);
     }
 }

@@ -27,6 +27,7 @@ Les conventions détaillées restent dans `ruleset.md` et le styleguide existant
 | `uniservices-revue-code` | Relire les changements locaux sans les modifier |
 | `uniservices-migration-doctrine` | Préparer une migration et sa reprise, sans application implicite |
 | `uniservices-responsive` | Adapter et vérifier un écran sur plusieurs largeurs |
+| `uniservices-audit-rgaa` | Auditer l'accessibilité selon le RGAA 4.1.2 et produire la grille |
 | `uniservices-donnees-test` | Préparer des données fictives isolées et des scénarios de refus |
 | `uniservices-verification-deploiement` | Vérifier les prérequis, builds et risques sans déployer |
 

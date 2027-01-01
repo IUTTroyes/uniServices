@@ -6,9 +6,10 @@ import {
   ExclamationCircleIcon,
   ArrowRightIcon,
   CheckIcon,
-  ChartBarIcon
+  ChartBarIcon,
+  ChatBubbleLeftRightIcon
 } from '@heroicons/vue/24/outline';
-import { getMesInvitationsService, getMesResultatsService } from '@/service/questionnaire_service';
+import { getMesInvitationsService, getMesResultatsService, getMesRestitutionsService } from '@/service/questionnaire_service';
 import { EmptyState, ErrorState, ListSkeleton } from '@components';
 import { hasPermission } from '@utils/permissions';
 import { formatDate } from '@/utils/date';
@@ -18,11 +19,22 @@ const hasError = ref(false);
 const studentPendingSurveys = ref<any[]>([]);
 const studentCompletedSurveys = ref<any[]>([]);
 const publishedAnalytics = ref<any[]>([]);
+const restitutions = ref<any[]>([]);
 const estPersonnel = computed(() => hasPermission('isPersonnel'));
 
 onMounted(() => {
   loadData();
+  loadRestitutions();
 });
+
+// Chargé à part : un échec ne doit pas masquer les questionnaires à remplir.
+async function loadRestitutions() {
+  try {
+    restitutions.value = (await getMesRestitutionsService()) || [];
+  } catch (error) {
+    restitutions.value = [];
+  }
+}
 
 async function loadData() {
   isLoading.value = true;
@@ -146,6 +158,24 @@ async function loadData() {
             </div>
           </div>
         </div>
+      </div>
+
+      <!-- Retours publiés par les équipes aux personnes invitées -->
+      <div v-if="restitutions.length" class="lg:col-span-3 space-y-4">
+        <h3 class="text-xl font-bold text-gray-800 dark:text-white flex items-center gap-2">
+          <ChatBubbleLeftRightIcon class="w-5 h-5 text-emerald-500" />
+          Vous avez dit, nous avons fait
+        </h3>
+        <article v-for="r in restitutions" :key="r.uuid" class="card p-5 space-y-3">
+          <div>
+            <h4 class="font-bold text-gray-900 dark:text-white">{{ r.title }}</h4>
+            <p class="text-sm text-gray-500 dark:text-gray-400">Publié le {{ formatDate(r.publieLe) }}</p>
+          </div>
+          <div v-for="(point, i) in r.points" :key="i" class="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
+            <p class="p-3 rounded-lg bg-gray-50 dark:bg-gray-900/50 whitespace-pre-line"><strong class="block">Vous avez dit</strong>{{ point.dit }}</p>
+            <p class="p-3 rounded-lg bg-emerald-50 dark:bg-emerald-950/30 whitespace-pre-line"><strong class="block">Nous avons fait</strong>{{ point.fait }}</p>
+          </div>
+        </article>
       </div>
 
       <!-- Mes résultats : questionnaires dont les résultats sont publiés pour moi (diffusion ciblée) -->

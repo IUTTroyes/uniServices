@@ -39,7 +39,7 @@ export default {
       path: '/auth/login',
       name: 'login',
       component: LoginView,
-      meta: { public: true }
+      meta: { public: true, title: 'Connexion' }
     },
     {
       // Première installation : le serveur ne l'accepte que sur une instance sans utilisateur, avec le jeton INSTALL_TOKEN.

@@ -204,6 +204,7 @@ const mapStudentStageData = (matchedStage, respName) => {
     statusHeaderLabel,
     statusBadgeSeverity,
     reportUploaded: !!matchedStage.reportUploaded,
+    reportDeadline: matchedStage.rapportDateLimite || null,
     reportName: matchedStage.reportName || '',
     motifRefus: matchedStage.motifRefus || '',
     avenants: matchedStage.avenants || [],
@@ -958,7 +959,7 @@ const openOfferModal = (offer) => {
 
                     <div class="mt-4 pt-4 border-t border-slate-100 dark:border-slate-700/50 flex flex-wrap justify-between items-center gap-3">
                       <span class="text-xs text-slate-400 font-medium">
-                        {{ period.stage.etatStage === 'ETAT_STAGE_CONVENTION_RECUE' ? 'Votre convention est définitivement enregistrée.' : 'Vous pouvez consulter ou corriger votre demande tant qu\'elle n\'est pas définitivement signée.' }}
+                        {{ period.stage.etatStage === 'ETAT_STAGE_CONVENTION_RECUE' ? 'Votre convention est définitivement enregistrée.' : ['ETAT_STAGE_VALIDE', 'ETAT_STAGE_CONVENTION_IMPRIMEE', 'ETAT_STAGE_CONVENTION_ENVOYEE'].includes(period.stage.etatStage) ? 'Toute modification renverra votre demande en validation.' : 'Vous pouvez consulter ou corriger votre demande tant qu\'elle n\'est pas définitivement signée.' }}
                       </span>
                       <div class="flex items-center gap-2">
                         <a 

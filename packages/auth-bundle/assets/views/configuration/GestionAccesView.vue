@@ -350,7 +350,7 @@ watchChanges(async() => {
             <span class="font-bold text-surface-900 dark:text-surface-100">{{ data.nom }}</span>
           </template>
           <template #filter="{ filterModel, filterCallback }">
-            <InputText size="small" v-model="filterModel.value" type="text" @input="filterCallback()" placeholder="Filtrer par nom"/>
+            <InputText size="small" v-model="filterModel.value" type="text" @input="filterCallback()" aria-label="Filtrer par nom" placeholder="Filtrer par nom"/>
           </template>
         </Column>
         <Column field="prenom" :showFilterMenu="false" header="Prénom" :sortable="true" style="min-width: 9rem">
@@ -358,7 +358,7 @@ watchChanges(async() => {
             <span>{{ data.prenom }}</span>
           </template>
           <template #filter="{ filterModel, filterCallback }">
-            <InputText size="small" v-model="filterModel.value" type="text" @input="filterCallback()" placeholder="Filtrer par prénom"/>
+            <InputText size="small" v-model="filterModel.value" type="text" @input="filterCallback()" aria-label="Filtrer par prénom" placeholder="Filtrer par prénom"/>
           </template>
         </Column>
         <Column field="username" :showFilterMenu="false" header="Login" :sortable="true" style="min-width: 9rem">
@@ -368,7 +368,7 @@ watchChanges(async() => {
             </span>
           </template>
           <template #filter="{ filterModel, filterCallback }">
-            <InputText size="small" v-model="filterModel.value" type="text" @input="filterCallback()" placeholder="Filtrer par login"/>
+            <InputText size="small" v-model="filterModel.value" type="text" @input="filterCallback()" aria-label="Filtrer par login" placeholder="Filtrer par login"/>
           </template>
         </Column>
         <Column field="numeroHarpege" :showFilterMenu="false" header="ID RH" :sortable="true" style="min-width: 8rem">
@@ -378,7 +378,7 @@ watchChanges(async() => {
             </span>
           </template>
           <template #filter="{ filterModel, filterCallback }">
-            <InputText size="small" v-model="filterModel.value" type="text" @input="filterCallback()" placeholder="Filtrer par ID RH"/>
+            <InputText size="small" v-model="filterModel.value" type="text" @input="filterCallback()" aria-label="Filtrer par ID RH" placeholder="Filtrer par ID RH"/>
           </template>
         </Column>
         <Column header="Départements autorisés" style="min-width: 16rem">

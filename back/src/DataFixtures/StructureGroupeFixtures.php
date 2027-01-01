@@ -35,7 +35,7 @@ class StructureGroupeFixtures extends Fixture implements OrderedFixtureInterface
     public function load(ObjectManager $manager): void
     {
         $s1 = $this->getReference('semestre-s1-2024', StructureSemestre::class);
-        $anneeU = $this->structureAnneeUniversitaireRepository->findOneBy(['libelle' => '2024/2025']);
+        $anneeU = $this->structureAnneeUniversitaireRepository->findOneBy(['libelle' => '2024-2025']);
         $departement = $this->structureDepartementRepository->findOneBy(['libelle' => 'MMI']);
 
         if ($s1 === null) {

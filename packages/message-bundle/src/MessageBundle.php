@@ -2,11 +2,13 @@
 
 namespace MessageBundle;
 
-use App\Bundle\ModuleBundle;
+use Symfony\Component\HttpKernel\Bundle\Bundle;
 
-/** Services, entités, templates et routes : voir App\Bundle\ModuleBundle. */
-class MessageBundle extends ModuleBundle
+class MessageBundle extends Bundle
 {
-    /** Templates appelés sans espace de noms (ex. emails/…). */
-    protected bool $templatesGlobaux = true;
+    public function getPath(): string
+    {
+        return \dirname(__DIR__);
+    }
 }
+

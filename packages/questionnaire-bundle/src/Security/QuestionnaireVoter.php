@@ -85,7 +85,6 @@ class QuestionnaireVoter extends Voter
 
     public function __construct(
         private readonly UserEffectivePermissionService $effectivePermissionService,
-        private readonly ?\App\Security\DepartmentPermissionChecker $departements = null,
     ) {}
 
     /**
@@ -189,20 +188,20 @@ class QuestionnaireVoter extends Voter
 
     // ========== Questionnaire ==========
 
+    /**
+     * Consultation réservée aux personnels : un étudiant ne lit ni la fiche, ni la structure, ni les résultats d'un
+     * questionnaire. Il répond par le jeton de son invitation et les liste par « mes-invitations ».
+     */
     private function canViewQuestionnaire(mixed $subject, Personnel|Etudiant $user): bool
     {
-        if (!$subject instanceof Questionnaire) return false;
-        if ($user instanceof Personnel) {
-            return QuestionnaireAccess::memePersonne($subject->getAuthor(), $user)
-                || $this->hasQuestionnairePermission($user, $subject, self::ROLES_RESULTATS)
-                // Référent qualité du département (réglages) : consultation et résultats, sans gestion.
-                || ($user->getId() !== null && QuestionnaireReglages::responsableQualiteId($subject->getDepartement()) === $user->getId())
-                // Modèle d'établissement : bibliothèque commune, consultable et réutilisable par tout gestionnaire.
-                || ($subject->isEstModele() && $subject->getDepartement() === null && $this->gestionnaireQuelquePart($user));
-        }
-        if ($subject->getId() === null && $subject->getDepartement() === null) return true;
-        $department = $this->departements?->getStudentDepartment($user);
-        return $department !== null && $subject->getDepartement()?->getId() === $department->getId();
+        if (!$subject instanceof Questionnaire || !$user instanceof Personnel) return false;
+
+        return QuestionnaireAccess::memePersonne($subject->getAuthor(), $user)
+            || $this->hasQuestionnairePermission($user, $subject, self::ROLES_RESULTATS)
+            // Référent qualité du département (réglages) : consultation et résultats, sans gestion.
+            || ($user->getId() !== null && QuestionnaireReglages::responsableQualiteId($subject->getDepartement()) === $user->getId())
+            // Modèle d'établissement : bibliothèque commune, consultable et réutilisable par tout gestionnaire.
+            || ($subject->isEstModele() && $subject->getDepartement() === null && $this->gestionnaireQuelquePart($user));
     }
 
     private function canEditQuestionnaire(Personnel|Etudiant $user, mixed $subject = null): bool

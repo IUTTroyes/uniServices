@@ -11,11 +11,15 @@
     <testsuites>
         <testsuite name="Core">
             <directory>tests/AnneeUniversitaire</directory>
+            <directory>tests/Evaluation</directory>
             <directory>tests/Filter</directory>
             <directory>tests/Notification</directory>
             <directory>tests/Email</directory>
             <directory>tests/Security</directory>
+            <directory>tests/Architecture</directory>
+            <directory>tests/Referentiel</directory>
             <directory>tests/Migration</directory>
+            <directory>tests/Pilotage</directory>
         </testsuite>
         <testsuite name="MessageBundle">
             <directory>packages/message-bundle/tests</directory>

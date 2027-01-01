@@ -91,7 +91,10 @@ final class QuestionnaireReglagesApiTest extends QuestionnaireApiTestCase
         $gestionnaire = $this->personnel($a, ['ROLE_QUESTIONNAIRE_MANAGER']);
         $q = $this->questionnaire($a, null, true);
         $q->setOpt(['seuilMinReponses' => 2]);
-        [$un, $deux] = $this->publier($q, $gestionnaire, ['un@exemple.test', 'deux@exemple.test']);
+        $referent = $this->personnel($a);
+        $this->enregistrer();
+        $this->regler($a, ['responsable_qualite' => $referent->getId()]);
+        [$un, $deux, $trois] = $this->publier($q, $gestionnaire, ['un@exemple.test', 'deux@exemple.test', 'trois@exemple.test']);
         $analytics = '/api/questionnaires/'.$q->getUuidString().'/analytics';
 
         $this->repondre($q, $un, 'A');
@@ -101,10 +104,34 @@ final class QuestionnaireReglagesApiTest extends QuestionnaireApiTestCase
         self::assertStatut(409, $this->requete('GET', '/api/questionnaires/'.$q->getUuidString().'/export-excel', $gestionnaire));
         self::assertStatut(409, $this->requete('PATCH', '/api/questionnaires/'.$q->getUuidString(), $gestionnaire, ['opt' => ['seuilMinReponses' => 0]]), 'Seuil figé après publication.');
 
-        $this->repondre($q, $deux, 'B');
+        // Seuil atteint (3 au minimum, même réglé à 2), mais questionnaire ouvert : rien avant la clôture.
+        $this->repondre($q, $deux, 'C');
+        $this->repondre($q, $trois, 'B');
         $stats = $this->json($this->requete('GET', $analytics, $gestionnaire));
+        self::assertTrue($stats['attenteCloture']);
+        self::assertSame([], $stats['sections']);
+        self::assertNotSame([], $this->json($this->requete('GET', $analytics, $referent))['sections'], 'Référent qualité.');
+        $invitation = $this->json($this->requete('GET', '/api/questionnaires/'.$q->getUuidString().'/invitations', $gestionnaire));
+        self::assertStringNotContainsString('submittedAt":"', json_encode($invitation));
+
+        self::assertStatut(200, $this->requete('POST', '/api/questionnaires/'.$q->getUuidString().'/cloture', $gestionnaire));
+
+        // Clôturé mais non publié aux départements : réservé au référent qualité, qui seul peut publier.
+        $publication = '/api/questionnaires/'.$q->getUuidString().'/publication-departements';
+        $stats = $this->json($this->requete('GET', $analytics, $gestionnaire));
+        self::assertTrue($stats['attentePublication']);
+        self::assertSame([], $stats['sections']);
+        self::assertStatut(409, $this->requete('GET', '/api/questionnaires/'.$q->getUuidString().'/export-excel', $gestionnaire));
+        self::assertNotSame([], $this->json($this->requete('GET', $analytics, $referent))['sections']);
+        self::assertStatut(403, $this->requete('PUT', $publication, $gestionnaire, ['publie' => true]));
+        self::assertStatut(200, $this->requete('PUT', $publication, $referent, ['publie' => true]));
+        $stats = $this->json($this->requete('GET', $analytics, $gestionnaire));
+        self::assertSame(['A', 'B', 'C'], $stats['sections'][0]['questions'][0]['stats']['samples'], 'Ordre d\'arrivée non conservé.');
         self::assertTrue($stats['seuilAtteint']);
         self::assertNotSame([], $stats['sections']);
+
+        self::assertStatut(200, $this->requete('PUT', $publication, $referent, ['publie' => false]));
+        self::assertSame([], $this->json($this->requete('GET', $analytics, $gestionnaire))['sections'], 'Dépublié.');
     }
 
     public function testClotureManuelleQuandLaClotureAutomatiqueEstDesactivee(): void
