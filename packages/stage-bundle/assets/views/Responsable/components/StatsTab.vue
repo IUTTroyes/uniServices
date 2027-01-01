@@ -1,5 +1,7 @@
 <script setup>
+import { computed } from 'vue';
 import { Card } from '@components';
+import { useTauxGratification } from '../../../composables/useTauxGratification';
 import { ChartPieIcon, CurrencyEuroIcon } from '@heroicons/vue/24/outline';
 
 const props = defineProps({
@@ -12,6 +14,9 @@ const props = defineProps({
     required: true
   }
 });
+
+const { taux } = useTauxGratification();
+const tauxAffiche = computed(() => taux.value.toFixed(2));
 </script>
 
 <template>
@@ -93,7 +98,7 @@ const props = defineProps({
           <div>
             <div class="flex justify-between text-xs mb-1 font-bold">
               <span class="text-slate-600 dark:text-slate-300">Minimum légal obligatoire</span>
-              <span class="text-slate-400">4.35 €/h</span>
+              <span class="text-slate-400">{{ tauxAffiche }} €/h</span>
             </div>
             <div class="w-full bg-slate-100 dark:bg-slate-700 h-2 rounded-full overflow-hidden">
               <div class="bg-slate-400 h-full rounded-full" style="width: 63.9%"></div>
