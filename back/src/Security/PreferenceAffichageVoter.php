@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Security;
 
 use App\Entity\PreferenceAffichage;
+use App\Entity\Users\Etudiant;
+use App\Entity\Users\Personnel;
 use Symfony\Component\Security\Core\Authentication\Token\TokenInterface;
 use Symfony\Component\Security\Core\Authorization\Voter\Vote;
 use Symfony\Component\Security\Core\Authorization\Voter\Voter;
@@ -24,7 +26,7 @@ final class PreferenceAffichageVoter extends Voter
         $user = $token->getUser();
         $proprietaire = $subject->getProprietaire();
 
-        return $user !== null && $proprietaire !== null
+        return ($user instanceof Personnel || $user instanceof Etudiant) && $proprietaire !== null
             && $proprietaire::class === $user::class
             && $proprietaire->getId() === $user->getId();
     }
