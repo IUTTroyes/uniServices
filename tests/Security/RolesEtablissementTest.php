@@ -261,16 +261,17 @@ final class RolesEtablissementTest extends TestCase
         self::assertFalse($this->accorde($voter, $this->affecte('ROLE_RELAI_COMM'), StructureVoter::CAN_MANAGE_DEPARTEMENT_ACTUALITE, $actualite($this->deptA)));
     }
 
-    public function testDonneesSensiblesDeLEtudiantReserveesAScolariteEtAdministrationIntranet(): void
+    public function testDonneesSensiblesDeLEtudiantReserveesAuxResponsables(): void
     {
         $etudiant = fn (StructureDepartement $d) => (new Etudiant())->addScolarite($this->scolarite($d));
         $sensible = fn (Personnel|Etudiant $user, Etudiant $sujet) => $this->post->vote(new UsernamePasswordToken($user, 'main', []), $sujet, [PostVoter::CAN_VIEW_ETUDIANT_SENSIBLE]) === VoterInterface::ACCESS_GRANTED;
 
-        // La liste reste ouverte à tout le personnel, pas les données sensibles (décision du 16/12/2026).
+        // La liste reste ouverte à tout le personnel, pas les données sensibles (décision du 01/01/2027).
         $sansRole = new Personnel();
         self::assertTrue($this->accorde($this->post, $sansRole, PostVoter::CAN_VIEW_ETUDIANT, $etudiant($this->deptA)));
         self::assertFalse($sensible($sansRole, $etudiant($this->deptA)));
-        self::assertFalse($sensible($this->affecte('ROLE_DIRECTEUR_ETUDES'), $etudiant($this->deptA)));
+        self::assertTrue($sensible($this->affecte('ROLE_DIRECTEUR_ETUDES'), $etudiant($this->deptA)));
+        self::assertFalse($sensible($this->affecte('ROLE_DIRECTEUR_ETUDES'), $etudiant($this->deptB)));
 
         $assistant = $this->affecte('ROLE_ASSISTANT');
         self::assertTrue($sensible($assistant, $etudiant($this->deptA)));
