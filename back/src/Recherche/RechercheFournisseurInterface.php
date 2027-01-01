@@ -2,7 +2,6 @@
 
 namespace App\Recherche;
 
-use App\Entity\Structure\StructureDepartement;
 use App\Entity\Users\Etudiant;
 use App\Entity\Users\Personnel;
 
@@ -30,8 +29,8 @@ interface RechercheFournisseurInterface
 
     /**
      * @param non-empty-list<string> $termes chacun doit correspondre
-     * @param StructureDepartement|null $departement département auquel limiter les résultats qui en ont un ; null : tous.
-     *                                          Il restreint le périmètre, sans jamais l’étendre.
+     * @param list<int>|null $departements identifiants auxquels limiter les résultats qui ont un département (null : sans
+     *                                     limite, vide : aucun). La limite restreint le périmètre, sans jamais l'étendre.
      */
-    public function rechercher(Personnel|Etudiant $user, array $termes, int $limite, ?StructureDepartement $departement = null): GroupeRecherche;
+    public function rechercher(Personnel|Etudiant $user, array $termes, int $limite, ?array $departements = null): GroupeRecherche;
 }

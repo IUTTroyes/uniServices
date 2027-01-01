@@ -3,7 +3,6 @@
 namespace App\Recherche\Fournisseur;
 
 use App\Entity\LienUtile;
-use App\Entity\Structure\StructureDepartement;
 use App\Entity\Users\Etudiant;
 use App\Entity\Users\Personnel;
 use App\Recherche\FiltreTexte;
@@ -41,7 +40,7 @@ final readonly class LienUtileRechercheFournisseur implements RechercheFournisse
         return true;
     }
 
-    public function rechercher(Personnel|Etudiant $user, array $termes, int $limite, ?StructureDepartement $departement = null): GroupeRecherche
+    public function rechercher(Personnel|Etudiant $user, array $termes, int $limite, ?array $departements = null): GroupeRecherche
     {
         // Adresses web seulement : le navigateur les ouvre telles quelles.
         $qb = $this->em->createQueryBuilder()->select('l')->from(LienUtile::class, 'l')

@@ -2,7 +2,6 @@
 
 namespace DocumentBundle\Recherche;
 
-use App\Entity\Structure\StructureDepartement;
 use App\Entity\Users\Etudiant;
 use App\Entity\Users\Personnel;
 use App\Recherche\FiltreTexte;
@@ -42,14 +41,14 @@ final readonly class DocumentRechercheFournisseur implements RechercheFournisseu
         return true;
     }
 
-    public function rechercher(Personnel|Etudiant $user, array $termes, int $limite, ?StructureDepartement $departement = null): GroupeRecherche
+    public function rechercher(Personnel|Etudiant $user, array $termes, int $limite, ?array $departements = null): GroupeRecherche
     {
         $qb = $this->em->createQueryBuilder()->select('d')->from(Document::class, 'd')->leftJoin('d.category', 'c');
         FiltreTexte::appliquer($qb, $termes, ['d.titre', 'd.description', 'd.author', 'c.libelle']);
         $this->perimetre->apply($qb, true);
-        if ($departement !== null) {
+        if ($departements !== null) {
             // Les documents sans département valent pour tous.
-            $qb->andWhere('d.departement IS NULL OR d.departement = :departement')->setParameter('departement', $departement->getId());
+            $qb->andWhere('d.departement IS NULL OR d.departement IN (:departements)')->setParameter('departements', $departements ?: [0]);
         }
 
         $total = (int) (clone $qb)->select('COUNT(DISTINCT d.id)')->getQuery()->getSingleScalarResult();
@@ -66,6 +65,7 @@ final readonly class DocumentRechercheFournisseur implements RechercheFournisseu
             $document->getCategory()?->getLibelle() ?? 'Sans catégorie',
             'pi pi-file',
             '/documents?document='.$document->getId(),
+            [$document->getDepartement()],
         ), $documents));
     }
 }

@@ -4,7 +4,6 @@ namespace App\Recherche\Fournisseur;
 
 use ApiPlatform\Doctrine\Orm\Util\QueryNameGenerator;
 use App\Doctrine\DepartmentCollectionAccessExtension;
-use App\Entity\Structure\StructureDepartement;
 use App\Entity\Users\Etudiant;
 use App\Entity\Users\Personnel;
 use App\Organisation\ContexteEtablissement;
@@ -50,10 +49,10 @@ abstract class AbstractPersonneRechercheFournisseur implements RechercheFourniss
     /** @param T $personne */
     abstract protected function resultat(Personnel|Etudiant $personne): ResultatRecherche;
 
-    /** DQL vrai lorsque la personne « p » relève du département « :departement ». */
+    /** DQL vrai lorsque la personne « p » relève d'un des départements « :departements ». */
     abstract protected function dansLeDepartement(): string;
 
-    public function rechercher(Personnel|Etudiant $user, array $termes, int $limite, ?StructureDepartement $departement = null): GroupeRecherche
+    public function rechercher(Personnel|Etudiant $user, array $termes, int $limite, ?array $departements = null): GroupeRecherche
     {
         $qb = $this->em->createQueryBuilder()->select('p')->from($this->classe(), 'p');
         FiltreTexte::appliquer(
@@ -63,8 +62,8 @@ abstract class AbstractPersonneRechercheFournisseur implements RechercheFourniss
             array_map(static fn (string $champ): string => 'p.'.$champ, $this->champsIdentifiants()),
         );
 
-        if ($departement !== null) {
-            $qb->andWhere($this->dansLeDepartement())->setParameter('departement', $departement->getId());
+        if ($departements !== null) {
+            $qb->andWhere($this->dansLeDepartement())->setParameter('departements', $departements ?: [0]);
         }
 
         $noms = new QueryNameGenerator();

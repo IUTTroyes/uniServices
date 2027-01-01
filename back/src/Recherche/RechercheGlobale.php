@@ -2,7 +2,6 @@
 
 namespace App\Recherche;
 
-use App\Entity\Structure\StructureDepartement;
 use App\Entity\Users\Etudiant;
 use App\Entity\Users\Personnel;
 use App\Security\UserPackageResolver;
@@ -25,8 +24,12 @@ final readonly class RechercheGlobale
     ) {
     }
 
-    /** @return list<GroupeRecherche> catégories ayant au moins un résultat */
-    public function rechercher(Personnel|Etudiant $user, string $saisie, ?string $type = null, ?StructureDepartement $departement = null): array
+    /**
+     * @param list<int>|null $departements voir PorteeRecherche
+     *
+     * @return list<GroupeRecherche> catégories ayant au moins un résultat
+     */
+    public function rechercher(Personnel|Etudiant $user, string $saisie, ?string $type = null, ?array $departements = null): array
     {
         $saisie = trim(mb_substr($saisie, 0, self::LONGUEUR_MAXIMALE));
         if (mb_strlen($saisie) < self::LONGUEUR_MINIMALE) {
@@ -42,7 +45,7 @@ final readonly class RechercheGlobale
                 || !$fournisseur->accessible($user)) {
                 continue;
             }
-            $groupe = $fournisseur->rechercher($user, $termes, $type === null ? self::LIMITE_APERCU : self::LIMITE_CATEGORIE, $departement);
+            $groupe = $fournisseur->rechercher($user, $termes, $type === null ? self::LIMITE_APERCU : self::LIMITE_CATEGORIE, $departements);
             if ($groupe->total > 0) {
                 $groupes[] = $groupe;
             }

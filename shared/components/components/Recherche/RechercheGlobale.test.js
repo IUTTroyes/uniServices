@@ -128,17 +128,32 @@ describe('RechercheGlobale', () => {
   });
 
   it('indique la limite au département et permet de l’élargir', async () => {
-    api.get.mockResolvedValue({ data: { groupes: [], departement: { libelle: 'MMI', limite: true } } });
+    api.get.mockResolvedValue({ data: { groupes: [], departement: { libelle: 'MMI', limite: true, elargissement: 'tous' } } });
     await monter();
     await ctrlK();
     await saisir('zzzz');
     expect(document.body.textContent).toContain('Résultats du département MMI');
     expect(active().textContent).toContain('Chercher dans tous les départements');
 
-    api.get.mockResolvedValue({ data: { groupes: [], departement: { libelle: 'MMI', limite: false } } });
+    api.get.mockResolvedValue({ data: { groupes: [], departement: { libelle: 'MMI', limite: false, elargissement: 'tous' } } });
     await touche('Enter');
     await attendre(10);
     expect(api.get).toHaveBeenLastCalledWith('/api/recherche', { params: { q: 'zzzz', portee: 'tous' } });
     expect(active().textContent).toContain('Limiter au département MMI');
+  });
+
+  it('nomme le département de chaque résultat, avec sa couleur, au-delà d’un seul département', async () => {
+    const resultat = { ...etudiant(1), departements: [{ libelle: 'GEA', couleur: 'ff8800' }] };
+    const groupes = [{ type: 'etudiant', libelle: 'Étudiants', total: 1, resultats: [resultat] }];
+    api.get.mockResolvedValue({ data: { groupes, departement: { libelle: 'MMI', limite: false, elargissement: 'mes' } } });
+    await monter();
+    await ctrlK();
+    await saisir('alice');
+
+    const option = options().find((o) => o.textContent.includes('Alice'));
+    expect(option.textContent).toContain('GEA');
+    expect(document.body.textContent).toContain('Résultats de vos départements');
+    expect(option.querySelector('[aria-hidden="true"].rounded-full').style.backgroundColor).toBe('rgb(255, 136, 0)');
+    expect(document.body.textContent).toContain('Limiter au département MMI');
   });
 });

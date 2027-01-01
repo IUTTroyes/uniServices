@@ -12,14 +12,22 @@ Bouton « Rechercher » de la barre du haut, ou Ctrl/Cmd+K : palette [RechercheG
 | Documents | Titre, description, auteur, catégorie. Ouvre le volet du document (`/documents?document={id}`) | Selon les partages ([DocumentScope](../packages/document-bundle/src/Doctrine/DocumentScope.php)), module Documents actif |
 | Liens utiles | Libellé et adresse (`http`/`https` seulement), ouverts dans un nouvel onglet | Tous |
 
-**Département.** Les résultats sont limités au département actif (en-tête `X-Departement`, à défaut l'affectation par défaut ou la scolarité en cours) : étudiants, personnels, enseignements et documents de ce département, plus les documents sans département. La palette l'indique et propose « Chercher dans tous les départements » (`portee=tous`), choix oublié à la fermeture. Sans département actif, tout le périmètre est cherché. Cette limite est un confort : elle restreint le périmètre, sans donner ni retirer de droit.
+**Département.** Les résultats sont limités au département actif : étudiants, personnels, enseignements et documents de ce département, plus les documents sans département. La règle est portée côté serveur par [PorteeRecherche](../back/src/Recherche/PorteeRecherche.php) :
+
+| Qui | Par défaut | En élargissant (`portee=tous`) |
+| --- | --- | --- |
+| Super administrateur ; administration, direction ou scolarité exercées sur l'établissement | département actif | tout l'établissement |
+| Autre personnel, étudiant | département actif, pris parmi les siens | ses départements de rattachement |
+| Sans département de rattachement | aucun résultat de département | idem |
+
+Un `X-Departement` étranger à ses rattachements est ignoré. Au-delà d'un seul département, chaque résultat porte la pastille de couleur des siens. Cette règle est propre à la recherche : les collections API gardent leur propre périmètre (la liste des étudiants, notamment, y reste ouverte au personnel pour tout l'établissement).
 
 Côté navigateur seulement :
 
 - **Récemment ouverts** : les 6 derniers résultats choisis, à l'ouverture de la palette, mémorisés dans le navigateur par compte (`localStorage`), effaçables. Ils ne donnent aucun droit ; le titre d'une fiche devenue inaccessible peut y rester jusqu'à effacement.
 - **Synonymes** des pages : liste `SYNONYMES` dans [indexPages.js](../shared/components/components/Recherche/indexPages.js).
 
-Les étudiants ne cherchent aucune personne (décision du 1er janvier 2027). Le périmètre des personnes est celui des collections API (mêmes extensions Doctrine) : tout l'établissement courant, tous départements et toutes années. Choisir une personne ouvre sa fiche dans le trombinoscope (`?fiche=etudiant-12`), qui applique ses propres droits aux champs.
+Les étudiants ne cherchent aucune personne (décision du 1er janvier 2027). Le périmètre des personnes est celui des collections API (mêmes extensions Doctrine), toutes années confondues, restreint par département comme ci-dessous. Choisir une personne ouvre sa fiche dans le trombinoscope (`?fiche=etudiant-12`), qui applique ses propres droits aux champs.
 
 ## Ajouter une catégorie
 

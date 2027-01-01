@@ -3,7 +3,6 @@
 namespace App\Recherche\Fournisseur;
 
 use App\Entity\Etudiant\EtudiantScolarite;
-use App\Entity\Structure\StructureDepartement;
 use App\Entity\Users\Etudiant;
 use App\Entity\Users\Personnel;
 use App\Recherche\ResultatRecherche;
@@ -36,7 +35,7 @@ final class EtudiantRechercheFournisseur extends AbstractPersonneRechercheFourni
 
     protected function dansLeDepartement(): string
     {
-        return 'EXISTS (SELECT 1 FROM '.EtudiantScolarite::class.' rs WHERE rs.etudiant = p AND rs.actif = true AND rs.departement = :departement)';
+        return 'EXISTS (SELECT 1 FROM '.EtudiantScolarite::class.' rs WHERE rs.etudiant = p AND rs.actif = true AND rs.departement IN (:departements))';
     }
 
     protected function resultat(Personnel|Etudiant $personne): ResultatRecherche
@@ -45,21 +44,37 @@ final class EtudiantRechercheFournisseur extends AbstractPersonneRechercheFourni
         // Seuls les départements de l'établissement courant sont nommés.
         $etablissement = $this->contexte->courant();
         $departements = [];
+        $derniere = null;
         foreach ($personne->getScolarites() as $scolarite) {
-            $departement = $scolarite->getDepartement();
-            if ($scolarite->isActif() && $departement !== null && $departement->getEtablissement() === $etablissement) {
-                $departements[(string) $departement->getLibelle()] = true;
+            if ($scolarite->getDepartement()?->getEtablissement() !== $etablissement) {
+                continue;
+            }
+            if ($scolarite->isActif()) {
+                $departements[] = $scolarite->getDepartement();
+            }
+            if ($derniere === null || $scolarite->getAnneeUniversitaire()?->getAnnee() > $derniere->getAnneeUniversitaire()?->getAnnee()) {
+                $derniere = $scolarite;
             }
         }
-        $details = array_filter([implode(', ', array_keys($departements)), $personne->getNumEtudiant()]);
+
+        // Sans scolarité active, c'est un ancien étudiant : son dernier département et son année restent utiles.
+        $ancien = $departements === [] && $derniere !== null;
+        if ($ancien) {
+            $departements[] = $derniere->getDepartement();
+        }
 
         return new ResultatRecherche(
             $this->type(),
             (int) $personne->getId(),
             trim($personne->getPrenom().' '.$personne->getNom()),
-            $details === [] ? 'Étudiant' : implode(' · ', $details),
+            implode(' · ', array_filter([
+                $ancien ? 'Ancien étudiant' : 'Étudiant',
+                $personne->getNumEtudiant(),
+                $ancien ? $derniere->getAnneeUniversitaire()?->getLibelle() : null,
+            ])),
             'pi pi-graduation-cap',
             '/intranet/trombinoscope?fiche=etudiant-'.$personne->getId(),
+            $departements,
         );
     }
 }

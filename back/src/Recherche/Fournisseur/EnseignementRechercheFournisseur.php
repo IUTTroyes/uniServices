@@ -4,9 +4,8 @@ namespace App\Recherche\Fournisseur;
 
 use ApiPlatform\Doctrine\Orm\Util\QueryNameGenerator;
 use App\AnneeUniversitaire\AnneeUniversitaireContext;
-use App\Doctrine\PerimetreEnseignement;
 use App\Entity\Scolarite\ScolEnseignement;
-use App\Entity\Structure\StructureDepartement;
+use App\Entity\Scolarite\ScolEnseignementUe;
 use App\Entity\Users\Etudiant;
 use App\Entity\Users\Personnel;
 use App\Organisation\OrganisationQueryExtension;
@@ -15,6 +14,7 @@ use App\Recherche\GroupeRecherche;
 use App\Recherche\RechercheFournisseurInterface;
 use App\Recherche\ResultatRecherche;
 use Doctrine\ORM\EntityManagerInterface;
+use Doctrine\ORM\QueryBuilder;
 use Symfony\Component\DependencyInjection\Attribute\AsTaggedItem;
 use Symfony\Component\HttpKernel\Exception\BadRequestHttpException;
 
@@ -52,7 +52,7 @@ final readonly class EnseignementRechercheFournisseur implements RechercheFourni
         return true;
     }
 
-    public function rechercher(Personnel|Etudiant $user, array $termes, int $limite, ?StructureDepartement $departement = null): GroupeRecherche
+    public function rechercher(Personnel|Etudiant $user, array $termes, int $limite, ?array $departements = null): GroupeRecherche
     {
         $annee = $this->annee();
         if ($annee === null) {
@@ -63,8 +63,8 @@ final readonly class EnseignementRechercheFournisseur implements RechercheFourni
         FiltreTexte::appliquer($qb, $termes, ['e.libelle', 'e.libelle_court', 'e.codeEnseignement', 'e.motsCles']);
         $this->organisation->applyToCollection($qb, new QueryNameGenerator(), ScolEnseignement::class);
         $this->annees->apply($qb, ScolEnseignement::class, 'e', $annee);
-        if ($departement !== null) {
-            PerimetreEnseignement::contraindre($qb, 'e', PerimetreEnseignement::PN.'.diplome.departement', $departement->getId());
+        if ($departements !== null) {
+            $this->limiter($qb, $departements);
         }
 
         $total = (int) (clone $qb)->select('COUNT(DISTINCT e.id)')->getQuery()->getSingleScalarResult();
@@ -75,6 +75,14 @@ final readonly class EnseignementRechercheFournisseur implements RechercheFourni
             ->getQuery()->getResult();
 
         return new GroupeRecherche($this->type(), $this->libelle(), $total, array_map($this->resultat(...), $enseignements));
+    }
+
+    /** @param list<int> $departements */
+    private function limiter(QueryBuilder $qb, array $departements): void
+    {
+        $chaine = 'SELECT 1 FROM '.ScolEnseignementUe::class.' re JOIN re.ue ru JOIN ru.semestre rs JOIN rs.annee ra JOIN ra.pn rp'
+            .' JOIN rp.diplome rd WHERE re.enseignement = e AND rd.departement IN (:departements)';
+        $qb->andWhere('EXISTS ('.$chaine.')')->setParameter('departements', $departements ?: [0]);
     }
 
     private function annee(): ?int
@@ -88,8 +96,9 @@ final readonly class EnseignementRechercheFournisseur implements RechercheFourni
 
     private function resultat(ScolEnseignement $enseignement): ResultatRecherche
     {
-        $semestres = [];
+        $semestres = $departements = [];
         foreach ($enseignement->getEnseignementUes() as $lien) {
+            $departements[] = $lien->getUe()?->getSemestre()?->getAnnee()?->getPn()?->getDiplome()?->getDepartement();
             $libelle = $lien->getUe()?->getSemestre()?->getLibelle();
             if ($libelle !== null) {
                 $semestres[$libelle] = true;
@@ -104,6 +113,7 @@ final readonly class EnseignementRechercheFournisseur implements RechercheFourni
             implode(' · ', $details),
             'pi pi-book',
             '/intranet/enseignements/'.$enseignement->getId(),
+            $departements,
         );
     }
 }

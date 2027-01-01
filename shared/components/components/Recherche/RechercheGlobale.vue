@@ -53,6 +53,20 @@ const recentAccessible = (element) => {
   return !paquet || security.hasPackage(paquet);
 };
 
+/** Même repli que le sélecteur de département, la couleur étant saisie avec ou sans « # ». */
+const couleur = (valeur) => valeur ? `#${String(valeur).trim().replace(/^#/, '')}` : '#3b82f6';
+
+/** Dit toujours sur quoi porte la recherche, limitée ou élargie. */
+const mentionPortee = computed(() => {
+  const { libelle, limite, elargissement } = departement.value ?? {};
+  if (limite) {
+    return libelle
+      ? `Résultats du département ${libelle}.`
+      : 'Aucun département de rattachement : seuls les résultats communs sont proposés.';
+  }
+  return `Résultats de ${elargissement === 'mes' ? 'vos' : 'tous les'} départements.`;
+});
+
 const saisieValide = computed(() => saisie.value.trim().length >= LONGUEUR_MINIMALE);
 
 const actions = computed(() => [
@@ -103,11 +117,14 @@ const affichage = computed(() => {
     return { ...groupe, options, tronque: categorie.value && groupe.total > montres.length ? montres.length : null };
   });
   const retour = categorie.value ? option({ cle: 'retour', retour: true, titre: 'Revenir à toutes les catégories' }) : null;
-  const portee = saisieValide.value && departement.value
+  const elargissement = departement.value?.elargissement;
+  const portee = saisieValide.value && elargissement
     ? option({
       cle: 'portee',
       portee: true,
-      titre: departement.value.limite ? 'Chercher dans tous les départements' : `Limiter au département ${departement.value.libelle}`,
+      titre: departement.value.limite
+        ? `Chercher dans ${elargissement === 'tous' ? 'tous les' : 'mes'} départements`
+        : `Limiter au département ${departement.value.libelle}`,
     })
     : null;
   const fin = [retour, portee].filter(Boolean);
@@ -273,8 +290,8 @@ onBeforeUnmount(() => {
           Saisissez au moins {{ LONGUEUR_MINIMALE }} caractères. Flèches pour parcourir, Entrée pour ouvrir, Échap pour fermer.
         </p>
 
-        <p v-if="saisieValide && departement?.limite" class="m-0! px-2 pt-2 text-sm text-muted-color">
-          Résultats du département {{ departement.libelle }}.
+        <p v-if="saisieValide && departement" class="m-0! px-2 pt-2 text-sm text-muted-color">
+          {{ mentionPortee }}
         </p>
 
         <div id="recherche-liste" ref="liste" role="listbox" aria-label="Résultats">
@@ -291,6 +308,14 @@ onBeforeUnmount(() => {
                 <span class="flex min-w-0 flex-col">
                   <span class="truncate">{{ option.element.titre }}</span>
                   <span class="truncate text-xs text-muted-color">{{ option.element.sousTitre }}</span>
+                </span>
+                <!-- Au-delà d'un seul département, chacun est nommé avec sa couleur, comme dans le sélecteur. -->
+                <span v-if="!departement?.limite && option.element.departements?.length" class="ml-auto flex flex-wrap justify-end gap-1">
+                  <span v-for="d in option.element.departements" :key="d.libelle"
+                    class="inline-flex items-center gap-1 rounded-full border border-surface-200 dark:border-surface-700 px-2 py-0.5 text-xs">
+                    <span class="size-2 rounded-full" :style="{ backgroundColor: couleur(d.couleur) }" aria-hidden="true"></span>
+                    {{ d.libelle }}
+                  </span>
                 </span>
               </template>
               <span v-else class="text-sm underline">{{ option.titre }}</span>

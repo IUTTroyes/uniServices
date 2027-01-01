@@ -97,6 +97,7 @@ final class RechercheApiTest extends TestCase
 
     public function testPersonnelTrouveSeulementLesPersonnesDeSonEtablissement(): void
     {
+        $this->administrateur();
         $etudiantA = $this->etudiant('Alpha', $this->departementA);
         $etudiantB = $this->etudiant('Bravo', $this->departementB);
         $collegueA = $this->personnel('Charlie', $this->a);
@@ -110,7 +111,7 @@ final class RechercheApiTest extends TestCase
         self::assertNotContains($collegueB->getId(), $this->ids($groupes, 'personnel'));
         $resultat = $groupes['etudiant']['resultats'][0];
         self::assertSame('/intranet/trombinoscope?fiche=etudiant-'.$etudiantA->getId(), $resultat['lien']);
-        self::assertStringContainsString('Département A', $resultat['sousTitre']);
+        self::assertSame('Département A', $resultat['departements'][0]['libelle']);
 
         // Ni le nom exact ni le type demandé n'élargissent le périmètre.
         self::assertSame([], $this->rechercher($etudiantB->getNom(), $this->a));
@@ -132,6 +133,7 @@ final class RechercheApiTest extends TestCase
 
     public function testPerimetreAppliqueAvantLaLimiteEtLeComptage(): void
     {
+        $this->administrateur();
         for ($i = 1; $i <= 7; ++$i) {
             $this->etudiant('Nombre'.$i, $this->departementA);
             // Classés avant dans l'ordre alphabétique : un filtrage après la limite viderait la liste.
@@ -159,6 +161,7 @@ final class RechercheApiTest extends TestCase
 
     public function testSaisie(): void
     {
+        $this->administrateur();
         $etudiant = $this->etudiant('Alpha', $this->departementA)->setNumEtudiant($this->cle.'42')->setNumIne($this->cle.'INE');
         $this->em->flush();
 
@@ -173,6 +176,7 @@ final class RechercheApiTest extends TestCase
 
     public function testEnseignementsDeLEtablissementEtDeLAnnee(): void
     {
+        $this->administrateur();
         $passee = (new StructureAnneeUniversitaire())->setLibelle('2025/2026')->setAnnee(2025)->setActif(false);
         $this->em->persist($passee);
         $visible = $this->enseignement('Visible', $this->departementA, $this->annee);
@@ -251,11 +255,9 @@ final class RechercheApiTest extends TestCase
 
     public function testLimiteAuDepartementActifSaufDemandeContraire(): void
     {
-        $voisin = (new StructureDepartement())->setLibelle('Département voisin')->setActif(true)->setEtablissement($this->a);
-        $this->em->persist($voisin);
-        $affectation = (new StructureDepartementPersonnel())->setPersonnel($this->user)->setDepartement($this->departementA)->setDefaut(true)->setPackages(['intranet']);
-        $this->user->addDepartementPersonnel($affectation);
-        $this->em->persist($affectation);
+        $this->administrateur();
+        $voisin = $this->departement('Département voisin');
+        $this->affecter($this->departementA, defaut: true);
         $ici = $this->etudiant('Ici', $this->departementA);
         $la = $this->etudiant('Labas', $voisin);
         $this->etudiant('Ailleurs', $this->departementB);
@@ -265,14 +267,65 @@ final class RechercheApiTest extends TestCase
 
         $reponse = $this->get('/api/recherche?q='.$this->cle, $this->a->getId(), 200);
         $groupes = array_column($reponse['groupes'], null, 'type');
-        self::assertSame(['libelle' => 'Département A', 'limite' => true], $reponse['departement']);
+        self::assertSame(['libelle' => 'Département A', 'limite' => true, 'elargissement' => 'tous'], $reponse['departement']);
         self::assertSame([$ici->getId()], $this->ids($groupes, 'etudiant'));
         self::assertSame([$cours->getId()], $this->ids($groupes, 'enseignement'));
-        self::assertSame([$this->user->getId()], $this->ids($groupes, 'personnel'));
 
         $tous = array_column($this->get('/api/recherche?portee=tous&q='.$this->cle, $this->a->getId(), 200)['groupes'], null, 'type');
         self::assertEqualsCanonicalizing([$ici->getId(), $la->getId()], $this->ids($tous, 'etudiant'), 'Élargi à l’établissement, pas au-delà');
         self::assertEqualsCanonicalizing([$cours->getId(), $autreCours->getId()], $this->ids($tous, 'enseignement'));
+        $pastilles = array_column($tous['etudiant']['resultats'], 'departements', 'id');
+        self::assertSame('Département voisin', $pastilles[$la->getId()][0]['libelle']);
+    }
+
+    public function testAncienEtudiantGardeSonDernierDepartement(): void
+    {
+        $this->administrateur();
+        $ancien = $this->etudiant('Ancien', $this->departementA);
+        $ancien->getScolarites()->first()->setActif(false);
+        $this->em->flush();
+
+        $reponse = $this->get('/api/recherche?portee=tous&q='.$this->cle, $this->a->getId(), 200);
+        $resultat = array_column($reponse['groupes'], null, 'type')['etudiant']['resultats'][0];
+        self::assertStringStartsWith('Ancien étudiant', $resultat['sousTitre']);
+        self::assertSame('Département A', $resultat['departements'][0]['libelle']);
+    }
+
+    public function testEnseignantNElargitQuASesDepartements(): void
+    {
+        $second = $this->departement('Département second');
+        $etranger = $this->departement('Département étranger');
+        $this->affecter($this->departementA, defaut: true);
+        $this->affecter($second);
+        $ici = $this->etudiant('Ici', $this->departementA);
+        $aussi = $this->etudiant('Aussi', $second);
+        $this->etudiant('Interdit', $etranger);
+        $this->enseignement('Interdit', $etranger, $this->annee);
+        $collegue = $this->personnel('Etranger', $this->a);
+        $this->em->flush();
+
+        $reponse = $this->get('/api/recherche?portee=tous&q='.$this->cle, $this->a->getId(), 200);
+        $groupes = array_column($reponse['groupes'], null, 'type');
+        self::assertSame('mes', $reponse['departement']['elargissement']);
+        self::assertEqualsCanonicalizing([$ici->getId(), $aussi->getId()], $this->ids($groupes, 'etudiant'));
+        self::assertNotContains($collegue->getId(), $this->ids($groupes, 'personnel'));
+        self::assertArrayNotHasKey('enseignement', $groupes);
+
+        // Désigner un autre département dans la requête n'y donne pas accès.
+        $force = array_column($this->get('/api/recherche?q='.$this->cle, $this->a->getId(), 200, departement: $etranger->getId())['groupes'], null, 'type');
+        self::assertSame([$ici->getId()], $this->ids($force, 'etudiant'));
+        self::assertArrayNotHasKey('enseignement', $force);
+    }
+
+    public function testSansRattachementAucunResultatDeDepartement(): void
+    {
+        $this->etudiant('Alpha', $this->departementA);
+        $this->enseignement('Alpha', $this->departementA, $this->annee);
+        $this->em->flush();
+
+        $reponse = $this->get('/api/recherche?portee=tous&q='.$this->cle, $this->a->getId(), 200);
+        self::assertSame([], $reponse['groupes']);
+        self::assertSame(['libelle' => null, 'limite' => true, 'elargissement' => null], $reponse['departement']);
     }
 
     public function testConnexionObligatoire(): void
@@ -280,6 +333,27 @@ final class RechercheApiTest extends TestCase
         $reponse = self::$noyau->handle(Request::create('/api/recherche?q=test', server: ['HTTP_ACCEPT' => 'application/json']));
 
         self::assertSame(401, $reponse->getStatusCode());
+    }
+
+    /** Fonction exercée sur tout l'établissement : tous ses départements sont cherchables. */
+    private function administrateur(): void
+    {
+        $this->user->getEtablissementsPersonnel()->first()->setPermissions(['ROLE_ETAB_ADMIN']);
+    }
+
+    private function departement(string $libelle): StructureDepartement
+    {
+        $departement = (new StructureDepartement())->setLibelle($libelle)->setActif(true)->setEtablissement($this->a);
+        $this->em->persist($departement);
+
+        return $departement;
+    }
+
+    private function affecter(StructureDepartement $departement, bool $defaut = false): void
+    {
+        $affectation = (new StructureDepartementPersonnel())->setPersonnel($this->user)->setDepartement($departement)->setDefaut($defaut)->setPackages(['intranet']);
+        $this->user->addDepartementPersonnel($affectation);
+        $this->em->persist($affectation);
     }
 
     private function personnel(string $nom, Etablissement $etablissement): Personnel
@@ -322,7 +396,7 @@ final class RechercheApiTest extends TestCase
         return array_column($groupes[$type]['resultats'] ?? [], 'id');
     }
 
-    private function get(string $uri, ?int $etablissement, int $attendu, Personnel|Etudiant|null $compte = null): array
+    private function get(string $uri, ?int $etablissement, int $attendu, Personnel|Etudiant|null $compte = null, ?int $departement = null): array
     {
         $compte ??= $this->user;
         $compte = $this->em->find($compte::class, $compte->getId()) ?? $compte;
@@ -332,6 +406,9 @@ final class RechercheApiTest extends TestCase
         ];
         if ($etablissement !== null) {
             $serveur['HTTP_X_ETABLISSEMENT'] = (string) $etablissement;
+        }
+        if ($departement !== null) {
+            $serveur['HTTP_X_DEPARTEMENT'] = (string) $departement;
         }
         $reponse = self::$noyau->handle(Request::create($uri, server: $serveur));
         $this->em = $this->service('doctrine')->getManager();
