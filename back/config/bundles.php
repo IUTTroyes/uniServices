@@ -26,4 +26,5 @@ return [
     Sensiolabs\GotenbergBundle\SensiolabsGotenbergBundle::class => ['all' => true],
     ParcautoBundle\ParcautoBundle::class => ['all' => true],
     FormationBundle\FormationBundle::class => ['all' => true],
+    Symfony\AI\McpBundle\McpBundle::class => ['all' => true],
 ];

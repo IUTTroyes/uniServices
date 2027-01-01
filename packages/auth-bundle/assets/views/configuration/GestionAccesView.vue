@@ -9,6 +9,8 @@ import {
 } from '@requests'
 import { useEtablissementStore, useAnneeUnivStore, useUsersStore } from '@stores'
 import { showDanger } from '@helpers/toast.js'
+import { hasPermission } from '@utils/permissions'
+import { deleteJetonsMcpPersonnelService, getEtatMcpService } from '@/service/jetonMcpService.js'
 import AccessPersonnelDialog from "./components/AccessPersonnelDialog.vue";
 import CreatePersonnelDialog from "./components/CreatePersonnelDialog.vue";
 import { usePersonnelFilters } from '@composables/filters/usersFilters/usePersonnelFilters.ts';
@@ -218,6 +220,27 @@ const retirerDepartement = async (department) => {
     await getPersonnels()
   } catch (error) {
     console.error('Erreur lors du retrait du département :', error)
+  } finally {
+    isSaving.value = false
+  }
+}
+
+// Jetons MCP : le super administrateur les révoque tous, sans les voir.
+const mcpActif = ref(false)
+const chargerEtatMcp = async () => {
+  if (!hasPermission('isSuperAdmin')) return
+  // Sans réponse, l'action reste masquée : la gestion des accès n'en dépend pas.
+  try { mcpActif.value = (await getEtatMcpService())?.actif === true } catch { mcpActif.value = false }
+}
+onMounted(chargerEtatMcp)
+const revoquerJetons = async () => {
+  const id = selectedPersonnel.value?.id
+  if (!id) return
+  isSaving.value = true
+  try {
+    await deleteJetonsMcpPersonnelService(id)
+  } catch {
+    // Le toast du service signale l'échec.
   } finally {
     isSaving.value = false
   }
@@ -464,7 +487,9 @@ watchChanges(async() => {
     :departements-disponibles="departementsDisponibles"
     :services-disponibles="servicesDisponibles"
     @retry="chargerAcces(selectedPersonnel)"
+    :mcp-actif="mcpActif"
     @retirer-departement="retirerDepartement"
+    @revoquer-jetons="revoquerJetons"
     @save="saveAccess"
   />
 </template>

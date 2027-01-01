@@ -120,6 +120,23 @@ export default {
       ]
     },
     {
+      path: '/auth/profil/mcp',
+      component: LayoutComponent,
+      props: () => ({
+        logoUrl: LogoIut,
+        appName: 'Uniservices',
+        breadcrumbItems: [{ label: 'Portail', route: '/portail' }, { label: 'Profil', route: '/profil' }, { label: 'Accès MCP', route: null }]
+      }),
+      children: [
+        {
+          path: '',
+          name: 'profil-mcp',
+          component: () => import('./views/JetonsMcpView.vue'),
+          meta: { permission: 'isPersonnel' },
+        }
+      ]
+    },
+    {
       path: '/auth/profil',
       component: AppProfil,
       props: route => ({

@@ -1,4 +1,6 @@
 api_platform:
+    # Les commentaires PHP restent internes : ils ne décrivent pas l'API publiée (voir aussi App\Kernel::build).
+    enable_phpdoc_parser: false
     title: UniService API
     version: 0.0.1
     formats:

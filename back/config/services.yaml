@@ -53,6 +53,14 @@ services:
   App\Enum\StatutEnum:
     public: true
 
+  # Journal des appels d'outils (assistant et MCP), dans son propre fichier : sans Monolog, le journal général ignore le niveau info.
+  app.journal_assistant:
+    class: Psr\Log\LoggerInterface
+    factory: ['App\Assistant\JournalAppels', 'creer']
+    # Ouvert au premier appel d'outil : lister les outils ou afficher le profil n'en dépend pas.
+    lazy: true
+    arguments: ['%kernel.logs_dir%/assistant.%kernel.environment%.log']
+
   # makes classes in src/ available to be used as services
   acme_api.event.jwt_created_listener:
     class: App\EventListener\JWTCreatedListener

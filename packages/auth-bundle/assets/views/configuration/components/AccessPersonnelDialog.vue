@@ -29,9 +29,11 @@ const props = defineProps({
   /** Structures actives de l'établissement courant où le personnel n'est pas encore affecté : `{ id, libelle }[]`. */
   departementsDisponibles: { type: Array, default: () => [] },
   servicesDisponibles: { type: Array, default: () => [] },
+  /** Serveur MCP activé : propose au super administrateur de révoquer les jetons de la personne. */
+  mcpActif: Boolean,
 })
 
-const emit = defineEmits(['update:isVisible', 'save', 'retry', 'retirer-departement'])
+const emit = defineEmits(['update:isVisible', 'save', 'retry', 'retirer-departement', 'revoquer-jetons'])
 
 const superAdmin = computed(() => aLaPermission('isSuperAdmin'))
 const catalogue = computed(() => Object.values(props.permissionCatalog || {}).flat())
@@ -416,6 +418,16 @@ const save = () => {
       </Tabs>
 
       <div class="flex flex-wrap justify-end gap-2 border-t border-surface-300 pt-4">
+        <div v-if="superAdmin && props.mcpActif" class="mr-auto">
+          <ButtonDelete
+            label="Révoquer les jetons MCP"
+            tooltip="Révoquer tous les jetons MCP de cette personne"
+            :message="`Révoquer tous les jetons MCP de ${props.personnel.prenom} ${props.personnel.nom} ? Ses clients perdront l’accès immédiatement.`"
+            :disabled="props.isSaving"
+            data-test="revoquer-jetons"
+            @confirm-delete="emit('revoquer-jetons')"
+          />
+        </div>
         <Button label="Annuler" severity="secondary" text @click="closeDialog" />
         <Button label="Enregistrer" icon="pi pi-save" :loading="props.isSaving" :disabled="hasInvalidParcours || props.accesLoading" @click="save" />
       </div>

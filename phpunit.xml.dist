@@ -21,6 +21,7 @@
             <directory>tests/Migration</directory>
             <directory>tests/Pilotage</directory>
             <directory>tests/Oreof</directory>
+            <directory>tests/Assistant</directory>
         </testsuite>
         <testsuite name="MessageBundle">
             <directory>packages/message-bundle/tests</directory>

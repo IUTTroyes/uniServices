@@ -35,7 +35,7 @@ final class PerimetreAnnuelRegistry
 
     private const INDEPENDANTS = [
         'StructureAnneeUniversitaire', 'StructureDepartement', 'StructureTypeDiplome', 'StructureService', 'StructureDepartementPersonnel',
-        'Etudiant', 'Personnel', 'PersonnelEtablissement', 'PersonnelService', 'Salle', 'ScolBac', 'PersonnelEnseignantTypeHrs', 'EdtProgression',
+        'Etudiant', 'Personnel', 'PersonnelJetonMcp', 'PersonnelEtablissement', 'PersonnelService', 'Salle', 'ScolBac', 'PersonnelEnseignantTypeHrs', 'EdtProgression',
         'ApcReferentiel', 'ApcCompetence', 'ApcParcours', 'ApcNiveau', 'ApcApprentissageCritique',
         'Etablissement', 'InstanceConfiguration', 'Universite', 'ResetToken', 'RefreshToken', 'EmailTemplate', 'DepartementActualite', 'LienUtile',
         'Notification', 'PreferenceNotification', 'PreferenceAffichage', 'DashboardLayout', 'SchedulerTask',

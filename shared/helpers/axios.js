@@ -169,7 +169,8 @@ api.interceptors.response.use(
             logout();
         }
 
-        if (error.response && error.response.status >= 500) {
+        // « erreurServeurLocale » : l'écran affiche lui-même l'erreur, sans perdre la saisie en cours.
+        if (error.response && error.response.status >= 500 && !originalRequest.erreurServeurLocale) {
             redirectToServerErrorPage(error);
         }
 

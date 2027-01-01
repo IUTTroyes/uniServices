@@ -20,6 +20,8 @@ export function getBaseConfig(bundleDir, baseName, customConfig = {}) {
 
     const apiUrl = env.VITE_API_URL || env.VITE_BASE_URL || "https://localhost:8000";
     process.env.VITE_API_URL = apiUrl;
+    // Le .env racine n'est pas lu par Vite (root = assets) : transmettre l'activation de l'assistant.
+    if (env.VITE_ASSISTANT_IA) process.env.VITE_ASSISTANT_IA = env.VITE_ASSISTANT_IA;
 
     const baseConfig = {
       plugins: [
