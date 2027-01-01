@@ -95,7 +95,7 @@ Limites : seul le début des trois dernières réponses a été lu en détail ; 
 | Seules 2 migrations sur 5 sont suivies par Git ; les autres sont ignorées par `.gitignore` | **Bloquant** |
 | `docker/Dockerfile` copiait un bundle EDT disparu (référence retirée depuis ; l'image reste à revoir, étape 6) | Bloquant pour l'image |
 | Un seul initialiseur (`EtablissementInitializer`) : rien pour créer le premier administrateur ou les types de diplômes (à confirmer) | Élevée |
-| Aucun fichier `LICENSE` à la racine ; `back/composer.json` est marqué `proprietary` | À décider |
+| Licence MPL 2.0 retenue (fichier `LICENSE`) | Réglé |
 | Valeurs propres à l'établissement en dur (e-mails `univ-reims.fr`, flux RSS, pied de page) | Moyenne |
 
 ### 2.7 Portail et divers

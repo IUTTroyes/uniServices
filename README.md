@@ -207,6 +207,10 @@ La mise à jour du serveur de production se fait avec `update.sh`, lancé sur le
 
 Le script avance le code en fast-forward, installe les dépendances, construit le frontend, sauvegarde la base avant les migrations, les applique, puis recharge les services et vérifie l'application. `./update.sh --help` détaille les options. Le dossier `back/var/` doit être persistant : il contient les fichiers déposés (pièces jointes, rapports, documents).
 
+## Licence
+
+uniServices est distribué sous licence [Mozilla Public License 2.0](LICENSE).
+
 ## Documentation
 
 | Sujet | Document |
