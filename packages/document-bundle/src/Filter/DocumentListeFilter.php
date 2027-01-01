@@ -13,7 +13,7 @@ use DocumentBundle\Repository\DocumentCategoryRepository;
 use DocumentBundle\Repository\DocumentFavoriRepository;
 use Symfony\Bundle\SecurityBundle\Security;
 
-/** Filtres de la liste des documents : recherche (q), catégorie et ses sous-catégories (categorie), favoris (favori). */
+/** Filtres de la liste des documents : recherche (q), catégorie et ses sous-catégories (categorie), favoris (favori), département affiché avec les documents communs (departement). */
 final class DocumentListeFilter implements FilterInterface
 {
     use BackwardCompatibleFilterDescriptionTrait;
@@ -42,8 +42,18 @@ final class DocumentListeFilter implements FilterInterface
                 ->andWhere(sprintf('IDENTITY(%s.category) IN (:%s)', $alias, $nom))
                 ->setParameter($nom, $this->categories->idsAvecDescendants((int) $valeur)),
             'favori' => filter_var($valeur, \FILTER_VALIDATE_BOOL) ? $this->favoris($queryBuilder) : null,
+            'departement' => self::departement($queryBuilder, (int) $valeur),
             default => null,
         };
+    }
+
+    /** Choix d'affichage, qui s'ajoute aux droits : le département sélectionné et les documents communs. */
+    public static function departement(QueryBuilder $queryBuilder, int $departement): void
+    {
+        $alias = $queryBuilder->getRootAliases()[0];
+        $queryBuilder
+            ->andWhere(sprintf('(%1$s.departement IS NULL OR IDENTITY(%1$s.departement) = :documentDepartementAffiche)', $alias))
+            ->setParameter('documentDepartementAffiche', $departement);
     }
 
     private function favoris(QueryBuilder $queryBuilder): void

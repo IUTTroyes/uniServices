@@ -381,6 +381,20 @@ final class MultiEtablissementApiTest extends TestCase
         self::assertSame('v3.0', $document->setVersion('v2.7')->numeroterDepot()->getVersion());
     }
 
+    public function testListeEtCompteursSuiventLeDepartementAffiche(): void
+    {
+        $autre = (new StructureDepartement())->setLibelle('Autre département')->setActif(true)->setEtablissement($this->a);
+        $this->em->persist($autre);
+        foreach (['Commun' => null, 'Du département' => $this->departement, 'D’ailleurs' => $autre] as $titre => $departement) {
+            $this->em->persist((new \DocumentBundle\Entity\Document())->setTitre($titre)->setEtablissement($this->a)->setDepartement($departement));
+        }
+        $this->em->flush();
+
+        $url = 'departement='.$this->departement->getId();
+        self::assertSame(['Commun', 'Du département'], array_column($this->get('/api/documents?order[titre]=asc&'.$url, $this->a->getId(), 200)['member'], 'titre'));
+        self::assertSame(2, $this->get('/api/documents/compteurs?'.$url, $this->a->getId(), 200)['total']);
+    }
+
     private function processeurDocuments(): \DocumentBundle\State\DocumentProcessor
     {
         $vide = static fn (string $classe): object => (new \ReflectionClass($classe))->newInstanceWithoutConstructor();
