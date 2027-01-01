@@ -26,4 +26,4 @@ Avant de concevoir du HTML ou des composants ad-hoc, exploitez les composants pa
 
 Pour la documentation complète et les exemples de code, référez-vous à :
 [docs/STYLEGUIDE_AI_AGENTS.md](../../docs/STYLEGUIDE_AI_AGENTS.md).
-Démonstration interactive en local : `/auth/configuration/styleguide`.
+Démonstration interactive en local : `/app/auth/configuration/styleguide`.

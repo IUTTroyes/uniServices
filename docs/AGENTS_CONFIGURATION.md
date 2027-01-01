@@ -45,7 +45,7 @@ Ces formats et emplacements ont été confrontés à la documentation officielle
 ## Décisions, observations et écarts
 
 - Les décisions de périmètre proviennent de `docs/architecture/multi-etablissements.md`, recoupées avec les services de permissions, contexte, voters et requêtes du dépôt courant. Ce document signale lui-même des parcours restant à valider.
-- Le README contient encore des références Symfony 7/PHP 8.2 et un ancien edt-bundle. Les manifestes actuels demandent Symfony 8.1/PHP 8.4 ; les lockfiles précisent les versions installables. Le shell actuel est unique, contrairement au passage historique du CLAUDE.md sur les proxies frontend par bundle.
+- Les manifestes actuels demandent Symfony 8.1/PHP 8.4 ; les lockfiles précisent les versions installables. Le shell actuel est unique, contrairement au passage historique du CLAUDE.md sur les proxies frontend par bundle.
 - Le CLAUDE.md historique présente PHPStan comme limité au noyau/Auth ; `back/phpstan.neon` inclut désormais aussi Document, Intranet, Unifolio, Helpdesk, Questionnaire et Stage. Finance, Message et Parcauto n'y figurent pas dans la liste actuelle. Les nouvelles instructions renvoient à la configuration réelle plutôt que figer une couverture obsolète.
 - Pour Document, le code courant ajoute établissement obligatoire et partage d'instance explicite ; le tableau de la documentation multi-établissements reste plus sommaire. Le guide local pointe cet écart au lieu d'inventer une portée globale pour les objets sans département.
 - Les workflows CI-back, CI-front et CI-cypress sont suivis par Git malgré leurs motifs d'exclusion. Les procédures demandent d'inventorier les fichiers suivis plutôt que déduire leur absence depuis `.gitignore`.

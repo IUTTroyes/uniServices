@@ -13,163 +13,54 @@ uniServices est un projet de gestion de services universitaires, conçu comme un
 
 ## Architecture
 
-Le projet est structuré en deux parties principales :
-
-### Backend (Symfony 8.1)
-
-Le backend est développé avec Symfony 8.1 et PHP 8.4. L'architecture a évolué vers une structure modulaire basée sur des **Symfony Bundles** indépendants situés dans le dossier `packages/`.
-
-Le projet `back/` sert de noyau et utilise ces bundles. Les responsabilités sont réparties comme suit :
-
-- **Bundles (`packages/`)** : Contiennent la logique métier spécifique à chaque application (Auth, Intranet, Stage…), incluant leurs propres contrôleurs API et assets Vue.js.
-- **Entities (`back/src/Entity`)** : Représentent les modèles de données partagés.
-- **Repositories (`back/src/Repository`)** : Accès aux données.
-- **ApiResource (`back/src/ApiResource`)** : Définitions API Platform.
-- **State (`back/src/State`)** : Providers et Processors pour API Platform.
-
-### Frontend (Vue.js 3 - Architecture Bundles)
-
-Le frontend est intégré au sein des Symfony Bundles dans `packages/{app}-bundle/assets/`. Il utilise une architecture monorepo gérée par `pnpm` et `monorepo-builder`.
-
-#### Bundles Applicatifs (`packages/`)
-- **auth-bundle** : Gestion de l'authentification.
-- **intranet-bundle** : Application principale de l'intranet.
-
-#### Ressources Partagées (`shared/`)
-Les ressources communes sont centralisées dans le dossier `shared/` et importées par les bundles via des alias :
-- **components** : Composants PrimeVue réutilisables.
-- **stores** : Gestion d'état (Pinia).
-- **requests** : Fonctions de requêtes API et services CRUD.
-- **styles** : Styles SCSS et Tailwind partagés.
-- **helpers** : Fonctions utilitaires transverses.
-- **images** : Assets graphiques communs.
-- **global-data** : Configuration et données statiques (ex: traductions).
-- **types** : Définitions TypeScript.
-- **utils** : Utilitaires techniques (directives Vue, etc.).
-
-## Structure des Répertoires
+Un monorepo : un noyau Symfony, des bundles métier et une application Vue unique qui les assemble.
 
 ```
 uniServices/
-├── packages/               # Bundles Symfony indépendants
-│   ├── auth-bundle/        # Bundle d'authentification
-│   └── intranet-bundle/    # Bundle intranet principal
-│       ├── assets/         # Code source Vue.js du bundle
-│       ├── src/            # Code PHP (Bundle, DI, Controllers)
-│       │   ├── Resources/
-│       │   │   ├── config/ # Routes et configuration Symfony
-│       │   │   └── public/ # Assets Vue compilés
-│       │   └── Controller/ # Contrôleurs API du bundle
-│       └── vite.config.js  # Configuration de build du bundle
-├── shared/                 # Ressources frontend partagées
-│   ├── components/         # Composants UI
-│   ├── stores/             # Stores Pinia
-│   ├── requests/           # Requêtes API
-│   ├── styles/             # SCSS et Tailwind
-│   └── ...
-├── back/                   # Noyau Backend Symfony
-│   ├── config/             # Configuration globale
-│   ├── src/                # Entités, Repositories, API Resources
-│   └── ...
-├── monorepo-builder.php    # Gestion du monorepo PHP
-├── package.json            # Configuration monorepo JS (pnpm workspaces)
-├── docker-compose.yml      # Infrastructure Docker
-└── Makefile                # Commandes de gestion centralisées
+├── back/        # Noyau Symfony 8.1 : entités et services transverses, configuration, migrations du cœur
+├── packages/
+│   ├── shell/   # Application Vue hôte : routeur, registre des bundles, build Vite
+│   └── *-bundle/
+│       ├── assets/      # Vues, composants et services Vue du module
+│       ├── src/         # PHP du module (entités, contrôleurs, providers, processors, voters)
+│       └── migrations/  # Migrations Doctrine du module
+├── shared/      # Frontend commun : composants, stores, requêtes, styles, utilitaires
+├── tests/       # Tests PHP transverses
+├── cypress/     # Parcours de bout en bout
+├── scripts/     # Gestion des bundles, tests e2e
+└── docs/        # Documentation métier et technique
 ```
 
-## Standards de Codage et Conventions
+### Modules
 
-### Backend (Symfony 8.1)
+| Bundle | Rôle |
+| --- | --- |
+| `auth-bundle` | Connexion, portail, profil, configuration, installation |
+| `intranet-bundle` | Scolarité, notes, absences, emploi du temps, prévisionnel |
+| `formation-bundle` | Diplômes, maquettes, compétences, étudiants et personnels |
+| `unifolio-bundle` | Portfolios |
+| `stage-bundle` | Stages et alternances |
+| `questionnaire-bundle` | Questionnaires |
+| `document-bundle` | Documents |
+| `finance-bundle` | Bons de commande et suivi budgétaire |
+| `helpdesk-bundle` | Tickets |
+| `message-bundle` | Messagerie |
+| `parcauto-bundle` | Parc automobile |
 
-- Suivre les standards PSR-1, PSR-4, PSR-12
-- Utiliser les annotations/attributs pour la configuration
-- Nommer les classes en PascalCase
-- Nommer les méthodes et variables en camelCase
-- Documenter les classes et méthodes avec PHPDoc
+Des distributions réduites (`unifolio`, `parcauto`) sont possibles : voir [docs/DISTRIBUTIONS.md](docs/DISTRIBUTIONS.md).
 
-### Frontend (Vue.js 3)
+## Conventions
 
-- Structure des fichiers .vue : script, puis template, puis styles
-- Nommer les composants en PascalCase
-- Nommer les méthodes en camelCase
-- Placer les requêtes API dans des fichiers séparés dans le dossier `common-requests/`
-- Utiliser l'intercepteur axios pour chaque requête
-- Utiliser les Skeleton de PrimeVue comme loaders
-- Ajouter 'Service' à la fin du nom des méthodes qui font les requêtes API
-- **Pour les requêtes HTTP simples (GET, POST, PATCH, DELETE) qui ne nécessitent pas de manipulation spécifique, utiliser apiCall.js et apiService.js**:
-    - `apiService.js` fournit des méthodes génériques pour les opérations CRUD
-    - `apiCall.js` est un wrapper qui gère les messages de succès/erreur et le traitement des réponses
-- Récupérer l'année universitaire sélectionnée par l'utilisateur dans le localStorage via : `const selectedAnneeUniversitaire = JSON.parse(localStorage.getItem('selectedAnneeUniv'));`
-
-  #### Gestion des notifications toast
-
-    - Le paramètre `showToast` (par défaut à `true` pour les opérations de modification, `false` pour les récupérations de données) permet de contrôler l'affichage des notifications toast
-    - Conventions d'affichage des toasts:
-        - Pour les fonctions GET: `showToast = false` par défaut (pas de notification pour la simple récupération de données)
-        - Pour les fonctions UPDATE, CREATE, DELETE: `showToast = true` par défaut (notification pour confirmer les modifications)
-        - Les messages d'erreur dans les blocs try-catch affichent toujours des notifications
-
-    - Exemple d'utilisation:
-      ```javascript
-      import createApiService from '@requests/apiService';
-      import apiCall from '@helpers/apiCall';
-  
-      // Créer un service API pour une ressource spécifique
-      const userService = createApiService('/api/users');
-  
-      // Récupération de données (sans toast par défaut)
-      const getUsers = async (showToast = false) => {
-        try {
-          const response = await apiCall(
-            userService.getAll, 
-            [], 
-            'Utilisateurs récupérés avec succès', 
-            'Erreur lors de la récupération des utilisateurs',
-            showToast
-          );
-          return response;
-        } catch (error) {
-          console.error('Erreur dans getUsers:', error);
-          throw error;
-        }
-      };
-  
-      // Modification de données (avec toast par défaut)
-      const createUser = async (userData, showToast = true) => {
-        try {
-          const response = await apiCall(
-            userService.create, 
-            [userData], 
-            'Utilisateur créé avec succès', 
-            'Erreur lors de la création de l\'utilisateur',
-            showToast
-          );
-          return response;
-        } catch (error) {
-          console.error('Erreur dans createUser:', error);
-          throw error;
-        }
-      };
-      ```
-
-### Alias Frontend
-
-Les alias permettent d'accéder aux ressources partagées depuis n'importe quel bundle :
-
-- **@** : Accès au dossier `assets` du bundle courant
-- **@components** : Composants partagés (`shared/components`)
-- **@styles** : Styles partagés (`shared/styles`)
-- **@helpers** : Fonctions utilitaires partagées (`shared/helpers`)
-- **@stores** : Gestion d'état partagée (`shared/stores`)
-- **@requests** : Requêtes API partagées (`shared/requests`)
-- **@images** : Images partagées (`shared/images`)
-- **@config** : Données de configuration et traductions (`shared/global-data`)
+- [ruleset.md](ruleset.md) : conventions de code backend et frontend (droits, API Platform, requêtes, alias Vite).
+- [Design system](docs/STYLEGUIDE_AI_AGENTS.md) : à suivre pour tout écran. Utiliser les composants de `shared/components/` avant d'en créer ; démonstration sur `http://localhost:3000/app/auth/configuration/styleguide`.
+- [Formulaires](shared/components/components/Forms/README.md) et [accessibilité](docs/ACCESSIBILITE.md).
+- [AGENTS.md](AGENTS.md) et [CLAUDE.md](CLAUDE.md) : instructions pour les assistants de code.
 
 ## Flux de Développement
 
 ### Installation
 
-Pré-requis : PHP 8.4, Composer, Node 22, pnpm, MySQL, et la CLI `symfony` pour `make start-back`.
+Pré-requis : PHP 8.4, Composer, Node 22, pnpm (version fixée par `packageManager`, activable avec `corepack enable`), MySQL, et la CLI `symfony` pour `make start-back`.
 
 1. Cloner le dépôt.
 2. Installer les dépendances PHP à la racine (outils de test et d'analyse : PHPUnit, monorepo-builder) : `composer install`.
@@ -199,7 +90,7 @@ Le Shell sert tous les bundles frontend sur le port 3000. Le portail est accessi
 ### Développement
 
 1. Créer une branche depuis `main` pour chaque fonctionnalité ou correction.
-2. Suivre les conventions de [ruleset.md](ruleset.md) et [AGENTS.md](AGENTS.md).
+2. Suivre les conventions (section ci-dessus).
 3. Écrire les tests et ajouter la migration Doctrine (`back/migrations/`) en cas de changement de mapping.
 4. Vérifier en local : tests ciblés (section Tests), `make lint-container`, `make doctrine-validate`, `make phpstan`, `make build-front`.
 5. Ouvrir une pull request vers `main`. Elle est fusionnée en **squash** : son **titre** devient le message du commit sur `main`.
@@ -207,6 +98,7 @@ Le Shell sert tous les bundles frontend sur le port 3000. Le portail est accessi
 ### Commits, versions et changelog
 
 - Les commits et surtout les **titres de pull request** suivent les [Conventional Commits](https://www.conventionalcommits.org/fr/) : `<type>(<scope>): <description>`, par exemple `fix(helpdesk): protéger les pièces jointes`. La CI (`CI-commitlint.yml`) vérifie le titre de la PR.
+- La portée est facultative et limitée à la liste de [commitlint.config.mjs](commitlint.config.mjs).
 - Un titre non conventionnel (par exemple `Fix/ma branche`) est ignoré par release-please : le changement n'apparaît pas dans le changelog.
 - Pour plusieurs entrées dans le changelog à partir d'une seule PR, ajouter un bloc `BEGIN_COMMIT_OVERRIDE` … `END_COMMIT_OVERRIDE` dans sa description.
 - **release-please** ouvre et met à jour une PR de release (`chore(main): release x.y.z`) ; sa fusion crée le tag, la release GitHub et met à jour `CHANGELOG.md`. Ne modifier à la main ni `CHANGELOG.md` ni `.release-please-manifest.json`.
@@ -274,47 +166,15 @@ php scripts/activate-bundle.php nom-bundle
 
 ## Désinstallation d'un Bundle
 
-Si vous souhaitez retirer un bundle du projet (par exemple `nom-bundle`), utilisez le script d'automatisation :
-
 ```bash
 php scripts/remove-bundle.php nom-bundle
 ```
 
-### Ce que fait le script :
-1. Normalise automatiquement le nom avec le suffixe `-bundle` si nécessaire (ex: `nom` devient `nom-bundle`).
-2. Supprime le répertoire du bundle dans `packages/`.
-3. Supprime les assets compilés du bundle dans `back/public/<slug>`.
-4. Retire les scripts `dev:<slug>` et `build:<slug>` du `package.json` racine.
-5. Régénère automatiquement le script global `dev` (`concurrently ...`) en fonction des bundles restants.
-6. Retire les configurations d'autoloading dans `composer.json` (racine) et `back/composer.json`.
-7. Retire le bundle de `back/config/bundles.php`.
-8. Reconstruit automatiquement `shared/global-data/tools.generated.json` (mise à jour de la liste des outils côté front).
-9. Lance automatiquement les commandes de finalisation :
-    - `composer dump-autoload` (racine)
-    - `composer dump-autoload` + `bin/console cache:clear` (dans `back/`)
-    - `pnpm install --prefer-offline --ignore-scripts` si `pnpm` est disponible
+Le script supprime le dossier du bundle et ses raccordements (`package.json`, les deux `composer.json`, `bundles.php`), régénère le registre des outils et relance les dépendances. Comme la désactivation, il refuse un bundle cité par une autre distribution.
 
-### Après l'exécution :
-1. Vérifiez que l'outil n'apparaît plus dans la navigation.
-2. Si nécessaire, redémarrez `make start-front` / `make start-all` pour recharger les scripts npm.
+## Technologies
 
-## Technologies Utilisées
-
-### Backend
-- PHP 8.4
-- Symfony 8.1
-- API Platform 4
-- Doctrine ORM
-- Monorepo Builder (Symplify)
-
-### Frontend
-- Vue.js 3
-- Vite 6
-- Tailwind CSS v4
-- Pinia (Gestion d'état)
-- PrimeVue v4 (Composants UI)
-- pnpm (Gestion des packages)
-- Vitest (Tests)
+PHP 8.4, Symfony 8.1, API Platform 4, Doctrine ORM · Vue 3, Vite 6, PrimeVue 4, Tailwind CSS 4, Pinia · pnpm, PHPUnit, Vitest, Cypress.
 
 ## Tests
 
@@ -328,9 +188,12 @@ Toutes les commandes se lancent depuis la racine du dépôt.
 ### Frontend
 - Tous les tests : `pnpm exec vitest run` (fichiers `*.test.js` / `*.spec.js` sous `packages/` et `shared/`).
 - Un fichier ou un test : `pnpm exec vitest run <chemin>`, `pnpm exec vitest run -t "nom du test"`.
-- Il n'y a pas de suite E2E Cypress exploitable pour le moment.
 
-À savoir : `make check` reproduit les contrôles de la CI (validation Composer, conteneur, mapping, build), mais n'exécute aujourd'hui ni PHPUnit ni Vitest. Lancer les tests explicitement.
+### Bout en bout
+
+`pnpm test:e2e`, sur une base jetable dont le nom contient `e2e` : voir [docs/TESTS_E2E.md](docs/TESTS_E2E.md).
+
+À savoir : `make check` ne lance pas PHPUnit (il le cherche dans `back/`) ; lancer `vendor/bin/phpunit` depuis la racine.
 
 ## Déploiement
 
@@ -344,9 +207,15 @@ La mise à jour du serveur de production se fait avec `update.sh`, lancé sur le
 
 Le script avance le code en fast-forward, installe les dépendances, construit le frontend, sauvegarde la base avant les migrations, les applique, puis recharge les services et vérifie l'application. `./update.sh --help` détaille les options. Le dossier `back/var/` doit être persistant : il contient les fichiers déposés (pièces jointes, rapports, documents).
 
-## Contribution
+## Documentation
 
-1. Suivre les standards de codage définis dans `ruleset.md`
-2. Documenter les nouvelles fonctionnalités
-3. Écrire des tests pour les nouvelles fonctionnalités
-4. Mettre à jour la documentation si nécessaire
+| Sujet | Document |
+| --- | --- |
+| Installation d'une instance | [INSTALLATION](docs/INSTALLATION.md) |
+| Rôles, accès et voters | [ROLES_ET_ACCES](docs/ROLES_ET_ACCES.md), [VOTERS](docs/VOTERS.md) |
+| Multi-établissements | [architecture/multi-etablissements](docs/architecture/multi-etablissements.md) |
+| Formation, scolarité, années | [STRUCTURE_FORMATION](docs/STRUCTURE_FORMATION.md), [STRUCTURE_SCOLARITE](docs/STRUCTURE_SCOLARITE.md), [ANNEES_UNIVERSITAIRES](docs/ANNEES_UNIVERSITAIRES.md) |
+| Notifications, e-mails, widgets | [NOTIFICATIONS](docs/NOTIFICATIONS_SYSTEM.md), [EMAIL](docs/EMAIL_SYSTEM.md), [WIDGETS](docs/WIDGETS_SYSTEM.md) |
+| Reprise de l'intranet V3 | [MIGRATION_INTRAnet_V3](back/MIGRATION_INTRAnet_V3.md) |
+
+La liste complète est dans [docs/](docs/).
