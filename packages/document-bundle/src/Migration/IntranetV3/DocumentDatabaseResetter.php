@@ -22,6 +22,12 @@ final readonly class DocumentDatabaseResetter
         try {
             // Ne jamais supprimer les documents natifs V4 : seuls les enregistrements
             // provenant de V3 sont identifiables de manière sûre par old_id.
+            // Clés étrangères désactivées : les liens des documents repris se suppriment d'abord, sans cascade.
+            foreach (['document_semestre', 'document_favori'] as $liaison) {
+                if (in_array($liaison, $existing, true)) {
+                    $this->connection->executeStatement("DELETE l FROM $liaison l JOIN document d ON d.id = l.document_id WHERE d.old_id IS NOT NULL");
+                }
+            }
             if (in_array('document', $existing, true)) {
                 $count += $this->connection->executeStatement('DELETE FROM document WHERE old_id IS NOT NULL');
             }

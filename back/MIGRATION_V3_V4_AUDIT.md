@@ -434,8 +434,9 @@ Repris : oldId, titre, description, filename, MIME, taille, catégorie, départe
 **À traiter :**
 - created/updated → ❌ P2 ;
 - UUID → ⏭️ P3 sauf usage externe ;
-- document ↔ semestres → ❌ **P1** ;
-- favoris utilisateurs → ❌ **P1** ; `Document.isFavorite` n'est pas sémantiquement équivalent ;
+- document ↔ semestres → repris (semestres V4 de même `oldId`, dans le département) ; si aucun n'est retrouvé, le document est réservé aux personnels ;
+- favoris utilisateurs → repris par compte (`document-favoris`) ;
+- établissement → celui du département, sinon l'établissement n° 1 ; une catégorie de département limite le document à ce département ;
 - fichiers physiques → migrateur disponible, recette réelle à effectuer ;
 - fallback MIME `file` → **P1** : vérifier qu'il est accepté partout dans V4 ;
 - typeDestinataire inconnu ne doit pas devenir PUBLIC silencieusement.
@@ -473,7 +474,7 @@ Repris : oldId, titre, description, filename, MIME, taille, catégorie, départe
 - [x] APC Niveau : `ordreAnnee` ajouté et migré.
 - [ ] Évaluations : personnels autorisés.
 - [ ] Justificatifs : fichiers physiques.
-- [ ] Document : semestres et favoris.
+- [x] Document : semestres et favoris.
 - [ ] Document : politique pour MIME inconnu et visibilité inconnue.
 
 ## P2 — fidélité / qualité
@@ -1330,7 +1331,7 @@ Elle migre :
 Sécurité :
 - un `type_destinataire` V3 inconnu provoque désormais un skip avec diagnostic plutôt qu'un fallback `PUBLIC` ;
 - `--reset` ne supprime que les documents/catégories importés depuis V3 (`old_id IS NOT NULL`) et préserve les données natives V4 ;
-- les relations V3 document↔semestres et les favoris personnels ne sont pas convertis vers les champs V4 actuels car leur sémantique n'est pas équivalente.
+- les semestres visés et les favoris personnels sont repris.
 
 Exemples :
 `php bin/console app:migrate-intranet-v3-document --dry-run -v`
