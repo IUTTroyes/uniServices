@@ -97,7 +97,8 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted } from 'vue';
+import { ref, computed, onMounted, watch } from 'vue';
+import { useRoute, useRouter } from 'vue-router';
 import { useToast } from 'primevue/usetoast';
 
 import Sidebar from '@/components/Documents/Sidebar.vue';
@@ -108,6 +109,7 @@ import DocumentDetailDrawer from '@/components/Documents/DocumentDetailDrawer.vu
 import {
   getDocumentCategoriesService,
   getDocumentsService,
+  getDocumentService,
   toggleFavoriteDocumentService,
   createDocumentService,
   getFichierDocumentService,
@@ -119,6 +121,8 @@ import { useSecurity } from '@stores';
 import type { Category, Document, SortField, SortOrder, PaginationInfo, ViewMode } from '@types';
 
 const toast = useToast();
+const route = useRoute();
+const router = useRouter();
 
 const EXTENSIONS: Record<string, string> = {
   'application/pdf': 'pdf', 'image/png': 'png', 'image/jpeg': 'jpg', 'image/gif': 'gif', 'image/webp': 'webp', 'text/plain': 'txt', 'text/csv': 'csv',
@@ -425,6 +429,18 @@ const getEmptyMessage = () => {
 
   return 'Aucun document dans cette catégorie';
 };
+
+// Fiche demandée par l'adresse (recherche globale) ; le paramètre est retiré pour pouvoir la redemander.
+watch(() => route.query.document, async (id) => {
+  if (typeof id !== 'string' || !/^\d+$/.test(id)) return;
+  const { document: _, ...query } = route.query;
+  router.replace({ query });
+  try {
+    openDetailDrawer(await getDocumentService(id));
+  } catch {
+    toast.add({ severity: 'error', summary: 'Document introuvable', detail: 'Il n’existe plus ou ne vous est pas partagé.', life: 5000 });
+  }
+}, { immediate: true });
 
 // Lifecycle
 onMounted(() => {

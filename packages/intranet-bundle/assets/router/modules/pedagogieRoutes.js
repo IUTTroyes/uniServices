@@ -1,7 +1,13 @@
 import PedagogieView from '@/views/PedagogieView.vue'
 import PlanCoursEditView from '@/views/PlanCours/Personnel/PlanCoursEditView.vue'
+import { filArianeEnseignement } from '@/utils/filArianeEnseignement.js'
 
 export default [
+  {
+    path: 'enseignements/:id',
+    component: () => import('@/views/Enseignement/FicheEnseignementView.vue'),
+    meta: { breadcrumb: filArianeEnseignement }
+  },
   {
     path: 'pedagogie',
     component: PedagogieView,

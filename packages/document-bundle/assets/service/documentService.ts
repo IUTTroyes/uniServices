@@ -101,52 +101,54 @@ export const getDocumentCategoriesService = async (options?: { activePackages?: 
       return rootCategories;
 };
 
+const versDocument = (item: any) => {
+  const id = item.id
+    ? item.id.toString()
+    : item['@id']
+      ? item['@id'].split('/').pop()
+      : Date.now().toString();
+
+  let categoryId = '';
+  if (item.category) {
+    if (typeof item.category === 'object' && item.category.id) {
+      categoryId = item.category.id.toString();
+    } else if (typeof item.category === 'string') {
+      categoryId = item.category.split('/').pop() || '';
+    }
+  }
+
+  let departementId: string | undefined = undefined;
+  if (item.departement) {
+    if (typeof item.departement === 'object' && item.departement.id) {
+      departementId = item.departement.id.toString();
+    } else if (typeof item.departement === 'string') {
+      departementId = item.departement.split('/').pop();
+    }
+  }
+
+  return {
+    id,
+    title: item.titre || item.title || 'Document sans titre',
+    type: item.type || 'pdf',
+    size: item.fileSize || item.size || 0,
+    lastModified: new Date(item.updatedAt || item.createdAt || Date.now()),
+    description: item.description,
+    categoryId,
+    departementId,
+    isFavorite: !!item.isFavorite,
+    author: item.author || 'Inconnu',
+    version: item.version || 'v1.0',
+    tags: Array.isArray(item.tags) ? item.tags : [],
+    fichierDisponible: !!item.fichierDisponible
+  };
+};
+
 export const getDocumentsService = async (params?: { categoryId?: string; isFavorite?: boolean; query?: string }, showToast = false): Promise<Document[]> => {
       const rawItems = elements(await appel('getDocumentsService', api.get, ['/api/documents', { headers: defaultHeaders }], 'Documents récupérés', 'Impossible de charger les documents', showToast));
 
       if (!Array.isArray(rawItems)) return [];
 
-      let docs: Document[] = rawItems.map((item: any) => {
-        const id = item.id
-          ? item.id.toString()
-          : item['@id']
-            ? item['@id'].split('/').pop()
-            : Date.now().toString();
-
-        let categoryId = '';
-        if (item.category) {
-          if (typeof item.category === 'object' && item.category.id) {
-            categoryId = item.category.id.toString();
-          } else if (typeof item.category === 'string') {
-            categoryId = item.category.split('/').pop() || '';
-          }
-        }
-
-        let departementId: string | undefined = undefined;
-        if (item.departement) {
-          if (typeof item.departement === 'object' && item.departement.id) {
-            departementId = item.departement.id.toString();
-          } else if (typeof item.departement === 'string') {
-            departementId = item.departement.split('/').pop();
-          }
-        }
-
-        return {
-          id,
-          title: item.titre || item.title || 'Document sans titre',
-          type: item.type || 'pdf',
-          size: item.fileSize || item.size || 0,
-          lastModified: new Date(item.updatedAt || item.createdAt || Date.now()),
-          description: item.description,
-          categoryId,
-          departementId,
-          isFavorite: !!item.isFavorite,
-          author: item.author || 'Inconnu',
-          version: item.version || 'v1.0',
-          tags: Array.isArray(item.tags) ? item.tags : [],
-          fichierDisponible: !!item.fichierDisponible
-        };
-      });
+      let docs: Document[] = rawItems.map(versDocument);
 
       if (params?.categoryId) {
         docs = docs.filter(d => d.categoryId === params.categoryId);
@@ -165,6 +167,9 @@ export const getDocumentsService = async (params?: { categoryId?: string; isFavo
       }
       return docs;
 };
+
+export const getDocumentService = async (documentId: string, showToast = false): Promise<Document> =>
+  versDocument(await appel('getDocumentService', api.get, [`/api/documents/${documentId}`, { headers: defaultHeaders }], 'Document récupéré', 'Document introuvable', showToast));
 
 /** Contenu du fichier : les droits sont vérifiés par le serveur, qui ne le sert qu'en téléchargement. */
 export const getFichierDocumentService = async (documentId: string, showToast = false): Promise<Blob> =>

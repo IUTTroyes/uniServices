@@ -1,0 +1,35 @@
+# Recherche globale
+
+Bouton « Rechercher » de la barre du haut, ou Ctrl/Cmd+K : palette [RechercheGlobale.vue](../shared/components/components/Recherche/RechercheGlobale.vue). Résultats groupés, 5 par catégorie ; « Voir tout » déplie une catégorie (50 au plus).
+
+## Ce qui est cherché
+
+| Catégorie | Source | Qui |
+| --- | --- | --- |
+| Pages et actions | Navigateur : menus des modules et, pour le personnel, routes protégées par une permission ([indexPages.js](../shared/components/components/Recherche/indexPages.js)). Mêmes refus que le garde du routeur. | Tous, selon droits et modules actifs |
+| Étudiants, personnels | `GET /api/recherche?q=&type=` | Personnel de l'établissement, module Intranet actif |
+| Enseignements | Code, libellé, mots-clés ; année universitaire sélectionnée (à défaut active), hors suspendus. Ouvre la fiche `/intranet/enseignements/{id}` | Tous, module Intranet actif, dans l'établissement |
+| Documents | Titre, description, auteur, catégorie. Ouvre le volet du document (`/documents?document={id}`) | Selon les partages ([DocumentScope](../packages/document-bundle/src/Doctrine/DocumentScope.php)), module Documents actif |
+| Liens utiles | Libellé et adresse (`http`/`https` seulement), ouverts dans un nouvel onglet | Tous |
+
+**Département.** Les résultats sont limités au département actif (en-tête `X-Departement`, à défaut l'affectation par défaut ou la scolarité en cours) : étudiants, personnels, enseignements et documents de ce département, plus les documents sans département. La palette l'indique et propose « Chercher dans tous les départements » (`portee=tous`), choix oublié à la fermeture. Sans département actif, tout le périmètre est cherché. Cette limite est un confort : elle restreint le périmètre, sans donner ni retirer de droit.
+
+Côté navigateur seulement :
+
+- **Récemment ouverts** : les 6 derniers résultats choisis, à l'ouverture de la palette, mémorisés dans le navigateur par compte (`localStorage`), effaçables. Ils ne donnent aucun droit ; le titre d'une fiche devenue inaccessible peut y rester jusqu'à effacement.
+- **Synonymes** des pages : liste `SYNONYMES` dans [indexPages.js](../shared/components/components/Recherche/indexPages.js).
+
+Les étudiants ne cherchent aucune personne (décision du 1er janvier 2027). Le périmètre des personnes est celui des collections API (mêmes extensions Doctrine) : tout l'établissement courant, tous départements et toutes années. Choisir une personne ouvre sa fiche dans le trombinoscope (`?fiche=etudiant-12`), qui applique ses propres droits aux champs.
+
+## Ajouter une catégorie
+
+Dans le cœur ou un package, écrire un service qui implémente [RechercheFournisseurInterface](../back/src/Recherche/RechercheFournisseurInterface.php) ; il est enregistré seul. `#[AsTaggedItem(priority: …)]` fixe l'ordre.
+
+- `module()` : module des résultats (`core` pour le cœur). La recherche ne l'interroge que si ce module est actif pour la personne et l'établissement.
+- `accessible()` : profil et droits.
+- `rechercher()` : périmètre appliqué dans la requête, **avant** la limite et le comptage ; réutiliser les extensions ou voters de la ressource, et son année universitaire si elle en a une (le contrôleur est déclaré indépendant de l'année).
+- Ne jamais interroger un champ réservé (INE, coordonnées personnelles) : la présence d'un résultat le révélerait.
+- `lien` : chemin du routeur Vue vers un écran que la personne peut ouvrir.
+- Ajouter les tests d'accès croisés à [RechercheApiTest](../tests/Security/RechercheApiTest.php).
+
+Lots prévus : stages, tickets, messages, puis page de résultats avec filtres.
