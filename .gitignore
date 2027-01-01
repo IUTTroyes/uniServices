@@ -66,3 +66,8 @@ packages/*/assets/node_modules/
 cypress/screenshots/
 cypress/videos/
 cypress/downloads/
+
+# Réglages PhpStorm propres à chaque poste
+/.idea/UniServices.iml
+/.idea/php.xml
+/.idea/phpunit.xml
