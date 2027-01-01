@@ -5,6 +5,7 @@ import Logo from '@components/components/Logo.vue';
 import LogoIut from '@images/logo/logo_iut.png';
 import { Card, ValidatedInput, validationRules } from '@components';
 import { updateUserPasswordService } from '@requests';
+import { getApplicationMeta } from '@utils/applicationColors';
 import { resolveLogoEtablissementUrl } from '@/utils/logo.js';
 
 const email = ref('');
@@ -54,7 +55,7 @@ onMounted(async () => {
     <div class="w-full max-w-lg flex flex-col gap-4">
       <div class="flex items-center gap-4">
         <Logo :logo-url="logoUrl" alt="Logo de l'établissement" class="w-16 rounded-lg shrink-0" />
-        <div class="text-xl font-bold">UniServices</div>
+        <div class="text-xl font-bold">{{ portail.name }}</div>
       </div>
 
       <Card title="Mot de passe oublié" subtitle="Pour les comptes qui se connectent avec un mot de passe UniServices" icon="pi pi-key" color="blue">

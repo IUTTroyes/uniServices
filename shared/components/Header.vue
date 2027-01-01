@@ -1,5 +1,6 @@
 <script setup>
 import { defineProps, computed, onMounted, ref } from "vue";
+import { getApplicationMeta } from "@utils/applicationColors";
 
 const props = defineProps({
   icon: {
@@ -8,7 +9,12 @@ const props = defineProps({
   },
   titre: {
     type: String,
-    required: true
+    default: ''
+  },
+  /** Identifiant d'application : fournit le nom, l'icône et la couleur depuis son bundle.meta.json. */
+  app: {
+    type: String,
+    default: ''
   },
   description: {
     type: String,
@@ -110,7 +116,12 @@ const colorMap = {
   }
 };
 
+const application = computed(() => (props.app ? getApplicationMeta(props.app) : null));
+const title = computed(() => props.titre || application.value?.name);
+const headerIcon = computed(() => props.icon || application.value?.icon);
+
 const colorClasses = computed(() => {
+  if (!props.color && application.value) return application.value.headerClasses;
   if (!props.color) return null;
   return colorMap[props.color] || colorMap.blue;
 });
@@ -125,19 +136,19 @@ const colorClasses = computed(() => {
     <!-- Les actions restent à droite du titre s'il garde une largeur lisible, sinon elles passent dessous. -->
     <div class="flex flex-wrap items-start justify-between gap-4">
       <div class="flex items-start gap-3 min-w-0 flex-[1_1_24rem]">
-        <span v-if="icon" :class="[
+        <span v-if="headerIcon" :class="[
           'w-10 h-10 flex items-center justify-center shrink-0',
           colorClasses ? 'rounded-xl border transition-all' : '',
           colorClasses ? `${colorClasses.bg} ${colorClasses.text} ${colorClasses.border}` : '',
           iconBgClass
         ]">
           <!-- Support PrimeIcons string and Heroicons component -->
-          <i v-if="typeof icon === 'string'" :class="[icon, colorClasses ? 'text-lg' : 'text-primary-500 text-2xl!', colorClasses ? '' : iconClass]" />
-          <component v-else :is="icon" :class="[colorClasses ? 'w-5 h-5' : 'w-7 h-7 text-primary-500', colorClasses ? '' : iconClass]" />
+          <i v-if="typeof headerIcon === 'string'" :class="[headerIcon, colorClasses ? 'text-lg' : 'text-primary-500 text-2xl!', colorClasses ? '' : iconClass]" />
+          <component v-else :is="headerIcon" :class="[colorClasses ? 'w-5 h-5' : 'w-7 h-7 text-primary-500', colorClasses ? '' : iconClass]" />
         </span>
         <div class="min-w-0">
           <h1 class="text-[length:var(--ui-page-title-size)] leading-tight! font-bold text-gray-900 dark:text-white tracking-tight text-balance break-words mb-0!">
-            {{ props.titre }}
+            {{ title }}
           </h1>
           <p class="text-gray-600 dark:text-gray-400 mt-1">
             {{ props.description }}

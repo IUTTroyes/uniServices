@@ -3,6 +3,7 @@ import { useLayout } from './composables/layout.js';
 import { computed, onMounted, onBeforeUnmount, ref, watch } from 'vue';
 import { AVAILABLE_ROLES } from "@utils/permissions";
 import Logo from '@components/components/Logo.vue';
+import UniLogo from '../Brand/UniLogo.vue';
 import { useUsersStore, useSecurity, useAccessibiliteStore } from "@stores";
 import Tag from 'primevue/tag';
 import { useRoute, useRouter } from 'vue-router';
@@ -16,7 +17,7 @@ import RechercheGlobale from '../Recherche/RechercheGlobale.vue';
 import DepartementSelect from './DepartementSelect.vue';
 import EtablissementSelect from './EtablissementSelect.vue';
 import AnneeUniversitaireSelect from './AnneeUniversitaireSelect.vue';
-import { normalizeAppSlug } from '@utils';
+import { getApplicationMeta, normalizeAppSlug } from '@utils';
 import { getMessagesNonLusService } from '@requests/messagerieService.js';
 
 const userStore = useUsersStore();
@@ -117,6 +118,8 @@ const rechercheOuverte = ref(false);
 // Raccourci affiché selon le système ; Ctrl et Cmd sont acceptés partout.
 const raccourciRecherche = /Mac|iPhone|iPad/.test(navigator.userAgent) ? '⌘K' : 'Ctrl+K';
 
+// Identité de l'application courante, déduite du premier segment de la route.
+const brandKey = computed(() => getApplicationMeta(route.path?.split('/').filter(Boolean)[0]).brand);
 const toolsMenu = ref();
 const security = useSecurity();
 const profileMenu = ref();
@@ -213,7 +216,10 @@ const showRolesMenu = computed(() => userStore.isPersonnel && userStore.rolesAct
       </button>
 
       <router-link to="/" class="layout-topbar-logo">
-        <Logo :logo-url="logoUrl" alt="" class="rounded-xl p-2" /> <span class="text-lg">{{ appName }}</span>
+        <UniLogo v-if="brandKey" :service="brandKey" :dark="isDarkTheme" class="topbar-brand" />
+        <template v-else>
+          <Logo :logo-url="logoUrl" alt="" class="rounded-xl p-2" /> <span class="text-lg">{{ appName }}</span>
+        </template>
       </router-link>
     </div>
 
@@ -353,3 +359,10 @@ const showRolesMenu = computed(() => userStore.isPersonnel && userStore.rolesAct
   <RechercheGlobale v-model:visible="rechercheOuverte" />
   </header>
 </template>
+
+<style scoped>
+.topbar-brand {
+  --uni-logo-height: 2rem;
+  margin-inline: 0.5rem;
+}
+</style>

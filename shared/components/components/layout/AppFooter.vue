@@ -1,4 +1,7 @@
 <script setup>
+import { getApplicationMeta } from '@utils/applicationColors';
+
+const portail = getApplicationMeta('auth');
 import { useVersion } from '@helpers/useVersion.js';
 import { useContactSupport } from '@composables/useContactSupport.js';
 import LiensLegaux from '../legal/LiensLegaux.vue';
@@ -11,7 +14,7 @@ const annee = new Date().getFullYear();
 <template>
   <footer class="flex flex-col gap-3 border-t pt-6 sm:flex-row sm:items-center sm:justify-between">
     <div class="flex flex-col gap-1">
-      <p class="m-0"><span class="font-bold">UniServices</span> · Version {{ version }}</p>
+      <p class="m-0"><span class="font-bold">{{ portail.name }}</span> · Version {{ version }}</p>
       <p class="m-0">Copyright &copy; {{ annee }} David Annebicque - Cyndel Herolt · <span lang="en">All rights reserved</span></p>
     </div>
 

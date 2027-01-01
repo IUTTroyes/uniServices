@@ -9,6 +9,7 @@ import { PAGES_LEGALES } from '@utils/pagesLegales.js';
 
 let privateDataInitialization;
 
+
 // Gather routes from all registered bundles
 // Chaque route d'un module porte son package (sauf auth, toujours actif) : le garde refuse un module désactivé.
 const bundleRoutes = [];

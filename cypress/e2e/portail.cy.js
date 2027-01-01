@@ -10,13 +10,13 @@ describe('Portail', () => {
     cy.connexion('personnel');
     cy.visit('/app/auth/portail');
     cy.contains('Espace MMI').should('be.visible');
-    applications().should('contain', 'Intranet').and('contain', 'Stage');
+    applications().should('contain', 'UniTranet').and('contain', 'UniStages');
   });
 
   it('limite un étudiant à ses applications, sans la configuration', () => {
     cy.connexion('etudiant');
     cy.visit('/app/auth/portail');
-    applications().should('contain', 'Intranet').and('not.contain', 'Configuration');
+    applications().should('contain', 'UniTranet').and('not.contain', 'Configuration');
 
     cy.visit('/app/auth/configuration/annees-universitaires');
     cy.location('pathname').should('eq', '/app/access');

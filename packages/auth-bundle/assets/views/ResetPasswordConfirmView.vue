@@ -6,6 +6,9 @@ import { ValidatedInput, validationRules } from "@components";
 import { resetPasswordService } from "@requests";
 import { useToast } from "primevue/usetoast";
 import { useContactSupport } from '@composables/useContactSupport.js';
+import { getApplicationMeta } from '@utils/applicationColors';
+
+const portail = getApplicationMeta('auth');
 
 const toast = useToast();
 const route = useRoute();
@@ -71,7 +74,7 @@ const handleSubmit = async () => {
         <div class="flex items-center w-full gap-4">
           <Logo logo-url="common-images/logo/logo_iut.png" alt="Logo de l'établissement" class="w-1/4 rounded-md"/>
           <div>
-            <div class="text-2xl font-bold">Bienvenue sur UniServices</div>
+            <div class="text-2xl font-bold">Bienvenue sur {{ portail.name }}</div>
             <div>Plateforme de gestion centralisée des services universitaires</div>
           </div>
         </div>
