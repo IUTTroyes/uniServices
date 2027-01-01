@@ -4,6 +4,7 @@ import { useRoute, useRouter } from "vue-router";
 import { HeaderComponent, Card, EmptyState, ValidatedInput, validationRules, ErrorState, PermissionGuard, ListSkeleton, Access } from "@components";
 import { getAnneeUniversitaireService, updateAnneeUniversitaireService, getDiplomesService } from "@requests";
 import {useAnneeUnivStore} from "@stores";
+import { libelleRules, anneeRules, dateDebutRules, anneeUnivValide } from "../../../utils/anneeUnivValidation";
 
 const route = useRoute();
 const router = useRouter();
@@ -24,8 +25,9 @@ const anneeUniv = ref({
 const diplomes = ref([]);
 const selectedDiplomes = ref([]);
 
-const formValid = ref(true);
-const formErrors = ref({});
+const isSubmitting = ref(false);
+const formValid = computed(() => anneeUnivValide(anneeUniv.value));
+const dateRules = computed(() => dateDebutRules(anneeUniv.value.annee));
 const activeChoice = ref([
   {
     label: "Non",
@@ -120,15 +122,9 @@ const toggleDiplome = (diplomeId) => {
   console.log("selectedDiplomes", selectedDiplomes.value);
 }
 
-const handleValidation = (field, result) => {
-  formErrors.value = {
-    ...formErrors.value,
-    [field]: result.isValid ? null : result.errorMessage
-  };
-  formValid.value = Object.values(formErrors.value).every(error => error === null);
-};
-
 const updateAnneeUniv = async () => {
+  if (!formValid.value || isSubmitting.value) return;
+  isSubmitting.value = true;
   try {
     const data = {
       libelle: anneeUniv.value.libelle,
@@ -148,8 +144,10 @@ const updateAnneeUniv = async () => {
 
     await router.push('/auth/configuration/annees-universitaires');
   } catch (error) {
+    // Toast d'erreur affiché par apiCall ; la saisie reste à l'écran pour correction.
     console.error("Erreur lors de la mise à jour de l'année universitaire:", error);
-    hasError.value = true;
+  } finally {
+    isSubmitting.value = false;
   }
 };
 
@@ -178,6 +176,7 @@ const goBack = () => {
               name="dateDebutSemaineFormation"
               label="Lundi de la semaine de formation n°1"
               type="native-date"
+              :rules="dateRules"
               help-text="Date communiquée en interne. Le compteur reste continu jusqu’au 31 août de l’année suivante. Sans date, le calendrier n’est pas configuré."
               input-class="w-full md:w-60"
               class="mb-6"
@@ -189,8 +188,7 @@ const goBack = () => {
                   name="libelle"
                   label="Libellé"
                   type="text"
-                  :rules="[validationRules.required]"
-                  @validation="result => handleValidation('libelle', result)"
+                  :rules="[validationRules.required, ...libelleRules]"
                   help-text="Entrez le libellé de l'année universitaire (ex: 2024-2025)"
                   class="w-full"
               />
@@ -199,9 +197,9 @@ const goBack = () => {
                   v-model="anneeUniv.annee"
                   name="annee"
                   label="Année"
+                  :input-attrs="{ useGrouping: false }"
                   type="number"
-                  :rules="[validationRules.required]"
-                  @validation="result => handleValidation('annee', result)"
+                  :rules="[validationRules.required, ...anneeRules]"
                   help-text="Sélectionnez l'année de début"
                   class="w-full"
               />
@@ -213,7 +211,6 @@ const goBack = () => {
                 label="Commentaire"
                 type="textarea"
                 :rules="[]"
-                @validation="result => handleValidation('commentaire', result)"
                 help-text="Entrez un commentaire optionnel pour cette année universitaire"
             />
 
@@ -271,7 +268,7 @@ const goBack = () => {
 
           <div class="flex justify-end items-center gap-2 mt-6">
             <Button label="Annuler" severity="secondary" @click="goBack()" />
-            <Button label="Enregistrer les modifications" type="submit" :disabled="!formValid" />
+            <Button label="Enregistrer les modifications" type="submit" :disabled="!formValid" :loading="isSubmitting" />
           </div>
         </form>
         <template #fallback>

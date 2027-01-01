@@ -3,6 +3,7 @@ import {ref, onMounted, computed} from "vue";
 import { useRouter } from "vue-router";
 import { HeaderComponent, Card, EmptyState, ValidatedInput, validationRules, ErrorState, PermissionGuard, ListSkeleton, Access } from "@components";
 import {useAnneeUnivStore} from "@stores";
+import { libelleRules, anneeRules, dateDebutRules, anneeUnivValide } from "../../../utils/anneeUnivValidation";
 import {createAnneeUniversitaireService, getDiplomesService} from "@requests";
 
 const router = useRouter();
@@ -16,8 +17,9 @@ const anneeUniv = ref({
   actif: false,
 });
 const currentAnneeUniv = ref(null);
-const formValid = ref(true);
-const formErrors = ref({});
+const isSubmitting = ref(false);
+const formValid = computed(() => anneeUnivValide(anneeUniv.value));
+const dateRules = computed(() => dateDebutRules(anneeUniv.value.annee));
 const activeChoice = ref([
   {
     label: "Non",
@@ -75,18 +77,7 @@ const getCurrentAnneeUniv = async () => {
   } catch (error) {
     console.error("Erreur lors de la récupération de l'année universitaire actuelle:", error);
     hasError.value = true;
-  } finally {
-    handleValidation('libelle', { isValid: !!anneeUniv.value.libelle, errorMessage: "Le libellé est requis." });
-    handleValidation('annee', { isValid: !!anneeUniv.value.annee, errorMessage: "L'année est requise." });
   }
-};
-
-const handleValidation = (field, result) => {
-  formErrors.value = {
-    ...formErrors.value,
-    [field]: result.isValid ? null : result.errorMessage
-  };
-  formValid.value = Object.values(formErrors.value).every(error => error === null);
 };
 
 const toggleDiplome = (diplomeId) => {
@@ -103,6 +94,8 @@ const isDiplomeSelected = (diplomeId) => {
 };
 
 const createAnneeUniv = async () => {
+  if (!formValid.value || isSubmitting.value) return;
+  isSubmitting.value = true;
   try {
     const data = {
       libelle: anneeUniv.value.libelle,
@@ -114,14 +107,15 @@ const createAnneeUniv = async () => {
     };
     // Appeler le service pour créer l'année universitaire
     await createAnneeUniversitaireService(data, '', true)
-    console.log("Année universitaire créée:", anneeUniv.value);
-  } catch (error) {
-    console.error("Erreur lors de la création de l'année universitaire:", error);
-  } finally {
     if (anneeUniv.value.actif) {
       await anneeUnivStore.getCurrentAnneeUniv();
     }
     await router.push('/')
+  } catch (error) {
+    // Toast d'erreur affiché par apiCall ; la saisie reste à l'écran pour correction.
+    console.error("Erreur lors de la création de l'année universitaire:", error);
+  } finally {
+    isSubmitting.value = false;
   }
 };
 
@@ -170,6 +164,7 @@ const goBack = () => {
               name="dateDebutSemaineFormation"
               label="Lundi de la semaine de formation n°1"
               type="native-date"
+              :rules="dateRules"
               help-text="Date communiquée en interne. Le compteur reste continu jusqu’au 31 août de l’année suivante. Sans date, le calendrier n’est pas configuré."
               input-class="w-full md:w-60"
               class="mb-6"
@@ -181,9 +176,8 @@ const goBack = () => {
                   name="libelle"
                   label="Libellé"
                   type="text"
-                  :rules="[validationRules.required]"
-                  @validation="result => handleValidation('libelle', result)"
-                  help-text="Entrez le libellé de l'évaluation (ex: 2024-2025)"
+                  :rules="[validationRules.required, ...libelleRules]"
+                  help-text="Entrez le libellé de l'année universitaire (ex: 2024-2025)"
                   class="w-full"
               />
 
@@ -191,10 +185,10 @@ const goBack = () => {
                   v-model="anneeUniv.annee"
                   name="annee"
                   label="Année"
+                  :input-attrs="{ useGrouping: false }"
                   type="number"
-                  :rules="[validationRules.required]"
-                  @validation="result => handleValidation('annee', result)"
-                  help-text="Sélectionnez la date de début de l'année universitaire"
+                  :rules="[validationRules.required, ...anneeRules]"
+                  help-text="Année civile de début (ex: 2027)"
                   class="w-full"
               />
             </div>
@@ -205,7 +199,6 @@ const goBack = () => {
                 label="Commentaire"
                 type="textarea"
                 :rules="[]"
-                @validation="result => handleValidation('commentaire', result)"
                 help-text="Entrez un commentaire optionnel pour cette année universitaire"
             />
 
@@ -262,7 +255,7 @@ const goBack = () => {
 
           <div class="flex justify-end items-center gap-2 mt-6">
             <Button label="Annuler" severity="secondary" @click="goBack"/>
-            <Button label="Créer l'année universitaire" @click="createAnneeUniv" :disabled="!formValid" />
+            <Button label="Créer l'année universitaire" type="submit" :disabled="!formValid" :loading="isSubmitting" />
           </div>
         </form>
 

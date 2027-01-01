@@ -27,6 +27,7 @@ use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
+use Symfony\Bridge\Doctrine\Validator\Constraints\UniqueEntity;
 use Symfony\Component\Serializer\Attribute\Groups;
 use Symfony\Component\Validator\Constraints as Assert;
 use Symfony\Component\Validator\Context\ExecutionContextInterface;
@@ -58,6 +59,8 @@ use Symfony\Component\Validator\Context\ExecutionContextInterface;
         'until' => new QueryParameter(filter: AnneeUniversitaireFilter::class)
     ]
 )]
+#[UniqueEntity(fields: ['libelle'], message: 'Une année universitaire porte déjà ce libellé.')]
+#[UniqueEntity(fields: ['annee'], message: 'Une année universitaire existe déjà pour cette année.')]
 class StructureAnneeUniversitaire implements TimestampableInterface
 {
     use TimestampableTrait;
@@ -71,10 +74,13 @@ class StructureAnneeUniversitaire implements TimestampableInterface
 
     #[ORM\Column(length: 30)]
     #[Groups(['annee_universitaire:detail', 'annee_universitaire:write', 'scolarite:read', 'annee-univ:light', 'annee_univ:light', 'pn:light', 'scolarite:user', 'stage_periode:read'])]
+    #[Assert\NotBlank(message: 'Le libellé est obligatoire.')]
+    #[Assert\Regex(pattern: '/^\d{4}-\d{4}$/D', message: 'Le libellé doit être au format 2026-2027.')]
     private ?string $libelle = null;
 
     #[ORM\Column]
     #[Groups(['annee_universitaire:detail', 'annee_universitaire:write', 'scolarite:read', 'annee-univ:light', 'annee_univ:light', 'stage_periode:read'])]
+    #[Assert\Range(min: 2000, max: 2100, notInRangeMessage: 'L’année doit être comprise entre {{ min }} et {{ max }}.')]
     private int $annee;
 
     #[ORM\Column(type: Types::DATETIME_IMMUTABLE, nullable: true)]
@@ -90,6 +96,15 @@ class StructureAnneeUniversitaire implements TimestampableInterface
     {
         $this->dateDebutSemaineFormation = $date?->setTime(0, 0);
         return $this;
+    }
+
+    #[Assert\Callback]
+    public function validateAnneesDuLibelle(ExecutionContextInterface $context): void
+    {
+        if (preg_match('/^(\d{4})-(\d{4})$/D', (string) $this->libelle, $annees) === 1 && (int) $annees[2] !== (int) $annees[1] + 1) {
+            $context->buildViolation('Le libellé doit porter deux années consécutives.')
+                ->atPath('libelle')->addViolation();
+        }
     }
 
     #[Assert\Callback]
