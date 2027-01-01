@@ -1,0 +1,19 @@
+{% extends 'emails/layout.html.twig' %}
+
+{% block preheader %}Matières à évaluer en {{ semestre }} : à confirmer avant le {{ echeance }}.{% endblock %}
+
+{% block body %}
+    <h1>{% if relance %}Rappel : {% endif %}matières à évaluer</h1>
+
+    <p>Bonjour{% if destinataire_nom %} {{ destinataire_nom }}{% endif %},</p>
+
+    {% if copie %}
+        <p>Pour information, la liste des matières de <strong>{{ semestre }}</strong> à évaluer dans le questionnaire
+            <strong>{{ questionnaire_titre }}</strong> doit être confirmée avant le {{ echeance }}.</p>
+    {% else %}
+        <p>Avant le lancement du questionnaire <strong>{{ questionnaire_titre }}</strong>, confirmez les ressources, SAÉ et
+            matières de <strong>{{ semestre }}</strong> à évaluer, avant le {{ echeance }}.</p>
+    {% endif %}
+
+    <p><a href="{{ lien }}" class="btn">{% if copie %}Voir la liste{% else %}Confirmer la liste{% endif %}</a></p>
+{% endblock %}

@@ -26,6 +26,7 @@ import {
   getPersonnelsDepartementService, 
   getEtudiantsSemestreService 
 } from '@/service/questionnaire_service';
+import { getSuiviConfirmationsService } from '@/service/confirmation';
 import { getDepartementSemestresService } from '@requests';
 import { DialogHeader, FormField, FormSection, ToggleCard } from '../Form';
 import { calculateEstimatedTime, formatEstimatedTime } from '@/utils/survey';
@@ -40,6 +41,7 @@ export interface PublishConfirmPayload {
   recipients: string[];
   openingDate?: string | null;
   closingDate?: string | null;
+  sansConfirmation?: boolean;
 }
 
 interface Emits {
@@ -187,6 +189,19 @@ const kpis = computed(() => [
 // Recipients state & modes
 const rawEmails = ref('');
 const isConfirmed = ref(false);
+
+// Matières non confirmées par le département : publication possible, mais seulement sur choix explicite (tracé).
+const enAttente = ref<any[]>([]);
+const sansConfirmation = ref(false);
+onMounted(async () => {
+  if (!props.survey?.uuid) return;
+  try {
+    const suivi = await getSuiviConfirmationsService(props.survey.uuid);
+    enAttente.value = (suivi?.demandes ?? []).filter((d: any) => !d.confirmeeLe);
+  } catch (error) {
+    // Le serveur refuse de toute façon la publication tant que des matières ne sont pas confirmées.
+  }
+});
 const hasImported = ref(false);
 const importMessage = ref<{ type: 'success' | 'error'; text: string } | null>(null);
 
@@ -481,7 +496,7 @@ function importExistingParticipants() {
 }
 
 function submitPublish() {
-  if (!isConfirmed.value || !!dateError.value || uniqueQuestionsCount.value === 0) return;
+  if (!isConfirmed.value || !!dateError.value || uniqueQuestionsCount.value === 0 || (enAttente.value.length > 0 && !sansConfirmation.value)) return;
 
   const openingIso = openingDate.value ? new Date(openingDate.value).toISOString() : null;
   const closingIso = closingDate.value ? new Date(closingDate.value).toISOString() : null;
@@ -489,7 +504,8 @@ function submitPublish() {
   emit('confirm', {
     recipients: validEmails.value,
     openingDate: openingIso,
-    closingDate: closingIso
+    closingDate: closingIso,
+    sansConfirmation: enAttente.value.length > 0 && sansConfirmation.value
   });
 }
 
@@ -784,6 +800,18 @@ onMounted(async () => {
         </div>
       </div>
 
+      <template v-if="enAttente.length">
+        <div class="q-callout q-callout-warning">
+          <ExclamationTriangleIcon class="w-4 h-4 shrink-0 mt-0.5" />
+          <div>
+            <p class="font-semibold">Matières non confirmées</p>
+            <p class="mt-0.5 opacity-90">{{ enAttente.map((d) => d.semestre).join(', ') }}</p>
+          </div>
+        </div>
+        <ToggleCard v-model="sansConfirmation" control="checkbox" tone="emerald" :icon="ExclamationTriangleIcon"
+          title="Publier sans attendre la confirmation" description="La liste proposée est utilisée et ce choix est enregistré." />
+      </template>
+
       <!-- Confirmation -->
       <ToggleCard
         v-model="isConfirmed"
@@ -800,7 +828,7 @@ onMounted(async () => {
           type="button"
           icon="pi pi-send"
           label="Confirmer et Publier"
-          :disabled="!isConfirmed || !!dateError || uniqueQuestionsCount === 0"
+          :disabled="!isConfirmed || !!dateError || uniqueQuestionsCount === 0 || (enAttente.length > 0 && !sansConfirmation)"
           @click="submitPublish"
         />
       </div>

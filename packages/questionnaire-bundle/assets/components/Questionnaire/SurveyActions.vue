@@ -66,6 +66,9 @@ const options = computed(() => {
   if (statut.value !== 'draft') {
     liste.push({ label: 'Exporter (Excel)', icon: 'pi pi-download', command: exporter });
   }
+  if (statut.value === 'draft' && peutGerer.value && !props.survey.estModele) {
+    liste.push({ label: 'Matières à confirmer', icon: 'pi pi-check-square', command: aller('questionnaire_confirmations') });
+  }
   if (peutGerer.value) {
     liste.push(
       { label: 'Dupliquer', icon: 'pi pi-copy', command: () => { duplication.value = true; } },

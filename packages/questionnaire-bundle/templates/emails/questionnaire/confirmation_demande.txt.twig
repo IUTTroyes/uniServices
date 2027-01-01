@@ -1,0 +1,10 @@
+{% extends 'emails/layout.txt.twig' %}
+
+{% block body %}
+Bonjour{% if destinataire_nom %} {{ destinataire_nom }}{% endif %},
+
+{% if copie %}Pour information, la liste des matières de {{ semestre }} à évaluer dans le questionnaire « {{ questionnaire_titre }} » doit être confirmée avant le {{ echeance }}.{% else %}Avant le lancement du questionnaire « {{ questionnaire_titre }} », confirmez les ressources, SAÉ et matières de {{ semestre }} à évaluer, avant le {{ echeance }}.{% endif %}
+
+
+{% if copie %}Voir la liste{% else %}Confirmer la liste{% endif %} : {{ lien }}
+{% endblock %}

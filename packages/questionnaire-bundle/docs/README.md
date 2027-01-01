@@ -36,6 +36,27 @@
   structure (sections, questions) figée après publication (409, `State/QuestionnaireStructureProcessor`) ;
   anonymat et seuil figés après publication.
 
+## Confirmation des matières à évaluer (`Services/Confirmation`)
+
+Avant de publier un questionnaire à sections répétées, le gestionnaire peut faire confirmer les enseignements évalués
+(depuis l'éditeur ou la liste : *Matières à confirmer*), avec une échéance. Une demande par semestre.
+
+| Semestre | Confirme | En copie (lecture) |
+|---|---|---|
+| Diplôme avec parcours | Responsable du parcours (rôle sur le diplôme, à défaut responsable du diplôme) | Chef de département, assistants |
+| Sans parcours | Chef de département | Assistants |
+
+- Le chef de département et le super administrateur peuvent toujours confirmer. La confirmation ne donne aucun droit sur le questionnaire.
+- Page *Matières à évaluer* (`/app/questionnaire/qualite/enquetes/matieres`) : liste pré-cochée, intervenants du
+  prévisionnel, enseignements écartés à la confirmation précédente décochés et signalés, ajout possible, commentaire.
+- Notifications et e-mails : `questionnaire.confirmation_demande` (demande, copie et relance) et
+  `questionnaire.confirmation_validee` (référent qualité, à défaut l'auteur).
+- Relance manuelle, ou automatique par `app:questionnaire:send-reminders` à partir de 3 jours avant l'échéance.
+- Publication : dès qu'une demande existe, tant qu'un semestre n'est pas confirmé (ou que des enseignements ont été
+  ajoutés depuis la demande), elle est refusée (409), sauf choix explicite « publier sans attendre » (tracé :
+  `forceeLe`). La sélection confirmée remplace celle des sections. Sans demande, rien ne change.
+- Après publication, la sélection ne change plus.
+
 ## Vous avez dit, nous avons fait (`Controller/QuestionnaireRestitutionController`)
 
 Retour aux répondants d'un questionnaire **clôturé** : jusqu'à 20 points « vous avez dit / nous avons fait », rédigés

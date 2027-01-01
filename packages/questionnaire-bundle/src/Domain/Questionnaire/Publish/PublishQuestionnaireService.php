@@ -9,6 +9,7 @@ use QuestionnaireBundle\Entity\Questionnaires\Questionnaire;
 use App\Entity\Scolarite\ScolEnseignement;
 use App\Entity\Users\Personnel;
 use Doctrine\ORM\EntityManagerInterface;
+use QuestionnaireBundle\Services\Confirmation\ConfirmationService;
 use QuestionnaireBundle\Services\Notification\QuestionnaireNotifier;
 use QuestionnaireBundle\Services\QuestionnaireReglages;
 use Symfony\Component\HttpKernel\Exception\ConflictHttpException;
@@ -21,13 +22,14 @@ final class PublishQuestionnaireService
         private readonly QuestionnaireStructureService $structureService,
         private readonly QuestionnaireNotifier $notifier,
         private readonly QuestionnaireReglages $reglages,
+        private readonly ConfirmationService $confirmations,
     ) {}
 
     /**
      * @param list<string> $recipientEmails
      * @return array{sectionsCount:int,invitationsCount:int,emailsCount:int,publishedAt:\DateTimeImmutable}
      */
-    public function publish(Questionnaire $q, array $recipientEmails): array
+    public function publish(Questionnaire $q, array $recipientEmails, bool $sansConfirmation = false, ?Personnel $par = null): array
     {
         if ($q->isEstModele()) {
             throw new ConflictHttpException('Un modèle ne se publie pas : créez un questionnaire à partir de ce modèle.');
@@ -37,7 +39,8 @@ final class PublishQuestionnaireService
         }
 
         // Générer QuestionnaireSectionInstance (structure figée)
-        $plan = $this->structureService->buildPlan($q);
+        // 409 si des matières restent à confirmer, sauf publication forcée (tracée).
+        $plan = $this->structureService->buildPlan($q, $this->confirmations->appliquer($q, $sansConfirmation, $par));
         if ($plan === []) {
             throw new UnprocessableEntityHttpException('Le questionnaire ne contient aucune section à publier.');
         }

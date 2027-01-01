@@ -1,0 +1,15 @@
+{% extends 'emails/layout.html.twig' %}
+
+{% block preheader %}Les matières de {{ semestre }} sont confirmées.{% endblock %}
+
+{% block body %}
+    <h1>Matières confirmées</h1>
+
+    <p>Bonjour{% if destinataire_nom %} {{ destinataire_nom }}{% endif %},</p>
+
+    <p>{{ confirme_par }} a confirmé les matières de <strong>{{ semestre }}</strong> à évaluer dans le questionnaire
+        <strong>{{ questionnaire_titre }}</strong> : {{ nb_retenus }} retenue(s).</p>
+    {% if commentaire %}<p>Commentaire : {{ commentaire }}</p>{% endif %}
+
+    <p><a href="{{ lien }}" class="btn">Suivre les confirmations</a></p>
+{% endblock %}

@@ -123,7 +123,9 @@ const getSurveyStats = (surveyUuid: string) => {
   return {
     responded,
     invited,
-    rate: invited > 0 ? Math.round((responded / invited) * 100) : 0,
+    // Arrondi inférieur : 100 % n'apparaît que lorsque toutes les personnes invitées ont répondu.
+    rate: invited > 0 ? Math.floor((responded / invited) * 100) : 0,
+    complet: invited > 0 && responded >= invited,
   };
 };
 
@@ -272,11 +274,13 @@ const getSurveyStats = (surveyUuid: string) => {
                 <span class="text-gray-500 dark:text-gray-400">
                   {{ getSurveyStats(data.uuid).responded }} / {{ getSurveyStats(data.uuid).invited }}
                 </span>
-                <span class="text-gray-900 dark:text-white">{{ getSurveyStats(data.uuid).rate }}%</span>
+                <Tag v-if="getSurveyStats(data.uuid).complet" value="Complet" severity="success" icon="pi pi-check-circle" />
+                <span v-else class="text-gray-900 dark:text-white">{{ getSurveyStats(data.uuid).rate }}%</span>
               </div>
               <div class="w-full bg-gray-200 dark:bg-gray-700 rounded-full h-1.5">
                 <div
-                  class="bg-gradient-to-r from-primary-500 to-primary-600 h-1.5 rounded-full transition-all duration-500"
+                  class="h-1.5 rounded-full transition-all duration-500"
+                  :class="getSurveyStats(data.uuid).complet ? 'bg-emerald-500' : 'bg-gradient-to-r from-primary-500 to-primary-600'"
                   :style="{ width: `${getSurveyStats(data.uuid).rate}%` }"></div>
               </div>
             </div>

@@ -1,0 +1,12 @@
+{% extends 'emails/layout.txt.twig' %}
+
+{% block body %}
+Bonjour{% if destinataire_nom %} {{ destinataire_nom }}{% endif %},
+
+{{ confirme_par }} a confirmé les matières de {{ semestre }} à évaluer dans le questionnaire « {{ questionnaire_titre }} » : {{ nb_retenus }} retenue(s).
+{% if commentaire %}
+Commentaire : {{ commentaire }}
+{% endif %}
+
+Suivre les confirmations : {{ lien }}
+{% endblock %}

@@ -3,8 +3,10 @@
 namespace QuestionnaireBundle\Services;
 
 use App\Service\Email\EmailService;
+use QuestionnaireBundle\Services\Notification\QuestionnaireNotifier;
 use Psr\Log\LoggerInterface;
 use QuestionnaireBundle\Entity\Questionnaires\Questionnaire;
+use QuestionnaireBundle\Entity\Questionnaires\QuestionnaireConfirmation;
 use QuestionnaireBundle\Entity\Questionnaires\QuestionnaireInvitation;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
@@ -91,6 +93,32 @@ class QuestionnaireMailer
             'nb_sections' => \count($sections),
             'anonyme' => $questionnaire->estAnonyme(),
             'lien' => $this->absolu(self::CHEMIN_MES_RESULTATS.$questionnaire->getUuidString()),
+        ]);
+    }
+
+    public function confirmationDemandee(QuestionnaireConfirmation $c, string $destinataire, ?string $nom, bool $copie, bool $relance): bool
+    {
+        return $this->envoyer('questionnaire.confirmation_demande', $destinataire, $c->getQuestionnaire(), [
+            'destinataire_nom' => $nom ?? '',
+            'questionnaire_titre' => (string) $c->getQuestionnaire()->getTitle(),
+            'semestre' => (string) $c->getSemestre()->getLibelle(),
+            'echeance' => $c->getEcheance()->format('d/m/Y'),
+            'copie' => $copie,
+            'relance' => $relance,
+            'lien' => $this->absolu(QuestionnaireNotifier::URL_CONFIRMATION.$c->getId()),
+        ]);
+    }
+
+    public function confirmationValidee(QuestionnaireConfirmation $c, string $destinataire, ?string $nom, string $confirmePar): bool
+    {
+        return $this->envoyer('questionnaire.confirmation_validee', $destinataire, $c->getQuestionnaire(), [
+            'destinataire_nom' => $nom ?? '',
+            'questionnaire_titre' => (string) $c->getQuestionnaire()->getTitle(),
+            'semestre' => (string) $c->getSemestre()->getLibelle(),
+            'confirme_par' => $confirmePar,
+            'nb_retenus' => \count($c->getSelection()),
+            'commentaire' => (string) $c->getCommentaire(),
+            'lien' => $this->absolu(QuestionnaireNotifier::URL_SUIVI_CONFIRMATIONS.$c->getQuestionnaire()->getUuidString()),
         ]);
     }
 

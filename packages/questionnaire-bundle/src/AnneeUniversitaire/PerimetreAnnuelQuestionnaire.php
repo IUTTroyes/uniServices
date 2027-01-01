@@ -30,6 +30,7 @@ final class PerimetreAnnuelQuestionnaire extends AbstractPerimetreAnnuelProvider
             'QuestionnaireRestitution' => 'questionnaire.anneeUniversitaire',
             'QuestionnaireSignalement' => 'answer.invitation.questionnaire.anneeUniversitaire',
             'QuestionnaireDiffusion' => 'sectionInstance.questionnaire.anneeUniversitaire',
+            'QuestionnaireConfirmation' => 'questionnaire.anneeUniversitaire',
         ];
     }
 

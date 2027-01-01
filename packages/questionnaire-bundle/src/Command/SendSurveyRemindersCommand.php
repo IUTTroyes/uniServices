@@ -2,7 +2,11 @@
 
 namespace QuestionnaireBundle\Command;
 
+use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\EntityManagerInterface;
+use QuestionnaireBundle\Entity\Questionnaires\QuestionnaireConfirmation;
+use QuestionnaireBundle\Enum\QuestStatutEnum;
+use QuestionnaireBundle\Services\Confirmation\ConfirmationService;
 use QuestionnaireBundle\Repository\Questionnaires\QuestionnaireInvitationRepository;
 use QuestionnaireBundle\Repository\Questionnaires\QuestionnaireRepository;
 use QuestionnaireBundle\Services\Notification\QuestionnaireNotifier;
@@ -28,6 +32,7 @@ class SendSurveyRemindersCommand extends Command
         private readonly QuestionnaireNotifier $notifier,
         private readonly QuestionnaireRepository $questionnaireRepository,
         private readonly QuestionnaireInvitationRepository $invitationRepository,
+        private readonly ConfirmationService $confirmations,
     ) {
         parent::__construct();
     }
@@ -74,6 +79,23 @@ class SendSurveyRemindersCommand extends Command
                 }
             }
             $this->em->flush();
+        }
+
+        // Matières à confirmer : à partir de 3 jours avant l'échéance, au même rythme que les autres relances.
+        $demandes = $this->em->getRepository(QuestionnaireConfirmation::class)->createQueryBuilder('c')
+            ->join('c.questionnaire', 'qu')
+            ->where('qu.status = :brouillon')->setParameter('brouillon', QuestStatutEnum::DRAFT)
+            ->andWhere('c.confirmeeLe IS NULL')
+            ->andWhere('c.echeance <= :limite')->setParameter('limite', new \DateTimeImmutable('+3 days'), Types::DATE_IMMUTABLE)
+            ->getQuery()->getResult();
+        foreach ($demandes as $demande) {
+            if (($demande->getRelanceeLe() ?? $demande->getDemandeeLe()) > $olderThan) {
+                continue;
+            }
+            if (!$simulation) {
+                $this->confirmations->relancerUne($demande);
+            }
+            ++$envoyes;
         }
 
         $io->success(sprintf('%d relance(s) %s, %d échec(s).', $envoyes, $simulation ? 'à envoyer' : 'envoyée(s)', $echecs));

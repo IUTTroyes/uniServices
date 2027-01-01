@@ -19,6 +19,8 @@ enum TypeNotificationEnum: string
     case BILAN = 'completed';
     case RESULTATS = 'resultats';
     case RETOUR = 'retour';
+    case CONFIRMATION_DEMANDE = 'confirmation_demande';
+    case CONFIRMATION_VALIDEE = 'confirmation_validee';
 
     /** Nom du package tel qu'il figure dans les packages activés (cf. UserPackageResolver). */
     public const SOURCE = 'questionnaire';
@@ -59,6 +61,8 @@ enum TypeNotificationEnum: string
             self::BILAN => 'Un questionnaire dont je suis responsable est clôturé',
             self::RESULTATS => 'Les résultats d\'un questionnaire qui me concerne sont publiés',
             self::RETOUR => 'Un enseignant commente ses résultats',
+            self::CONFIRMATION_DEMANDE => 'Des matières à évaluer sont à confirmer',
+            self::CONFIRMATION_VALIDEE => 'Les matières à évaluer d\'un semestre sont confirmées',
         };
     }
 
@@ -70,6 +74,8 @@ enum TypeNotificationEnum: string
             self::BILAN => 'Bilan de participation à la clôture d\'un questionnaire dont vous êtes l\'auteur ou le référent qualité.',
             self::RESULTATS => 'Après relecture, les résultats des enseignements que vous assurez (ou qui vous sont confiés) sont disponibles.',
             self::RETOUR => 'Un enseignant ajoute un commentaire ou un plan d\'action sur les résultats d\'un questionnaire dont vous êtes responsable.',
+            self::CONFIRMATION_DEMANDE => 'Avant une campagne : confirmation des ressources, SAÉ et matières d\'un semestre (responsable), ou copie pour information.',
+            self::CONFIRMATION_VALIDEE => 'Un responsable a confirmé les matières à évaluer d\'un questionnaire dont vous êtes le référent qualité ou l\'auteur.',
         };
     }
 
@@ -78,6 +84,7 @@ enum TypeNotificationEnum: string
         return match ($this) {
             self::INVITATION_ETUDIANT, self::INVITATION_PERSONNEL, self::RELANCE_ETUDIANT, self::RELANCE_PERSONNEL => 'Questionnaires à remplir',
             self::BILAN, self::RESULTATS, self::RETOUR => 'Résultats',
+            self::CONFIRMATION_DEMANDE, self::CONFIRMATION_VALIDEE => 'Préparation des campagnes',
         };
     }
 
@@ -91,7 +98,7 @@ enum TypeNotificationEnum: string
     {
         return match ($this) {
             // L'invitation porte le lien personnel : elle ne peut pas être ignorée (au pire, dans le résumé).
-            self::INVITATION_ETUDIANT, self::INVITATION_PERSONNEL => [ModeNotificationEnum::IMMEDIAT, ModeNotificationEnum::RESUME],
+            self::INVITATION_ETUDIANT, self::INVITATION_PERSONNEL, self::CONFIRMATION_DEMANDE => [ModeNotificationEnum::IMMEDIAT, ModeNotificationEnum::RESUME],
             // Un rappel n'a pas de sens dans un résumé.
             self::RELANCE_ETUDIANT, self::RELANCE_PERSONNEL => [ModeNotificationEnum::IMMEDIAT, ModeNotificationEnum::AUCUN],
             default => null,
