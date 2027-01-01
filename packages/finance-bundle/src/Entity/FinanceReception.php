@@ -55,6 +55,7 @@ class FinanceReception
     #[ORM\Column(type: Types::DECIMAL, precision: 10, scale: 2, nullable: true)]
     #[Groups(['reception:read', 'reception:write', 'finance:read', 'finance:list'])]
     #[ApiProperty(securityPostDenormalize: "is_granted('FINANCE_SERVICE_FINANCIER', object)")]
+    #[Assert\PositiveOrZero(message: 'Le montant constaté doit être un nombre positif.')]
     private ?string $montantTtcConstate = null;
 
     #[ORM\Column(type: Types::BOOLEAN, options: ['default' => true])]
@@ -72,10 +73,12 @@ class FinanceReception
 
     #[ORM\Column(type: Types::DATETIME_MUTABLE, nullable: true)]
     #[Groups(['reception:read', 'reception:write', 'finance:read', 'finance:list'])]
+    #[Assert\LessThanOrEqual('today', message: 'La date MIGO 103 ne peut pas être dans le futur.')]
     private ?\DateTimeInterface $dateMigo103 = null;
 
     #[ORM\Column(type: Types::DATETIME_MUTABLE, nullable: true)]
     #[Groups(['reception:read', 'reception:write', 'finance:read', 'finance:list'])]
+    #[Assert\LessThanOrEqual('today', message: 'La date MIGO 105 ne peut pas être dans le futur.')]
     private ?\DateTimeInterface $dateMigo105 = null;
 
     #[ORM\Column(type: Types::BOOLEAN, options: ['default' => false])]

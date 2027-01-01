@@ -246,6 +246,12 @@ final class FinanceSecuriteApiTest extends FinanceApiTestCase
         self::assertSame(403, $this->requete('PATCH', $this->iri('finance_fournisseurs', $f->getId()), $demandeur, ['nomFournisseur' => 'X'])->getStatusCode());
         self::assertSame(201, $this->requete('POST', '/api/finance_fournisseurs', $gestionnaire, ['nomFournisseur' => $this->unique('NOUVEAU')])->getStatusCode());
 
+        // Le service financier (gestionnaire porté par un service) gère aussi le référentiel ; les autres le consultent.
+        $agent = $this->serviceFinancier(); $this->em->flush();
+        self::assertSame(200, $this->requete('PATCH', $this->iri('finance_fournisseurs', $f->getId()), $agent, ['numeroFournisseur' => $this->unique('N')])->getStatusCode());
+        self::assertTrue($this->json($this->requete('GET', '/api/finance/droits', $agent))['gererFournisseurs']);
+        self::assertFalse($this->json($this->requete('GET', '/api/finance/droits', $demandeur))['gererFournisseurs']);
+
         // Renommer une fiche existante au travers de sa demande : impossible (le fournisseur se désigne par IRI).
         $reponse = $this->requete('PATCH', $this->iri('finance_bon_commandes', $c->getId()), $demandeur, [
             'fournisseur' => ['@id' => $this->iri('finance_fournisseurs', $f->getId()), 'nomFournisseur' => 'PIRATE'],

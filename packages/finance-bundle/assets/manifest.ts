@@ -8,7 +8,10 @@ const financeMenu = {
   icon: 'pi pi-fw pi-wallet',
   items: [
     { label: 'Tableau de bord', icon: 'pi pi-fw pi-chart-bar', to: '/finance' },
+    { label: 'Analyse', icon: 'pi pi-fw pi-chart-pie', to: '/finance/analyse' },
+    { label: 'Budgets', icon: 'pi pi-fw pi-money-bill', to: '/finance/budgets' },
     { label: 'Nouvelle demande', icon: 'pi pi-fw pi-plus-circle', to: '/finance/demande/nouveau', permission: 'ROLE_FINANCE_DEMANDEUR' },
+    { label: 'Fournisseurs', icon: 'pi pi-fw pi-building', to: '/finance/fournisseurs' },
   ],
   bottomItems: [
     {
@@ -60,6 +63,33 @@ export default {
           meta: {
             title: 'Détail Demande',
             breadcrumb: [{ label: 'Finances', route: '/finance' }, { label: 'Détail de la commande', route: null }]
+          }
+        },
+        {
+          path: 'analyse',
+          name: 'finance_analyse',
+          component: () => import('./views/FinanceAnalyseView.vue'),
+          meta: {
+            title: 'Analyse des achats',
+            breadcrumb: [{ label: 'Finances', route: '/finance' }, { label: 'Analyse', route: null }]
+          }
+        },
+        {
+          path: 'budgets',
+          name: 'finance_budgets',
+          component: () => import('./views/BudgetsView.vue'),
+          meta: {
+            title: 'Budgets',
+            breadcrumb: [{ label: 'Finances', route: '/finance' }, { label: 'Budgets', route: null }]
+          }
+        },
+        {
+          path: 'fournisseurs',
+          name: 'finance_fournisseurs',
+          component: () => import('./views/FournisseursView.vue'),
+          meta: {
+            title: 'Fournisseurs',
+            breadcrumb: [{ label: 'Finances', route: '/finance' }, { label: 'Fournisseurs', route: null }]
           }
         },
         {

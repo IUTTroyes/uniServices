@@ -5,6 +5,7 @@ namespace FinanceBundle\Doctrine;
 use ApiPlatform\Doctrine\Orm\Util\QueryNameGeneratorInterface;
 use App\Entity\Users\Personnel;
 use Doctrine\ORM\QueryBuilder;
+use FinanceBundle\Security\FinanceAccess;
 use FinanceBundle\Enum\StatutCommandeEnum as Statut;
 use Symfony\Bundle\SecurityBundle\Security;
 
@@ -14,7 +15,7 @@ use Symfony\Bundle\SecurityBundle\Security;
  *
  * Paramètres reconnus (chaînes de requête ou tableau) :
  *  - recherche : texte libre (référence, n°, centre financier, objet, prestation, fournisseur, demandeur, structure) ;
- *  - perimetre : « miennes » (demandeur = utilisateur courant) ou « en_cours » (ni terminée ni rejetée) ;
+ *  - perimetre : « miennes » (demandeur = utilisateur courant), « en_cours » (ni terminée ni rejetée) ou « a_traiter »\n *    (une action est attendue de l'utilisateur courant) ;
  *  - departement : identifiant du département ;
  *  - statut : valeur de StatutCommandeEnum ;
  *  - reference, objet, fournisseur, structure, demandeur : filtres de colonne (contient, sans casse).
@@ -43,7 +44,7 @@ final class FinanceTableauCriteres
         'structure' => 'departement.libelle',
     ];
 
-    public function __construct(private readonly Security $security)
+    public function __construct(private readonly Security $security, private readonly FinanceAccess $access)
     {
     }
 
@@ -77,6 +78,10 @@ final class FinanceTableauCriteres
             $qb->andWhere(sprintf('%s.demandeur = %s', $racine, $parametre($user instanceof Personnel ? $user : 0)));
         } elseif ($perimetre === 'en_cours') {
             $qb->andWhere(sprintf('%s.statut NOT IN (%s)', $racine, $parametre(self::valeurs([...self::STATUTS_TERMINES, Statut::REJETE]))));
+        }
+
+        if ($perimetre === 'a_traiter') {
+            $this->aTraiter($qb, $racine, $joindre, $parametre);
         }
 
         $departement = $criteres['departement'] ?? null;
@@ -134,6 +139,52 @@ final class FinanceTableauCriteres
         }
 
         $this->ordonner($qb, $noms, $criteres['order'] ?? null, $joindre);
+    }
+
+    /**
+     * Demandes qui attendent une action de la personne : à soumettre ou à réceptionner (demandeur, responsable),
+     * à viser (valideur du département), à instruire (service financier, dans son périmètre).
+     */
+    private function aTraiter(QueryBuilder $qb, string $racine, callable $joindre, callable $parametre): void
+    {
+        $user = $this->security->getUser();
+        if (!$user instanceof Personnel) {
+            $qb->andWhere('1 = 0');
+
+            return;
+        }
+        $statuts = fn (array $liste): string => sprintf('%s.statut IN (%s)', $racine, $parametre(self::valeurs($liste)));
+        $moi = $parametre($user);
+        $avis = [Statut::SOUMIS, Statut::AVIS_DIRECTION];
+        $finance = [Statut::VERIFICATION_FINANCIERE, Statut::VISA_ENGAGEMENT, Statut::COMMANDE_VALIDEE, Statut::SERVICE_FAIT_CONSTATE, Statut::SERVICE_FAIT_CERTIFIE, Statut::FACTURE_RECUE];
+
+        $conditions = [
+            sprintf('(%s.demandeur = %s AND %s)', $racine, $moi, $statuts([Statut::BROUILLON, Statut::COMMANDE_TRANSMISE])),
+            sprintf('(%s.responsable = %s AND %s)', $racine, $moi, $statuts([Statut::COMMANDE_TRANSMISE])),
+        ];
+        $aViser = $this->access->departementsAvecRole($user, FinanceAccess::ROLE_VALIDEUR);
+        if ($aViser !== []) {
+            $conditions[] = sprintf('(IDENTITY(%1$s.departement) IN (%2$s) AND (%1$s.demandeur IS NULL OR %1$s.demandeur <> %3$s) AND %4$s)', $racine, $parametre($aViser), $moi, $statuts($avis));
+        }
+
+        // Périmètre du service financier : tout, ses établissements, ou les départements dont on est gestionnaire.
+        $gestion = [];
+        if ($this->access->estGestionnaireInstance($user)) {
+            $gestion[] = '1 = 1';
+        } else {
+            if (($etablissements = $this->access->etablissementsGeres($user)) !== []) {
+                $liste = $parametre($etablissements);
+                $gestion[] = sprintf('IDENTITY(%s.etablissement) IN (%s) OR IDENTITY(%s.etablissement) IN (%s)', $joindre('departement'), $liste, $joindre('service'), $liste);
+            }
+            if (($departements = $this->access->departementsAvecRole($user, FinanceAccess::ROLE_GESTIONNAIRE)) !== []) {
+                $gestion[] = sprintf('IDENTITY(%s.departement) IN (%s)', $racine, $parametre($departements));
+            }
+        }
+        if ($gestion !== []) {
+            $conditions[] = sprintf('((%s) AND (%s OR (%s.departement IS NULL AND %s)))', implode(' OR ', $gestion), $statuts($finance), $racine, $statuts($avis));
+        }
+
+        $qb->andWhere('('.implode(' OR ', $conditions).')');
     }
 
     /**

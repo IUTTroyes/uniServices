@@ -67,6 +67,27 @@ export async function searchFinanceFournisseursService(recherche = '', showToast
     return reponse.member;
 }
 
+/** Page du référentiel des fournisseurs : { member, totalItems }. */
+export async function getFinanceFournisseursService(params = {}, showToast = false) {
+    return appel('getFinanceFournisseursService', api.get, ['/api/finance_fournisseurs', { params }], 'Fournisseurs récupérés', 'Erreur lors du chargement des fournisseurs', showToast);
+}
+
+/** Agrégats de la page d'analyse (critères : annee, departement). */
+export async function getFinanceAnalyseService(params = {}, showToast = false) {
+    return appel('getFinanceAnalyseService', api.get, ['/api/finance_bon_commandes/analyse', { params }], 'Analyse récupérée', 'Erreur lors du chargement de l\'analyse', showToast);
+}
+
+/** Enveloppes et consommation de l'année : { annee, gerable, lignes }. */
+export async function getFinanceBudgetsService(params = {}, showToast = false) {
+    return appel('getFinanceBudgetsService', api.get, ['/api/finance/budgets', { params }], 'Budgets récupérés', 'Erreur lors du chargement des budgets', showToast);
+}
+
+/** Événements notifiés par le package et leur activation. */
+export async function getFinanceNotificationsService(showToast = false) {
+    // apiCall normalise une liste en { member } : on rend le tableau.
+    return elements(await appel('getFinanceNotificationsService', api.get, ['/api/finance/notifications'], 'Notifications récupérées', 'Erreur lors du chargement des notifications', showToast));
+}
+
 /** Taux de TVA du référentiel (actifs et inactifs, triés). */
 /** Droits hors demande (gestion des taux de TVA). */
 export async function getFinanceDroitsService(showToast = false) {
@@ -157,6 +178,10 @@ export async function createFinanceFournisseurService(payload, showToast = true)
     return appel('createFinanceFournisseurService', api.post, ['/api/finance_fournisseurs', payload, JSON_LD], 'Fournisseur ajouté', 'Ajout impossible', showToast);
 }
 
+export async function createFinanceBudgetService(payload, showToast = true) {
+    return appel('createFinanceBudgetService', api.post, ['/api/finance_budgets', payload, JSON_LD], 'Enveloppe enregistrée', 'Enregistrement impossible', showToast);
+}
+
 export async function createFinanceTauxTvaService(payload, showToast = true) {
     return appel('createFinanceTauxTvaService', api.post, ['/api/finance_taux_tvas', payload, JSON_LD], 'Taux enregistré', 'Enregistrement impossible', showToast);
 }
@@ -178,6 +203,18 @@ export async function updateFinanceReceptionService(id, payload, showToast = tru
     return appel('updateFinanceReceptionService', api.patch, [`/api/finance_receptions/${id}`, payload, MERGE_PATCH], 'Réception enregistrée', 'Enregistrement impossible', showToast);
 }
 
+export async function updateFinanceFournisseurService(id, payload, showToast = true) {
+    return appel('updateFinanceFournisseurService', api.patch, [`/api/finance_fournisseurs/${id}`, payload, MERGE_PATCH], 'Fournisseur enregistré', 'Modification impossible', showToast);
+}
+
+export async function updateFinanceBudgetService(id, payload, showToast = true) {
+    return appel('updateFinanceBudgetService', api.patch, [`/api/finance_budgets/${id}`, payload, MERGE_PATCH], 'Enveloppe enregistrée', 'Modification impossible', showToast);
+}
+
+export async function updateFinanceNotificationService(type, actif, showToast = true) {
+    return appel('updateFinanceNotificationService', api.patch, [`/api/finance/notifications/${type}`, { actif }, MERGE_PATCH], actif ? 'Notification activée' : 'Notification coupée', 'Modification impossible', showToast);
+}
+
 export async function updateFinanceTauxTvaService(id, payload, showToast = true) {
     return appel('updateFinanceTauxTvaService', api.patch, [`/api/finance_taux_tvas/${id}`, payload, MERGE_PATCH], 'Taux enregistré', 'Modification impossible', showToast);
 }
@@ -192,6 +229,14 @@ export async function deleteFinanceBonCommandeService(id, showToast = true) {
 
 export async function supprimerBonLivraisonService(receptionId, documentId, showToast = true) {
     return appel('supprimerBonLivraisonService', api.delete, [`/api/finance_receptions/${receptionId}/bons-livraison/${documentId}`], 'Bon de livraison retiré', 'Retrait impossible', showToast);
+}
+
+export async function deleteFinanceFournisseurService(id, showToast = true) {
+    return appel('deleteFinanceFournisseurService', api.delete, [`/api/finance_fournisseurs/${id}`], 'Fournisseur supprimé', 'Suppression impossible', showToast);
+}
+
+export async function deleteFinanceBudgetService(id, showToast = true) {
+    return appel('deleteFinanceBudgetService', api.delete, [`/api/finance_budgets/${id}`], 'Enveloppe supprimée', 'Suppression impossible', showToast);
 }
 
 export async function deleteFinanceTauxTvaService(id, showToast = true) {

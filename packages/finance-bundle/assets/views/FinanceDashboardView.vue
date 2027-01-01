@@ -8,11 +8,12 @@ import InputText from 'primevue/inputtext';
 import Select from 'primevue/select';
 import { useToast } from 'primevue/usetoast';
 import { DocumentTextIcon, BanknotesIcon, ClockIcon, ShoppingBagIcon, PlusIcon } from '@heroicons/vue/24/outline';
-import { HeaderComponent, Kpi, Card, EmptyState, ErrorState, ActionButtonVertical, DepartementSelect } from '@components';
+import { HeaderComponent, Kpi, Card, EmptyState, ErrorState, ActionButtonVertical, DepartementSelect, DepartementBadge } from '@components';
 import CustomDataTable from '@/components/CustomDataTable.vue';
 import { hasPermission } from '@utils/permissions';
 import { getFinanceIndicateursService, exportFinanceBonsCommandeExcelService, telechargerBlob } from '@/service/financeService';
-import { formatDate, formatMontant, nomPersonne, estFinalisee, messageErreurApi } from '@/utils/finance';
+import Tag from 'primevue/tag';
+import { formatDate, formatMontant, nomPersonne, estFinalisee, anciennete, messageErreurApi } from '@/utils/finance';
 import { STATUS_WORKFLOW_MAP } from '@/utils/workflowConstants';
 import PdfApercuDialog from '@/components/PdfApercuDialog.vue';
 import StatutTag from '@/components/StatutTag.vue';
@@ -24,7 +25,7 @@ const toast = useToast();
 // Tableau paginé côté serveur : filtres, tri, indicateurs et export portent sur toutes les demandes visibles
 // (FinanceTableauCriteres côté API), pas seulement sur la page affichée.
 const erreurChargement = ref(false);
-const perimetre = ref('toutes'); // 'toutes' | 'miennes' | 'en_cours'
+const perimetre = ref('toutes'); // 'toutes' | 'a_traiter' | 'miennes' | 'en_cours'
 const departement = ref(null);
 const lignesOuvertes = ref({});
 const apercu = ref(false);
@@ -38,6 +39,7 @@ const chargementIndicateurs = ref(true);
 
 const PERIMETRES = [
     { valeur: 'toutes', libelle: 'Toutes les demandes visibles' },
+    { valeur: 'a_traiter', libelle: 'À traiter par moi' },
     { valeur: 'miennes', libelle: 'Mes demandes' },
     { valeur: 'en_cours', libelle: 'En cours' },
 ];
@@ -222,15 +224,20 @@ async function exporter() {
                     </div>
                 </template>
                 <template #body-fournisseurLibelle="{ data }">
-                    <span v-if="data.fournisseur?.nomFournisseur">{{ data.fournisseur.nomFournisseur }}</span>
+                    <div v-if="data.fournisseur?.nomFournisseur" class="flex flex-col">
+                        <span>{{ data.fournisseur.nomFournisseur }}</span>
+                        <span v-if="data.fournisseur.numeroFournisseur" class="text-sm text-gray-500 dark:text-gray-400">{{ data.fournisseur.numeroFournisseur }}</span>
+                    </div>
                     <span v-else-if="data.fournisseurPropose" class="italic text-gray-600 dark:text-gray-300" :title="'Fournisseur proposé, non encore référencé'">{{ data.fournisseurPropose }} <span class="text-xs">(proposé)</span></span>
                     <span v-else class="text-gray-400">—</span>
                 </template>
                 <template #body-structure="{ data }">
-                    <div class="flex flex-col">
-                        <span>{{ data.service?.libelle || data.departement?.libelle || '—' }}</span>
-                        <span v-if="data.service || data.departement" class="text-sm text-gray-500 dark:text-gray-400">{{ data.service ? 'Service' : 'Département' }}</span>
+                    <div v-if="data.service" class="flex flex-col">
+                        <span>{{ data.service.libelle }}</span>
+                        <span class="text-sm text-gray-500 dark:text-gray-400">Service</span>
                     </div>
+                    <DepartementBadge v-else-if="data.departement" :departement="data.departement" />
+                    <span v-else class="text-gray-400">—</span>
                 </template>
                 <template #body-demandeurNom="{ data }">{{ nomPersonne(data.demandeur) }}</template>
                 <template #body-montantTtc="{ data }">
@@ -240,7 +247,13 @@ async function exporter() {
                     </div>
                 </template>
                 <template #body-statut="{ data }">
-                    <StatutTag :statut="data.statut" :finalisee="estFinalisee(data)" />
+                    <div class="flex flex-col items-start gap-1">
+                        <StatutTag :statut="data.statut" :finalisee="estFinalisee(data)" />
+                        <template v-if="anciennete(data)">
+                            <Tag v-if="anciennete(data).severite !== 'secondary'" icon="pi pi-clock" :severity="anciennete(data).severite" :value="`En retard : ${anciennete(data).jours} j`" />
+                            <span v-else class="text-xs text-gray-500 dark:text-gray-400">depuis {{ anciennete(data).jours }} j</span>
+                        </template>
+                    </div>
                 </template>
                 <template #body-dateDemande="{ data }">{{ formatDate(data.dateDemande) }}</template>
                 <template #body-actions="{ data }">

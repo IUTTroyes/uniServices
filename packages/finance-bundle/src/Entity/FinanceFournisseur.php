@@ -22,14 +22,14 @@ use Symfony\Component\Serializer\Attribute\Groups;
 #[ApiResource(
     operations: [
         // Référentiel partagé : consultable par toute personne ayant accès au package, géré par le service financier.
-        new GetCollection(security: "is_granted('ROLE_FINANCE_VIEW')", normalizationContext: ['groups' => ['fournisseur:read']],
+        new GetCollection(security: "is_granted('FINANCE_ACCES')", normalizationContext: ['groups' => ['fournisseur:read']],
             order: ['nomFournisseur' => 'ASC'],
             paginationClientItemsPerPage: true,
             paginationMaximumItemsPerPage: 100),
-        new Get(security: "is_granted('ROLE_FINANCE_VIEW')", normalizationContext: ['groups' => ['fournisseur:read']]),
-        new Post(securityPostDenormalize: "is_granted('ROLE_FINANCE_MANAGER')", denormalizationContext: ['groups' => ['fournisseur:write']],  processor: FinanceReferentielProcessor::class),
-        new Patch(security: "is_granted('ROLE_FINANCE_MANAGER')", securityPostDenormalize: "is_granted('ROLE_FINANCE_MANAGER')", denormalizationContext: ['groups' => ['fournisseur:write']],  processor: FinanceReferentielProcessor::class),
-        new Delete(security: "is_granted('ROLE_FINANCE_MANAGER')", processor: FinanceReferentielProcessor::class),
+        new Get(security: "is_granted('FINANCE_ACCES')", normalizationContext: ['groups' => ['fournisseur:read']]),
+        new Post(securityPostDenormalize: "is_granted('FINANCE_REFERENTIEL_GERER')", denormalizationContext: ['groups' => ['fournisseur:write']],  processor: FinanceReferentielProcessor::class),
+        new Patch(security: "is_granted('FINANCE_REFERENTIEL_GERER')", securityPostDenormalize: "is_granted('FINANCE_REFERENTIEL_GERER')", denormalizationContext: ['groups' => ['fournisseur:write']],  processor: FinanceReferentielProcessor::class),
+        new Delete(security: "is_granted('FINANCE_REFERENTIEL_GERER')", processor: FinanceReferentielProcessor::class),
     ]
 )]
 #[ApiFilter(SearchFilter::class, properties: ['nomFournisseur' => 'ipartial', 'numeroFournisseur' => 'start'])]
@@ -43,6 +43,7 @@ class FinanceFournisseur
 
     #[ORM\Column(length: 50, nullable: true)]
     #[Groups(['fournisseur:read', 'fournisseur:write', 'finance:read', 'finance:list'])]
+    #[Assert\Length(max: 50)]
     private ?string $numeroFournisseur = null; // Code SIFAC (ex: 1650, 1471)
 
     #[ORM\Column(length: 255)]
@@ -74,7 +75,8 @@ class FinanceFournisseur
 
     public function setNumeroFournisseur(?string $numeroFournisseur): static
     {
-        $this->numeroFournisseur = $numeroFournisseur;
+        $numeroFournisseur = trim((string) $numeroFournisseur);
+        $this->numeroFournisseur = $numeroFournisseur === '' ? null : $numeroFournisseur;
         return $this;
     }
 

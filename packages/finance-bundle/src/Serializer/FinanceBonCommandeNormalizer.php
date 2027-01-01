@@ -2,10 +2,12 @@
 
 namespace FinanceBundle\Serializer;
 
+use FinanceBundle\Doctrine\FinanceTableauCriteres;
 use FinanceBundle\Entity\FinanceBonCommande;
 use FinanceBundle\Enum\ActionWorkflowEnum;
 use FinanceBundle\Enum\StatutCommandeEnum;
 use FinanceBundle\Security\FinanceAccess;
+use FinanceBundle\Service\FinanceBudgetService;
 use FinanceBundle\Workflow\FinanceWorkflow;
 use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\Serializer\Normalizer\NormalizerAwareInterface;
@@ -30,6 +32,7 @@ final class FinanceBonCommandeNormalizer implements NormalizerInterface, Normali
         private readonly Security $security,
         private readonly FinanceAccess $access,
         private readonly FinanceWorkflow $workflow,
+        private readonly FinanceBudgetService $budgets,
     ) {
     }
 
@@ -59,6 +62,11 @@ final class FinanceBonCommandeNormalizer implements NormalizerInterface, Normali
                         || FinanceAccess::memePersonne($data->getResponsable(), $user)),
                 'viserReceptions' => $data->getStatut() === StatutCommandeEnum::SERVICE_FAIT_CONSTATE && $this->access->estGestionnaire($user, $data),
             ];
+            // Alerte budgétaire avant l'engagement, pour ceux qui instruisent la demande.
+            $avantEngagement = \in_array($data->getStatut(), FinanceTableauCriteres::STATUTS_INSTRUCTION, true);
+            if ($avantEngagement && ($this->access->estGestionnaire($user, $data) || $this->access->estValideur($user, $data))) {
+                $normalise['budget'] = $this->budgets->pour($data);
+            }
         }
 
         return $normalise;

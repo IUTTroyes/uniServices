@@ -16,6 +16,9 @@ class FinanceDroitsController extends AbstractController
     {
         $this->denyAccessUnlessGranted(FinanceVoter::ACCES);
 
-        return new JsonResponse(['gererTauxTva' => $this->isGranted(FinanceVoter::SERVICE_FINANCIER)]);
+        return new JsonResponse([
+            'gererTauxTva' => $this->isGranted(FinanceVoter::SERVICE_FINANCIER),
+            'gererFournisseurs' => $this->isGranted(FinanceVoter::REFERENTIEL_GERER),
+        ]);
     }
 }

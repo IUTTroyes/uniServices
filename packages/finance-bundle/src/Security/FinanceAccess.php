@@ -87,6 +87,11 @@ class FinanceAccess
             return $this->estGestionnaire($user, $commande);
         }
 
+        // Pas d'avis sur sa propre demande, sauf pour le responsable financier (ou le super administrateur).
+        if (self::memePersonne($commande->getDemandeur(), $user) && !$this->estGestionnaire($user, $commande)) {
+            return false;
+        }
+
         return $this->aRole($user, $commande->getDepartement(), self::ROLE_VALIDEUR);
     }
 

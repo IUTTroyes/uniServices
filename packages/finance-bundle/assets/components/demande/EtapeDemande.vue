@@ -67,6 +67,7 @@ const optionsPrestation = PRESTATIONS.map(p => ({ label: p, value: p }));
 const optionsDepartements = computed(() => props.departements.map(d => ({ label: d.libelle, value: d.id })));
 const optionsServices = computed(() => props.services.map(s => ({ label: s.libelle, value: s.id })));
 const montant = { min: 0, step: '0.01', inputmode: 'decimal', type: 'number' };
+const montantPositif = { validate: (v) => v === null || v === '' || Number(v) >= 0, message: 'Le montant ne peut pas être négatif.' };
 const incoherents = computed(() => montantsIncoherents(props.form.montantHt, props.form.montantTtc, props.form.tauxTva));
 const avis = computed(() => AVIS[props.commande?.avisDirecteur] ?? { valeur: 'En attente d\'avis', severite: 'secondary' });
 
@@ -156,7 +157,7 @@ const pdfASigner = computed(() => !props.nouvelle && ['SOUMIS', 'AVIS_DIRECTION'
                                 <Button label="Avis favorable : déposer" icon="pi pi-check" severity="success" outlined class="mt-auto self-start" :loading="depotEnCours" @click="choisirFichier('favorable')" />
                             </template>
                             <template v-else-if="peutDeposer">
-                                <span class="text-sm">Le PDF signé, ici même.</span>
+                                <span class="text-sm">Le PDF signé, ici même ; l'avis reste rendu par le valideur.</span>
                                 <Button label="Déposer le PDF signé" icon="pi pi-upload" severity="secondary" outlined class="mt-auto self-start" :loading="depotEnCours" @click="choisirFichier(null)" />
                             </template>
                             <span v-else class="text-sm">Le document signé est déposé par le demandeur ou le service financier.</span>
@@ -267,6 +268,7 @@ const pdfASigner = computed(() => !props.nouvelle && ['SOUMIS', 'AVIS_DIRECTION'
                     name="demande-ht"
                     label="Montant HT (€)"
                     :input-attrs="montant"
+                    :rules="[montantPositif]"
                     input-class="w-full text-right"
                     :disabled="!modifiable('montantHt')"
                     compact
@@ -278,6 +280,7 @@ const pdfASigner = computed(() => !props.nouvelle && ['SOUMIS', 'AVIS_DIRECTION'
                     name="demande-ttc"
                     label="Montant TTC (€)"
                     :input-attrs="montant"
+                    :rules="[montantPositif]"
                     input-class="w-full text-right"
                     :disabled="!modifiable('montantTtc')"
                     compact
@@ -324,7 +327,10 @@ const pdfASigner = computed(() => !props.nouvelle && ['SOUMIS', 'AVIS_DIRECTION'
             </div>
             <div class="mt-4 pt-3 border-t border-gray-100 dark:border-gray-800 flex flex-wrap justify-between gap-2">
                 <Button v-if="!nouvelle" label="PDF à signer" icon="pi pi-file-pdf" :severity="pdfASigner ? undefined : 'secondary'" :outlined="!pdfASigner" size="small" @click="emit('telecharger-pdf', 1)" />
-                <ActionsWorkflow :actions="actions" :etape="1" :envoi="envoi" @executer="emit('executer', $event)" />
+                <div class="ml-auto flex flex-wrap justify-end gap-2">
+                    <slot name="pied" />
+                    <ActionsWorkflow :actions="actions" :etape="1" :envoi="envoi" @executer="emit('executer', $event)" />
+                </div>
             </div>
         </Card>
 

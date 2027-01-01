@@ -110,6 +110,9 @@ class FinancePdfController extends AbstractController
                 return new JsonResponse(['error' => $e->getMessage()], Response::HTTP_UNPROCESSABLE_ENTITY); // rien n'est enregistré
             }
             $commande->setPdfFilePath($chemin);
+            if ($action === null) {
+                $commande->tracer($user, 'document_signe', $ancien === null ? 'Dépôt du document signé' : 'Remplacement du document signé');
+            }
         }
         $this->em->flush();
         if ($fichier instanceof UploadedFile && $ancien !== null && $ancien !== $commande->getPdfFilePath()) {

@@ -58,6 +58,31 @@ export const estFinalisee = (commande) => commande?.statut === 'CLOTURE' || (com
  * Classes d'un tag de statut : couleur de l'étape en cours ; vert quand la demande est finalisée en entier, gris pour un
  * brouillon, rouge pour un rejet.
  */
+/** Date du jour « AAAA-MM-JJ », à l'heure locale. */
+export function aujourdhui(maintenant = new Date()) {
+    return new Date(maintenant.getTime() - maintenant.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+}
+
+/** Règles ValidatedInput des dates : un fait enregistré n'est pas dans le futur, et respecte l'ordre du circuit. */
+export const pasDansLeFutur = { validate: (v) => !v || v <= aujourdhui(), message: 'La date ne peut pas être dans le futur.' };
+export const pasAvant = (date, message) => ({ validate: (v) => !v || !date || v >= date, message });
+
+/** Seuils (en jours sans action) des repères de retard. */
+export const RETARD_JOURS = 7;
+export const RETARD_IMPORTANT_JOURS = 15;
+
+/**
+ * Depuis combien de temps la demande attend ; null pour un brouillon ou une demande terminée.
+ * @returns {{ jours: number, severite: 'secondary'|'warn'|'danger' } | null}
+ */
+export function anciennete(commande, maintenant = new Date()) {
+    const depuis = commande?.dateDernierMouvement ?? commande?.dateDemande;
+    if (!depuis || ['BROUILLON', 'REJETE', 'PAYE', 'CLOTURE'].includes(commande.statut)) return null;
+    const jours = Math.max(0, Math.floor((maintenant - new Date(depuis)) / 86400000));
+    const severite = jours > RETARD_IMPORTANT_JOURS ? 'danger' : (jours > RETARD_JOURS ? 'warn' : 'secondary');
+    return { jours, severite };
+}
+
 export function styleStatut(statut, finalisee = false) {
     if (finalisee || statut === 'CLOTURE') return TAG_VERT;
     if (statut === 'REJETE') return TAG_ROUGE;

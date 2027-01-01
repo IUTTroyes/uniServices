@@ -10,8 +10,9 @@ import Select from 'primevue/select';
 import Textarea from 'primevue/textarea';
 
 const route = { params: { id: '42' }, query: {}, meta: {} };
+const gardes = [];
 const router = { push: vi.fn(), replace: vi.fn() };
-vi.mock('vue-router', () => ({ useRoute: () => route, useRouter: () => router }));
+vi.mock('vue-router', () => ({ useRoute: () => route, useRouter: () => router, onBeforeRouteLeave: (g) => gardes.push(g), onBeforeRouteUpdate: () => {} }));
 
 vi.mock('@components', async () => ({
     Card: (await import('@components/components/Card.vue')).default,
@@ -33,6 +34,9 @@ vi.mock('@stores', () => ({ useUsersStore: () => ({ user: { id: 5 }, departement
 vi.mock('@utils/permissions', () => ({ hasPermission: () => true }));
 vi.mock('@requests', () => ({ getAllDepartementsService: vi.fn(async () => ({ data: [] })) }));
 
+// jsdom n'a pas de canvas : le graphique est remplacé par ses libellés.
+vi.mock('primevue/chart', () => ({ default: { props: ['data'], setup: (p) => () => h('div', { class: 'graphique' }, p.data.labels.join(' | ')) } }));
+
 // Confirmation PrimeVue (ConfirmDialog global du shell) : acceptée d'office dans les tests.
 vi.mock('primevue/useconfirm', () => ({ useConfirm: () => ({ require: (options) => options.accept() }) }));
 
@@ -52,6 +56,11 @@ import FinanceConfigurationView from '../views/Configuration/FinanceConfiguratio
 import EtapeServiceFait from '../components/demande/EtapeServiceFait.vue';
 import EtapeFacture from '../components/demande/EtapeFacture.vue';
 import ActionWorkflowDialog from '../components/ActionWorkflowDialog.vue';
+import FournisseursView from '../views/FournisseursView.vue';
+import FinanceAnalyseView from '../views/FinanceAnalyseView.vue';
+import BudgetsView from '../views/BudgetsView.vue';
+import HistoriqueDemande from '../components/HistoriqueDemande.vue';
+import { anciennete } from '../utils/finance';
 
 // jsdom ne fournit pas ResizeObserver (onglets PrimeVue) ni matchMedia (tableaux paginés).
 globalThis.matchMedia ??= (query) => ({ matches: false, media: query, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {} });
@@ -592,5 +601,176 @@ describe('Cases à cocher de la vérification', () => {
         el.querySelector('#verif-pjSurSifac').dispatchEvent(new Event('change'));
         await attendre();
         expect(form.pjSurSifac).toBe(true);
+    });
+});
+
+describe('Référentiel des fournisseurs', () => {
+    const simuler = (gererFournisseurs) => api.get.mockImplementation(async (url) => ({
+        data: url === '/api/finance/droits'
+            ? { gererFournisseurs }
+            : { member: [{ id: 3, nomFournisseur: 'Bureau Vallée', numeroFournisseur: '1650' }], totalItems: 1 },
+    }));
+
+    it('est consultable sans action de modification', async () => {
+        simuler(false);
+        const el = await monter(FournisseursView);
+
+        expect(el.textContent).toContain('Bureau Vallée');
+        expect(el.textContent).toContain('1650');
+        expect(bouton(el, 'Ajouter un fournisseur')).toBeFalsy();
+        expect(el.querySelector('[aria-label="Modifier Bureau Vallée"]')).toBeNull();
+    });
+
+    it('propose ajout, modification et suppression au service financier', async () => {
+        simuler(true);
+        const el = await monter(FournisseursView);
+
+        expect(bouton(el, 'Ajouter un fournisseur')).toBeTruthy();
+        expect(el.querySelector('[aria-label="Modifier Bureau Vallée"]')).toBeTruthy();
+        expect(el.querySelector('[aria-label="Supprimer Bureau Vallée"]')).toBeTruthy();
+    });
+
+    it('affiche le n° SIFAC du fournisseur à la vérification', async () => {
+        const fournisseur = { id: 3, nomFournisseur: 'Bureau Vallée', numeroFournisseur: '1650' };
+        const form = reactive({ fournisseur, fournisseurPropose: null, numeroBonCommande: '', centreFinancier: '', colisAttendu: '', commandeSurMarche: false, dateLivraisonRenseignee: false, pjSurSifac: false });
+        const el = await monter(EtapeVerification, { form, commande: commande({ fournisseur }), modifiable: () => true, atteinte: true });
+
+        expect(el.textContent).toContain('N° fournisseur SIFAC : 1650');
+    });
+});
+
+describe('Analyse des achats', () => {
+    const ligne = (libelle, engage) => ({ libelle, engage, instruction: 0, nombre: 1 });
+    const reponse = {
+        annee: 2026, annees: [2026], departements: [],
+        synthese: { demandes: 12, montantEngage: 7800, montantInstruction: 0, montantPaye: 100, montantMoyen: 650, tauxRejet: 0, partMarche: null, partCinqFournisseurs: 50, delaiEngagement: 4.5, delaiPaiement: null },
+        mensuel: [{ mois: '2026-03', engage: 7800, instruction: 0, nombre: 12 }],
+        structures: [{ ...ligne('MMI', 7800), type: 'Département' }],
+        fournisseurs: Array.from({ length: 12 }, (_, i) => ({ ...ligne(`F${i + 1}`, 1200 - i * 100), numero: null })),
+        types: [ligne('Fournitures', 7800)],
+        statuts: [{ statut: 'PAYE', nombre: 12, montant: 7800 }],
+    };
+
+    it('affiche les indicateurs et regroupe les fournisseurs au-delà de dix', async () => {
+        api.get.mockResolvedValue({ data: reponse });
+        const el = await monter(FinanceAnalyseView);
+
+        expect(api.get).toHaveBeenCalledWith('/api/finance_bon_commandes/analyse', { params: {} });
+        expect(el.textContent).toContain('4,5 j');
+        expect(el.textContent).toContain('F10 | Autres (2)');
+    });
+});
+
+describe('Suivi', () => {
+    it('signale l\'ancienneté et le retard des demandes en attente seulement', () => {
+        const maintenant = new Date('2027-01-31T12:00:00');
+        const depuis = (jour, statut = 'SOUMIS') => anciennete({ statut, dateDernierMouvement: `2027-01-${jour}T12:00:00` }, maintenant);
+
+        expect(depuis('30')).toEqual({ jours: 1, severite: 'secondary' });
+        expect(depuis('20')).toEqual({ jours: 11, severite: 'warn' });
+        expect(depuis('05')).toEqual({ jours: 26, severite: 'danger' });
+        expect(depuis('05', 'CLOTURE')).toBeNull();
+    });
+
+    it('affiche l\'historique, le plus récent en tête', async () => {
+        const historique = [
+            { id: 1, libelle: 'Soumettre la demande', auteurNom: 'Camille Durand', date: '2027-01-01T09:00:00', commentaire: null },
+            { id: 2, libelle: 'Avis favorable', auteurNom: 'Alex Martin', date: '2027-01-02T09:00:00', commentaire: 'Accord' },
+        ];
+        const el = await monter(HistoriqueDemande, { historique });
+
+        expect([...el.querySelectorAll('li')].map(li => li.querySelector('span').textContent)).toEqual(['Avis favorable', 'Soumettre la demande']);
+        expect(el.textContent).toContain('Accord');
+    });
+
+    const lignes = [
+        { type: 'departement', id: 1, libelle: 'MMI', couleur: 'ff0000', budgetId: 7, enveloppe: 100, engage: 150, instruction: 0, reste: -50 },
+        { type: 'service', id: 2, libelle: 'Informatique', couleur: null, budgetId: null, enveloppe: null, engage: 0, instruction: 20, reste: null },
+    ];
+
+    it('signale une enveloppe dépassée et réserve la saisie au service financier', async () => {
+        api.get.mockResolvedValue({ data: { annee: 2027, gerable: false, lignes } });
+        const el = await monter(BudgetsView);
+
+        expect(el.textContent).toContain('Dépassé');
+        expect(el.textContent).toContain('Pas d\'enveloppe');
+        expect(el.querySelector('[aria-label="Définir l\'enveloppe de MMI"]')).toBeFalsy();
+    });
+
+    it('propose la saisie des enveloppes au service financier', async () => {
+        api.get.mockResolvedValue({ data: { annee: 2027, gerable: true, lignes } });
+        const el = await monter(BudgetsView);
+
+        expect(el.querySelector('[aria-label="Définir l\'enveloppe de Informatique"]')).toBeTruthy();
+    });
+});
+
+describe('Duplication et saisie non enregistrée', () => {
+    const source = { id: 42, statut: 'BROUILLON', prestation: 'Services', objetDemande: 'Maintenance annuelle', montantHt: '100.00', montantTtc: '120.00', tauxTva: '20.00', service: { id: 3 }, droits: { actions: [], champs: ['objetDemande'], supprimer: false }, historique: [] };
+    const simuler = () => api.get.mockImplementation(async (url) => {
+        if (url === '/api/finance_taux_tvas') return { data: { member: [{ id: 1, taux: '20.00', actif: true, parDefaut: true, libelle: '20 %' }], totalItems: 1 } };
+        if (url === '/api/finance_bon_commandes/42') return { data: source };
+        return { data: { member: [] } };
+    });
+
+    afterEach(() => { route.params = { id: '42' }; route.query = {}; gardes.length = 0; });
+
+    it('préremplit une nouvelle demande à partir d\'une demande existante', async () => {
+        simuler();
+        route.params = {};
+        route.query = { depuis: '42' };
+        const el = await monter(DemandeAchatDetailView);
+
+        expect(el.querySelector('[name="demande-objet"], #demande-objet').value).toBe('Maintenance annuelle');
+        await expect(Promise.resolve(gardes.at(-1)())).resolves.toBe(true);
+    });
+
+    it('demande confirmation avant de quitter une saisie non enregistrée', async () => {
+        simuler();
+        const el = await monter(DemandeAchatDetailView);
+        await expect(Promise.resolve(gardes.at(-1)())).resolves.toBe(true);
+
+        const evenement = () => { const e = new Event('beforeunload', { cancelable: true }); window.dispatchEvent(e); return e.defaultPrevented; };
+        expect(evenement()).toBe(false);
+        const objet = el.querySelector('[name="demande-objet"], #demande-objet');
+        objet.value = 'Autre objet';
+        objet.dispatchEvent(new Event('input'));
+        await attendre();
+        expect(evenement()).toBe(true);
+    });
+});
+
+describe('Contrôles de saisie', () => {
+    const saisir = async (el, nom, valeur) => {
+        const champ = el.querySelector(`[name="${nom}"], #${nom}`);
+        champ.value = valeur;
+        champ.dispatchEvent(new Event('input'));
+        champ.dispatchEvent(new Event('blur'));
+        await attendre();
+        return champ;
+    };
+
+    it('borne les dates de la facture et explique le refus', async () => {
+        const props = { form: {}, commande: { statut: 'SERVICE_FAIT_CERTIFIE' }, modifiable: () => false, atteinte: true, actions: [{ action: 'recevoir_facture', libelle: 'Enregistrer la facture' }] };
+        const el = await monter(EtapeFacture, props);
+        const champ = await saisir(el, 'facture-arrivee-saisie', '2999-01-01');
+
+        expect(champ.getAttribute('max')).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+        expect(el.textContent).toContain('La date ne peut pas être dans le futur.');
+        expect(bouton(el, 'Enregistrer l\'arrivée de la facture').disabled).toBe(true);
+    });
+});
+
+describe('Réglage des notifications', () => {
+    it('liste les événements renvoyés par le serveur', async () => {
+        api.get.mockImplementation(async (url) => {
+            if (url === '/api/finance/droits') return { data: { gererTauxTva: true } };
+            if (url === '/api/finance/notifications') return { data: [{ type: 'avis_rendu', libelle: 'Un avis est rendu', description: '', actif: true }] };
+            return { data: { member: [], totalItems: 0 } };
+        });
+        const el = await monter(FinanceConfigurationView);
+
+        expect(el.textContent).toContain('Notifications du circuit');
+        expect(el.textContent).toContain('Un avis est rendu');
     });
 });
