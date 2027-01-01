@@ -2,7 +2,7 @@
 import { onMounted } from 'vue';
 import { useRouter } from 'vue-router';
 import { HeaderComponent, EmptyState, ErrorState, ListSkeleton } from '@components';
-import { useMessageStore } from '../stores/messageStore';
+import { useMessageStore, PAR_PAGE } from '../stores/messageStore';
 import Button from 'primevue/button';
 import DataTable from 'primevue/datatable';
 import Column from 'primevue/column';
@@ -15,6 +15,11 @@ const messageStore = useMessageStore();
 onMounted(async () => {
   await messageStore.fetchSentMessages();
 });
+
+const changerPage = async (event) => {
+  messageStore.firstSent = event.first;
+  await messageStore.fetchSentMessages();
+};
 
 const formatDate = (isoString) => {
   if (!isoString) return '-';
@@ -62,8 +67,13 @@ const formatDate = (isoString) => {
     <ListSkeleton v-if="messageStore.isLoading" />
     <DataTable v-else
       :value="messageStore.sentMessages"
+      lazy
       paginator
-      :rows="15"
+      :rows="PAR_PAGE"
+      :first="messageStore.firstSent"
+      :total-records="messageStore.totalSent"
+      :always-show-paginator="false"
+      @page="changerPage"
       striped-rows
       responsive-layout="scroll"
       row-hover
@@ -84,7 +94,7 @@ const formatDate = (isoString) => {
         </div>
       </template>
 
-      <Column field="sujet" header="Sujet" sortable>
+      <Column field="sujet" header="Sujet">
         <template #body="{ data }">
           <div class="font-semibold text-gray-900 dark:text-white flex items-center gap-2">
             <span>{{ data.sujet }}</span>
@@ -95,19 +105,19 @@ const formatDate = (isoString) => {
         </template>
       </Column>
 
-      <Column field="cibleLibelle" header="Destinataires" sortable>
+      <Column field="cibleLibelle" header="Destinataires">
         <template #body="{ data }">
           <Tag severity="info" icon="pi pi-users" :value="data.cibleLibelle || data.typeCible" />
         </template>
       </Column>
 
-      <Column field="createdAt" header="Date d'envoi" sortable>
+      <Column field="createdAt" header="Date d'envoi">
         <template #body="{ data }">
           <span class="text-xs text-gray-600 dark:text-gray-400">{{ formatDate(data.createdAt) }}</span>
         </template>
       </Column>
 
-      <Column header="Taux d'ouverture" sortable field="percent" style="min-width: 180px;">
+      <Column header="Taux d'ouverture" field="percent" style="min-width: 180px;">
         <template #body="{ data }">
           <div class="space-y-1">
             <div class="flex justify-between text-xs text-gray-600 dark:text-gray-400 font-medium">
@@ -129,6 +139,7 @@ const formatDate = (isoString) => {
               rounded
               size="small"
               title="Dupliquer ce message"
+              aria-label="Dupliquer ce message"
               @click.stop="router.push(`/message/nouveau?duplicate=${data.id}`)"
             />
             <Button
@@ -138,6 +149,7 @@ const formatDate = (isoString) => {
               rounded
               size="small"
               title="Voir le détail"
+              aria-label="Voir le détail"
               @click.stop="router.push(`/message/${data.id}`)"
             />
           </div>

@@ -5,6 +5,7 @@ namespace MessageBundle\Repository;
 use App\Entity\Users\Etudiant;
 use App\Entity\Users\Personnel;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
+use Doctrine\ORM\QueryBuilder;
 use Doctrine\Persistence\ManagerRegistry;
 use MessageBundle\Entity\Message;
 use MessageBundle\Entity\MessageDestinataire;
@@ -25,11 +26,42 @@ class MessageDestinataireRepository extends ServiceEntityRepository
      */
     public function findForUser(Personnel|Etudiant $user, array $filters = [], int $limit = 50, int $offset = 0): array
     {
+        return $this->requeteBoite($user, $filters)
+            ->addSelect('m')
+            ->addSelect('e')
+            ->orderBy('m.prioritaire', 'DESC')
+            ->addOrderBy('m.createdAt', 'DESC')
+            ->addOrderBy('d.id', 'DESC')
+            ->setFirstResult($offset)
+            ->setMaxResults($limit)
+            ->getQuery()
+            ->getResult();
+    }
+
+    /** @param array{status?: string, search?: string} $filters */
+    public function countForUser(Personnel|Etudiant $user, array $filters = []): int
+    {
+        return (int) $this->requeteBoite($user, $filters)->select('COUNT(d.id)')->getQuery()->getSingleScalarResult();
+    }
+
+    /** @return MessageDestinataire[] */
+    public function findEmailsAEnvoyer(int $limite): array
+    {
+        return $this->createQueryBuilder('d')
+            ->where('d.emailAEnvoyer = true')
+            ->orderBy('d.emailTentatives', 'ASC')
+            ->addOrderBy('d.id', 'ASC')
+            ->setMaxResults($limite)
+            ->getQuery()
+            ->getResult();
+    }
+
+    /** @param array{status?: string, search?: string} $filters */
+    private function requeteBoite(Personnel|Etudiant $user, array $filters): QueryBuilder
+    {
         $qb = $this->createQueryBuilder('d')
             ->innerJoin('d.message', 'm')
-            ->leftJoin('m.expediteur', 'e')
-            ->addSelect('m')
-            ->addSelect('e');
+            ->leftJoin('m.expediteur', 'e');
 
         if ($user instanceof Etudiant) {
             $qb->where('d.etudiant = :user');
@@ -58,12 +90,7 @@ class MessageDestinataireRepository extends ServiceEntityRepository
                ->setParameter('search', '%' . mb_strtolower((string) $filters['search']) . '%');
         }
 
-        return $qb->orderBy('m.prioritaire', 'DESC')
-            ->addOrderBy('m.createdAt', 'DESC')
-            ->setFirstResult($offset)
-            ->setMaxResults($limit)
-            ->getQuery()
-            ->getResult();
+        return $qb;
     }
 
     public function countUnreadForUser(Personnel|Etudiant $user): int
@@ -156,7 +183,7 @@ class MessageDestinataireRepository extends ServiceEntityRepository
                     'type' => $d->getEtudiant() !== null ? 'etudiant' : 'personnel',
                     'nom' => method_exists($targetUser, 'getNom') ? $targetUser->getNom() : '',
                     'prenom' => method_exists($targetUser, 'getPrenom') ? $targetUser->getPrenom() : '',
-                    'email' => method_exists($targetUser, 'getEmail') ? $targetUser->getEmail() : '',
+                    'email' => $targetUser->getMailUniv(),
                     'isLu' => $d->isLu(),
                     'isCopie' => $d->isCopie(),
                     'dateLecture' => $d->getDateLecture()?->format('c'),

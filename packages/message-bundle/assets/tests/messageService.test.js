@@ -81,7 +81,7 @@ describe('messageService', () => {
 
     await messageService.getSentMessagesService();
 
-    expect(api.get).toHaveBeenCalledWith('/api/messages/sent');
+    expect(api.get).toHaveBeenCalledWith('/api/messages/sent', { params: {} });
   });
 
   it('getSentMessageStats calls /api/messages/sent/:id/stats', async () => {

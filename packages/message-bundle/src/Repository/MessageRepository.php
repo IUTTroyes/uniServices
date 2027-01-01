@@ -18,16 +18,18 @@ class MessageRepository extends ServiceEntityRepository
     }
 
     /**
+     * Sans jointure sur les destinataires : la limite porte bien sur des messages, pas sur des lignes jointes.
+     *
      * @return Message[]
      */
-    public function findSentByPersonnel(Personnel $personnel, int $limit = 50): array
+    public function findSentByPersonnel(Personnel $personnel, int $limit = 50, int $offset = 0): array
     {
         return $this->createQueryBuilder('m')
-            ->leftJoin('m.destinataires', 'd')
-            ->addSelect('d')
             ->where('m.expediteur = :expediteur')
             ->setParameter('expediteur', $personnel)
             ->orderBy('m.createdAt', 'DESC')
+            ->addOrderBy('m.id', 'DESC')
+            ->setFirstResult($offset)
             ->setMaxResults($limit)
             ->getQuery()
             ->getResult();
