@@ -155,6 +155,8 @@ export interface FiltresDocuments {
   categorie?: string | null;
   favori?: boolean;
   q?: string;
+  /** Département sélectionné : ses documents et les documents communs. */
+  departement?: string | number | null;
   tri: SortField;
   ordre: SortOrder;
 }
@@ -169,6 +171,7 @@ export const getDocumentsService = async (filtres: FiltresDocuments, showToast =
     ...(filtres.categorie ? { categorie: filtres.categorie } : {}),
     ...(filtres.favori ? { favori: true } : {}),
     ...(filtres.q ? { q: filtres.q } : {}),
+    ...(filtres.departement ? { departement: filtres.departement } : {}),
     [`order[${CHAMPS_TRI[filtres.tri]}]`]: filtres.ordre
   };
   const reponse = await appel('getDocumentsService', api.get, ['/api/documents', { params, headers: defaultHeaders }], 'Documents récupérés', 'Impossible de charger les documents', showToast);
@@ -179,8 +182,8 @@ export const getDocumentsService = async (filtres: FiltresDocuments, showToast =
 export const getCiblageDocumentsService = async (showToast = false): Promise<{ semestres: { id: number; libelle: string; departement: number }[]; typesPersonnel: { value: string; label: string }[] }> =>
   appel('getCiblageDocumentsService', api.get, ['/api/documents/ciblage', { headers: defaultHeaders }], 'Publics récupérés', 'Impossible de charger les publics', showToast);
 
-export const getCompteursDocumentsService = async (showToast = false): Promise<{ total: number; favoris: number; categories: Record<string, number> }> =>
-  appel('getCompteursDocumentsService', api.get, ['/api/documents/compteurs', { headers: defaultHeaders }], 'Compteurs récupérés', 'Impossible de compter les documents', showToast);
+export const getCompteursDocumentsService = async (departement?: string | number | null, showToast = false): Promise<{ total: number; favoris: number; categories: Record<string, number> }> =>
+  appel('getCompteursDocumentsService', api.get, ['/api/documents/compteurs', { params: departement ? { departement } : {}, headers: defaultHeaders }], 'Compteurs récupérés', 'Impossible de compter les documents', showToast);
 
 export const getDocumentService = async (documentId: string, showToast = false): Promise<Document> =>
   versDocument(await appel('getDocumentService', api.get, [`/api/documents/${documentId}`, { headers: defaultHeaders }], 'Document récupéré', 'Document introuvable', showToast));

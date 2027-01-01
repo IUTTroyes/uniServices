@@ -35,6 +35,7 @@ use Symfony\Component\Serializer\Attribute\Groups;
                 'q' => new QueryParameter(filter: DocumentListeFilter::class),
                 'categorie' => new QueryParameter(filter: DocumentListeFilter::class),
                 'favori' => new QueryParameter(filter: DocumentListeFilter::class),
+                'departement' => new QueryParameter(filter: DocumentListeFilter::class),
             ],
         ),
         new Post(

@@ -129,6 +129,7 @@ import { useSecurity } from '@stores';
 import type { Category, Document, SortField, SortOrder, PaginationInfo, ViewMode } from '@types';
 
 const route = useRoute();
+const security = useSecurity();
 const router = useRouter();
 
 const EXTENSIONS: Record<string, string> = {
@@ -204,7 +205,8 @@ const loadDocuments = async () => {
       favori: showFavorites.value,
       q: searchQuery.value.trim(),
       tri: sortField.value,
-      ordre: sortOrder.value
+      ordre: sortOrder.value,
+      departement: security.currentDepartment?.id
     });
     if (numero !== demande) return;
     // Dernier élément de la page supprimé ou retiré des favoris : revenir à la page précédente.
@@ -224,7 +226,7 @@ const loadDocuments = async () => {
 
 const loadCounts = async () => {
   try {
-    const compteurs = await getCompteursDocumentsService();
+    const compteurs = await getCompteursDocumentsService(security.currentDepartment?.id);
     totalDocuments.value = compteurs.total;
     favoriteCount.value = compteurs.favoris;
     updateCategoryCounts(categories.value, compteurs.categories);
@@ -235,7 +237,6 @@ const loadCounts = async () => {
 
 const loadCategories = async () => {
   try {
-    const security = useSecurity();
     const activePackages = security.activePackages || [];
     const currentDepartmentId = security.currentDepartment?.id ? String(security.currentDepartment.id) : undefined;
     categories.value = await getDocumentCategoriesService({ activePackages, currentDepartmentId });
@@ -247,6 +248,14 @@ const loadCategories = async () => {
 };
 
 const refresh = () => Promise.all([loadDocuments(), loadCounts()]);
+
+// Changement de département : les catégories, la liste et les compteurs suivent.
+watch(() => security.currentDepartment?.id, () => {
+  selectedCategory.value = null;
+  currentPage.value = 1;
+  loadCategories();
+  loadDocuments();
+});
 
 watch([currentPage, selectedCategory, showFavorites, sortField, sortOrder], loadDocuments);
 
