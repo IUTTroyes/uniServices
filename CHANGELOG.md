@@ -1,5 +1,42 @@
 # Changelog
 
+## [0.18.0](https://github.com/IUTTroyes/uniServices/compare/v0.17.0...v0.18.0) (2027-01-01)
+
+
+### ✨ Fonctionnalités
+
+* **core:** ajouter les coordonnées du directeur et du président aux conventions ([#321](https://github.com/IUTTroyes/uniServices/issues/321)) ([24b6219](https://github.com/IUTTroyes/uniServices/commit/24b6219e295ecd6e86569713b90f8a4a1cc5a0fa))
+* **intranet:** refondre le trombinoscope et l'ouvrir aux étudiants ([#337](https://github.com/IUTTroyes/uniServices/issues/337)) ([72d5c07](https://github.com/IUTTroyes/uniServices/commit/72d5c07f22dc0d44e79445c32209d97a2dcc5735))
+* isolation des packages et UniFolio autonome ([#282](https://github.com/IUTTroyes/uniServices/issues/282)) ([3804b0d](https://github.com/IUTTroyes/uniServices/commit/3804b0d8aedfa32bdfbd08538a053c7488392a9a))
+* **questionnaire:** ajouter la restitution et la modération des commentaires ([#331](https://github.com/IUTTroyes/uniServices/issues/331)) ([a9f12da](https://github.com/IUTTroyes/uniServices/commit/a9f12daaeb2f13b403075f3a0c80cdd924631241))
+* **shell:** ajouter la recherche globale ([#335](https://github.com/IUTTroyes/uniServices/issues/335)) ([a668326](https://github.com/IUTTroyes/uniServices/commit/a66832699bdf497e229f87e38821ca652e28b2c3))
+* **shell:** corriger le pied de page et ajouter les pages légales ([#332](https://github.com/IUTTroyes/uniServices/issues/332)) ([4f29054](https://github.com/IUTTroyes/uniServices/commit/4f290544746f13f4b534a719ac8ba88af2a9e26f))
+* **shell:** réglages d'accessibilité par utilisateur et corrections RGAA ([#334](https://github.com/IUTTroyes/uniServices/issues/334)) ([c6faa9e](https://github.com/IUTTroyes/uniServices/commit/c6faa9e62891301f926c6b20294c7b383a069c13))
+
+
+### 🐛 Corrections
+
+* **auth:** appliquer le styleguide aux pages des années universitaires ([#333](https://github.com/IUTTroyes/uniServices/issues/333)) ([df17cca](https://github.com/IUTTroyes/uniServices/commit/df17cca4c320c00448f8b47ae3664de094d18147))
+* **auth:** garder les rôles d'un super administrateur sans département ([#315](https://github.com/IUTTroyes/uniServices/issues/315)) ([290f4a6](https://github.com/IUTTroyes/uniServices/commit/290f4a6d87b226067e9addbd6744ed27b63ced55))
+* **auth:** ouvrir le module Formations aux fonctions qui le consultent ([#336](https://github.com/IUTTroyes/uniServices/issues/336)) ([4d9b179](https://github.com/IUTTroyes/uniServices/commit/4d9b17997c3ef5f87efaee1e3c3dbacd2854d29a))
+* **ci:** rétablir PHPStan et mettre en place les tests Cypress ([#322](https://github.com/IUTTroyes/uniServices/issues/322)) ([0fdf8eb](https://github.com/IUTTroyes/uniServices/commit/0fdf8ebfdd9fedde48ee2b48865664a57373858c))
+* **configuration:** enregistrer les applications d'un établissement ([#313](https://github.com/IUTTroyes/uniServices/issues/313)) ([4df6cc1](https://github.com/IUTTroyes/uniServices/commit/4df6cc1c122244e361f5ccd077e8b9e8e8cd9696))
+* **core:** fermer les sessions au changement de mot de passe ([#320](https://github.com/IUTTroyes/uniServices/issues/320)) ([e1a172e](https://github.com/IUTTroyes/uniServices/commit/e1a172ea56e81686639eb1b6c20395649511d373))
+* **core:** préciser les champs des fiches et importer les étudiants depuis l'annuaire ([#318](https://github.com/IUTTroyes/uniServices/issues/318)) ([4fe5ba8](https://github.com/IUTTroyes/uniServices/commit/4fe5ba8695d2f3de24bf994087c046210c2df6ef))
+* dépôt étudiant des stages, suppression d'établissement et tests PHP avec base ([#323](https://github.com/IUTTroyes/uniServices/issues/323)) ([142842f](https://github.com/IUTTroyes/uniServices/commit/142842fe3b955d74fa7afc918b698b07b78fb306))
+* **deps:** corriger les dépendances vulnérables ([#340](https://github.com/IUTTroyes/uniServices/issues/340)) ([319961d](https://github.com/IUTTroyes/uniServices/commit/319961d959498c0dc1457f6d7659e66359679188))
+* **deps:** mettre à jour Symfony 8.1.15 et API Platform 4.4.12 ([#319](https://github.com/IUTTroyes/uniServices/issues/319)) ([4f43c21](https://github.com/IUTTroyes/uniServices/commit/4f43c2152aa72b765898d9c3e7c375e6d4f69590))
+* durcir les contrôles d'accès de Finance, Questionnaire et Stage ([#325](https://github.com/IUTTroyes/uniServices/issues/325)) ([4f19fae](https://github.com/IUTTroyes/uniServices/commit/4f19fae01a6f6d9ab3228d085d31dc7edb25e64c))
+* **front:** afficher les services et les tâches de la page de pilotage ([#329](https://github.com/IUTTroyes/uniServices/issues/329)) ([9e1e3b6](https://github.com/IUTTroyes/uniServices/commit/9e1e3b6743be1b0f0aad803c6a1d6b4b6c027d5a))
+* **front:** réorganiser l'en-tête des pages et déplacer le bouton Retour ([#330](https://github.com/IUTTroyes/uniServices/issues/330)) ([476db4b](https://github.com/IUTTroyes/uniServices/commit/476db4b704ec2a8710289223e7dd5c1ae18ebdd0))
+* **permissions:** appliquer les modules désactivés et en exempter le super administrateur ([#316](https://github.com/IUTTroyes/uniServices/issues/316)) ([c4d586d](https://github.com/IUTTroyes/uniServices/commit/c4d586df8c8d5dabd99bbb691ebfe27c97334348))
+* sécuriser la messagerie et les fichiers de documents ([#328](https://github.com/IUTTroyes/uniServices/issues/328)) ([4d03835](https://github.com/IUTTroyes/uniServices/commit/4d0383532604c726cdb6f2ba1a5fb8ab2b8f91f7))
+
+
+### 📚 Documentation
+
+* actualiser le README, ajouter la licence MPL 2.0 et retirer edt-bundle ([#342](https://github.com/IUTTroyes/uniServices/issues/342)) ([b54ecbf](https://github.com/IUTTroyes/uniServices/commit/b54ecbf9490fff02c715c87e1b071f8991d6e930))
+
 ## [0.17.0](https://github.com/IUTTroyes/uniServices/compare/v0.16.0...v0.17.0) (2026-12-17)
 
 
