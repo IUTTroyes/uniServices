@@ -29,6 +29,7 @@ class ListingEtudiantExportService
         private readonly StructureGroupeRepository $groupeRepository,
         #[Autowire('%kernel.project_dir%')]
         private readonly string $projectDir,
+        private readonly \App\Photo\PhotosEtudiants $photos,
     ) {
     }
 
@@ -311,14 +312,9 @@ class ListingEtudiantExportService
      */
     private function resolvePhotoBase64(?string $photoName): ?string
     {
-        $candidatePaths = [];
-        if ($photoName !== null && $photoName !== '') {
-            $candidatePaths[] = $this->projectDir . '/../shared/images/photos_etudiants/' . $photoName;
-            $candidatePaths[] = $this->projectDir . '/public/uploads/etudiants/' . $photoName;
-            $candidatePaths[] = $this->projectDir . '/public/common-images/photos_etudiants/' . $photoName;
-        }
-
-        $candidatePaths[] = $this->projectDir . '/../shared/images/photos_etudiants/noimage.png';
+        $candidatePaths = [
+            $this->photos->chemin($photoName ?? '') ?? $this->projectDir . '/../shared/images/photos_etudiants/noimage.png',
+        ];
 
         foreach ($candidatePaths as $path) {
             if (file_exists($path) && is_readable($path)) {

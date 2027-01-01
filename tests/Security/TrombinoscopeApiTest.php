@@ -81,6 +81,28 @@ final class TrombinoscopeApiTest extends StageApiTestCase
         }
     }
 
+    public function testLaPhotoDUnEtudiantEstReserveeAuPersonnelEtALInteresse(): void
+    {
+        [$dept, $etudiant, $enseignant] = $this->decor();
+        $camarade = $this->etudiant();
+        $etranger = $this->personnel();
+        $nom = $this->unique('photo').'.png';
+        $etudiant->setPhotoName($nom);
+        $this->enregistrer();
+
+        $dossier = $this->service('parameter_bag')->get('app.fichiers_dir').'/photos_etudiants';
+        $fichiers = new \Symfony\Component\Filesystem\Filesystem();
+        $fichiers->dumpFile($dossier.'/'.$nom, 'image');
+        try {
+            foreach ([[$enseignant, 200], [$etudiant, 200], [$camarade, 404], [$etranger, 404], [null, 401]] as [$qui, $statut]) {
+                self::assertSame($statut, $this->requete('GET', '/api/photos/etudiants/'.$nom, $qui)->getStatusCode());
+            }
+            self::assertSame(404, $this->requete('GET', '/api/photos/etudiants/absente.png', $enseignant)->getStatusCode());
+        } finally {
+            $fichiers->remove($dossier.'/'.$nom);
+        }
+    }
+
     private function decor(): array
     {
         $dept = $this->departement();

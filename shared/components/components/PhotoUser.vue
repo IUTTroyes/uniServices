@@ -1,6 +1,7 @@
 <script setup>
 import noImage from "@common-images/photos_personnels/noimage.png";
 import { ref, watch } from "vue";
+import { urlPhoto } from "@helpers/photos";
 
 const props = defineProps({
   userPhoto: String,
@@ -20,22 +21,16 @@ watch(
         return;
       }
 
-      if (newPhoto.startsWith("http") || newPhoto.startsWith("/")) {
-        photoSrc.value = newPhoto;
-        return;
-      }
-
       const folder = newType === "etudiants" ? "photos_etudiants" : "photos_personnels";
-      const basePath = `/common-images/${folder}/`;
 
       const img = new Image();
-      img.src = `${basePath}${newPhoto}`;
       img.onload = () => {
         photoSrc.value = img.src;
       };
       img.onerror = () => {
         photoSrc.value = noImage;
       };
+      img.src = urlPhoto(newPhoto, folder);
     },
     { immediate: true }
 );

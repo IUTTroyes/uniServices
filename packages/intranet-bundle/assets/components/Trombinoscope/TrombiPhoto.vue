@@ -1,5 +1,6 @@
 <script setup>
 import { computed, ref, watch } from 'vue';
+import { urlPhoto } from '@helpers/photos';
 
 const props = defineProps({
   personne: { type: Object, required: true },
@@ -9,11 +10,7 @@ const props = defineProps({
 const enEchec = ref(false);
 watch(() => props.personne.photo, () => { enEchec.value = false; });
 
-const source = computed(() => {
-  const photo = props.personne.photo;
-  if (!photo || enEchec.value) return null;
-  return photo.startsWith('http') || photo.startsWith('/') ? photo : `/common-images/${props.dossier}/${photo}`;
-});
+const source = computed(() => (enEchec.value ? null : urlPhoto(props.personne.photo, props.dossier)));
 
 const initiales = computed(() => `${props.personne.prenom?.[0] ?? ''}${props.personne.nom?.[0] ?? ''}`.toUpperCase());
 </script>
