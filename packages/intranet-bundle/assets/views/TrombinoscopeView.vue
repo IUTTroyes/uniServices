@@ -8,12 +8,13 @@ import InputText from 'primevue/inputtext';
 import Menu from 'primevue/menu';
 import { useToast } from 'primevue/usetoast';
 import { EmptyState, ErrorState, HeaderComponent, ListSkeleton, ProfilEtudiant } from '@components';
-import { useAnneeUnivStore, useUsersStore } from '@stores';
+import { useAnneeUnivStore, useSecurity, useUsersStore } from '@stores';
 import { getStatutText } from '@utils';
+import { estInstalle } from '@utils/distribution.js';
 import ViewPersonnelDialog from '@/components/Personnel/dialogs/ViewPersonnelDialog.vue';
 import ChoixPuces from '@/components/Trombinoscope/ChoixPuces.vue';
 import TrombiPhoto from '@/components/Trombinoscope/TrombiPhoto.vue';
-import { filtrer, groupesDe, indexer, rangees, rechercher, sections, situation, versCsv } from '@/composables/trombinoscope';
+import { depuisAdresse, filtrer, groupesDe, indexer, rangees, rechercher, sections, situation, versAdresse, versCsv } from '@/composables/trombinoscope';
 import { exportListingSemestreService, exportTrombinoscopeSemestreService } from '@/service/listingExportService.js';
 import { getTrombinoscopeService } from '@/service/trombinoscopeService.js';
 
@@ -25,6 +26,7 @@ const router = useRouter();
 const toast = useToast();
 const usersStore = useUsersStore();
 const anneeUnivStore = useAnneeUnivStore();
+const security = useSecurity();
 
 const donnees = ref({ etudiants: [], semestres: [], groupes: [], personnels: [] });
 const isLoading = ref(true);
@@ -94,6 +96,12 @@ const detail = (type, personne) => (type === 'personnel'
   ? getStatutText(personne.statut)
   : situation(personne, index.value, donnees.value.semestres, recherche.value ? null : semestre.value));
 
+// ---- Écrire à un groupe, avec la messagerie si elle est active
+
+const messagerieActive = computed(() => estInstalle('message') && security.hasPackage('message'));
+const peutEcrire = (bloc) => Boolean(bloc.groupe) && !estEtudiant.value && messagerieActive.value;
+const ecrire = (bloc) => router.push({ path: '/message/nouveau', query: { groupe: bloc.groupe } });
+
 // ---- Choix et mémorisation
 
 const choisirSemestre = (id) => {
@@ -117,11 +125,14 @@ const lireMemoire = () => {
   }
 };
 
-// À l'ouverture : un étudiant arrive sur son TD, un personnel sur son dernier choix.
-const choixInitial = () => {
+// À l'ouverture : l'adresse d'abord, sinon un étudiant arrive sur son TD et un personnel sur son dernier choix.
+const choixInitial = (partage = null) => {
   const { etudiants, semestres } = donnees.value;
-  const memoire = lireMemoire();
-  if (memoire?.departement === departementId.value && (memoire.semestre === null || semestres.some((s) => s.id === memoire.semestre))) {
+  const connu = (id) => id === null || semestres.some((s) => s.id === id);
+  const memoire = partage && connu(partage.semestre)
+    ? { ...partage, departement: departementId.value }
+    : lireMemoire();
+  if (memoire?.departement === departementId.value && connu(memoire.semestre)) {
     semestre.value = memoire.semestre;
     choix.value = memoire.choix ?? {};
     // Un groupe disparu (autre année) ne doit pas vider la page.
@@ -145,6 +156,14 @@ watch([semestre, choix], () => {
   localStorage.setItem(CLE_CHOIX, JSON.stringify({ departement: departementId.value, semestre: semestre.value, choix: choix.value }));
 });
 
+const filtresEnAdresse = () => versAdresse({ onglet: onglet.value, semestre: semestre.value, choix: choix.value, statuts: statuts.value });
+
+// Remplacement sans entrée d'historique : « Retour » quitte la page au lieu de défaire les filtres.
+watch([onglet, semestre, choix, statuts, isLoading], () => {
+  if (isLoading.value || hasError.value) return;
+  router.replace({ query: { ...route.query, ...filtresEnAdresse() } });
+});
+
 // Retour à l'affichage d'ouverture, sans le dernier choix mémorisé.
 const reinitialiser = () => {
   localStorage.removeItem(CLE_CHOIX);
@@ -164,7 +183,10 @@ const charger = async () => {
     const reponse = await getTrombinoscopeService(departementId.value);
     if (courante !== demande) return;
     donnees.value = reponse;
-    choixInitial();
+    const partage = depuisAdresse(route.query);
+    onglet.value = partage.onglet;
+    statuts.value = partage.statuts;
+    choixInitial(partage.semestre === undefined ? null : partage);
     ouvrirDepuisAdresse();
   } catch {
     if (courante === demande) hasError.value = true;
@@ -222,9 +244,20 @@ const ouvrirDepuisAdresse = async () => {
     else fichePersonnel.value = { id };
   }
   // Retiré de l'adresse : la même fiche peut être redemandée.
-  await router.replace({ query: { ...route.query, fiche: undefined } });
+  await router.replace({ query: { ...route.query, ...(isLoading.value ? {} : filtresEnAdresse()), fiche: undefined } });
 };
 watch(() => route.query.fiche, ouvrirDepuisAdresse, { immediate: true });
+
+// Balayage horizontal du volet : personne précédente ou suivante.
+let depart = null;
+const debutBalayage = (e) => { depart = e.changedTouches[0]; };
+const finBalayage = (e) => {
+  if (!depart) return;
+  const dx = e.changedTouches[0].clientX - depart.clientX;
+  const dy = e.changedTouches[0].clientY - depart.clientY;
+  depart = null;
+  if (Math.abs(dx) > 50 && Math.abs(dx) > 2 * Math.abs(dy)) deplacer(dx < 0 ? 1 : -1);
+};
 
 // ---- Exports (personnel, grand écran)
 
@@ -325,6 +358,7 @@ const actionsExport = computed(() => {
       <p class="!m-0 text-base font-semibold text-gray-800" aria-live="polite">{{ libelleTotal }}</p>
 
       <section v-for="bloc in blocs" :key="bloc.cle" :aria-label="bloc.titre" class="flex flex-col gap-2">
+        <div class="flex items-center justify-between gap-2">
         <h2 class="!m-0 !text-base !font-bold">
           <button type="button" class="flex items-center gap-2 cursor-pointer" :aria-expanded="!replies.has(bloc.cle)" @click="basculer(bloc.cle)">
             <i :class="['pi text-xs', replies.has(bloc.cle) ? 'pi-chevron-right' : 'pi-chevron-down']" aria-hidden="true" />
@@ -332,14 +366,22 @@ const actionsExport = computed(() => {
             <span class="font-normal text-gray-700">· {{ effectif(bloc) }}</span>
           </button>
         </h2>
+          <Button v-if="peutEcrire(bloc)" type="button" icon="pi pi-envelope" label="Écrire au groupe" size="small" text :aria-label="`Écrire au groupe ${bloc.titre}`" @click="ecrire(bloc)" />
+        </div>
 
         <template v-if="!replies.has(bloc.cle)">
-          <ul v-if="enVignettes(bloc.type)" class="m-0 grid list-none grid-cols-3 gap-2 p-0 sm:grid-cols-4 md:grid-cols-6 xl:grid-cols-8 2xl:grid-cols-10">
-            <li v-for="personne in bloc.personnes" :key="personne.id">
-              <button type="button" class="h-full w-full rounded-xl border border-gray-200 bg-white p-2 text-center shadow-sm cursor-pointer hover:border-primary-400 hover:shadow-md focus-visible:ring-2 focus-visible:ring-primary-500" @click="ouvrir(bloc, personne)">
+          <!-- Les cartes du personnel sont plus larges : bureau et mail y sont écrits. -->
+          <ul v-if="enVignettes(bloc.type)" :class="['m-0 grid list-none gap-2 p-0', bloc.type === 'personnel' ? 'grid-cols-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-6 2xl:grid-cols-8' : 'grid-cols-3 sm:grid-cols-4 md:grid-cols-6 xl:grid-cols-8 2xl:grid-cols-10']">
+            <li v-for="personne in bloc.personnes" :key="personne.id" class="flex min-w-0 flex-col rounded-xl border border-gray-200 bg-white p-2 text-center shadow-sm hover:border-primary-400 hover:shadow-md">
+              <button type="button" class="w-full rounded-lg cursor-pointer focus-visible:ring-2 focus-visible:ring-primary-500" @click="ouvrir(bloc, personne)">
                 <TrombiPhoto :personne="personne" :dossier="bloc.type === 'personnel' ? 'photos_personnels' : 'photos_etudiants'" class="aspect-[4/5] w-full text-xl" />
                 <span class="mt-1 block break-words text-xs leading-tight">{{ personne.prenom }}<br /><span class="font-bold">{{ personne.nom }}</span></span>
               </button>
+              <template v-if="bloc.type === 'personnel'">
+                <!-- Ligne toujours présente, même vide, pour aligner les mails d'une carte à l'autre. -->
+                <span class="mt-1 block min-h-4 break-words text-xs text-gray-600">{{ personne.bureau ? `Bureau ${personne.bureau}` : '' }}</span>
+                <a v-if="personne.mail" :href="`mailto:${personne.mail}`" class="mt-1 block break-all text-xs text-primary-700">{{ personne.mail }}</a>
+              </template>
             </li>
           </ul>
 
@@ -369,7 +411,7 @@ const actionsExport = computed(() => {
       :style="surMobile ? { height: 'auto', maxHeight: '90vh' } : { width: '22rem' }"
       @update:visible="(v) => { if (!v) selection = null; }"
     >
-      <div v-if="selection" class="flex flex-col items-center gap-3 text-center" @keydown.left="deplacer(-1)" @keydown.right="deplacer(1)">
+      <div v-if="selection" class="flex flex-col items-center gap-3 text-center" @keydown.left="deplacer(-1)" @keydown.right="deplacer(1)" @touchstart.passive="debutBalayage" @touchend.passive="finBalayage">
         <TrombiPhoto
           :personne="selection.personne"
           :dossier="selection.type === 'personnel' ? 'photos_personnels' : 'photos_etudiants'"

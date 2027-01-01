@@ -672,7 +672,11 @@ class MessageController extends AbstractController
             if (!empty($groupeIds)) {
                 $groupes = array_filter($this->groupeRepository->findBy(['id' => $groupeIds]), fn (StructureGroupe $g): bool => $g->getSemestres()->exists(fn ($k, StructureSemestre $s): bool => $this->dansPerimetre($s->getDepartement(), $departement)));
                 foreach ($groupes as $groupe) {
-                    $nomsGroupes[] = $groupe->getLibelle();
+                    // Un même nom de groupe existe dans plusieurs semestres : le libellé les précise.
+                    $semestresDuGroupe = $groupe->getSemestres()
+                        ->filter(fn (StructureSemestre $s): bool => $this->dansPerimetre($s->getDepartement(), $departement))
+                        ->map(fn (StructureSemestre $s): ?string => $s->getLibelle());
+                    $nomsGroupes[] = sprintf('%s (%s)', $groupe->getLibelle(), implode(', ', $semestresDuGroupe->toArray()));
                     foreach ($groupe->getScolariteSemestres() as $scolSem) {
                         $etudiant = $scolSem->getScolarite()?->getEtudiant();
                         if ($etudiant && !isset($primaryEtudiantIds[$etudiant->getId()])) {
@@ -761,7 +765,8 @@ class MessageController extends AbstractController
         $message->setContenu($contenu);
         $message->setExpediteur($user);
         $message->setTypeCible($destinataireType);
-        $message->setCibleLibelle($cibleLibelle);
+        // Colonne limitée à 255 caractères : une longue liste de groupes est abrégée.
+        $message->setCibleLibelle(mb_strlen($cibleLibelle) > 255 ? mb_substr($cibleLibelle, 0, 254).'…' : $cibleLibelle);
         $message->setPrioritaire($prioritaire);
         $message->setCopieEmail($copieEmail);
         $message->setDepartement($departement);

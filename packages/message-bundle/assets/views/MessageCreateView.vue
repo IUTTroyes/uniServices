@@ -85,6 +85,12 @@ onMounted(async () => {
       selectedSemestres.value = [semestresList.value[0]];
     }
 
+    // Groupe désigné par une autre page (?groupe=12), par exemple le trombinoscope
+    if (route.query.groupe) {
+      targetType.value = 'GROUPES';
+      selectedGroupes.value = groupesList.value.filter(g => g.id === Number(route.query.groupe));
+    }
+
     // Gestion de la duplication d'un message existant (?duplicate=123)
     const duplicateId = route.query.duplicate;
     if (duplicateId) {
@@ -507,6 +513,8 @@ const submitMessage = async () => {
                 <div class="inline-flex items-center gap-1.5 py-0.5 px-2 rounded text-xs bg-surface-200 dark:bg-surface-700">
                   <span class="font-bold text-[10px] uppercase opacity-75">{{ slotProps.value.type }}</span>
                   <span>{{ slotProps.value.libelle }}</span>
+                  <!-- Un même nom de groupe existe dans plusieurs semestres. -->
+                  <span v-if="slotProps.value.semestres?.length" class="opacity-75">· {{ slotProps.value.semestres.join(', ') }}</span>
                 </div>
               </template>
             </MultiSelect>

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { filtrer, indexer, rangees, rechercher, sections, situation, versCsv } from '../composables/trombinoscope';
+import { filtrer, indexer, rangees, rechercher, sections, situation, versCsv, versAdresse, depuisAdresse } from '../composables/trombinoscope';
 
 const semestres = [{ id: 1, libelle: 'S1', ordre: 1 }, { id: 3, libelle: 'S3', ordre: 3 }];
 const index = indexer([
@@ -39,5 +39,21 @@ describe('Trombinoscope', () => {
 
   it('neutralise les formules dans l’export CSV', () => {
     expect(versCsv(['Nom'], [['=1+1']])).toContain('"\'=1+1"');
+  });
+});
+
+describe('filtres dans l’adresse', () => {
+  it('retrouve la vue partagée', () => {
+    const vue = { onglet: 'personnels', semestre: 3, choix: { TD: 12, TP: 20 }, statuts: ['MCF', 'PRAG'] };
+    expect(depuisAdresse(versAdresse(vue))).toEqual(vue);
+  });
+
+  it('distingue « tous les semestres » d’une adresse sans semestre', () => {
+    expect(depuisAdresse({ semestre: 'tous' }).semestre).toBeNull();
+    expect(depuisAdresse({}).semestre).toBeUndefined();
+  });
+
+  it('ignore une valeur qui n’est pas un identifiant', () => {
+    expect(depuisAdresse({ semestre: 'abc', td: '<1>' })).toMatchObject({ semestre: undefined, choix: {} });
   });
 });

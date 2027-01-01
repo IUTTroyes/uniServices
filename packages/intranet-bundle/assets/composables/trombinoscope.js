@@ -75,7 +75,7 @@ export const sections = (etudiants, index, semestres, semestre, choix) => {
     }
     const prefixe = semestre ? '' : `${courant.libelle} · `;
     for (const { groupe, personnes } of [...parGroupe.values()].sort((a, b) => parOrdre(a.groupe, b.groupe))) {
-      resultat.push({ cle: `${courant.id}-${groupe.id}`, titre: `${prefixe}${groupe.libelle}`, personnes });
+      resultat.push({ cle: `${courant.id}-${groupe.id}`, groupe: groupe.id, titre: `${prefixe}${groupe.libelle}`, personnes });
     }
     if (sansGroupe.length) {
       resultat.push({ cle: `${courant.id}-0`, titre: `${prefixe}Sans groupe ${niveau}`, personnes: sansGroupe });
@@ -109,6 +109,33 @@ export const situation = (etudiant, index, semestres, semestre = null) => {
     .filter((g) => g.type === 'TD' || g.type === 'TP')
     .sort((a, b) => NIVEAUX.indexOf(a.type) - NIVEAUX.indexOf(b.type));
   return [courant.libelle, ...groupes.map((g) => g.libelle)].join(' · ');
+};
+
+const NIVEAUX_ADRESSE = { CM: 'cm', TD: 'td', TP: 'tp', autre: 'autre' };
+
+const entier = (valeur) => (/^\d+$/.test(String(valeur)) ? Number(valeur) : null);
+
+/** Paramètres d'adresse des filtres, pour partager un lien vers la vue affichée. */
+export const versAdresse = ({ onglet, semestre, choix, statuts }) => ({
+  vue: onglet === 'personnels' ? 'personnel' : undefined,
+  semestre: String(semestre ?? 'tous'),
+  ...Object.fromEntries(Object.entries(NIVEAUX_ADRESSE).map(([type, cle]) => [cle, choix[type] ? String(choix[type]) : undefined])),
+  statut: statuts.length ? statuts.join(',') : undefined,
+});
+
+/** Filtres lus dans l'adresse. `semestre` vaut undefined quand elle n'en désigne aucun. */
+export const depuisAdresse = (query) => {
+  const semestre = query.semestre === 'tous' ? null : entier(query.semestre) ?? undefined;
+  const choix = {};
+  for (const [type, cle] of Object.entries(NIVEAUX_ADRESSE)) {
+    if (entier(query[cle])) choix[type] = entier(query[cle]);
+  }
+  return {
+    onglet: query.vue === 'personnel' ? 'personnels' : 'etudiants',
+    semestre,
+    choix,
+    statuts: query.statut ? String(query.statut).split(',') : [],
+  };
 };
 
 const cellule = (valeur) => {
