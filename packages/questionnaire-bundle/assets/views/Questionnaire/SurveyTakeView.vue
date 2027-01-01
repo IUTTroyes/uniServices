@@ -454,9 +454,14 @@ async function loadSectionQuestions(index: number) {
       conditionalRules: q.conditionalRules || []
     }));
     
+    // Les sections répétées partagent les mêmes questions : l'écran ne montre que les réponses enregistrées pour
+    // celle-ci, jamais celles de la section précédente (qui seraient alors recopiées à l'enregistrement).
     questionsList.forEach((q: any) => {
+      delete rankingItems.value[q.questionId];
       if (q.answer !== null && q.answer !== undefined) {
         answers.value[q.questionId] = q.answer;
+      } else {
+        delete answers.value[q.questionId];
       }
     });
 
