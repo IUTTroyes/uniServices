@@ -9,7 +9,7 @@ const annee = new Date().getFullYear();
 </script>
 
 <template>
-  <footer class="flex flex-col gap-3 border-t pt-6 sm:flex-row sm:items-center sm:justify-between">
+  <footer class="mt-6 flex flex-col gap-3 border-t pt-6 sm:flex-row sm:items-center sm:justify-between">
     <div class="flex flex-col gap-1">
       <p class="m-0"><span class="font-bold">UniServices</span> · Version {{ version }}</p>
       <p class="m-0">Copyright &copy; {{ annee }} David Annebicque - Cyndel Herolt · <span lang="en">All rights reserved</span></p>
