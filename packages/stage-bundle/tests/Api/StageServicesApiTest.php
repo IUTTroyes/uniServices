@@ -62,15 +62,50 @@ class StageServicesApiTest extends StageApiTestCase
 
         self::assertSame(422, $this->requete('POST', '/api/stage_avenants', $alice, $avenant($nonSigne))->getStatusCode(), 'avant signature, on modifie la demande');
 
-        $cree = $this->requete('POST', '/api/stage_avenants', $alice, $avenant($signe, true));
+        self::assertSame(403, $this->requete('POST', '/api/stage_avenants', $alice, $avenant($signe, true))->getStatusCode(), 'un étudiant ne peut pas créer un avenant déjà validé');
+        $cree = $this->requete('POST', '/api/stage_avenants', $alice, $avenant($signe));
         self::assertSame(201, $cree->getStatusCode(), (string) $cree->getContent());
         $id = $this->json($cree)['id'];
-        self::assertFalse($this->json($cree)['valide'], 'un étudiant ne peut pas créer un avenant déjà validé');
+        self::assertFalse($this->json($cree)['valide']);
 
         self::assertSame(403, $this->requete('POST', '/api/stage_avenants/'.$id.'/validate', $alice)->getStatusCode());
         self::assertSame(200, $this->requete('POST', '/api/stage_avenants/'.$id.'/validate', $gestionnaire)->getStatusCode());
         $dossier = $this->json($this->requete('GET', '/api/stage_etudiants/'.$signe->getId(), $alice));
         self::assertStringStartsWith('2027-06-11', (string) $dossier['dateFinStage']);
+        self::assertSame(403, $this->requete('PATCH', '/api/stage_avenants/'.$id, $alice, ['texte' => 'Trois semaines'])->getStatusCode(), 'validé : plus de modification');
+    }
+
+    public function testLeRapportEstFigeApresLaDateLimite(): void
+    {
+        $alice = $this->etudiant();
+        $periode = $this->periode($this->departement());
+        $session = (new \StageBundle\Entity\Stages\StagePeriodeSoutenance())->setDateDebut(new \DateTime('2027-06-28'))
+            ->setDateFin(new \DateTime('2027-06-30'))->setDateRenduRapport(new \DateTime('yesterday'));
+        $periode->addPeriodeSoutenance($session);
+        $this->em->persist($session);
+        $dossier = $this->dossier($periode, $alice, EtatStageEnum::CONVENTION_RECUE);
+        $this->enregistrer();
+        $url = '/api/stage_etudiants/'.$dossier->getId().'/rapport';
+
+        self::assertSame(409, $this->requete('POST', $url, $alice, null, ['file' => $this->pdf()])->getStatusCode());
+        self::assertSame(409, $this->requete('DELETE', $url, $alice)->getStatusCode());
+    }
+
+    public function testLEtudiantNeVoitQueLesPeriodesDeSonAnnee(): void
+    {
+        $dept = $this->departement();
+        $alice = $this->etudiant();
+        $sienne = $this->periode($dept);
+        $autre = $this->periode($this->departement('Autre'));
+        $this->inscrire($alice, $sienne);
+        $this->enregistrer();
+
+        self::assertSame([$sienne->getId()], array_column($this->json($this->requete('GET', '/api/stage_periodes?pagination=false', $alice)), 'id'));
+        self::assertSame(404, $this->requete('GET', '/api/stage_periodes/'.$autre->getId(), $alice)->getStatusCode());
+        $depot = $this->requete('POST', '/api/stage_etudiants', $alice, [
+            'stagePeriode' => '/api/stage_periodes/'.$autre->getId(), 'etudiant' => '/api/etudiants/'.$alice->getId(), 'etatStage' => 'ETAT_STAGE_AUTORISE',
+        ]);
+        self::assertContains($depot->getStatusCode(), [400, 404], (string) $depot->getContent());
     }
 
     public function testEvaluationParLEntrepriseDeBoutEnBout(): void
@@ -114,6 +149,7 @@ class StageServicesApiTest extends StageApiTestCase
         $deptB = $this->departement('B');
         $gestionnaireA = $this->personnel($deptA, ['ROLE_STAGE_MANAGER']);
         $responsableB = $this->personnel($deptB);
+        $gestionnaireB = $this->personnel($deptB, ['ROLE_STAGE_MANAGER']);
         $periodeA = $this->periode($deptA);
         $periodeB = $this->periode($deptB, $responsableB);
         $this->enregistrer();
@@ -121,9 +157,32 @@ class StageServicesApiTest extends StageApiTestCase
         $ids = fn ($user) => array_column($this->json($this->requete('GET', '/api/stage_periodes?geres=1&pagination=false', $user)), 'id');
         self::assertContains($periodeA->getId(), $ids($gestionnaireA));
         self::assertNotContains($periodeB->getId(), $ids($gestionnaireA));
-        self::assertSame([$periodeB->getId()], $ids($responsableB), 'responsable de la seule période B');
+        self::assertSame([], $ids($responsableB), 'être responsable d\'une période ne remplace pas le rôle (docs/VOTERS.md)');
+        self::assertSame([$periodeB->getId()], $ids($gestionnaireB));
 
-        self::assertSame(403, $this->requete('PATCH', '/api/stage_periodes/'.$periodeB->getId(), $gestionnaireA, ['libelle' => 'x'])->getStatusCode());
+        // La période d'un autre département n'est pas même visible.
+        self::assertSame(404, $this->requete('PATCH', '/api/stage_periodes/'.$periodeB->getId(), $gestionnaireA, ['libelle' => 'x'])->getStatusCode());
+        self::assertSame(404, $this->requete('GET', '/api/stage_periodes/'.$periodeB->getId(), $gestionnaireA)->getStatusCode());
+        self::assertSame(200, $this->requete('GET', '/api/stage_periodes/'.$periodeB->getId(), $gestionnaireB)->getStatusCode());
+        self::assertSame(403, $this->requete('GET', '/api/stage_convention_templates', $gestionnaireA)->getStatusCode());
+    }
+
+    public function testLeSuperAdminEstAvertiDesResponsablesSansRole(): void
+    {
+        $dept = $this->departement();
+        $gestionnaire = $this->personnel($dept, ['ROLE_STAGE_MANAGER']);
+        $sansRole = $this->personnel($dept);
+        $admin = $this->personnel($this->departement(), ['SUPER_ADMIN']);
+        $periode = $this->periode($dept, $gestionnaire)->addCoResponsable($sansRole);
+        $this->enregistrer();
+
+        self::assertSame(403, $this->requete('GET', '/api/stage/responsables-sans-role', $gestionnaire)->getStatusCode());
+        $reponse = $this->requete('GET', '/api/stage/responsables-sans-role', $admin);
+        self::assertSame(200, $reponse->getStatusCode(), (string) $reponse->getContent());
+        self::assertSame(
+            [[$periode->getId(), $sansRole->getDisplay(), 'co-responsable']],
+            array_map(static fn (array $a) => [$a['periodeId'], $a['personne'], $a['fonction']], $this->json($reponse)),
+        );
     }
 
     public function testLesSoutenancesSontReserveesAuGestionnaireDuDepartement(): void
@@ -140,6 +199,14 @@ class StageServicesApiTest extends StageApiTestCase
         self::assertSame(400, $this->requete('POST', '/api/stage_soutenances/bulk-generate', $gestionnaireB, [...$creneaux, 'duree' => 0])->getStatusCode(), 'durée nulle refusée');
         $genere = $this->requete('POST', '/api/stage_soutenances/bulk-generate', $gestionnaireB, $creneaux);
         self::assertSame(2, $this->json($genere)['slotsCreated'] ?? null, (string) $genere->getContent());
+
+        $periodeA = $this->periode($this->em->find($deptA::class, $deptA->getId()));
+        $dossierB = $this->dossier($this->em->find($periodeB::class, $periodeB->getId()), $this->etudiant());
+        $this->enregistrer();
+        $controle = $this->requete('POST', '/api/stage_soutenances/validate-conflict', $gestionnaireA, [
+            'stagePeriodeId' => $periodeA->getId(), 'stageEtudiantId' => $dossierB->getId(), 'dateSoutenance' => '2027-06-28 09:00',
+        ]);
+        self::assertSame(400, $controle->getStatusCode(), 'dossier d\'un autre département : ' . $controle->getContent());
     }
 
     public function testLeModeleDeConventionEstReserveAuSuperAdmin(): void

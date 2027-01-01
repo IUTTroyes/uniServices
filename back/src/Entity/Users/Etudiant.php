@@ -31,6 +31,7 @@ use Symfony\Component\OptionsResolver\OptionsResolver;
 use Symfony\Component\Security\Core\User\PasswordAuthenticatedUserInterface;
 use Symfony\Component\Security\Core\User\UserInterface;
 use Symfony\Component\Serializer\Attribute\Groups;
+use Symfony\Component\Serializer\Attribute\Ignore;
 use Symfony\Component\Serializer\Attribute\MaxDepth;
 
 #[ORM\Entity(repositoryClass: EtudiantRepository::class)]
@@ -44,7 +45,8 @@ use Symfony\Component\Serializer\Attribute\MaxDepth;
             normalizationContext: ['groups' => ['etudiant:scolarite']],
         ),
         new GetCollection(normalizationContext: ['groups' => ['etudiant:detail', 'scolarite:light', 'bac:light', 'semestre:light', 'groupe:light', 'annee_univ:light']]),
-        new Patch(requirements: ['id' => '\d+'], normalizationContext: ['groups' => ['etudiant:write']], securityPostDenormalize: "is_granted('CAN_EDIT_ETUDIANT', object)"),
+        // Un étudiant modifie sa propre fiche : seuls ses coordonnées et ses liens (etudiant:write) sont modifiables.
+        new Patch(requirements: ['id' => '\d+'], normalizationContext: ['groups' => ['etudiant:write']], denormalizationContext: ['groups' => ['etudiant:write']], securityMessage: 'Le mail personnel sert à réinitialiser le mot de passe de ce compte : seul l’étudiant peut le modifier.', securityPostDenormalize: "is_granted('CAN_EDIT_ETUDIANT', object)"),
     ],
     order: ['nom' => 'ASC'],
     parameters: [
@@ -83,11 +85,14 @@ class Etudiant implements UserInterface, PasswordAuthenticatedUserInterface, Tim
     #[Groups(['etudiant:detail', 'etudiant:light'])]
     private string $mailUniv;
 
-    #[ApiProperty(security: "is_granted('CAN_VIEW_ETUDIANT_SENSIBLE', object)")]
+    // Lecture protégée. En écriture, API Platform évalue `security` sans objet : l'opération et securityPostDenormalize contrôlent.
+    #[ApiProperty(security: "object === null or is_granted('CAN_VIEW_ETUDIANT_SENSIBLE', object)", securityPostDenormalize: "is_granted('CAN_EDIT_ETUDIANT_MAIL_PERSO', object)", extraProperties: ['throw_on_access_denied' => true])]
     #[ORM\Column(length: 255, nullable: true)]
     #[Groups(['etudiant:detail', 'etudiant:light', 'etudiant:write'])]
     private ?string $mailPerso = null;
 
+    /** Ni lu ni écrit par l'API : seule la réinitialisation (SecurityController) le modifie. */
+    #[Ignore]
     #[ORM\Column(length: 255, nullable: true)]
     private ?string $password = null;
 
@@ -115,12 +120,13 @@ class Etudiant implements UserInterface, PasswordAuthenticatedUserInterface, Tim
     #[MaxDepth(1)]
     private Collection $scolarites;
 
-    #[ApiProperty(security: "is_granted('CAN_VIEW_ETUDIANT_SENSIBLE', object)")]
+    // Lecture protégée. En écriture, API Platform évalue `security` sans objet : l'opération et securityPostDenormalize contrôlent.
+    #[ApiProperty(security: "object === null or is_granted('CAN_VIEW_ETUDIANT_SENSIBLE', object)")]
     #[ORM\Column(type: Types::JSON, nullable: true)]
     #[Groups(['etudiant:detail', 'etudiant:write'])]
     private ?array $adresseEtudiante = null; //faire un valueobject ?
 
-    #[ApiProperty(security: "is_granted('CAN_VIEW_ETUDIANT_SENSIBLE', object)")]
+    #[ApiProperty(security: "object === null or is_granted('CAN_VIEW_ETUDIANT_SENSIBLE', object)")]
     #[ORM\Column(type: Types::JSON, nullable: true)]
     #[Groups(['etudiant:detail', 'etudiant:write'])]
     private ?array $adresseParentale = null; //faire un valueobject ?
@@ -169,12 +175,12 @@ class Etudiant implements UserInterface, PasswordAuthenticatedUserInterface, Tim
     #[Groups(['etudiant:detail'])]
     private ?\DateTimeInterface $date_naissance = null;
 
-    #[ApiProperty(security: "is_granted('CAN_VIEW_ETUDIANT_SENSIBLE', object)")]
+    #[ApiProperty(security: "object === null or is_granted('CAN_VIEW_ETUDIANT_SENSIBLE', object)")]
     #[ORM\Column(length: 20, nullable: true)]
     #[Groups(['etudiant:detail', 'etudiant:write', 'etudiant:light'])]
     private ?string $tel1 = null;
 
-    #[ApiProperty(security: "is_granted('CAN_VIEW_ETUDIANT_SENSIBLE', object)")]
+    #[ApiProperty(security: "object === null or is_granted('CAN_VIEW_ETUDIANT_SENSIBLE', object)")]
     #[ORM\Column(length: 20, nullable: true)]
     #[Groups(['etudiant:detail', 'etudiant:write', 'etudiant:light'])]
     private ?string $tel2 = null;
@@ -184,8 +190,9 @@ class Etudiant implements UserInterface, PasswordAuthenticatedUserInterface, Tim
     #[Groups(['etudiant:detail'])]
     private ?string $lieu_naissance = null;
 
+    /** Ouvre l'accès aux modules : attribué par EtudiantApplicationsController, jamais par l'étudiant. */
     #[ORM\Column(type: Types::JSON, nullable: true)]
-    #[Groups(['etudiant:detail', 'etudiant:write', 'etudiant:light'])]
+    #[Groups(['etudiant:detail', 'etudiant:light'])]
     private ?array $applications = null;
 
     /**

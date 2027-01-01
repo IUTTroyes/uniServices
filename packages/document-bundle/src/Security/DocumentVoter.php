@@ -35,6 +35,7 @@ final class DocumentVoter extends Voter
         if ($attribute === self::VIEW) {
             if (!$user instanceof Personnel && !$user instanceof \App\Entity\Users\Etudiant) return false;
             if (!$subject->isPartageInstance() && $subject->getEtablissement() !== $this->contexte?->courant()) return false;
+            if ($subject instanceof Document && $subject->getVisibility() === 'DEPARTEMENT' && !$this->estDuDepartement($user, $subject) && !$this->gere($user, $subject)) return false;
             return !$subject instanceof Document || !in_array($subject->getVisibility(), ['PERSONNEL', 'ETUDIANT'], true)
                 || ($subject->getVisibility() === 'PERSONNEL' ? $user instanceof Personnel : $user instanceof \App\Entity\Users\Etudiant);
         }
@@ -52,5 +53,18 @@ final class DocumentVoter extends Voter
         if ($etablissement === null) return false;
         if ($global || $this->permissions->hasAnyPermissionInEtablissement($user, ['ROLE_DOCUMENT_MANAGER'], $etablissement)) return true;
         return $subject->getDepartement() !== null && $this->permissions->hasAnyPermissionInDepartment($user, ['ROLE_ADMIN_DEPARTEMENT'], $subject->getDepartement());
+    }
+
+    private function estDuDepartement(Personnel|\App\Entity\Users\Etudiant $user, Document $document): bool
+    {
+        return in_array($document->getDepartement()?->getId(), \DocumentBundle\Doctrine\DocumentScope::departements($user), true);
+    }
+
+    private function gere(Personnel|\App\Entity\Users\Etudiant $user, Document $document): bool
+    {
+        if (!$user instanceof Personnel) return false;
+        if ($this->permissions->isSuperAdmin($user) || $this->permissions->hasAnyInstancePermission($user, ['ROLE_DOCUMENT_MANAGER'])) return true;
+        $etablissement = $document->getEtablissement();
+        return $etablissement !== null && $this->permissions->hasAnyPermissionInEtablissement($user, ['ROLE_DOCUMENT_MANAGER'], $etablissement);
     }
 }

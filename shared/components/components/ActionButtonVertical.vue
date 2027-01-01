@@ -5,15 +5,15 @@
     :disabled="disabled"
     :aria-disabled="disabled || undefined"
     :type="to ? undefined : 'button'"
-    class="flex flex-col items-center justify-center p-3 rounded-xl border transition-colors duration-200 group text-center min-w-[120px]"
+    class="flex flex-col items-center justify-center px-3 py-2 rounded-xl border transition-colors duration-200 group text-center min-w-24"
     :class="[
       severityClasses,
       disabled ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer shadow-sm'
     ]"
     @click="handleClick"
   >
-    <i v-if="typeof icon === 'string'" :class="[icon, 'text-xl mb-1.5']" />
-    <component v-else-if="icon" :is="icon" class="w-5 h-5 mb-1.5" />
+    <i v-if="typeof icon === 'string'" :class="[icon, 'text-lg mb-1']" />
+    <component v-else-if="icon" :is="icon" class="w-5 h-5 mb-1" />
     <span class="text-sm font-semibold leading-tight select-none">{{ label }}</span>
   </component>
 </template>

@@ -344,7 +344,7 @@ onUnmounted(() => {
             {{ data.nom }}
           </template>
           <template #filter="{ filterModel, filterCallback }">
-            <InputText v-model="filterModel.value" type="text" @input="filterCallback()" placeholder="Filtrer par nom" />
+            <InputText v-model="filterModel.value" type="text" @input="filterCallback()" aria-label="Filtrer par nom" placeholder="Filtrer par nom" />
           </template>
         </Column>
 
@@ -353,7 +353,7 @@ onUnmounted(() => {
             {{ data.prenom }}
           </template>
           <template #filter="{ filterModel, filterCallback }">
-            <InputText v-model="filterModel.value" type="text" @input="filterCallback()" placeholder="Filtrer par prénom" />
+            <InputText v-model="filterModel.value" type="text" @input="filterCallback()" aria-label="Filtrer par prénom" placeholder="Filtrer par prénom" />
           </template>
         </Column>
 
@@ -362,7 +362,7 @@ onUnmounted(() => {
             {{ data.mailUniv }}
           </template>
           <template #filter="{ filterModel, filterCallback }">
-            <InputText v-model="filterModel.value" type="text" @input="filterCallback()" placeholder="Filtrer par email" />
+            <InputText v-model="filterModel.value" type="text" @input="filterCallback()" aria-label="Filtrer par email" placeholder="Filtrer par email" />
           </template>
         </Column>
 

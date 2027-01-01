@@ -1,3 +1,9 @@
+parameters:
+  # Analyse des commentaires (API compatible OpenAI) : désactivée tant que l'URL et le modèle sont vides.
+  env(QUESTIONNAIRE_IA_URL): ''
+  env(QUESTIONNAIRE_IA_CLE): ''
+  env(QUESTIONNAIRE_IA_MODELE): ''
+
 services:
   _defaults:
     autowire: true

@@ -147,7 +147,7 @@ onMounted(loadData);
           />
           <ConfigOptionItem
             title="Seuil minimal de réponses (questionnaires anonymes)"
-            description="En dessous de ce nombre de réponses envoyées, le détail des résultats et les exports restent masqués pour éviter l'identification (0 = aucun seuil)."
+            description="En dessous de ce nombre de réponses envoyées, le détail des résultats et les exports restent masqués pour éviter l'identification (3 au minimum, même si la valeur est plus basse)."
             icon="pi pi-users"
             type="number"
             :model-value="reglages.seuil_min_reponses"

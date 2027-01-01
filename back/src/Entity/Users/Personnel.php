@@ -37,6 +37,7 @@ use Symfony\Component\Security\Core\User\PasswordAuthenticatedUserInterface;
 use Symfony\Component\Security\Core\User\UserInterface;
 use Symfony\Bridge\Doctrine\Validator\Constraints\UniqueEntity;
 use Symfony\Component\Serializer\Attribute\Groups;
+use Symfony\Component\Serializer\Attribute\Ignore;
 
 #[ORM\Entity(repositoryClass: PersonnelRepository::class)]
 #[UniqueEntity(fields: ['username'], message: 'Ce login est déjà utilisé par un autre personnel.')]
@@ -49,6 +50,7 @@ use Symfony\Component\Serializer\Attribute\Groups;
         new Get(
             uriTemplate: '/count/personnels',
             paginationEnabled: false,
+            normalizationContext: ['groups' => ['personnel:liste']],
             security: "is_granted('CAN_VIEW_PERSONNEL')",
             provider: PersonnelCountProvider::class,
         ),
@@ -65,13 +67,17 @@ use Symfony\Component\Serializer\Attribute\Groups;
             security: "is_granted('CONFIGURATION_ACCES')",
             provider: PersonnelConfigProvider::class
         ),
-        // Les affectations et leurs permissions ont des opérations dédiées.
+        // Seuls les champs de la fiche (personnel:write) sont modifiables. Affectations, permissions, responsabilités de
+        // diplôme et évaluations donnent des droits : elles ont leurs opérations dédiées. Mot de passe : SecurityController.
         new Post(
-            denormalizationContext: ['ignored_attributes' => ['departementsPersonnel', 'etablissementsPersonnel', 'structureServices', 'instancePermissions', 'instancePackages']],
+            normalizationContext: ['groups' => ['personnel:detail']],
+            denormalizationContext: ['groups' => ['personnel:write']],
             securityPostDenormalize: "is_granted('CAN_EDIT_PERSONNEL', object)",
         ),
         new Patch(
-            denormalizationContext: ['ignored_attributes' => ['departementsPersonnel', 'etablissementsPersonnel', 'structureServices', 'instancePermissions', 'instancePackages']],
+            normalizationContext: ['groups' => ['personnel:detail']],
+            denormalizationContext: ['groups' => ['personnel:write']],
+            securityMessage: 'Modification non autorisée. Le login et le mail universitaire sont réservés au super administrateur ; le mail personnel d’un compte à mot de passe local, à son titulaire.',
             security: "is_granted('CAN_EDIT_PERSONNEL', object)",
             securityPostDenormalize: "is_granted('CAN_EDIT_PERSONNEL', object)",
         ),
@@ -107,27 +113,31 @@ class Personnel implements UserInterface, PasswordAuthenticatedUserInterface, Ti
     #[Groups(['personnel:detail', 'personnel:light', 'departement:read', 'previsionnel:read', 'previsionnel_semestre:read', 'previsionnel_personnel:read', 'edt_event:read:agenda', 'evaluation:init', 'departement_personnel:read', 'stage_etudiant:read', 'personnel:config', 'stage_periode:read', 'finance:read'])]
     private ?int $id = null;
 
+    #[ApiProperty(securityPostDenormalize: "is_granted('CAN_EDIT_PERSONNEL_IDENTIFIANTS', object)", extraProperties: ['throw_on_access_denied' => true])]
     #[ORM\Column(length: 75)]
-    #[Groups(['personnel:detail', 'personnel:config'])]
+    #[Groups(['personnel:detail', 'personnel:config', 'personnel:write'])]
     private string $username;
 
+    #[ApiProperty(securityPostDenormalize: "is_granted('CAN_EDIT_PERSONNEL_IDENTIFIANTS', object)", extraProperties: ['throw_on_access_denied' => true])]
     #[ORM\Column(length: 255)]
-    #[Groups(['personnel:detail', 'personnel:light', 'stage_periode:read', 'departement_personnel:read', 'personnel:config', 'finance:read'])]
+    #[Groups(['personnel:detail', 'personnel:light', 'stage_periode:read', 'departement_personnel:read', 'personnel:config', 'finance:read', 'personnel:write'])]
     private string $mailUniv;
 
+    /** Ni lu ni écrit par l'API : seule la réinitialisation (SecurityController) le modifie. */
+    #[Ignore]
     #[ORM\Column(length: 255, nullable: true)]
     private ?string $password = null;
 
     #[ORM\Column(length: 75)]
-    #[Groups(['personnel:detail', 'personnel:light', 'stage_periode:read', 'previsionnel:read', 'enseignement:read', 'previsionnel_semestre:read', 'previsionnel_enseignement:read', 'personnel:liste', 'departement_personnel:read', 'stage_etudiant:read', 'personnel:config', 'finance:read'])]
+    #[Groups(['personnel:detail', 'personnel:light', 'stage_periode:read', 'previsionnel:read', 'enseignement:read', 'previsionnel_semestre:read', 'previsionnel_enseignement:read', 'personnel:liste', 'departement_personnel:read', 'stage_etudiant:read', 'personnel:config', 'finance:read', 'personnel:write'])]
     private string $prenom;
 
     #[ORM\Column(length: 75)]
-    #[Groups(['personnel:detail', 'personnel:light', 'stage_periode:read', 'previsionnel:read', 'enseignement:read', 'previsionnel_semestre:read', 'previsionnel_enseignement:read', 'personnel:liste', 'departement_personnel:read', 'stage_etudiant:read', 'personnel:config', 'finance:read'])]
+    #[Groups(['personnel:detail', 'personnel:light', 'stage_periode:read', 'previsionnel:read', 'enseignement:read', 'previsionnel_semestre:read', 'previsionnel_enseignement:read', 'personnel:liste', 'departement_personnel:read', 'stage_etudiant:read', 'personnel:config', 'finance:read', 'personnel:write'])]
     private string $nom;
 
     #[ORM\Column(length: 255, nullable: true)]
-    #[Groups(['personnel:detail', 'edt_event:read:agenda', 'personnel:liste'])]
+    #[Groups(['personnel:detail', 'edt_event:read:agenda', 'personnel:liste', 'personnel:write'])]
     private ?string $photoName = null;
 
     /**
@@ -145,9 +155,10 @@ class Personnel implements UserInterface, PasswordAuthenticatedUserInterface, Ti
     private Collection $assistantDiplome;
 
     // Coordonnées personnelles : la personne elle-même et ceux qui peuvent modifier sa fiche.
-    #[ApiProperty(security: "is_granted('CAN_EDIT_PERSONNEL', object)")]
+    // Lecture protégée. En écriture, API Platform évalue `security` sans objet : l'opération et securityPostDenormalize contrôlent.
+    #[ApiProperty(security: "object === null or is_granted('CAN_EDIT_PERSONNEL', object)")]
     #[ORM\Column(type: Types::JSON, nullable: true)]
-    #[Groups(['personnel:detail'])]
+    #[Groups(['personnel:detail', 'personnel:write'])]
     private ?array $adressePersonnelle = null;
 
     /**
@@ -158,7 +169,7 @@ class Personnel implements UserInterface, PasswordAuthenticatedUserInterface, Ti
     private Collection $departementsPersonnel;
 
     #[ORM\Column(type: Types::JSON, nullable: true)]
-    #[Groups(['personnel:detail'])]
+    #[Groups(['personnel:detail', 'personnel:write'])]
     private ?array $idEduSign = null;
 
     /**
@@ -176,67 +187,68 @@ class Personnel implements UserInterface, PasswordAuthenticatedUserInterface, Ti
     private Collection $events;
 
     #[ORM\Column(length: 255, nullable: true)]
-    #[Groups(['personnel:detail'])]
+    #[Groups(['personnel:detail', 'personnel:write'])]
     private ?string $entreprise = null;
 
     #[ORM\Column(length: 20, nullable: true)]
-    #[Groups(['personnel:detail'])]
+    #[Groups(['personnel:detail', 'personnel:write'])]
     private ?string $telBureau = null;
 
     #[ORM\Column(nullable: true)]
-    #[Groups(['personnel:detail'])]
+    #[Groups(['personnel:detail', 'personnel:write'])]
     private ?array $domaines = null;
 
     #[ORM\Column(length: 255, nullable: true)]
-    #[Groups(['personnel:detail'])]
+    #[Groups(['personnel:detail', 'personnel:write'])]
     private ?string $bureau = null;
 
     #[ORM\Column(nullable: true)]
-    #[Groups(['personnel:detail', 'personnel:liste', 'personnel:config'])]
+    #[Groups(['personnel:detail', 'personnel:liste', 'personnel:config', 'personnel:write'])]
     private ?int $numeroHarpege = null;
 
     #[ORM\Column(nullable: true)]
-    #[Groups(['personnel:detail', 'previsionnel_personnel:read', 'previsionnel_all_personnels:read'])]
+    #[Groups(['personnel:detail', 'previsionnel_personnel:read', 'previsionnel_all_personnels:read', 'personnel:write'])]
     private ?int $nbHeuresService = null;
 
     // Coordonnées personnelles : la personne elle-même et ceux qui peuvent modifier sa fiche.
-    #[ApiProperty(security: "is_granted('CAN_EDIT_PERSONNEL', object)")]
+    // Lecture protégée. En écriture, API Platform évalue `security` sans objet : l'opération et securityPostDenormalize contrôlent.
+    #[ApiProperty(security: "object === null or is_granted('CAN_EDIT_PERSONNEL', object)", securityPostDenormalize: "is_granted('CAN_EDIT_PERSONNEL_MAIL_PERSO', object)", extraProperties: ['throw_on_access_denied' => true])]
     #[ORM\Column(length: 255, nullable: true)]
-    #[Groups(['personnel:detail'])]
+    #[Groups(['personnel:detail', 'personnel:write'])]
     private ?string $mailPerso = null;
 
     #[ORM\Column(length: 255, nullable: true)]
-    #[Groups(['personnel:detail'])]
+    #[Groups(['personnel:detail', 'personnel:write'])]
     private ?string $sitePerso = null;
 
     #[ORM\Column(length: 255, nullable: true)]
-    #[Groups(['personnel:detail'])]
+    #[Groups(['personnel:detail', 'personnel:write'])]
     private ?string $siteUniv = null;
 
     #[ORM\Column(type: Types::TEXT, nullable: true)]
-    #[Groups(['personnel:detail', 'personnel:liste'])]
+    #[Groups(['personnel:detail', 'personnel:liste', 'personnel:write'])]
     private ?string $responsabilites = null;
 
     #[ORM\Column(length: 50, nullable: true)]
-    #[Groups(['personnel:detail'])]
+    #[Groups(['personnel:detail', 'personnel:write'])]
     private ?string $posteInterne = null;
 
     #[ORM\Column(length: 15, nullable: true, enumType: StatutEnum::class)]
-    #[Groups(['personnel:detail', 'previsionnel_personnel:read', 'previsionnel_all_personnels:read', 'personnel:liste', 'departement_personnel:read', 'personnel:config'])]
+    #[Groups(['personnel:detail', 'previsionnel_personnel:read', 'previsionnel_all_personnels:read', 'personnel:liste', 'departement_personnel:read', 'personnel:config', 'personnel:write'])]
     private ?StatutEnum $statut = null;
 
     /** Catégorie statutaire ; null tant qu'elle n'est pas renseignée. */
     #[ORM\Column(length: 15, nullable: true, enumType: CategoriePersonnelEnum::class)]
     #[ApiProperty(securityPostDenormalize: "is_granted('CAN_EDIT_PERSONNEL_CATEGORIE', object)")]
-    #[Groups(['personnel:detail', 'personnel:liste', 'departement_personnel:read', 'personnel:config'])]
+    #[Groups(['personnel:detail', 'personnel:liste', 'departement_personnel:read', 'personnel:config', 'personnel:write'])]
     private ?CategoriePersonnelEnum $categorie = null;
 
     #[ORM\Column(length: 10, nullable: true)]
-    #[Groups(['personnel:detail'])]
+    #[Groups(['personnel:detail', 'personnel:write'])]
     private ?string $initiales = null;
 
     #[ORM\Column(nullable: true)]
-    #[Groups(['personnel:detail'])]
+    #[Groups(['personnel:detail', 'personnel:write'])]
     private ?array $contraintesEdt = null;
 
     /**

@@ -32,6 +32,7 @@ class MesResultatsController extends AbstractController
             ->join('s.questionnaire', 'q')
             ->where('d.personnel = :moi')->setParameter('moi', $user instanceof Personnel ? $user : null)
             ->andWhere('q.resultatsPubliesLe IS NOT NULL')
+            ->andWhere('q.publieDepartementsLe IS NOT NULL')
             ->orderBy('q.resultatsPubliesLe', 'DESC')->addOrderBy('s.sortOrder', 'ASC')
             ->getQuery()->getResult();
 

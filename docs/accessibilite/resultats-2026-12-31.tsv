@@ -1,0 +1,106 @@
+1.1	NC	6 graphiques `<Chart>` sans alternative (EdtStatistiques, EvaluationNotesRepartitionChart, AbsenceListeView, PilotageParcauto)
+1.2	AV	Corrigé à la connexion (logos décoratifs ignorés) ; autres images à passer en revue
+1.3	AV	Alternatives des logos corrigées ; autres images à passer en revue
+1.4	NA	Pas de CAPTCHA
+1.5	NA	Pas de CAPTCHA
+1.6	NC	Graphiques sans description détaillée
+1.7	NA	Aucune description détaillée (voir 1.6)
+1.8	C	Seuls les logos contiennent du texte
+1.9	NA	Aucune image légendée
+2.1	C	Les 5 `<iframe>` du code ont un titre (vérifié dans le code)
+2.2	C	Titres d'aperçu pertinents (vérifié dans le code)
+3.1	AV	
+3.2	NC	40 couples de couleurs sous le seuil en thème clair : texte secondaire sur fond gris 4,3 (33 pages), titres de module 1,7 à 4,0, boutons 1,9 à 3,8
+3.3	NC	Bordures des champs de saisie à 1,5:1 en thème clair et 1,9 à 2,3:1 en thème sombre (43 pages sur 48)
+4.1	AV	Vidéos déposées dans UniFolio (MediaPreview) : ni sous-titres ni transcription proposés
+4.2	AV	
+4.3	AV	Même remarque que 4.1
+4.4	AV	
+4.5	AV	
+4.6	AV	
+4.7	AV	
+4.8	NA	Aucun média non temporel
+4.9	NA	Aucun média non temporel
+4.10	NA	Aucun son automatique
+4.11	AV	Lecteur natif, à essayer
+4.12	NA	Aucun média non temporel
+4.13	AV	À essayer au lecteur d'écran
+5.1	AV	
+5.2	AV	
+5.3	AV	
+5.4	AV	14 pages avec tableaux, aucun n'a de titre associé : vérifier ceux qui ont un titre visible
+5.5	AV	
+5.6	AV	En-têtes `th` présents ; en-têtes de ligne à vérifier
+5.7	AV	
+5.8	AV	
+6.1	AV	
+6.2	AV	Années universitaires : les liens tirent leur nom du bouton imbriqué (constat initial erroné) ; pertinence à vérifier partout
+7.1	AV	Boutons signalés nommés, état du menu « Autres actions » annoncé ; restitution à essayer
+7.2	NA	Aucune alternative à un script
+7.3	NC	Éléments cliquables non utilisables au clavier : ListDepartement, ListTypeDiplome, ListTypeHrs, AdminBlocAnnee, ProfilPersonnel, ProfilEtudiant, EtudiantAddManuel
+7.4	AV	
+7.5	AV	Notifications annoncées par PrimeVue ; chargements et résultats de filtre à essayer
+8.1	C	`<!doctype html>`
+8.2	AV	Identifiants en double corrigés sur les pages signalées ; boutons imbriqués dans des liens à corriger
+8.3	C	`lang="fr"`
+8.4	C	`fr`
+8.5	C	Titre présent sur les 48 pages
+8.6	C	Accueils de module titrés (Intranet, Stages, HelpDesk, Questionnaires)
+8.7	AV	Mention anglaise du pied de page balisée ; autres passages à relire
+8.8	NA	Aucun changement de langue balisé
+8.9	AV	
+8.10	NA	Aucune écriture de droite à gauche
+9.1	NC	Niveaux de titres sautés sur 20 pages environ ; nouveau ticket sans titre, liste des tickets commençant au niveau 3
+9.2	AV	Pied de page en `<footer>` ; structure des autres écrans à vérifier
+9.3	AV	
+9.4	NA	Aucune citation
+10.1	C	Présentation par classes et feuilles de style
+10.2	AV	
+10.3	AV	
+10.4	AV	Pas de défilement horizontal à 200 % sur 5 pages ; quelques textes tronqués à examiner
+10.5	AV	
+10.6	AV	
+10.7	AV	Contour vérifié sur le menu latéral et les sélecteurs de l’en-tête ; autres composants à parcourir
+10.8	AV	
+10.9	AV	
+10.10	AV	
+10.11	AV	Pas de débordement à 320 px sur 10 pages ; menu de la barre du haut désormais fermé au chargement
+10.12	AV	Quelques textes tronqués avec l'espacement augmenté
+10.13	AV	
+10.14	NC	DocumentListItem : actions visibles au survol seulement (`group-hover`), sans équivalent au focus
+11.1	AV	Filtres et listes nommés ; parcours refait hors super administration
+11.2	AV	
+11.3	AV	
+11.4	AV	
+11.5	AV	
+11.6	AV	
+11.7	AV	
+11.8	AV	
+11.9	AV	Noms en français ; pertinence à vérifier
+11.10	AV	Message relié au champ (`aria-invalid`, `aria-describedby`), vérifié sur le libellé d’une année universitaire ; autres formulaires à essayer
+11.11	AV	
+11.12	AV	
+11.13	AV	Corrigé à la connexion ; formulaires de profil et d'installation à vérifier
+12.1	NC	Un seul système de navigation : pas de plan du site, et le champ de recherche n'est pas branché
+12.2	AV	
+12.3	NA	Pas de plan du site
+12.4	NA	Pas de plan du site
+12.5	NA	Pas de moteur de recherche en service
+12.6	NC	Certaines navigations non balisées comme zones (pied de page corrigé)
+12.7	C	Lien « Aller au contenu » vérifié au clavier
+12.8	AV	Cohérent sur l'accueil Intranet ; autres écrans à parcourir
+12.9	AV	Aucun piège rencontré ; autres écrans à parcourir
+12.10	NA	Seul raccourci : Ctrl/Cmd+S
+12.11	AV	
+13.1	AV	
+13.2	C	Les nouvelles fenêtres suivent une action (vérifié dans le code)
+13.3	AV	
+13.4	AV	
+13.5	AV	
+13.6	AV	
+13.7	C	Aucun contenu clignotant
+13.8	NA	Seuls des indicateurs de chargement bougent
+13.9	C	Aucune orientation imposée
+13.10	NA	Aucun geste complexe
+13.11	AV	
+13.12	NA	Aucune fonction liée au mouvement

@@ -71,15 +71,12 @@ class QuestionnaireInvitation implements TimestampableInterface
     private ?\DateTimeImmutable $createdAt = null;
 
     #[ORM\Column]
-    #[Groups(['invitation:read'])]
     private ?\DateTimeImmutable $updatedAt = null;
 
     #[ORM\Column(nullable: true)]
-    #[Groups(['invitation:read'])]
     private ?\DateTimeImmutable $startedAt = null;
 
     #[ORM\Column(nullable: true)]
-    #[Groups(['invitation:read'])]
     private ?\DateTimeImmutable $submittedAt = null;
 
     #[ORM\Column(nullable: true)]
@@ -198,6 +195,54 @@ class QuestionnaireInvitation implements TimestampableInterface
         return $this;
     }
 
+    /** Posé à la lecture par l'API : résultats non publiés et lecteur autre que le référent qualité. */
+    private bool $reponsesMasquees = false;
+
+    public function masquerReponses(): void
+    {
+        $this->reponsesMasquees = true;
+    }
+
+    #[Groups(['invitation:read'])]
+    #[SerializedName('reponsesMasquees')]
+    public function getReponsesMasquees(): bool
+    {
+        return $this->reponsesMasquees;
+    }
+
+    /** Avancement : nombre de réponses, sans leur contenu (jamais pour un questionnaire anonyme). */
+    #[Groups(['invitation:read'])]
+    #[SerializedName('nbReponses')]
+    public function getNbReponses(): int
+    {
+        return $this->questionnaire?->estAnonyme() === false ? $this->questionnaireReponses->count() : 0;
+    }
+
+    /**
+     * Anonyme : le statut reste (relances), mais pas l'heure de la réponse, qui permettrait de la rapprocher des
+     * résultats.
+     */
+    #[Groups(['invitation:read'])]
+    #[SerializedName('updatedAt')]
+    public function getDateMajVisible(): ?\DateTimeImmutable
+    {
+        return $this->questionnaire?->estAnonyme() === false ? $this->updatedAt : null;
+    }
+
+    #[Groups(['invitation:read'])]
+    #[SerializedName('startedAt')]
+    public function getDateDebutVisible(): ?\DateTimeImmutable
+    {
+        return $this->questionnaire?->estAnonyme() === false ? $this->startedAt : null;
+    }
+
+    #[Groups(['invitation:read'])]
+    #[SerializedName('submittedAt')]
+    public function getDateEnvoiVisible(): ?\DateTimeImmutable
+    {
+        return $this->questionnaire?->estAnonyme() === false ? $this->submittedAt : null;
+    }
+
     /**
      * Réponses exposées à l'équipe qui gère le questionnaire : aucune si le questionnaire est anonyme
      * (seuls le statut et les relances restent visibles ; les réponses ne se lisent qu'en statistiques agrégées).
@@ -208,7 +253,7 @@ class QuestionnaireInvitation implements TimestampableInterface
     #[SerializedName('questionnaireReponses')]
     public function getReponsesVisibles(): array
     {
-        if ($this->questionnaire === null || $this->questionnaire->estAnonyme()) {
+        if ($this->reponsesMasquees || $this->questionnaire === null || $this->questionnaire->estAnonyme()) {
             return [];
         }
 

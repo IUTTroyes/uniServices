@@ -2,6 +2,9 @@ import { defineConfig } from 'vitest/config';
 import vue from '@vitejs/plugin-vue';
 import path from 'path';
 
+// Les dates sont affichées en heure locale : sans fuseau fixe, les instantanés diffèrent entre un poste et la CI (UTC).
+process.env.TZ = 'Europe/Paris';
+
 export default defineConfig({
   plugins: [vue()],
   resolve: {

@@ -1,0 +1,107 @@
+critere	thematique	libelle
+1.1	Images	Images porteuses d'information : alternative présente
+1.2	Images	Images de décoration ignorées
+1.3	Images	Alternative pertinente
+1.4	Images	CAPTCHA / image-test : nature identifiable
+1.5	Images	CAPTCHA : accès alternatif
+1.6	Images	Description détaillée présente si nécessaire
+1.7	Images	Description détaillée pertinente
+1.8	Images	Pas d'image de texte
+1.9	Images	Légendes reliées aux images
+2.1	Cadres	Chaque cadre a un titre
+2.2	Cadres	Titre de cadre pertinent
+3.1	Couleurs	Information non donnée par la seule couleur
+3.2	Couleurs	Contraste des textes
+3.3	Couleurs	Contraste des composants et éléments graphiques
+4.1	Multimédia	Transcription ou audiodescription présente
+4.2	Multimédia	Transcription pertinente
+4.3	Multimédia	Sous-titres présents
+4.4	Multimédia	Sous-titres pertinents
+4.5	Multimédia	Audiodescription synchronisée présente
+4.6	Multimédia	Audiodescription pertinente
+4.7	Multimédia	Média identifiable par le texte adjacent
+4.8	Multimédia	Média non temporel : alternative
+4.9	Multimédia	Alternative du média non temporel pertinente
+4.10	Multimédia	Son automatique contrôlable
+4.11	Multimédia	Média temporel contrôlable au clavier et au pointeur
+4.12	Multimédia	Média non temporel contrôlable au clavier et au pointeur
+4.13	Multimédia	Médias compatibles avec les technologies d'assistance
+5.1	Tableaux	Tableau complexe : résumé présent
+5.2	Tableaux	Résumé pertinent
+5.3	Tableaux	Tableau de mise en forme compréhensible linéarisé
+5.4	Tableaux	Titre de tableau associé
+5.5	Tableaux	Titre de tableau pertinent
+5.6	Tableaux	En-têtes correctement déclarés
+5.7	Tableaux	Cellules associées à leurs en-têtes
+5.8	Tableaux	Tableau de mise en forme sans éléments de données
+6.1	Liens	Liens explicites
+6.2	Liens	Chaque lien a un intitulé
+7.1	Scripts	Composants compatibles avec les technologies d'assistance
+7.2	Scripts	Alternative au script pertinente
+7.3	Scripts	Scripts contrôlables au clavier et au pointeur
+7.4	Scripts	Changements de contexte signalés ou contrôlés
+7.5	Scripts	Messages de statut restitués
+8.1	Éléments obligatoires	Type de document défini
+8.2	Éléments obligatoires	Code valide selon le type de document
+8.3	Éléments obligatoires	Langue par défaut présente
+8.4	Éléments obligatoires	Code de langue pertinent
+8.5	Éléments obligatoires	Titre de page présent
+8.6	Éléments obligatoires	Titre de page pertinent
+8.7	Éléments obligatoires	Changements de langue indiqués
+8.8	Éléments obligatoires	Code de langue des changements valide
+8.9	Éléments obligatoires	Balises non détournées pour la présentation
+8.10	Éléments obligatoires	Changements de sens de lecture signalés
+9.1	Structuration	Titres utilisés correctement
+9.2	Structuration	Structure du document cohérente
+9.3	Structuration	Listes correctement structurées
+9.4	Structuration	Citations indiquées
+10.1	Présentation	Présentation contrôlée par CSS
+10.2	Présentation	Contenu présent sans CSS
+10.3	Présentation	Information compréhensible sans CSS
+10.4	Présentation	Texte lisible à 200 %
+10.5	Présentation	Couleurs de fond et de texte déclarées ensemble
+10.6	Présentation	Liens visibles dans le texte
+10.7	Présentation	Focus visible
+10.8	Présentation	Contenus cachés ignorés des technologies d'assistance
+10.9	Présentation	Information non donnée par la seule forme, taille ou position
+10.10	Présentation	Règle 10.9 mise en œuvre de façon pertinente
+10.11	Présentation	Pas de perte à 320 px de large ou 256 px de haut
+10.12	Présentation	Espacement du texte redéfinissable sans perte
+10.13	Présentation	Contenus au survol ou au focus contrôlables
+10.14	Présentation	Contenus additionnels CSS accessibles au clavier et au pointeur
+11.1	Formulaires	Chaque champ a une étiquette
+11.2	Formulaires	Étiquettes pertinentes
+11.3	Formulaires	Étiquettes cohérentes entre pages
+11.4	Formulaires	Étiquette accolée au champ
+11.5	Formulaires	Champs de même nature regroupés
+11.6	Formulaires	Regroupements avec légende
+11.7	Formulaires	Légendes pertinentes
+11.8	Formulaires	Listes de choix regroupées
+11.9	Formulaires	Intitulés de boutons pertinents
+11.10	Formulaires	Contrôle de saisie pertinent
+11.11	Formulaires	Suggestions de correction
+11.12	Formulaires	Données modifiables ou récupérables
+11.13	Formulaires	Finalité des champs déductible (autocomplete)
+12.1	Navigation	Au moins deux systèmes de navigation
+12.2	Navigation	Menus à la même place
+12.3	Navigation	Plan du site pertinent
+12.4	Navigation	Plan du site accessible de façon identique
+12.5	Navigation	Moteur de recherche atteignable de façon identique
+12.6	Navigation	Zones de contenu atteignables ou évitables
+12.7	Navigation	Lien d'évitement
+12.8	Navigation	Ordre de tabulation cohérent
+12.9	Navigation	Aucun piège au clavier
+12.10	Navigation	Raccourcis à une touche contrôlables
+12.11	Navigation	Contenus au survol ou au focus atteignables au clavier
+13.1	Consultation	Limites de temps contrôlables
+13.2	Consultation	Pas de nouvelle fenêtre sans action
+13.3	Consultation	Documents en téléchargement : version accessible
+13.4	Consultation	Version accessible équivalente
+13.5	Consultation	Contenus cryptiques : alternative
+13.6	Consultation	Alternative pertinente
+13.7	Consultation	Flashs maîtrisés
+13.8	Consultation	Contenus en mouvement contrôlables
+13.9	Consultation	Consultable en portrait et paysage
+13.10	Consultation	Gestes complexes : geste simple possible
+13.11	Consultation	Actions au pointeur annulables
+13.12	Consultation	Fonctions liées au mouvement : alternative

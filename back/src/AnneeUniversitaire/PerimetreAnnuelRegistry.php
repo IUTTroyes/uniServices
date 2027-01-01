@@ -38,7 +38,7 @@ final class PerimetreAnnuelRegistry
         'Etudiant', 'Personnel', 'PersonnelJetonMcp', 'PersonnelEtablissement', 'PersonnelService', 'Salle', 'ScolBac', 'PersonnelEnseignantTypeHrs', 'EdtProgression',
         'ApcReferentiel', 'ApcCompetence', 'ApcParcours', 'ApcNiveau', 'ApcApprentissageCritique',
         'Etablissement', 'InstanceConfiguration', 'Universite', 'ResetToken', 'RefreshToken', 'EmailTemplate', 'DepartementActualite', 'LienUtile',
-        'Notification', 'PreferenceNotification', 'DashboardLayout', 'SchedulerTask',
+        'Notification', 'PreferenceNotification', 'PreferenceAffichage', 'DashboardLayout', 'SchedulerTask',
     ];
 
     private const TOUTES_LES_ANNEES = ['Etudiant', 'StructureDiplome', 'EtudiantScolarite', 'EtudiantScolariteSemestre'];

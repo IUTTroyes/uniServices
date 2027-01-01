@@ -55,8 +55,8 @@ class StagePeriodeFilter implements FilterInterface
                 ->setParameter('stageDept', $deptId);
         }
 
-        // geres=1 : périodes que l'utilisateur gère (départements où il est responsable des stages, ou périodes dont
-        // il est responsable / co-responsable). Sans effet pour le super administrateur, qui gère tout.
+        // geres=1 : périodes des départements où l'utilisateur est responsable des stages. Être désigné responsable
+        // d'une période ne suffit pas (docs/VOTERS.md). Sans effet pour le super administrateur, qui gère tout.
         if ('geres' === $property && filter_var($value, FILTER_VALIDATE_BOOLEAN)) {
             $user = $this->security->getUser();
             if ($this->access->estSuperAdmin($user)) {

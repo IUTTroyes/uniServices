@@ -291,7 +291,7 @@ const copyEmail = (email) => {
             <InputIcon class="pi pi-search" />
             <InputText
               v-model="searchQuery"
-              placeholder="Rechercher par nom, prénom, email..."
+              aria-label="Rechercher par nom, prénom, email" placeholder="Rechercher par nom, prénom, email..."
               class="w-full"
             />
             <InputIcon

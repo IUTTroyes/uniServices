@@ -498,7 +498,9 @@ describe('FinanceDashboardView', () => {
 
 describe('FinanceConfigurationView', () => {
     it('liste les taux de TVA et crée un taux', async () => {
-        api.get.mockResolvedValue({ data: { member: TAUX, totalItems: 3 } });
+        api.get.mockImplementation(async (url) => (url === '/api/finance/droits'
+            ? { data: { gererTauxTva: true } }
+            : { data: { member: TAUX, totalItems: 3 } }));
         api.post.mockResolvedValue({ data: {} });
         const el = await monter(FinanceConfigurationView);
 

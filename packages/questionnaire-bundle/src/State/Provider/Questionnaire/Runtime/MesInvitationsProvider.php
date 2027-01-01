@@ -50,12 +50,18 @@ final class MesInvitationsProvider implements ProviderInterface
         return $out;
     }
 
-    /** @return list<string> adresses de la personne, en minuscules */
+    /**
+     * Adresses qui rattachent une invitation à ce compte : l'adresse universitaire seule. L'adresse personnelle est
+     * saisie librement par son titulaire, sans vérification : s'en servir donnerait le jeton (donc les réponses) d'une
+     * invitation adressée à quelqu'un d'autre. Une invitation envoyée à une adresse personnelle reste accessible par le
+     * lien reçu par e-mail.
+     *
+     * @return list<string> en minuscules
+     */
     public static function adresses(Etudiant|Personnel $user): array
     {
-        return array_values(array_unique(array_filter(array_map(
-            static fn (?string $mail) => $mail !== null && trim($mail) !== '' ? mb_strtolower(trim($mail)) : null,
-            [$user->getMailUniv(), $user->getMailPerso()],
-        ))));
+        $mail = mb_strtolower(trim((string) $user->getMailUniv()));
+
+        return $mail === '' ? [] : [$mail];
     }
 }

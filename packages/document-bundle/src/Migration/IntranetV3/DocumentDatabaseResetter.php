@@ -3,6 +3,7 @@
 namespace DocumentBundle\Migration\IntranetV3;
 
 use Doctrine\DBAL\Connection;
+use Doctrine\DBAL\Platforms\AbstractMySQLPlatform;
 
 final readonly class DocumentDatabaseResetter
 {
@@ -10,7 +11,7 @@ final readonly class DocumentDatabaseResetter
 
     public function reset(): int
     {
-        if (!in_array($this->connection->getDatabasePlatform()->getName(), ['mysql', 'mariadb'], true)) {
+        if (!$this->connection->getDatabasePlatform() instanceof AbstractMySQLPlatform) {
             throw new \RuntimeException('Le reset Document est actuellement prévu pour MySQL/MariaDB.');
         }
         $schema = $this->connection->createSchemaManager();

@@ -79,6 +79,44 @@ class SchedulerTask
     #[Groups(['scheduler_task:read'])]
     private ?\DateTimeImmutable $nextRun = null;
 
+    public const STATUT_SUCCES = 'succes';
+    public const STATUT_ECHEC = 'echec';
+
+    /** Résultat de la dernière exécution ; aucun message technique n'est conservé. */
+    #[ORM\Column(length: 10, nullable: true)]
+    #[Groups(['scheduler_task:read'])]
+    private ?string $lastStatus = null;
+
+    #[ORM\Column(nullable: true)]
+    #[Groups(['scheduler_task:read'])]
+    private ?\DateTimeImmutable $lastFailure = null;
+
+    /** Ligne de commande transmise au planificateur. */
+    public function getLigneCommande(): string
+    {
+        return implode(' ', [$this->command, ...($this->arguments ?? [])]);
+    }
+
+    public function enregistrerExecution(\DateTimeImmutable $date, ?\DateTimeInterface $prochaine, bool $succes): void
+    {
+        $this->lastRun = $date;
+        $this->nextRun = $prochaine === null ? null : \DateTimeImmutable::createFromInterface($prochaine);
+        $this->lastStatus = $succes ? self::STATUT_SUCCES : self::STATUT_ECHEC;
+        if (!$succes) {
+            $this->lastFailure = $date;
+        }
+    }
+
+    public function getLastStatus(): ?string
+    {
+        return $this->lastStatus;
+    }
+
+    public function getLastFailure(): ?\DateTimeImmutable
+    {
+        return $this->lastFailure;
+    }
+
     public function getId(): ?int
     {
         return $this->id;

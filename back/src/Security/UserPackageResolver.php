@@ -20,6 +20,12 @@ class UserPackageResolver
     private const TOUJOURS = ['auth', 'core'];
     /** Anciens noms → nom canonique (même table que le front : securityStore.hasPackage). */
     private const ALIAS = ['stages' => 'stage', 'document' => 'documents'];
+    /**
+     * Rôles qui ouvrent le module Formations, avec le responsable de parcours (« canViewAdministration » côté front).
+     * Le module n'est attribuable à personne : il suit la fonction. Il n'ouvre que la consultation, les écritures
+     * restent jugées par les voters.
+     */
+    private const ROLES_FORMATION = [...CorePermissionProvider::ROLES_ADMINISTRATION_INTRANET, 'ROLE_DIRECTEUR_ETUDES', 'ROLE_SCOLARITE', 'ROLE_NOTES_MANAGER'];
 
     public function __construct(
         private readonly StructureDepartementPersonnelRepository $affectations,
@@ -62,6 +68,10 @@ class UserPackageResolver
                     if ($service->coherent()) $brutes = array_merge($brutes, $service->getPackages());
                 }
             }
+        }
+        if ($this->permissions->hasAnyPermission($user, self::ROLES_FORMATION)
+            || isset($this->permissions->getScopedPermissions($user)['ROLE_RESP_PARCOURS'])) {
+            $brutes[] = 'formation';
         }
         $packages = $this->normaliser(array_merge($brutes, $this->paquetsImplicites));
         return $etablissement !== null && $this->settings !== null

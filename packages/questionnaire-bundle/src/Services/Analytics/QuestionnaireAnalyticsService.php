@@ -2,7 +2,10 @@
 
 namespace QuestionnaireBundle\Services\Analytics;
 
+use App\Entity\Users\Personnel;
 use Doctrine\ORM\EntityManagerInterface;
+use QuestionnaireBundle\Services\QuestionnaireReglages;
+use Symfony\Bundle\SecurityBundle\Security;
 use QuestionnaireBundle\Entity\Questionnaires\Questionnaire;
 use QuestionnaireBundle\Entity\Questionnaires\QuestionnaireAnswer;
 use QuestionnaireBundle\Entity\Questionnaires\QuestionnaireSectionInstance;
@@ -15,7 +18,31 @@ use QuestionnaireBundle\ApiDto\Questionnaire\Analytics\QuestionStatsDto;
 
 class QuestionnaireAnalyticsService
 {
-    public function __construct(private readonly EntityManagerInterface $em) {}
+    public function __construct(
+        private readonly EntityManagerInterface $em,
+        private readonly Security $security,
+        private readonly AccesReponses $acces,
+    ) {
+    }
+
+    /**
+     * Anonymat : pendant la collecte, voir les résultats évoluer d'une réponse à l'autre permettrait d'attribuer la
+     * dernière à la personne qui vient de répondre. Seuls le super administrateur et le référent qualité du
+     * département y ont accès avant la clôture.
+     */
+    private function attendLaCloture(Questionnaire $q): bool
+    {
+        if (!$q->estAnonyme() || $q->getClotureLe() !== null) {
+            return false;
+        }
+        $user = $this->security->getUser();
+        if ($user === null || $this->security->isGranted('SUPER_ADMIN')) {
+            return false; // sans personne connectée : traitements planifiés (archivage)
+        }
+
+        return !$user instanceof Personnel || $user->getId() === null
+            || QuestionnaireReglages::responsableQualiteId($q->getDepartement()) !== $user->getId();
+    }
 
     /**
      * Statistiques agrégées. $sections limite le détail à ces sections publiées (destinataire des résultats) ; le seuil
@@ -27,7 +54,14 @@ class QuestionnaireAnalyticsService
     {
         // Réponses purgées : on restitue les statistiques archivées au moment de la purge.
         if ($q->getResultatsArchives() !== null) {
-            return QuestionnaireAnalyticsDto::depuisArchive($q->getResultatsArchives(), $sections, $q->getPurgeLe()?->format(\DateTimeInterface::ATOM));
+            $archive = QuestionnaireAnalyticsDto::depuisArchive($q->getResultatsArchives(), $sections, $q->getPurgeLe()?->format(\DateTimeInterface::ATOM));
+            if ($this->acces->sontMasquees($q)) {
+                $archive->attentePublication = true;
+                $archive->seuilAtteint = false;
+                $archive->sections = [];
+            }
+
+            return $archive;
         }
 
         $seuil = $q->seuilResultats();
@@ -91,7 +125,7 @@ class QuestionnaireAnalyticsService
             $secId = $ans->getSection()->getId();
             $repondants[$secId][$ans->getInvitation()?->getId()] = true;
             $qId = $ans->getQuestion()->getId();
-            $val = $ans->getValue();
+            $val = $ans->getValeurPubliee();
 
             if ($val !== null && $val !== '') {
                 $answersMap[$secId][$qId][] = $val;
@@ -243,6 +277,11 @@ class QuestionnaireAnalyticsService
 
                     $avgLength = $textCount > 0 ? $totalLength / $textCount : 0.0;
 
+                    // Ordre alphabétique : l'ordre d'arrivée des réponses ne doit pas désigner leur auteur.
+                    if ($q->estAnonyme()) {
+                        sort($samples, \SORT_STRING | \SORT_FLAG_CASE);
+                    }
+
                     $stats = [
                         'averageLength' => round($avgLength),
                         'samples' => $samples,
@@ -319,7 +358,9 @@ class QuestionnaireAnalyticsService
         }
 
         // Seuil d'anonymat : sous ce nombre de réponses, le détail permettrait d'identifier les répondants.
-        $seuilAtteint = $totalResponses >= $seuil;
+        $attenteCloture = $this->attendLaCloture($q);
+        $attentePublication = $this->acces->sontMasquees($q);
+        $seuilAtteint = !$attenteCloture && !$attentePublication && $totalResponses >= $seuil;
 
         return new QuestionnaireAnalyticsDto(
             surveyId: $q->getUuidString(),
@@ -332,6 +373,8 @@ class QuestionnaireAnalyticsService
             sections: $seuilAtteint ? $sectionsAnalytics : [],
             seuilMinReponses: $seuil,
             seuilAtteint: $seuilAtteint,
+            attenteCloture: $attenteCloture,
+            attentePublication: $attentePublication,
             title: (string) $q->getTitle(),
             openingDate: $q->getOpeningDate()?->format(\DateTimeInterface::ATOM),
             publishedAt: $q->getPublishedAt()?->format(\DateTimeInterface::ATOM),

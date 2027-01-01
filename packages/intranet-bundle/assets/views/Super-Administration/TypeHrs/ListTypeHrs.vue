@@ -180,7 +180,7 @@ const deleteItem = async (item) => {
       <div class="mb-4 flex justify-between items-center">
         <IconField iconPosition="left" class="w-full md:w-80">
           <InputIcon class="pi pi-search" />
-          <InputText v-model="searchQuery" placeholder="Rechercher un type d'heures..." class="w-full" />
+          <InputText v-model="searchQuery" aria-label="Rechercher un type d'heures" placeholder="Rechercher un type d'heures..." class="w-full" />
         </IconField>
       </div>
 

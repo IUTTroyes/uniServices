@@ -4,9 +4,9 @@ import { useRouter } from 'vue-router';
 import Button from 'primevue/button';
 import Dialog from 'primevue/dialog';
 import Tag from 'primevue/tag';
-import { ActionButtonVertical, ButtonDelete, Card, EmptyState, ErrorState, HeaderComponent, ListSkeleton, ValidatedInput, validationRules } from '@components';
+import { ActionButtonVertical, ButtonDelete, Card, EmptyState, ErrorState, HeaderComponent, ListSkeleton, ValidatedInput, validationRules, PermissionGuard } from '@components';
 import { useUsersStore } from '@stores';
-import { createQuestionnaireService, deleteQuestionnaireService, getModelesService, instancierModeleService } from '@/service/questionnaire_service';
+import { createQuestionnaireService, deleteQuestionnaireService, getModelesService, instancierModeleService, getUsagesModelesService } from '@/service/questionnaire_service';
 import { useEtablissement } from '@/composables/useEtablissement';
 
 /**
@@ -21,6 +21,7 @@ const { libelleGlobal } = useEtablissement();
 const chargement = ref(true);
 const hasError = ref(false);
 const modeles = ref<any[]>([]);
+const usages = ref<Record<string, { campagnes: number; derniereLe: string | null }>>({});
 const choisi = ref<any>(null);
 const titre = ref('');
 const departement = ref<number | null>(null);
@@ -34,12 +35,20 @@ async function charger() {
   try {
     const res = await getModelesService();
     modeles.value = res?.member || res || [];
+    usages.value = (await getUsagesModelesService()) ?? {};
   } catch (error) {
     console.error('Erreur lors du chargement des modèles :', error);
     hasError.value = true;
   } finally {
     chargement.value = false;
   }
+}
+
+function libelleUsage(uuid: string): string {
+  const usage = usages.value[uuid];
+  if (!usage) return 'Jamais utilisé';
+  const nombre = `${usage.campagnes} campagne${usage.campagnes > 1 ? 's' : ''}`;
+  return usage.derniereLe ? `${nombre} · dernière le ${new Date(usage.derniereLe).toLocaleDateString('fr-FR')}` : nombre;
 }
 
 function utiliser(modele: any) {
@@ -113,11 +122,15 @@ onMounted(charger);
         <template #header-actions>
           <Tag :value="modele.departement?.libelle || libelleGlobal" :severity="modele.departement ? 'secondary' : 'info'" />
         </template>
+        <p class="text-sm text-gray-600 dark:text-gray-400 mb-3">{{ libelleUsage(modele.uuid) }}</p>
         <div class="flex flex-wrap gap-2">
           <Button label="Utiliser" icon="pi pi-copy" size="small" @click="utiliser(modele)" />
-          <Button label="Modifier" icon="pi pi-pencil" size="small" severity="secondary" outlined @click="router.push({ name: 'questionnaire_builder', params: { id: modele.uuid } })" />
           <Button label="Comparer les campagnes" icon="pi pi-chart-line" size="small" severity="secondary" text @click="router.push({ name: 'questionnaire_comparaison', params: { id: modele.uuid } })" />
-          <ButtonDelete :tooltip="`Supprimer le modèle ${modele.title}`" :message="`Supprimer le modèle « ${modele.title} » ? Les questionnaires déjà créés à partir de lui sont conservés.`" @confirm-delete="supprimer(modele)" />
+          <!-- Modèle d'établissement : géré par le super administrateur seul. -->
+          <PermissionGuard :permission="modele.departement ? 'canManageQuestionnaires' : 'isSuperAdmin'">
+            <Button label="Modifier" icon="pi pi-pencil" size="small" severity="secondary" outlined @click="router.push({ name: 'questionnaire_builder', params: { id: modele.uuid } })" />
+            <ButtonDelete :tooltip="`Supprimer le modèle ${modele.title}`" :message="`Supprimer le modèle « ${modele.title} » ? Les questionnaires déjà créés à partir de lui sont conservés.`" @confirm-delete="supprimer(modele)" />
+          </PermissionGuard>
         </div>
       </Card>
     </div>

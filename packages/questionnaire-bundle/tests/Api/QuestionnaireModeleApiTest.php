@@ -23,6 +23,8 @@ final class QuestionnaireModeleApiTest extends QuestionnaireApiTestCase
 
         $modele = $this->json($this->requete('POST', $uri.'/modele', $gestionnaireA, ['title' => 'Modèle A']));
         self::assertTrue($modele['estModele']);
+        self::assertSame($modele['uuid'], $this->json($this->requete('GET', $uri, $gestionnaireA))['modeleOrigineResume']['uuid'], 'La campagne d\'origine rejoint son modèle.');
+        self::assertSame(1, $this->json($this->requete('GET', '/api/questionnaire/modeles/usages', $gestionnaireA))[$modele['uuid']]['campagnes']);
         self::assertStatut(409, $this->requete('POST', '/api/questionnaires/'.$modele['uuid'].'/publish', $gestionnaireA, ['recipients' => ['x@exemple.test']]), 'Un modèle ne se publie pas.');
         self::assertStatut(422, $this->requete('PATCH', '/api/questionnaires/'.$modele['uuid'], $gestionnaireA, ['estModele' => false]));
 
@@ -71,15 +73,19 @@ final class QuestionnaireModeleApiTest extends QuestionnaireApiTestCase
             $this->selectionnerAnnee($annees[$annee]);
             $c = $this->json($this->requete('POST', '/api/questionnaires/'.$modele->getUuidString().'/instancier', $gestionnaire, ['title' => 'Satisfaction '.$annee]));
             $campagne = $this->em->getRepository(Questionnaire::class)->findOneBy(['uuid' => \Symfony\Component\Uid\Uuid::fromString($c['uuid'])]);
-            [$invitation] = $this->publier($campagne, $gestionnaire, ['repondant'.$annee.'@exemple.test']);
+            $invitations = $this->publier($campagne, $gestionnaire, array_map(static fn (string $n): string => $n.$annee.'@exemple.test', ['un', 'deux', 'trois']));
             $campagne = $this->em->getRepository(Questionnaire::class)->find($campagne->getId());
             $section = (int) $this->em->getConnection()->fetchOne('SELECT id FROM questionnaire_section_instance WHERE questionnaire_id = ?', [$campagne->getId()]);
             $questions = $campagne->getSections()->first()->getQuestions();
-            $this->requete('PATCH', '/api/invitations/'.$invitation->getToken().'/answers', null, ['publishedSectionInstanceId' => $section, 'answers' => [
-                ['questionId' => $questions[0]->getId(), 'value' => 'ok'],
-                ['questionId' => $questions[1]->getId(), 'value' => $valeur],
-            ]]);
-            self::assertStatut(201, $this->requete('POST', '/api/invitations/'.$invitation->getToken().'/submit', null, []));
+            foreach ($invitations as $invitation) {
+                $this->requete('PATCH', '/api/invitations/'.$invitation->getToken().'/answers', null, ['publishedSectionInstanceId' => $section, 'answers' => [
+                    ['questionId' => $questions[0]->getId(), 'value' => 'ok'],
+                    ['questionId' => $questions[1]->getId(), 'value' => $valeur],
+                ]]);
+                self::assertStatut(201, $this->requete('POST', '/api/invitations/'.$invitation->getToken().'/submit', null, []));
+            }
+            // Anonyme : les résultats ne sont comparés qu'une fois la campagne clôturée.
+            self::assertStatut(200, $this->requete('POST', '/api/questionnaires/'.$c['uuid'].'/cloture', $gestionnaire));
         }
 
         $comparaison = $this->json($this->requete('GET', '/api/questionnaires/'.$modele->getUuidString().'/comparaison', $gestionnaire));

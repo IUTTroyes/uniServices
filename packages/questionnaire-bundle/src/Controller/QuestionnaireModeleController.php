@@ -26,9 +26,11 @@ use Symfony\Component\Routing\Attribute\Route;
  * POST /api/questionnaires/{uuid}/modele      enregistre une copie du questionnaire comme modèle
  *                                             {"title"?, "departement"?: id|null} (null : modèle d'établissement, super administrateur)
  * GET  /api/questionnaires/{uuid}/comparaison campagnes du même modèle comparées d'une année sur l'autre
+ * GET  /api/questionnaire/modeles/usages      nombre de campagnes et dernière utilisation de chaque modèle
  * POST /api/questionnaires/{uuid}/instancier  crée un questionnaire (brouillon de l'année en cours) depuis un modèle
  *                                             {"title"?, "departement": id} ; les campagnes d'un même modèle se comparent
  */
+#[\Symfony\Component\Security\Http\Attribute\IsGranted('IS_PERSONNEL')]
 #[\App\AnneeUniversitaire\ContexteAnnuel('transversal', 'Historique, cursus, publications ou ressources explicitement choisis par le métier.')]
 class QuestionnaireModeleController extends AbstractController
 {
@@ -51,6 +53,12 @@ class QuestionnaireModeleController extends AbstractController
             'modele' => true,
         ]);
 
+        // La campagne d'origine rejoint son modèle pour figurer dans les comparaisons (jamais si elle en a déjà un).
+        if (!$source->isEstModele() && $source->getModeleOrigine() === null && $this->access->peutGerer($this->getUser(), $source)) {
+            $source->setModeleOrigine($resultat['questionnaire']);
+            $this->em->flush();
+        }
+
         return $this->reponse($resultat['questionnaire']);
     }
 
@@ -69,6 +77,31 @@ class QuestionnaireModeleController extends AbstractController
         ]);
 
         return $this->reponse($resultat['questionnaire']);
+    }
+
+    /** Nombre de campagnes visibles et date de la dernière, par modèle : {uuid: {campagnes, derniereLe}}. */
+    #[Route('/api/questionnaire/modeles/usages', name: 'api_questionnaire_modeles_usages', methods: ['GET'])]
+    public function usages(): JsonResponse
+    {
+        /** @var list<Questionnaire> $campagnes */
+        $campagnes = $this->em->getRepository(Questionnaire::class)->createQueryBuilder('c')
+            ->where('c.modeleOrigine IS NOT NULL')
+            ->andWhere('c.estModele = false')
+            ->getQuery()->getResult();
+
+        $usages = [];
+        foreach ($campagnes as $campagne) {
+            if (!$this->access->peutVoir($this->getUser(), $campagne)) {
+                continue;
+            }
+            $uuid = $campagne->getModeleOrigine()->getUuidString();
+            $date = $campagne->getCreatedAt()?->format(\DateTimeInterface::ATOM);
+            $usages[$uuid] ??= ['campagnes' => 0, 'derniereLe' => null];
+            ++$usages[$uuid]['campagnes'];
+            $usages[$uuid]['derniereLe'] = max($usages[$uuid]['derniereLe'], $date);
+        }
+
+        return new JsonResponse((object) $usages);
     }
 
     /** Comparaison des campagnes du même modèle (participation, moyennes, répartitions). */

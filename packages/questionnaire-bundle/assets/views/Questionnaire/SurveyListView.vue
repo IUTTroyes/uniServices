@@ -1,8 +1,6 @@
 <script setup lang="ts">
-import { showDanger, showSuccess } from '@helpers/toast.js';
 import { useEtablissement } from '@/composables/useEtablissement';
 import { computed, onMounted, ref, watch } from 'vue';
-import { useRouter } from 'vue-router';
 import { FilterMatchMode } from '@primevue/core/api';
 import {
   PlusIcon,
@@ -10,51 +8,15 @@ import {
   RocketLaunchIcon,
   PencilIcon,
   ExclamationCircleIcon,
-  ChatBubbleLeftRightIcon,
-  ChartBarIcon,
-  DocumentDuplicateIcon,
-  ArrowDownTrayIcon,
-  EyeIcon,
   CalendarIcon
 } from '@heroicons/vue/24/outline';
-import { getQuestionnairesService, exportExcelService, enregistrerModeleService } from '@/service/questionnaire_service';
-import { useConfirmation } from '@composables/useConfirmation';
-import { useSurveyStore } from '@/stores/survey';
-import SurveyPreviewModal from '@/components/Questionnaire/SurveyPreviewModal.vue';
-import DuplicateSurveyModal from '@/components/Questionnaire/DuplicateSurveyModal.vue';
+import { getQuestionnairesService } from '@/service/questionnaire_service';
+import SurveyActions from '@/components/Questionnaire/SurveyActions.vue';
 import { formatDate } from '@/utils/date';
 import { Card, DepartementSelect, EmptyState, ErrorState, HeaderComponent, Kpi, ListSkeleton, PermissionGuard } from '@components';
 import ActionButtonVertical from '@components/components/ActionButtonVertical.vue';
 const { libelleGlobal } = useEtablissement();
 
-const router = useRouter();
-const surveyStore = useSurveyStore();
-
-const showDuplicateModal = ref(false);
-const selectedSurveyToDuplicate = ref<any>(null);
-
-function openDuplicateModal(survey: any) {
-  selectedSurveyToDuplicate.value = survey;
-  showDuplicateModal.value = true;
-}
-
-async function confirmDuplicateSurvey(payload: { newTitle: string }) {
-  if (!selectedSurveyToDuplicate.value) return;
-
-  try {
-    const duplicate = await surveyStore.duplicateSurvey(
-      selectedSurveyToDuplicate.value.uuid || selectedSurveyToDuplicate.value.id,
-      payload.newTitle
-    );
-    showDuplicateModal.value = false;
-    selectedSurveyToDuplicate.value = null;
-    showSuccess(`"${duplicate?.title || payload.newTitle}" et l'ensemble de ses règles ont été dupliqués avec succès.`, 'Questionnaire dupliqué');
-    await fetchQuestionnaires();
-  } catch (error) {
-    console.error('Failed to duplicate survey:', error);
-    showDanger('Une erreur est survenue lors de la duplication.', 'Erreur');
-  }
-}
 
 const statuts = [
   { label: 'Publié', value: 'published', severity: 'success' },
@@ -66,8 +28,6 @@ const questionnaires = ref<any[]>([]);
 const nbQuestionnaires = ref(0);
 const loading = ref(true);
 const hasError = ref(false);
-const showPreviewDialog = ref(false);
-const selectedQuestionnaire = ref<any>(null);
 const page = ref(0);
 const rowOptions = [30, 60, 120];
 
@@ -132,11 +92,6 @@ watch(filters, async () => {
   await fetchQuestionnaires();
 }, { deep: true });
 
-const viewQuestionnaire = (questionnaire: any) => {
-  selectedQuestionnaire.value = questionnaire;
-  showPreviewDialog.value = true;
-};
-
 const getStatusLabel = (status: string) => {
   const labels: Record<string, string> = {
     published: 'Publié',
@@ -172,35 +127,6 @@ const getSurveyStats = (surveyUuid: string) => {
   };
 };
 
-/** Copie réutilisable dans la bibliothèque de modèles (même département). */
-const { confirmer } = useConfirmation();
-const enregistrerCommeModele = async (survey: any) => {
-  const ok = await confirmer({
-    titre: 'Enregistrer comme modèle',
-    message: `Une copie de « ${survey.title} » (sections et questions) rejoindra la bibliothèque de modèles du département.`,
-    libelle: 'Enregistrer',
-  });
-  if (ok) {
-    try {
-      await enregistrerModeleService(survey.uuid, { title: survey.title });
-    } catch (e) {
-      // apiCall a affiché l'erreur.
-    }
-  }
-};
-
-/** Export Excel des résultats (questionnaires publiés ou clôturés). */
-const exportEnCours = ref<string | null>(null);
-const exportSurvey = async (survey: any) => {
-  exportEnCours.value = survey.uuid;
-  try {
-    await exportExcelService(survey.uuid);
-  } catch (e) {
-    showDanger(`Les résultats de « ${survey.title} » n'ont pas pu être exportés.`, 'Export impossible');
-  } finally {
-    exportEnCours.value = null;
-  }
-};
 </script>
 
 <template>
@@ -341,7 +267,7 @@ const exportSurvey = async (survey: any) => {
         <!-- Participation -->
         <Column header="Participation" style="min-width: 14rem">
           <template #body="{ data }">
-            <div v-if="data.status === 'published' || data.published" class="space-y-1">
+            <div v-if="data.status !== 'draft'" class="space-y-1">
               <div class="flex justify-between text-sm font-semibold">
                 <span class="text-gray-500 dark:text-gray-400">
                   {{ getSurveyStats(data.uuid).responded }} / {{ getSurveyStats(data.uuid).invited }}
@@ -361,24 +287,10 @@ const exportSurvey = async (survey: any) => {
         </Column>
 
         <!-- Actions -->
-        <Column :showFilterMenu="false" header="Actions" style="min-width: 15rem" headerClass="text-right"
+        <Column :showFilterMenu="false" header="Actions" style="min-width: 20rem" headerClass="text-right"
           bodyClass="text-right">
           <template #body="{ data }">
-            <div class="flex flex-wrap items-center justify-end gap-1">
-              <Button v-tooltip="'Aperçu rapide'" aria-label="Aperçu rapide" icon="pi pi-eye" severity="secondary" text size="small" @click="viewQuestionnaire(data)" />
-              <PermissionGuard permission="canManageQuestionnaires">
-              <Button v-tooltip="'Dupliquer le questionnaire'" aria-label="Dupliquer le questionnaire" icon="pi pi-copy" severity="secondary" text size="small" @click="openDuplicateModal(data)" />
-              <Button v-tooltip="'Enregistrer comme modèle'" aria-label="Enregistrer comme modèle" icon="pi pi-bookmark" severity="secondary" text size="small" @click="enregistrerCommeModele(data)" />
-              <Button as="router-link" :to="{ name: 'questionnaire_builder', params: { id: data.uuid } }" v-tooltip="'Modifier'" aria-label="Modifier le questionnaire" icon="pi pi-pencil" severity="secondary" text size="small" />
-              </PermissionGuard>
-              <template v-if="data.status === 'published' || data.published">
-                <PermissionGuard permission="canManageQuestionnaires">
-                  <Button as="router-link" :to="{ name: 'questionnaire_responses', params: { id: data.uuid } }" v-tooltip="'Voir les réponses'" aria-label="Voir les réponses" icon="pi pi-comments" severity="secondary" text size="small" />
-                </PermissionGuard>
-                <Button as="router-link" :to="{ name: 'questionnaire_analytics', params: { id: data.uuid } }" v-tooltip="'Statistiques et analyses'" aria-label="Statistiques et analyses" icon="pi pi-chart-bar" severity="secondary" text size="small" />
-                <Button v-tooltip="'Exporter les résultats (Excel)'" aria-label="Exporter les résultats" icon="pi pi-download" severity="secondary" text size="small" :disabled="data.status === 'draft'" :loading="exportEnCours === data.uuid" @click="exportSurvey(data)" />
-              </template>
-            </div>
+            <SurveyActions :survey="data" @changed="fetchQuestionnaires" />
           </template>
         </Column>
 
@@ -389,16 +301,5 @@ const exportSurvey = async (survey: any) => {
         </template>
       </DataTable>
     </Card>
-
-    <!-- Preview Modal -->
-    <SurveyPreviewModal v-if="showPreviewDialog" :survey="selectedQuestionnaire" @close="showPreviewDialog = false" />
-
-    <!-- Duplicate Survey Modal -->
-    <DuplicateSurveyModal
-      v-if="showDuplicateModal && selectedSurveyToDuplicate"
-      :survey="selectedSurveyToDuplicate"
-      @close="showDuplicateModal = false; selectedSurveyToDuplicate = null"
-      @confirm="confirmDuplicateSurvey"
-    />
   </div>
 </template>

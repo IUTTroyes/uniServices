@@ -25,6 +25,8 @@ class PostVoter extends Voter
     /** Coordonnées, naissance, INE, bourse et aménagements : données que la liste des étudiants ne montre pas à tout le personnel. */
     public const CAN_VIEW_ETUDIANT_SENSIBLE = 'CAN_VIEW_ETUDIANT_SENSIBLE';
     public const CAN_EDIT_ETUDIANT = 'CAN_EDIT_ETUDIANT';
+    /** Le mail personnel reçoit le lien de réinitialisation d'un compte qui a un mot de passe local : seul l'étudiant le modifie alors. */
+    public const CAN_EDIT_ETUDIANT_MAIL_PERSO = 'CAN_EDIT_ETUDIANT_MAIL_PERSO';
     public const CAN_DELETE_ETUDIANT = 'CAN_DELETE_ETUDIANT';
 
     // Permissions Scolarité (EtudiantScolarite)
@@ -59,6 +61,7 @@ class PostVoter extends Voter
         self::CAN_VIEW_ETUDIANT,
         self::CAN_VIEW_ETUDIANT_SENSIBLE,
         self::CAN_EDIT_ETUDIANT,
+        self::CAN_EDIT_ETUDIANT_MAIL_PERSO,
         self::CAN_DELETE_ETUDIANT,
         self::CAN_VIEW_ETUDIANT_SCOLARITE,
         self::CAN_EDIT_ETUDIANT_SCOLARITE,
@@ -119,6 +122,8 @@ class PostVoter extends Voter
             self::CAN_VIEW_ETUDIANT => $this->canViewEtudiant($subject, $user),
             self::CAN_VIEW_ETUDIANT_SENSIBLE => $this->canViewEtudiantSensible($subject, $user),
             self::CAN_EDIT_ETUDIANT => $this->canEditEtudiant($subject, $user),
+            self::CAN_EDIT_ETUDIANT_MAIL_PERSO => $this->canEditEtudiant($subject, $user)
+                && ($subject === $user || (string) $subject->getPassword() === ''),
             self::CAN_DELETE_ETUDIANT => $this->canDeleteEtudiant($user),
 
             // Scolarité
@@ -175,8 +180,8 @@ class PostVoter extends Voter
     }
 
     /**
-     * Données sensibles : l'étudiant lui-même, la scolarité et l'administration de l'intranet d'un département
-     * où il a été inscrit (décision du 16/12/2026).
+     * Données sensibles : l'étudiant lui-même, la scolarité, l'administration de l'intranet et la direction des études
+     * d'un département où il a été inscrit, et le responsable de parcours d'un de ses diplômes (décision du 01/01/2027).
      */
     private function canViewEtudiantSensible(mixed $subject, Personnel|Etudiant $user): bool
     {
@@ -186,11 +191,17 @@ class PostVoter extends Voter
         if ($user instanceof Etudiant) {
             return $user === $subject;
         }
+        $roles = [...CorePermissionProvider::ROLES_ADMINISTRATION_INTRANET, 'ROLE_SCOLARITE', 'ROLE_DIRECTEUR_ETUDES', 'ROLE_RESP_PARCOURS'];
         foreach ($subject->getScolarites() as $scolarite) {
-            if ($this->effectivePermissionService->hasAnyPermissionInDepartment(
-                $user, [...CorePermissionProvider::ROLES_ADMINISTRATION_INTRANET, 'ROLE_SCOLARITE'], $scolarite->getDepartement(),
-            )) {
+            $departement = $scolarite->getDepartement();
+            if ($this->effectivePermissionService->hasAnyPermissionInDepartment($user, $roles, $departement)) {
                 return true;
+            }
+            // Le rôle de responsable de parcours n'existe que rapporté au diplôme du semestre.
+            foreach ($scolarite->getScolariteSemestre() as $inscription) {
+                if ($this->effectivePermissionService->hasAnyPermissionInDepartment($user, $roles, $departement, $inscription->getSemestre())) {
+                    return true;
+                }
             }
         }
 

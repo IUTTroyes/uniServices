@@ -119,6 +119,7 @@ const setFieldValue = (data, field, value) => {
                 v-if="col.formType === 'text'"
                 :modelValue="getFieldValue(slotProps.data, col.field)"
                 @update:modelValue="(val) => col.formAction ? col.formAction(slotProps.data.id, col.type, val) : setFieldValue(slotProps.data, col.field, val)"
+                :aria-label="col.header"
                 :placeholder="getFieldValue(slotProps.data, col.field)"
                 @keydown="(event) => handleKeyDown(event, slotProps.data)"
                 class="max-w-20"
@@ -131,6 +132,7 @@ const setFieldValue = (data, field, value) => {
             <Select v-else-if="col.formType === 'select'"
                     :modelValue="getFieldValue(slotProps.data, col.field)"
                     :options="col.formOptions"
+                    :aria-label="col.header"
                     optionLabel="label"
                     :placeholder="typeof getFieldValue(slotProps.data, col.field) === 'object' ? (getFieldValue(slotProps.data, col.field)?.label || 'Sélectionner un intervenant') : getFieldValue(slotProps.data, col.field)"
                     class="max-w-52"
@@ -144,8 +146,8 @@ const setFieldValue = (data, field, value) => {
           <template v-else>
             <div v-if="col.actions" class="flex gap-2 justify-center">
               <template v-if="props.editingRowId === slotProps.data.id">
-                <Button icon="pi pi-check" severity="success" size="small" rounded @click.stop="emit('save-row', slotProps.data.id)" v-tooltip.top="'Enregistrer'" />
-                <Button icon="pi pi-times" severity="secondary" size="small" rounded @click.stop="cancelRow(slotProps.data.id)" v-tooltip.top="'Annuler'" />
+                <Button icon="pi pi-check" severity="success" size="small" rounded @click.stop="emit('save-row', slotProps.data.id)" aria-label="Enregistrer" v-tooltip.top="'Enregistrer'" />
+                <Button icon="pi pi-times" severity="secondary" size="small" rounded @click.stop="cancelRow(slotProps.data.id)" aria-label="Annuler" v-tooltip.top="'Annuler'" />
               </template>
               <template v-else>
                 <ButtonDuplicate v-if="col.duplicate" tooltip="Dupliquer l'élément dans le prévi" @confirm-duplicate="col.duplicateAction(slotProps.data.id)" :class="col.class"/>
@@ -176,6 +178,7 @@ const setFieldValue = (data, field, value) => {
               <InputText
                   v-if="d.form && d.formType === 'text'"
                   v-model="d.footer"
+                  :aria-label="d.tooltip || String(d.placeholder || 'Saisir une valeur')"
                   :placeholder="d.placeholder || 'Saisir une valeur'"
                   @blur="d.formAction(d.footer)"
                   v-tooltip.top="d.tooltip"
@@ -183,6 +186,7 @@ const setFieldValue = (data, field, value) => {
 
               <Select v-else-if="d.form && d.formType === 'select'"
                       :options="d.footer"
+                      :aria-label="d.tooltip || d.placeholder?.label || 'Sélectionner'"
                       optionLabel="label"
                       :placeholder="typeof d.placeholder === 'object' ? (d.placeholder?.label || 'Sélectionner') : d.placeholder"
                       class="!w-full"

@@ -2,6 +2,9 @@
 
 namespace StageBundle\Tests\Api;
 
+use StageBundle\Entity\Stages\StageContact;
+use StageBundle\Entity\Stages\StageEntreprise;
+use StageBundle\Entity\Stages\StageEtudiant;
 use StageBundle\Enum\EtatStageEnum;
 
 /** Droits et règles sur /api/stage_etudiants. */
@@ -87,6 +90,27 @@ class StageEtudiantApiTest extends StageApiTestCase
         self::assertNotNull($this->json($depot)['dateDepotFormulaire']);
     }
 
+    public function testLEtudiantCreeSaDemandeDirectementDeposee(): void
+    {
+        $alice = $this->etudiant();
+        $periode = $this->periode($this->departement());
+        $this->inscrire($alice, $periode);
+        $this->enregistrer();
+        $demande = fn (EtatStageEnum $etat) => [
+            'stagePeriode' => '/api/stage_periodes/'.$periode->getId(),
+            'etudiant' => '/api/etudiants/'.$alice->getId(),
+            'dateDebutStage' => '2027-04-05', 'dateFinStage' => '2027-05-28', 'dureeHebdomadaire' => 35,
+            'etatStage' => $etat->value,
+        ];
+        $creer = fn (EtatStageEnum $etat) => $this->requete('POST', '/api/stage_etudiants', $alice, $demande($etat), [], 'application/ld+json');
+
+        self::assertSame(403, $creer(EtatStageEnum::VALIDE)->getStatusCode());
+
+        $depot = $creer(EtatStageEnum::DEPOSE);
+        self::assertSame(201, $depot->getStatusCode(), (string) $depot->getContent());
+        self::assertNotNull($this->json($depot)['dateDepotFormulaire']);
+    }
+
     public function testLesReglesLegalesBloquentUnDepotSansGratification(): void
     {
         $alice = $this->etudiant();
@@ -98,6 +122,47 @@ class StageEtudiantApiTest extends StageApiTestCase
 
         self::assertSame(422, $reponse->getStatusCode());
         self::assertSame(['gratificationMontant'], array_column($this->json($reponse)['violations'] ?? [], 'propertyPath'));
+    }
+
+    public function testUneModificationApresValidationRenvoieEnValidation(): void
+    {
+        foreach ([EtatStageEnum::VALIDE, EtatStageEnum::CONVENTION_IMPRIMEE, EtatStageEnum::CONVENTION_ENVOYEE] as $etat) {
+            $alice = $this->etudiant();
+            $dossier = $this->dossier($this->periode($this->departement()), $alice, $etat);
+            $this->enregistrer();
+
+            $reponse = $this->requete('PATCH', '/api/stage_etudiants/'.$dossier->getId(), $alice, ['sujetStage' => 'Nouveau sujet']);
+
+            self::assertSame(200, $reponse->getStatusCode(), (string) $reponse->getContent());
+            self::assertSame(EtatStageEnum::DEPOSE->value, $this->json($reponse)['etatStage'], $etat->value);
+            self::assertNull($this->json($reponse)['dateValidation'] ?? null);
+        }
+    }
+
+    public function testUnEtudiantNeModifiePasUneEntreprisePartagee(): void
+    {
+        $signataire = (new StageContact())->setNom('Vrai')->setPrenom('Signataire')->setEmail('rh@vraie.test');
+        $partagee = (new StageEntreprise())->setRaisonSociale('Vraie SA')->setSiret('12345678900011')->setResponsable($signataire);
+        $this->em->persist($partagee);
+        $autre = $this->dossier($this->periode($this->departement('B')), $this->etudiant(), EtatStageEnum::CONVENTION_RECUE)->setEntreprise($partagee);
+        $alice = $this->etudiant();
+        $bob = $this->etudiant();
+        $sansEntreprise = $this->dossier($this->periode($this->departement('A')), $alice);
+        $dejaLie = $this->dossier($this->periode($this->departement('C')), $bob)->setEntreprise($partagee);
+        $this->enregistrer();
+        $saisie = ['raisonSociale' => 'Usurpée', 'responsable' => ['email' => 'pirate@exemple.test']];
+
+        // Rapprochement par SIRET, puis écriture dans l'entreprise déjà liée au dossier.
+        foreach ([[$sansEntreprise, $alice, $saisie + ['siret' => '12345678900011']], [$dejaLie, $bob, $saisie]] as [$dossier, $etudiant, $entreprise]) {
+            $etudiant = $this->em->getRepository($etudiant::class)->find($etudiant->getId());
+            $reponse = $this->requete('PATCH', '/api/stage_etudiants/'.$dossier->getId(), $etudiant, ['entreprise' => $entreprise]);
+            self::assertSame(200, $reponse->getStatusCode(), (string) $reponse->getContent());
+
+            $this->em->clear();
+            $intacte = $this->em->find(StageEtudiant::class, $autre->getId())->getEntreprise();
+            self::assertSame('Vraie SA', $intacte->getRaisonSociale());
+            self::assertSame('rh@vraie.test', $intacte->getResponsable()->getEmail());
+        }
     }
 
     public function testUnTuteurNeSaisitQueLeSuiviEtLEvaluation(): void

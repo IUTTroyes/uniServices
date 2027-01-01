@@ -228,7 +228,7 @@ onMounted(() => {
                     <InputIcon>
                       <i class="pi pi-search" />
                     </InputIcon>
-                    <InputText placeholder="Search" />
+                    <InputText aria-label="Rechercher" placeholder="Rechercher" />
                   </IconField>
                 </template>
               </Toolbar>
@@ -256,7 +256,7 @@ onMounted(() => {
                     <InputIcon>
                       <i class="pi pi-search" />
                     </InputIcon>
-                    <InputText placeholder="Search" />
+                    <InputText aria-label="Rechercher" placeholder="Rechercher" />
                   </IconField>
                 </template>
               </Toolbar>
@@ -283,7 +283,7 @@ onMounted(() => {
                     <InputIcon>
                       <i class="pi pi-search" />
                     </InputIcon>
-                    <InputText placeholder="Search" />
+                    <InputText aria-label="Rechercher" placeholder="Rechercher" />
                   </IconField>
                 </template>
               </Toolbar>

@@ -2,8 +2,10 @@ import { createRouter, createWebHistory } from 'vue-router';
 import { bundles } from '@bundles-registry';
 import { useUsersStore, useSecurity } from '@stores';
 import { hasPermission } from '@utils';
+import { titreDePage } from '@utils/titrePage.js';
 import { applyBundleTheme } from '../composables/useBundleTheme';
 import { initializeAppData } from '@requests/initializeData';
+import { PAGES_LEGALES } from '@utils/pagesLegales.js';
 
 let privateDataInitialization;
 
@@ -47,6 +49,12 @@ const router = createRouter({
       redirect: '/auth/profil'
     },
     ...bundleRoutes,
+    ...PAGES_LEGALES.map(({ page, path, titre }) => ({
+      path,
+      component: () => import('@components/pages/PageLegale.vue'),
+      props: { page },
+      meta: { title: titre, public: true }
+    })),
     {
       path: '/access',
       name: 'access',
@@ -73,7 +81,7 @@ const router = createRouter({
 
 router.beforeEach(async (to, from) => {
   // Update document title
-  document.title = to.meta.title ? (to.meta.title + ' | Uniservices') : 'Uniservices';
+  document.title = titreDePage(to);
 
   const userStore = useUsersStore();
 

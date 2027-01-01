@@ -90,6 +90,8 @@ export const useResponseStore = defineStore('responses', () => {
         startedAt: startedAt ?? createdAt,
         lastActivity: submittedAt || startedAt || createdAt,
         answers,
+        nbReponses: invitation.nbReponses ?? 0,
+        reponsesMasquees: !!invitation.reponsesMasquees,
         remindedAt: invitation.remindedAt ? new Date(invitation.remindedAt) : undefined,
         remindersCount: invitation.remindersCount ?? history.length,
         remindersHistory: history,

@@ -135,13 +135,17 @@ const computedBottomMenuItems = computed(() => {
     <div class="layout-main-container">
       <div class="flex justify-between items-center">
         <app-breadcrumb v-if="breadcrumbItems?.length" :items="breadcrumbItems"></app-breadcrumb>
-        <div v-if="selectedAnneeUniversitaire && !selectedAnneeUniversitaire.isActif">
-          <Message severity="error" class="w-fit" icon="pi pi-exclamation-triangle"><span class="font-bold">Attention !</span> Vous n'êtes pas sur l'année universitaire courante</Message>
+        <div class="flex items-center gap-3 ml-auto">
+          <div v-if="selectedAnneeUniversitaire && !selectedAnneeUniversitaire.isActif">
+            <Message severity="error" class="w-fit" icon="pi pi-exclamation-triangle"><span class="font-bold">Attention !</span> Vous n'êtes pas sur l'année universitaire courante</Message>
+          </div>
+          <!-- Emplacement du bouton « Retour » des en-têtes de page (voir Header.vue). -->
+          <div id="page-retour"></div>
         </div>
       </div>
-      <div class="layout-main">
+      <main class="layout-main">
         <router-view></router-view>
-      </div>
+      </main>
       <app-footer></app-footer>
     </div>
     <div class="layout-mask animate-fadein"></div>

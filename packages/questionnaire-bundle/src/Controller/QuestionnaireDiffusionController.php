@@ -105,6 +105,7 @@ class QuestionnaireDiffusionController extends AbstractController
             'clotureLe' => $q->getClotureLe()?->format(\DateTimeInterface::ATOM),
             'finRelecture' => $fin?->format(\DateTimeInterface::ATOM),
             'publieLe' => $q->getResultatsPubliesLe()?->format(\DateTimeInterface::ATOM),
+            'publieDepartements' => $q->getPublieDepartementsLe() !== null,
             'sections' => $sections,
         ];
     }

@@ -30,7 +30,8 @@ class CleanOldMessagesCommandTest extends TestCase
         $this->command = new CleanOldMessagesCommand(
             $this->entityManager,
             $this->messageRepository,
-            $this->kernel
+            $this->kernel,
+            new \App\Service\Fichier\StockageFichiers(sys_get_temp_dir())
         );
 
         $this->commandTester = new CommandTester($this->command);
