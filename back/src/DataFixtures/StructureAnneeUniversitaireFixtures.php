@@ -21,7 +21,7 @@ class StructureAnneeUniversitaireFixtures extends Fixture implements OrderedFixt
     {
         $anneeUniversitaire1 = new StructureAnneeUniversitaire();
         $anneeUniversitaire1
-            ->setLibelle('2023/2024')
+            ->setLibelle('2023-2024')
             ->setAnnee(2023)
             ->setActif(false)
             ;
@@ -29,7 +29,7 @@ class StructureAnneeUniversitaireFixtures extends Fixture implements OrderedFixt
         $this->addReference('annee-univ-2023', $anneeUniversitaire1);
 
         $anneeUniversitaire2 = new StructureAnneeUniversitaire();
-        $anneeUniversitaire2->setLibelle('2024/2025')
+        $anneeUniversitaire2->setLibelle('2024-2025')
             ->setAnnee(2024)
             ->setActif(true)
             ;

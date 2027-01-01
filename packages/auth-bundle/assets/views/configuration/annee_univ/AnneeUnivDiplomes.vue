@@ -1,10 +1,8 @@
 <script setup>
 import {computed, onMounted, ref} from "vue";
 import {useRoute, useRouter} from "vue-router";
-import { EmptyState, Access, ErrorState, ListSkeleton, PermissionGuard} from "@components";
+import { HeaderComponent, Card, ActionButtonVertical, ButtonInfo, ButtonDelete, EmptyState, Access, ErrorState, ListSkeleton, PermissionGuard} from "@components";
 import {getAnneeUniversitaireService, getPns, deletePnService} from "@requests";
-import ButtonInfo from "@components/components/Buttons/ButtonInfo.vue";
-import ButtonDelete from "../../../../../../shared/components/components/Buttons/ButtonDelete.vue";
 
 const route = useRoute();
 const router = useRouter();
@@ -16,11 +14,6 @@ const anneeUnivId = computed(() => route.params.id);
 const anneeUniv = ref(null);
 const pns = ref([]);
 const activeTabIndex = ref(0);
-
-const page = ref(0);
-const rowOptions = [5, 10, 20];
-const offset = computed(() => limit.value * page.value);
-const limit = ref(rowOptions[0]);
 
 onMounted(async () => {
   await loadAnneeUniv();
@@ -61,7 +54,6 @@ const diplomesByDepartement = computed(() => {
     }
     grouped[deptId].pns.push(pn);
   });
-  console.log(grouped)
   // Trier les départements par nom
   return Object.values(grouped).sort((a, b) => a.libelle.localeCompare(b.libelle));
 });
@@ -82,10 +74,6 @@ const viewDiplome = (diplome) => {
   router.push({ path: `/administration/diplome/${diplome.id}` });
 };
 
-const goBack = () => {
-  router.push('/auth/configuration/annees-universitaires');
-};
-
 const deletePn = async (pnId) => {
   try {
     await deletePnService(pnId);
@@ -103,40 +91,42 @@ const editAnneeUniv = (anneeUniv) => {
 </script>
 
 <template>
-  <div class="card">
-    <div class="card-title mb-8">
-      <div class="flex items-center gap-4 justify-between">
-        <div class="flex items-center gap-4">
-          <Button icon="pi pi-arrow-left" severity="secondary" text rounded @click="goBack" v-tooltip.top="'Retour'" />
-          <div>
-            <h1 class="text-2xl! mb-0! font-bold">Diplômes de l'Année Universitaire</h1>
-            <p class="text-muted-color" v-if="anneeUniv">
-              Année universitaire <strong>{{ anneeUniv.libelle }}</strong>
-            </p>
-          </div>
-        </div>
-        <Button severity="primary" @click="editAnneeUniv(anneeUniv)">
-        Ajouter des diplômes
-        </Button>
-      </div>
-    </div>
+  <HeaderComponent
+    icon="pi pi-calendar"
+    color="indigo"
+    titre="Diplômes de l'année universitaire"
+    :description="anneeUniv ? `Année universitaire ${anneeUniv.libelle}` : 'Diplômes associés à l\'année universitaire.'"
+    :back-url="{ name: 'annee-universitaire' }"
+  >
+    <template #actions>
+      <ActionButtonVertical
+        v-if="anneeUniv"
+        icon="pi pi-plus"
+        label="Ajouter des diplômes"
+        severity="primary"
+        @click="editAnneeUniv(anneeUniv)"
+      />
+    </template>
+  </HeaderComponent>
 
+  <Card>
     <ErrorState v-if="hasError"/>
     <ListSkeleton v-else-if="isLoading" :count="5" />
     <template v-else>
       <PermissionGuard permission="isSuperAdmin" :showFallback="true">
         <div class="mb-4 flex items-center gap-4">
-          <Tag :severity="anneeUniv.actif ? 'success' : 'danger'" :value="anneeUniv.actif ? 'Active' : 'Inactive'" />
+          <Tag :severity="anneeUniv.actif ? 'success' : 'secondary'" :value="anneeUniv.actif ? 'Active' : 'Inactive'" />
           <span class="text-muted-color">Année : {{ anneeUniv.annee }}</span>
         </div>
 
-        <EmptyState v-if="pns.length === 0" class="mb-4" compact title="Aucun diplôme n'est associé à cette année universitaire." />
+        <EmptyState v-if="pns.length === 0" class="mb-4" compact title="Aucun diplôme n'est associé à cette année universitaire." icon="pi pi-book" />
 
         <template v-else>
           <Tabs v-model:value="activeTabIndex">
             <TabList>
-              <Tab v-for="(dept, index) in diplomesByDepartement" :key="dept.id" :value="index" :class="!dept.actif ? '!text-red-500' : ''">
+              <Tab v-for="(dept, index) in diplomesByDepartement" :key="dept.id" :value="index">
                 {{ dept.libelle }}
+                <Tag v-if="!dept.actif" value="Inactif" severity="danger" class="ml-2" />
                 <Badge :value="dept.pns.length" severity="secondary" class="ml-2" />
               </Tab>
             </TabList>
@@ -156,8 +146,10 @@ const editAnneeUniv = (anneeUniv) => {
                   </Column>
                   <Column header="Actions">
                     <template #body="slotProps">
-                      <ButtonInfo tooltip="Voir le diplôme" icon="pi pi-eye" @click="viewDiplome(slotProps.data.diplome)" />
-                      <ButtonDelete tooltip="Supprimer l'association" icon="pi pi-trash" class="ml-2" @confirm-delete="deletePn(slotProps.data.id)" />
+                      <div class="flex items-center gap-1">
+                        <ButtonInfo tooltip="Voir le diplôme" icon="pi pi-eye" @click="viewDiplome(slotProps.data.diplome)" />
+                        <ButtonDelete tooltip="Supprimer l'association" @confirm-delete="deletePn(slotProps.data.id)" />
+                      </div>
                     </template>
                   </Column>
                 </DataTable>
@@ -171,7 +163,7 @@ const editAnneeUniv = (anneeUniv) => {
         </template>
       </PermissionGuard>
     </template>
-  </div>
+  </Card>
 </template>
 
 <style scoped></style>
