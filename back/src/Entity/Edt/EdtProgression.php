@@ -5,7 +5,6 @@ namespace App\Entity\Edt;
 use ApiPlatform\Metadata\ApiResource;
 use ApiPlatform\Metadata\Delete;
 use ApiPlatform\Metadata\Get;
-use ApiPlatform\Metadata\GetCollection;
 use ApiPlatform\Metadata\Post;
 use ApiPlatform\Metadata\Put;
 use App\Repository\Edt\EdtProgressionRepository;
@@ -17,7 +16,6 @@ use Symfony\Component\Serializer\Attribute\Groups;
 
 #[ApiResource(
     operations: [
-        new GetCollection(),
         new Post(securityPostDenormalize: "is_granted('CAN_EDIT_EDT_PROGRESSION', object)"),
         new Get(security: "is_granted('CAN_VIEW_EDT_PROGRESSION', object)"),
         new Put(security: "is_granted('CAN_EDIT_EDT_PROGRESSION', object)", securityPostDenormalize: "is_granted('CAN_EDIT_EDT_PROGRESSION', object)"),

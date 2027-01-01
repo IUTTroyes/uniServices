@@ -59,7 +59,7 @@ Cette entité relie le dossier annuel à un `StructureSemestre` précis de la ma
 | `decision` | Décision semestrielle nullable, sous forme de booléen |
 | `nbAbsences` | Compteur d’absences stocké pour le semestre |
 | `proposition` | Semestre proposé pour la poursuite, distinct du semestre suivi |
-| `legacyContext` | Informations de contexte historique issues de V3 |
+| `legacyContext` | Informations de contexte historique issues de V3, résultats compris. La fiche étudiant, lisible par tout le personnel, n’expose que `contexteRepris` (année, semestre, diplôme) |
 
 Le chemin vers la structure de formation est :
 

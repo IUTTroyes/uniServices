@@ -43,6 +43,8 @@ class PostVoter extends Voter
     public const CAN_VIEW_EVAL = 'CAN_VIEW_EVAL';
     public const CAN_EDIT_EVAL = 'CAN_EDIT_EVAL';
     public const CAN_DELETE_EVAL = 'CAN_DELETE_EVAL';
+    /** Notes et statistiques portées par la fiche d'une évaluation (toute la promotion). */
+    public const CAN_VIEW_EVAL_NOTES = 'CAN_VIEW_EVAL_NOTES';
 
     // Permissions Notes
     public const CAN_VIEW_NOTES = 'CAN_VIEW_NOTES';
@@ -72,6 +74,7 @@ class PostVoter extends Voter
         self::CAN_VIEW_EVAL,
         self::CAN_EDIT_EVAL,
         self::CAN_DELETE_EVAL,
+        self::CAN_VIEW_EVAL_NOTES,
         self::CAN_VIEW_NOTES,
         self::CAN_EDIT_NOTES,
         self::CAN_DELETE_NOTES,
@@ -135,6 +138,8 @@ class PostVoter extends Voter
             self::CAN_VIEW_EVAL => $this->canViewEvaluation($subject, $user),
             self::CAN_EDIT_EVAL => $this->canEditEvaluation($subject, $user),
             self::CAN_DELETE_EVAL => $this->canDeleteEvaluation($subject, $user),
+
+            self::CAN_VIEW_EVAL_NOTES => $this->canViewEvaluationNotes($subject, $user),
 
             // Notes
             self::CAN_VIEW_NOTES => $this->canViewNotes($subject, $user),
@@ -318,6 +323,27 @@ class PostVoter extends Voter
         }
 
         return false;
+    }
+
+    /**
+     * Les étudiants lisent leurs notes par /api/etudiant_notes. Côté personnel : qui peut saisir l'évaluation, ou un
+     * rôle de lecture des notes dans le département de l'évaluation (et non dans le département sélectionné).
+     */
+    private function canViewEvaluationNotes(mixed $subject, Personnel|Etudiant $user): bool
+    {
+        if (!$user instanceof Personnel || !$subject instanceof ScolEvaluation) {
+            return false;
+        }
+
+        $semestre = $subject->getSemestre();
+
+        return $this->effectivePermissionService->hasAnyPermissionInDepartment($user, [
+            ...CorePermissionProvider::ROLES_ADMINISTRATION_INTRANET,
+            'ROLE_RESP_PARCOURS',
+            'ROLE_NOTES_MANAGER',
+            'ROLE_DIRECTEUR_ETUDES',
+        ], $semestre?->getDepartement(), $semestre)
+            || $this->canEditEvaluation($subject, $user);
     }
 
     private function canEditEvaluation(mixed $subject, Personnel|Etudiant $user): bool

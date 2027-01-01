@@ -75,7 +75,7 @@ class EtudiantScolariteSemestre
      * Null for native V4 scolarities (2026-2027 and later).
      */
     #[ORM\Column(type: Types::JSON, nullable: true)]
-    #[Groups(['scolarite-semestre:detail', 'etudiant:read', 'scolarite:light', 'scolarite:user'])]
+    #[Groups(['scolarite-semestre:detail', 'etudiant:read', 'scolarite:user'])]
     private ?array $legacyContext = null;
 
     /**
@@ -142,6 +142,20 @@ class EtudiantScolariteSemestre
     public function getLegacyContext(): ?array
     {
         return $this->legacyContext;
+    }
+
+    /**
+     * Rattachement repris de la V3, sans les résultats : « scolarite:light » accompagne la fiche étudiant, lisible par
+     * tout le personnel.
+     *
+     * @return array<string, mixed>|null
+     */
+    #[Groups(['scolarite:light'])]
+    public function getContexteRepris(): ?array
+    {
+        $rattachement = array_intersect_key($this->legacyContext ?? [], array_flip(['annee', 'semestre', 'diplome']));
+
+        return $rattachement === [] ? null : $rattachement;
     }
 
     public function setLegacyContext(?array $legacyContext): static

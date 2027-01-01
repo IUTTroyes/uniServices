@@ -38,12 +38,6 @@ use Symfony\Component\Serializer\Attribute\MaxDepth;
 #[ApiResource(
     operations: [
         new Get(security: "is_granted('CAN_VIEW_ETUDIANT', object)", requirements: ['id' => '\d+'], normalizationContext: ['groups' => ['etudiant:detail', 'scolarite:light', 'bac:light', 'semestre:light', 'groupe:light', 'annee_univ:light']]),
-        new Get(
-            uriTemplate: '/scolarite/etudiant/{id}',
-            security: "is_granted('CAN_VIEW_ETUDIANT', object)",
-            requirements: ['id' => '\d+'],
-            normalizationContext: ['groups' => ['etudiant:scolarite']],
-        ),
         new GetCollection(normalizationContext: ['groups' => ['etudiant:detail', 'scolarite:light', 'bac:light', 'semestre:light', 'groupe:light', 'annee_univ:light']]),
         // Un étudiant modifie sa propre fiche : seuls ses coordonnées et ses liens (etudiant:write) sont modifiables.
         new Patch(requirements: ['id' => '\d+'], normalizationContext: ['groups' => ['etudiant:write']], denormalizationContext: ['groups' => ['etudiant:write']], securityMessage: 'Le mail personnel sert à réinitialiser le mot de passe de ce compte : seul l’étudiant peut le modifier.', securityPostDenormalize: "is_granted('CAN_EDIT_ETUDIANT', object)"),
