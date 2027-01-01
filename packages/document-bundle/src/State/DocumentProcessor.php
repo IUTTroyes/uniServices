@@ -30,9 +30,21 @@ final readonly class DocumentProcessor implements ProcessorInterface
             throw new BadRequestHttpException('Le périmètre de la catégorie ne permet pas ce rattachement.');
         }
         if ($data instanceof DocumentCategory && $parent !== null) $this->controlerHierarchie($data, $parent);
+        if ($data instanceof DocumentCategory) $this->controlerSousCategories($data);
         $this->em->persist($data);
         $this->em->flush();
         return $data;
+    }
+
+    /** Rattacher un parent à un département ne doit pas y laisser des sous-catégories d'un autre périmètre. */
+    private function controlerSousCategories(DocumentCategory $categorie): void
+    {
+        if ($categorie->getDepartement() === null) return;
+        foreach ($categorie->getChildren() as $enfant) {
+            if ($enfant->getDepartement() !== $categorie->getDepartement()) {
+                throw new BadRequestHttpException(sprintf('La sous-catégorie « %s » est d’un autre département : modifiez-la d’abord.', $enfant->getLibelle()));
+            }
+        }
     }
 
     /** Une boucle ferait tourner sans fin le comptage récursif des documents. */

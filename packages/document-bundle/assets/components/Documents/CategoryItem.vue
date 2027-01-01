@@ -1,47 +1,36 @@
 <template>
   <div>
-    <button
-      @click="selectCategory"
+    <div
       :class="[
-        'w-full flex items-center space-x-2 px-3 py-2 text-sm font-medium rounded-md transition-colors',
-        selectedCategory === category.id 
-          ? 'bg-primary-50 text-primary-700 border border-primary-200' 
+        'flex items-center rounded-md text-sm font-medium transition-colors',
+        selectedCategory === category.id
+          ? 'bg-primary-50 dark:bg-primary-950 text-primary-700 dark:text-primary-200 border border-primary-200 dark:border-primary-800'
           : 'text-surface-700 dark:text-surface-200 hover:bg-surface-100 dark:hover:bg-surface-800'
       ]"
     >
-      <div class="flex items-center space-x-2 flex-1">
-        <button
-          v-if="category.children && category.children.length > 0"
-          @click.stop="toggleExpanded"
-          class="p-1 hover:bg-surface-100 dark:hover:bg-surface-700 rounded"
-        >
-          <svg
-            :class="[
-              'w-3 h-3 transition-transform',
-              expanded ? 'rotate-90' : ''
-            ]"
-            fill="none"
-            stroke="currentColor"
-            viewBox="0 0 24 24"
-          >
-            <path
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              stroke-width="2"
-              d="M9 5l7 7-7 7"
-            />
-          </svg>
-        </button>
-        <div v-else class="w-5"></div>
-        
+      <button
+        type="button"
+        class="flex flex-1 min-w-0 items-center gap-2 px-3 py-2"
+        :aria-current="selectedCategory === category.id ? 'true' : undefined"
+        @click="selectCategory"
+      >
         <CategorieIcone :icon="category.icon" :color="category.color" />
-        <span class="flex-1 text-left">{{ category.name }}</span>
-        
+        <span class="flex-1 text-left truncate">{{ category.name }}</span>
         <span class="text-xs bg-surface-100 dark:bg-surface-800 text-surface-600 dark:text-surface-300 px-2 py-1 rounded-full">
           {{ category.documentCount }}
         </span>
-      </div>
-    </button>
+      </button>
+      <button
+        v-if="category.children && category.children.length > 0"
+        type="button"
+        class="mr-1 p-2 rounded hover:bg-surface-200 dark:hover:bg-surface-700"
+        :aria-label="`Sous-catégories de ${category.name}`"
+        :aria-expanded="expanded"
+        @click="toggleExpanded"
+      >
+        <i :class="['pi text-xs', expanded ? 'pi-chevron-down' : 'pi-chevron-right']" aria-hidden="true" />
+      </button>
+    </div>
 
     <div
       v-if="expanded && category.children"

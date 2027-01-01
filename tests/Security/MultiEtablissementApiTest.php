@@ -219,6 +219,37 @@ final class MultiEtablissementApiTest extends TestCase
         self::assertSame(1, $compteurs['categories'][$enfant->getId()]);
     }
 
+    public function testHierarchieDesCategoriesCoherenteAvecLeDepartement(): void
+    {
+        $categorie = fn (string $libelle): DocumentCategory => (new DocumentCategory())->setLibelle($libelle)->setEtablissement($this->a);
+        $parent = $categorie('Parent');
+        $enfant = $categorie('Enfant')->setDepartement($this->departement);
+        $parent->addChild($enfant);
+        $autre = (new StructureDepartement())->setLibelle('Autre')->setActif(true)->setEtablissement($this->a);
+        $contexte = (new \ReflectionClass(\App\Organisation\ContexteEtablissement::class))->newInstanceWithoutConstructor();
+        $processor = new \DocumentBundle\State\DocumentProcessor($this->em, $contexte);
+        $refuse = static function (DocumentCategory $c) use ($processor): bool {
+            try {
+                $processor->process($c, new \ApiPlatform\Metadata\Patch());
+                return false;
+            } catch (\Symfony\Component\HttpKernel\Exception\BadRequestHttpException) {
+                return true;
+            }
+        };
+
+        $rattache = $categorie('Rattaché')->setDepartement($this->departement);
+        foreach ([$autre, $parent, $enfant, $rattache] as $entite) {
+            $this->em->persist($entite);
+        }
+        self::assertTrue($refuse($parent->setDepartement($autre)), 'Parent déplacé hors du département de sa sous-catégorie');
+        self::assertTrue($refuse($enfant->setDepartement($autre)->setParent($rattache)), 'Sous-catégorie sous un parent d’un autre département');
+        self::assertTrue($refuse($parent->setDepartement(null)->setParent($parent)), 'Boucle');
+        $parent->setParent(null);
+        $enfant->setParent($parent)->setDepartement($this->departement);
+        self::assertFalse($refuse($parent), 'Parent commun à l’établissement');
+        self::assertFalse($refuse($enfant), 'Sous-catégorie d’un département sous un parent commun');
+    }
+
     public function testEvenementPersonnelVisibleHorsStructure(): void
     {
         $evenement = (new EdtEvent())->setPersonnel($this->user)->setTypeEvenement(TypeEvenementEdt::Personnel);
