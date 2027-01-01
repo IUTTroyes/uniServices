@@ -22,6 +22,7 @@ vi.mock('@components', async () => ({
     Kpi: defineComponent({ props: ['label', 'value'], setup: (p) => () => h('div', { class: 'kpi' }, `${p.label}: ${p.value}`) }),
     ActionButtonVertical: defineComponent({ props: ['label'], emits: ['click'], setup: (p, { emit }) => () => h('button', { onClick: () => emit('click') }, p.label) }),
     EmptyState: (await import('@components/components/EmptyState.vue')).default,
+    DepartementBadge: (await import('@components/components/Structure/DepartementBadge.vue')).default,
     ListSkeleton: (await import('@components/loader/ListSkeleton.vue')).default,
     ErrorState: defineComponent({ props: ['message'], setup: (p) => () => h('div', { class: 'erreur' }, p.message) }),
     ErrorView: defineComponent({ props: ['message'], setup: (p) => () => h('div', { class: 'erreur' }, p.message) }),

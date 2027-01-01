@@ -39,6 +39,7 @@ import { validationRules, validateField } from './utils/formValidation';
 
 import ConfigOptionItem from './components/Configuration/ConfigOptionItem.vue';
 import DepartementSelect from './components/Structure/DepartementSelect.vue';
+import DepartementBadge from './components/Structure/DepartementBadge.vue';
 
 export {
   // Composants utilitaires
@@ -89,5 +90,6 @@ export {
   QuickActionCard,
   ActionButtonVertical,
   ConfigOptionItem,
-  DepartementSelect
+  DepartementSelect,
+  DepartementBadge
 };

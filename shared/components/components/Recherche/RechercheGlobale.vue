@@ -5,6 +5,7 @@ import { useRouter } from 'vue-router';
 import Dialog from 'primevue/dialog';
 import InputText from 'primevue/inputtext';
 import ErrorState from '../ErrorState.vue';
+import DepartementBadge from '../Structure/DepartementBadge.vue';
 import EmptyState from '../EmptyState.vue';
 import ListSkeleton from '../../loader/ListSkeleton.vue';
 import { rechercherService } from '@requests/rechercheService.js';
@@ -53,8 +54,6 @@ const recentAccessible = (element) => {
   return !paquet || security.hasPackage(paquet);
 };
 
-/** Même repli que le sélecteur de département, la couleur étant saisie avec ou sans « # ». */
-const couleur = (valeur) => valeur ? `#${String(valeur).trim().replace(/^#/, '')}` : '#3b82f6';
 
 /** Dit toujours sur quoi porte la recherche, limitée ou élargie. */
 const mentionPortee = computed(() => {
@@ -309,13 +308,9 @@ onBeforeUnmount(() => {
                   <span class="truncate">{{ option.element.titre }}</span>
                   <span class="truncate text-xs text-muted-color">{{ option.element.sousTitre }}</span>
                 </span>
-                <!-- Au-delà d'un seul département, chacun est nommé avec sa couleur, comme dans le sélecteur. -->
+                <!-- Au-delà d'un seul département, chacun est nommé avec sa couleur. -->
                 <span v-if="!departement?.limite && option.element.departements?.length" class="ml-auto flex flex-wrap justify-end gap-1">
-                  <span v-for="d in option.element.departements" :key="d.libelle"
-                    class="inline-flex items-center gap-1 rounded-full border border-surface-200 dark:border-surface-700 px-2 py-0.5 text-xs">
-                    <span class="size-2 rounded-full" :style="{ backgroundColor: couleur(d.couleur) }" aria-hidden="true"></span>
-                    {{ d.libelle }}
-                  </span>
+                  <DepartementBadge v-for="d in option.element.departements" :key="d.libelle" :departement="d" />
                 </span>
               </template>
               <span v-else class="text-sm underline">{{ option.titre }}</span>

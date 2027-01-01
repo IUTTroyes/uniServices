@@ -431,6 +431,16 @@ const departementId = ref<number | string | null>(null);
 
 ---
 
+#### `DepartementBadge` — Badge d'un département
+
+Pour afficher (sans le choisir) le département d'une ligne ou d'une fiche : pastille à sa couleur et libellé. Sans département, il affiche `emptyLabel`.
+
+```vue
+<DepartementBadge :departement="data.departement" />
+<DepartementBadge :departement="null" empty-label="Tout l’établissement" />
+```
+
+
 ## 3. Conventions de Tableaux (`DataTable` PrimeVue)
 
 Pour toutes les pages de liste et de gestion :
@@ -484,6 +494,9 @@ Pour toutes les pages de liste et de gestion :
 
 ❌ **Anti-pattern 7** : Dupliquer un `<Select>` PrimeVue avec `getAllDepartementsService()` et des slots `#value` / `#option` maison pour afficher la couleur d'un département.  
 👉 **Règle** : Toujours utiliser `<DepartementSelect />` depuis `@components`.
+
+❌ **Anti-pattern 8** : Afficher un département en texte seul, dans un `Tag` ou avec une pastille codée à la main.  
+👉 **Règle** : Toujours utiliser `<DepartementBadge :departement="..." />` depuis `@components` (§ 2.8).
 
 ---
 

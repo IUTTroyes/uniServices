@@ -4,7 +4,7 @@ import { ref, computed, watch } from 'vue';
 import Tag from 'primevue/tag';
 import Button from 'primevue/button';
 import Dialog from 'primevue/dialog';
-import { Card, ValidatedInput, validationRules } from '@components';
+import { Card, DepartementBadge, ValidatedInput, validationRules } from '@components';
 import { useUsersStore } from '@stores';
 import FournisseurChamp from '../FournisseurChamp.vue';
 import ActionsWorkflow from '../ActionsWorkflow.vue';
@@ -60,8 +60,6 @@ watch(imputation, (valeur) => {
     }
 });
 
-/** Couleur du département (référentiel), à défaut une teinte neutre. */
-const couleurDepartement = (d) => (/^#[0-9a-f]{3,8}$/i.test(d?.couleur || '') ? d.couleur : '#64748b');
 
 const tauxProposes = computed(() => props.tauxTva.filter(t => t.actif || Number(t.taux) === Number(props.form.tauxTva)));
 const optionsTaux = computed(() => tauxProposes.value.map(t => ({ label: t.libelle, value: t.taux })));
@@ -221,10 +219,7 @@ const pdfASigner = computed(() => !props.nouvelle && ['SOUMIS', 'AVIS_DIRECTION'
                 </fieldset>
                 <div v-else class="flex flex-col gap-1 md:col-span-8">
                     <span class="q-label">{{ commande?.service ? 'Service' : 'Département' }}</span>
-                    <span v-if="commande?.departement && !commande?.service" id="demande-imputation" class="departement-pastille departement-pastille--active self-start" :style="{ '--couleur-departement': couleurDepartement(commande.departement) }">
-                        <span class="departement-pastille__point" aria-hidden="true" />
-                        {{ commande.departement.libelle }}
-                    </span>
+                    <DepartementBadge v-if="commande?.departement && !commande?.service" id="demande-imputation" class="self-start" :departement="commande.departement" />
                     <span v-else id="demande-imputation" class="text-sm font-medium">{{ commande?.service?.libelle || '—' }}</span>
                 </div>
 
@@ -385,39 +380,3 @@ const pdfASigner = computed(() => !props.nouvelle && ['SOUMIS', 'AVIS_DIRECTION'
         </Dialog>
     </div>
 </template>
-
-<style scoped>
-/* Pastille de département : bordure et point à la couleur du département, texte neutre (lisible en clair comme en sombre). */
-.departement-pastille {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.5rem;
-    padding: 0.375rem 0.75rem;
-    border-radius: 9999px;
-    border: 1px solid var(--p-content-border-color, #e2e8f0);
-    border-left: 4px solid var(--couleur-departement);
-    font-size: 0.875rem;
-    font-weight: 500;
-    cursor: pointer;
-    transition: background-color 0.15s, box-shadow 0.15s;
-}
-.departement-pastille:hover {
-    background-color: color-mix(in srgb, var(--couleur-departement) 8%, transparent);
-}
-.departement-pastille:focus-visible {
-    outline: 2px solid var(--couleur-departement);
-    outline-offset: 2px;
-}
-.departement-pastille--active {
-    background-color: color-mix(in srgb, var(--couleur-departement) 14%, transparent);
-    border-color: var(--couleur-departement);
-    box-shadow: 0 0 0 1px var(--couleur-departement);
-    cursor: default;
-}
-.departement-pastille__point {
-    width: 0.625rem;
-    height: 0.625rem;
-    border-radius: 9999px;
-    background-color: var(--couleur-departement);
-}
-</style>

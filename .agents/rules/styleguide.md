@@ -23,6 +23,7 @@ Avant de concevoir du HTML ou des composants ad-hoc, exploitez les composants pa
 11. **Droits** : Conditionnez un affichage aux droits avec `PermissionGuard` (rôle du catalogue ou permission composite de `shared/utils/permissions.js`), jamais avec un test de rôle en dur.
 12. **Thème de couleur** : Utilisez les clés de thème : `'blue' | 'emerald' | 'amber' | 'purple' | 'indigo' | 'red' | 'gray' | 'teal' | 'orange'`.
 13. **Sélecteur de département** : Utilisez `DepartementSelect` (`@components`) pour tout sélecteur de département (pastille couleur, chargement automatique ou liste fournie, `include-global`, `include-all`).
+14. **Affichage d'un département** : Utilisez `DepartementBadge` (`@components`, `:departement`, `empty-label`) pour montrer le département d'une ligne, d'une fiche ou d'une carte (colonne de tableau comprise). Ne pas écrire le libellé seul en texte, ni fabriquer un `Tag` ou une pastille à la main. `DepartementSelect` reste réservé à la saisie et au filtre.
 
 Pour la documentation complète et les exemples de code, référez-vous à :
 [docs/STYLEGUIDE_AI_AGENTS.md](../../docs/STYLEGUIDE_AI_AGENTS.md).
