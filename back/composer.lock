@@ -8,7 +8,7 @@
     "packages": [
         {
             "name": "api-platform/doctrine-common",
-            "version": "v4.4.12",
+            "version": "v4.4.13",
             "source": {
                 "type": "git",
                 "url": "https://github.com/api-platform/doctrine-common.git",
@@ -92,13 +92,13 @@
                 "rest"
             ],
             "support": {
-                "source": "https://github.com/api-platform/doctrine-common/tree/v4.4.12"
+                "source": "https://github.com/api-platform/doctrine-common/tree/v4.4.13"
             },
             "time": "2026-10-13T13:41:08+00:00"
         },
         {
             "name": "api-platform/doctrine-orm",
-            "version": "v4.4.12",
+            "version": "v4.4.13",
             "source": {
                 "type": "git",
                 "url": "https://github.com/api-platform/doctrine-orm.git",
@@ -183,13 +183,13 @@
                 "rest"
             ],
             "support": {
-                "source": "https://github.com/api-platform/doctrine-orm/tree/v4.4.12"
+                "source": "https://github.com/api-platform/doctrine-orm/tree/v4.4.13"
             },
             "time": "2026-11-03T15:33:22+00:00"
         },
         {
             "name": "api-platform/documentation",
-            "version": "v4.4.12",
+            "version": "v4.4.13",
             "source": {
                 "type": "git",
                 "url": "https://github.com/api-platform/documentation.git",
@@ -246,13 +246,13 @@
             ],
             "description": "API Platform documentation controller.",
             "support": {
-                "source": "https://github.com/api-platform/documentation/tree/v4.4.12"
+                "source": "https://github.com/api-platform/documentation/tree/v4.4.13"
             },
             "time": "2026-09-16T09:03:39+00:00"
         },
         {
             "name": "api-platform/http-cache",
-            "version": "v4.4.12",
+            "version": "v4.4.13",
             "source": {
                 "type": "git",
                 "url": "https://github.com/api-platform/http-cache.git",
@@ -326,13 +326,13 @@
                 "rest"
             ],
             "support": {
-                "source": "https://github.com/api-platform/http-cache/tree/v4.4.12"
+                "source": "https://github.com/api-platform/http-cache/tree/v4.4.13"
             },
             "time": "2026-09-16T09:03:39+00:00"
         },
         {
             "name": "api-platform/hydra",
-            "version": "v4.4.12",
+            "version": "v4.4.13",
             "source": {
                 "type": "git",
                 "url": "https://github.com/api-platform/hydra.git",
@@ -413,13 +413,13 @@
                 "rest"
             ],
             "support": {
-                "source": "https://github.com/api-platform/hydra/tree/v4.4.12"
+                "source": "https://github.com/api-platform/hydra/tree/v4.4.13"
             },
             "time": "2026-10-16T08:27:05+00:00"
         },
         {
             "name": "api-platform/json-schema",
-            "version": "v4.4.12",
+            "version": "v4.4.13",
             "source": {
                 "type": "git",
                 "url": "https://github.com/api-platform/json-schema.git",
@@ -494,13 +494,13 @@
                 "swagger"
             ],
             "support": {
-                "source": "https://github.com/api-platform/json-schema/tree/v4.4.12"
+                "source": "https://github.com/api-platform/json-schema/tree/v4.4.13"
             },
             "time": "2026-10-12T14:38:14+00:00"
         },
         {
             "name": "api-platform/jsonld",
-            "version": "v4.4.12",
+            "version": "v4.4.13",
             "source": {
                 "type": "git",
                 "url": "https://github.com/api-platform/jsonld.git",
@@ -574,13 +574,13 @@
                 "rest"
             ],
             "support": {
-                "source": "https://github.com/api-platform/jsonld/tree/v4.4.12"
+                "source": "https://github.com/api-platform/jsonld/tree/v4.4.13"
             },
             "time": "2026-09-16T09:03:39+00:00"
         },
         {
             "name": "api-platform/metadata",
-            "version": "v4.4.12",
+            "version": "v4.4.13",
             "source": {
                 "type": "git",
                 "url": "https://github.com/api-platform/metadata.git",
@@ -672,13 +672,13 @@
                 "swagger"
             ],
             "support": {
-                "source": "https://github.com/api-platform/metadata/tree/v4.4.12"
+                "source": "https://github.com/api-platform/metadata/tree/v4.4.13"
             },
             "time": "2026-11-16T09:45:22+00:00"
         },
         {
             "name": "api-platform/openapi",
-            "version": "v4.4.12",
+            "version": "v4.4.13",
             "source": {
                 "type": "git",
                 "url": "https://github.com/api-platform/openapi.git",
@@ -763,22 +763,22 @@
                 "swagger"
             ],
             "support": {
-                "source": "https://github.com/api-platform/openapi/tree/v4.4.12"
+                "source": "https://github.com/api-platform/openapi/tree/v4.4.13"
             },
             "time": "2026-10-19T07:40:02+00:00"
         },
         {
             "name": "api-platform/serializer",
-            "version": "v4.4.12",
+            "version": "v4.4.13",
             "source": {
                 "type": "git",
                 "url": "https://github.com/api-platform/serializer.git",
-                "reference": "858f1faf2c5948dc4685fc8fb19f3f0f929a92a5"
+                "reference": "4d5835621acab17e7d035abca0cdb0c1de0f19e6"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/api-platform/serializer/zipball/858f1faf2c5948dc4685fc8fb19f3f0f929a92a5",
-                "reference": "858f1faf2c5948dc4685fc8fb19f3f0f929a92a5",
+                "url": "https://api.github.com/repos/api-platform/serializer/zipball/4d5835621acab17e7d035abca0cdb0c1de0f19e6",
+                "reference": "4d5835621acab17e7d035abca0cdb0c1de0f19e6",
                 "shasum": ""
             },
             "require": {
@@ -857,13 +857,13 @@
                 "serializer"
             ],
             "support": {
-                "source": "https://github.com/api-platform/serializer/tree/v4.4.12"
+                "source": "https://github.com/api-platform/serializer/tree/v4.4.13"
             },
-            "time": "2026-12-04T18:14:05+00:00"
+            "time": "2026-12-28T07:58:24+00:00"
         },
         {
             "name": "api-platform/state",
-            "version": "v4.4.12",
+            "version": "v4.4.13",
             "source": {
                 "type": "git",
                 "url": "https://github.com/api-platform/state.git",
@@ -957,13 +957,13 @@
                 "swagger"
             ],
             "support": {
-                "source": "https://github.com/api-platform/state/tree/v4.4.12"
+                "source": "https://github.com/api-platform/state/tree/v4.4.13"
             },
             "time": "2026-12-11T12:41:38+00:00"
         },
         {
             "name": "api-platform/symfony",
-            "version": "v4.4.12",
+            "version": "v4.4.13",
             "source": {
                 "type": "git",
                 "url": "https://github.com/api-platform/symfony.git",
@@ -1090,13 +1090,13 @@
                 "symfony"
             ],
             "support": {
-                "source": "https://github.com/api-platform/symfony/tree/v4.4.12"
+                "source": "https://github.com/api-platform/symfony/tree/v4.4.13"
             },
             "time": "2026-12-14T07:37:25+00:00"
         },
         {
             "name": "api-platform/validator",
-            "version": "v4.4.12",
+            "version": "v4.4.13",
             "source": {
                 "type": "git",
                 "url": "https://github.com/api-platform/validator.git",
@@ -1167,7 +1167,7 @@
                 "validator"
             ],
             "support": {
-                "source": "https://github.com/api-platform/validator/tree/v4.4.12"
+                "source": "https://github.com/api-platform/validator/tree/v4.4.13"
             },
             "time": "2026-09-21T12:55:20+00:00"
         },
@@ -2727,16 +2727,16 @@
         },
         {
             "name": "egulias/email-validator",
-            "version": "4.0.5",
+            "version": "4.0.7",
             "source": {
                 "type": "git",
                 "url": "https://github.com/egulias/EmailValidator.git",
-                "reference": "9bef884e12278a7b89b64adbfb9379c021d3c102"
+                "reference": "e5e9c9f956ab8539002cc7c5569f119cd7b599b5"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/egulias/EmailValidator/zipball/9bef884e12278a7b89b64adbfb9379c021d3c102",
-                "reference": "9bef884e12278a7b89b64adbfb9379c021d3c102",
+                "url": "https://api.github.com/repos/egulias/EmailValidator/zipball/e5e9c9f956ab8539002cc7c5569f119cd7b599b5",
+                "reference": "e5e9c9f956ab8539002cc7c5569f119cd7b599b5",
                 "shasum": ""
             },
             "require": {
@@ -2782,7 +2782,7 @@
             ],
             "support": {
                 "issues": "https://github.com/egulias/EmailValidator/issues",
-                "source": "https://github.com/egulias/EmailValidator/tree/4.0.5"
+                "source": "https://github.com/egulias/EmailValidator/tree/4.0.7"
             },
             "funding": [
                 {
@@ -2790,7 +2790,7 @@
                     "type": "github"
                 }
             ],
-            "time": "2026-11-22T16:52:20+00:00"
+            "time": "2026-12-28T15:37:14+00:00"
         },
         {
             "name": "gesdinet/jwt-refresh-token-bundle",
