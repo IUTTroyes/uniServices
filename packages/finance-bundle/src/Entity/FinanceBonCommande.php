@@ -41,11 +41,10 @@ use Symfony\Component\Validator\Context\ExecutionContextInterface;
             paginationMaximumItemsPerPage: 100),
         new Get(security: "is_granted('CAN_VIEW_FINANCE', object)", normalizationContext: ['groups' => ['finance:read', 'finance:detail']]),
         // Demandeur, statut et date de demande sont fixés par le serveur (FinanceBonCommandeProcessor).
-        new Post(securityPostDenormalize: "is_granted('FINANCE_BC_CREER', object) and object.getStatut().value == 'BROUILLON' and object.getDateSignatureResponsable() == null", denormalizationContext: ['groups' => ['finance:write', 'finance:create']],
+        new Post(securityPostDenormalize: "is_granted('FINANCE_BC_CREER', object) and object.getStatut().value == 'BROUILLON' and object.getDateSignatureResponsable() == null", denormalizationContext: ['groups' => ['finance:write', 'finance:create']], normalizationContext: ['groups' => ['finance:read', 'finance:detail']],
             processor: FinanceBonCommandeProcessor::class),
         // Le département et le demandeur ne changent plus après la création.
-        new Patch(security: "is_granted('CAN_EDIT_FINANCE', object)", securityPostDenormalize: "is_granted('CAN_MANAGE_FINANCE', object) or (is_granted('CAN_EDIT_FINANCE', object) and object.getDepartement() == previous_object.getDepartement() and object.getStatut() == previous_object.getStatut() and object.getDateSignatureResponsable() == previous_object.getDateSignatureResponsable())", denormalizationContext: ['groups' => ['finance:write']],
-
+        new Patch(security: "is_granted('CAN_EDIT_FINANCE', object)", securityPostDenormalize: "is_granted('CAN_MANAGE_FINANCE', object) or (is_granted('CAN_EDIT_FINANCE', object) and object.getDepartement() == previous_object.getDepartement() and object.getStatut() == previous_object.getStatut() and object.getDateSignatureResponsable() == previous_object.getDateSignatureResponsable())", denormalizationContext: ['groups' => ['finance:write']], normalizationContext: ['groups' => ['finance:read', 'finance:detail']],
             processor: FinanceBonCommandeProcessor::class),
         // Le demandeur supprime son brouillon ; au-delà, seul le service financier (cf. FinanceAccess::peutSupprimer).
         new Delete(security: "is_granted('FINANCE_BC_SUPPRIMER', object)"),
@@ -278,8 +277,19 @@ class FinanceBonCommande implements TimestampableInterface
     #[Ignore]
     private ?string $pdfFilePath = null;
 
+    /** Date de la dernière action : mesure depuis combien de temps la demande attend. */
+    #[ORM\Column(type: Types::DATETIME_IMMUTABLE, nullable: true)]
+    #[Groups(['finance:read', 'finance:list'])]
+    private ?\DateTimeImmutable $dateDernierMouvement = null;
+
+    /** @var Collection<int, FinanceHistorique> */
+    #[ORM\OneToMany(targetEntity: FinanceHistorique::class, mappedBy: 'bonCommande', cascade: ['persist', 'remove'])]
+    #[ORM\OrderBy(['date' => 'ASC', 'id' => 'ASC'])]
+    private Collection $historique;
+
     public function __construct()
     {
+        $this->historique = new ArrayCollection();
         $this->receptions = new ArrayCollection();
         $this->dateDemande = new \DateTime();
     }
@@ -287,6 +297,37 @@ class FinanceBonCommande implements TimestampableInterface
     public function getId(): ?int
     {
         return $this->id;
+    }
+
+    /** Ajoute une ligne au journal (persistée avec la demande) au statut courant. */
+    public function tracer(Personnel $auteur, string $action, string $libelle, ?string $commentaire = null): static
+    {
+        $commentaire = $commentaire !== null && trim($commentaire) !== '' ? trim($commentaire) : null;
+        $this->historique->add(new FinanceHistorique($this, $auteur, (string) $auteur->getDisplay(), $action, mb_substr($libelle, 0, 255), $this->statut->value, $commentaire));
+        $this->dateDernierMouvement = new \DateTimeImmutable();
+
+        return $this;
+    }
+
+    /** @return list<FinanceHistorique> */
+    #[Groups(['finance:detail'])]
+    public function getHistorique(): array
+    {
+        return array_values($this->historique->toArray());
+    }
+
+    public function getDateDernierMouvement(): ?\DateTimeImmutable
+    {
+        return $this->dateDernierMouvement;
+    }
+
+    /** Retour en brouillon ou nouvelle soumission : les avis, vérification et visa précédents ne valent plus. */
+    public function oublierValidations(): static
+    {
+        return $this->setAvisDirecteur(null)->setAvisDirecteurCommentaire(null)->setDateAvisDirecteur(null)
+            ->setSignataireDirecteur(null)->setDateSignatureResponsable(null)
+            ->setDateVerificationFinanciere(null)->setVerificateurFinancier(null)
+            ->setDateVisaEngagement(null)->setSignataireVisaEngagement(null)->setBcTransmis(false);
     }
 
     /** Montants : HT ou (TTC et taux) obligatoires ; le montant manquant est calculé par completerMontants(). */

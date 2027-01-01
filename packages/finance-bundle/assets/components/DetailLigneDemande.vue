@@ -1,6 +1,7 @@
 <script setup>
 import { computed } from 'vue';
 import Button from 'primevue/button';
+import { DepartementBadge } from '@components';
 import { ETAPES, formatDate, formatMontant, nomPersonne } from '@/utils/finance';
 import BonCommandeWorkflowTimeline from './BonCommandeWorkflowTimeline.vue';
 
@@ -72,7 +73,10 @@ const blocs = computed(() => {
                 <dl class="space-y-1 text-sm">
                     <div v-for="[libelle, valeur] in b.lignes" :key="libelle" class="flex justify-between gap-2 border-b border-slate-100 dark:border-slate-700/50 py-0.5 last:border-0">
                         <dt class="text-gray-500 dark:text-gray-400">{{ libelle }}</dt>
-                        <dd class="font-medium text-right break-words min-w-0">{{ valeur }}</dd>
+                        <dd class="font-medium text-right break-words min-w-0">
+                            <DepartementBadge v-if="libelle === 'Département' && commande.departement" :departement="commande.departement" />
+                            <template v-else>{{ valeur }}</template>
+                        </dd>
                     </div>
                 </dl>
             </section>

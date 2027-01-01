@@ -44,7 +44,8 @@ class FinanceWorkflow
         'transmettre' => ['depuis' => [Statut::COMMANDE_VALIDEE], 'vers' => Statut::COMMANDE_TRANSMISE],
         'constater_service_fait' => ['depuis' => [Statut::COMMANDE_VALIDEE, Statut::COMMANDE_TRANSMISE, Statut::SERVICE_FAIT_CONSTATE], 'vers' => Statut::SERVICE_FAIT_CONSTATE],
         'certifier_service_fait' => ['depuis' => [Statut::SERVICE_FAIT_CONSTATE], 'vers' => Statut::SERVICE_FAIT_CERTIFIE],
-        'recevoir_facture' => ['depuis' => [Statut::SERVICE_FAIT_CERTIFIE], 'vers' => Statut::FACTURE_RECUE],
+        // Depuis PAYE : facture suivante, après un paiement partiel uniquement (cf. peut()).
+        'recevoir_facture' => ['depuis' => [Statut::SERVICE_FAIT_CERTIFIE, Statut::PAYE], 'vers' => Statut::FACTURE_RECUE],
         'rejeter_facture' => ['depuis' => [Statut::FACTURE_RECUE], 'vers' => Statut::SERVICE_FAIT_CERTIFIE],
         'payer' => ['depuis' => [Statut::FACTURE_RECUE], 'vers' => Statut::PAYE],
         'cloturer' => ['depuis' => [Statut::PAYE], 'vers' => Statut::CLOTURE],
@@ -75,6 +76,10 @@ class FinanceWorkflow
             return false; // le service financier vise d'abord chaque réception
         }
 
+        if ($action === Action::RECEVOIR_FACTURE && $commande->getStatut() === Statut::PAYE && $commande->isFactureFinale()) {
+            return false; // commande soldée : plus de facture attendue
+        }
+
         $gestionnaire = $this->access->estGestionnaire($user, $commande);
 
         return match ($action) {
@@ -91,13 +96,13 @@ class FinanceWorkflow
     public const DECISION_DEFAVORABLE = 'defavorable';
 
     /**
-     * Le document signé peut-il porter la décision (avis du directeur) ? Tant que l'avis n'est pas rendu, le demandeur
-     * qui rapporte le document signé et le service financier peuvent l'enregistrer d'un seul geste.
+     * Le document signé peut-il porter la décision (avis du directeur) ? Tant que l'avis n'est pas rendu, le service
+     * financier seul peut l'enregistrer d'un seul geste (le demandeur dépose le document, sans décision).
      */
     public function peutDecider(mixed $user, FinanceBonCommande $commande): bool
     {
         return \in_array($commande->getStatut(), [Statut::BROUILLON, Statut::SOUMIS], true)
-            && ($this->access->estDemandeur($user, $commande) || $this->access->estGestionnaire($user, $commande));
+            && $this->access->estGestionnaire($user, $commande);
     }
 
     /**
@@ -130,7 +135,8 @@ class FinanceWorkflow
                 ->setDateAvisDirecteur($maintenant)
                 ->setSignataireDirecteur(null)
                 ->setDateSignatureResponsable($maintenant)
-                ->setStatut(Statut::VERIFICATION_FINANCIERE);
+                ->setStatut(Statut::VERIFICATION_FINANCIERE)
+                ->tracer($user, Action::AVIS_FAVORABLE->value, 'Avis favorable (document signé)', $commentaire);
 
             return Action::AVIS_FAVORABLE;
         }
@@ -144,7 +150,8 @@ class FinanceWorkflow
                 ->setSignataireDirecteur(null)
                 ->setDateSignatureResponsable(null)
                 ->setMotifRejet($commentaire)
-                ->setStatut(Statut::REJETE);
+                ->setStatut(Statut::REJETE)
+                ->tracer($user, Action::AVIS_DEFAVORABLE->value, 'Avis défavorable (document signé)', $commentaire);
 
             return Action::AVIS_DEFAVORABLE;
         }
@@ -174,14 +181,14 @@ class FinanceWorkflow
             throw new \DomainException('Un commentaire est obligatoire pour cette action.');
         }
         $maintenant = new \DateTime();
+        $trace = $commentaire;
 
         switch ($action) {
             case Action::SOUMETTRE:
                 if (trim((string) $commande->getObjetDemande()) === '' || $commande->getMontantHt() === null) {
                     throw new \DomainException('L\'objet et le montant de la demande sont obligatoires.');
                 }
-                $commande->setDateDemande($maintenant)->setDateSignatureDemandeur($maintenant)
-                    ->setAvisDirecteur(null)->setAvisDirecteurCommentaire(null)->setDateAvisDirecteur(null)->setSignataireDirecteur(null);
+                $commande->oublierValidations()->setDateDemande($maintenant)->setDateSignatureDemandeur($maintenant);
                 break;
             case Action::AVIS_FAVORABLE:
             case Action::AVIS_DEFAVORABLE:
@@ -227,19 +234,28 @@ class FinanceWorkflow
                         ->setChemin($document['chemin'])->setNomFichier($document['nom'])->setDeposePar($user));
                 }
                 $commande->addReception($reception);
+                $trace = sprintf('Réception %s du %s%s', $reception->getTypeReception() === TypeReceptionEnum::PARTIELLE ? 'partielle' : 'totale',
+                    $reception->getDateEffectiveReception()?->format('d/m/Y'), $reception->getDetailsReceptionPartielle() ? ' : '.$reception->getDetailsReceptionPartielle() : '');
                 break;
             case Action::CERTIFIER_SERVICE_FAIT:
                 $commande->setDateCertificationServiceFait($maintenant)->setCertificateurServiceFait($user);
                 break;
             case Action::RECEVOIR_FACTURE:
-                $commande->setDateArriveeFacture($this->date($donnees['date'] ?? null, $maintenant))->setRejetFactureMotif(null);
+                $date = $this->datePassee($donnees['date'] ?? null, $maintenant, 'La date d\'arrivée de la facture');
+                // Facture suivante d'une commande non soldée : le paiement précédent reste dans l'historique.
+                $commande->setDateArriveeFacture($date)->setDatePaiement(null)->setRejetFactureMotif(null);
+                $trace = 'Facture arrivée le '.$date->format('d/m/Y');
                 break;
             case Action::REJETER_FACTURE:
                 $commande->setRejetFactureMotif($commentaire)->setDateArriveeFacture(null);
                 break;
             case Action::PAYER:
-                $commande->setDatePaiement($this->date($donnees['date'] ?? null, $maintenant))
-                    ->setFactureFinale((bool) ($donnees['factureFinale'] ?? true));
+                $date = $this->datePassee($donnees['date'] ?? null, $maintenant, 'La date du paiement');
+                if ($commande->getDateArriveeFacture() !== null && $date->format('Y-m-d') < $commande->getDateArriveeFacture()->format('Y-m-d')) {
+                    throw new \DomainException('Le paiement ne peut pas précéder l\'arrivée de la facture.');
+                }
+                $commande->setDatePaiement($date)->setFactureFinale((bool) ($donnees['factureFinale'] ?? true));
+                $trace = sprintf('Paiement du %s%s', $date->format('d/m/Y'), $commande->isFactureFinale() ? '' : ' (facture partielle)');
                 break;
             case Action::CLOTURER:
                 break;
@@ -247,11 +263,12 @@ class FinanceWorkflow
                 $commande->setMotifRejet($commentaire);
                 break;
             case Action::REOUVRIR:
-                $commande->setMotifRejet(null);
+                $commande->oublierValidations()->setMotifRejet(null);
                 break;
         }
 
         $commande->setStatut(self::TRANSITIONS[$action->value]['vers']);
+        $commande->tracer($user, $action->value, $action->getLibelle(), $trace);
     }
 
     /**
@@ -268,7 +285,9 @@ class FinanceWorkflow
                 Statut::BROUILLON => self::CHAMPS_DEMANDE,
                 Statut::SOUMIS, Statut::AVIS_DIRECTION, Statut::VERIFICATION_FINANCIERE, Statut::VISA_ENGAGEMENT => [...self::CHAMPS_DEMANDE, ...self::CHAMPS_SIFAC],
                 Statut::COMMANDE_VALIDEE, Statut::COMMANDE_TRANSMISE, Statut::SERVICE_FAIT_CONSTATE, Statut::SERVICE_FAIT_CERTIFIE => self::CHAMPS_SIFAC,
-                Statut::FACTURE_RECUE, Statut::PAYE => [...self::CHAMPS_SIFAC, ...self::CHAMPS_FACTURE],
+                // La date de paiement ne se corrige qu'une fois la demande payée : le paiement passe par l'action « payer ».
+                Statut::FACTURE_RECUE => [...self::CHAMPS_SIFAC, 'dateArriveeFacture'],
+                Statut::PAYE => [...self::CHAMPS_SIFAC, ...self::CHAMPS_FACTURE],
                 Statut::CLOTURE, Statut::REJETE => [],
             };
             $financier = $this->access->estServiceFinancier($user, $commande);
@@ -334,6 +353,7 @@ class FinanceWorkflow
             $reception->setNumerosMigo(self::numerosMigo($numerosMigo));
         }
         $reception->viser($user, new \DateTime());
+        $commande->tracer($user, 'viser_reception', 'Visa d\'une réception', $reception->getNumerosMigo() ? 'MIGO : '.implode(', ', $reception->getNumerosMigo()) : null);
 
         if ($this->receptionsToutesVisees($commande) && $commande->getDerniereReception()?->getTypeReception() !== TypeReceptionEnum::PARTIELLE) {
             $this->appliquer($user, $commande, Action::CERTIFIER_SERVICE_FAIT);
@@ -392,15 +412,41 @@ class FinanceWorkflow
             throw new \DomainException('La date de réception ne peut pas être dans le futur.');
         }
 
+        // Cumul des réceptions plafonné au montant commandé. Sans montant saisi : le reste (totale), obligatoire (partielle).
+        $commandeTtc = $commande->getMontantTtc() !== null ? (float) $commande->getMontantTtc() : null;
+        $dejaRecu = 0.0;
+        foreach ($commande->getReceptions() as $precedente) {
+            $dejaRecu += (float) $precedente->getMontantTtcConstate();
+        }
+        if ($montant === null || $montant === '') {
+            if ($type === TypeReceptionEnum::PARTIELLE) {
+                throw new \DomainException('Indiquez le montant TTC reçu pour une réception partielle.');
+            }
+            $montant = $commandeTtc === null ? null : max(0, $commandeTtc - $dejaRecu);
+        }
+        if ($montant !== null && $commandeTtc !== null && $dejaRecu + (float) $montant > $commandeTtc + 0.005) {
+            throw new \DomainException(sprintf('Les réceptions dépasseraient le montant commandé : il reste %s € TTC à constater.', number_format(max(0, $commandeTtc - $dejaRecu), 2, ',', ' ')));
+        }
+
         return (new FinanceReception())
             ->setTypeReception($type)
             ->setDateEffectiveReception($date)
             ->setDateSignatureServiceFait($maintenant)
-            ->setMontantTtcConstate($montant === null || $montant === '' ? $commande->getMontantTtc() : number_format((float) $montant, 2, '.', ''))
+            ->setMontantTtcConstate($montant === null ? null : number_format((float) $montant, 2, '.', ''))
             ->setPrestationsConformes((bool) ($donnees['prestationsConformes'] ?? true))
             ->setDetailsReceptionPartielle($details !== '' ? $details : null)
             ->setQualiteReceptionnaire(($q = trim((string) ($donnees['qualiteReceptionnaire'] ?? ''))) !== '' ? mb_substr($q, 0, 100) : null)
             ->setReceptionnaire($user);
+    }
+
+    private function datePassee(mixed $valeur, \DateTime $maintenant, string $quoi): \DateTime
+    {
+        $date = $this->date($valeur, $maintenant);
+        if ($date > $maintenant) {
+            throw new \DomainException($quoi.' ne peut pas être dans le futur.');
+        }
+
+        return $date;
     }
 
     private function date(mixed $valeur, \DateTime $defaut): \DateTime

@@ -5,7 +5,9 @@ namespace FinanceBundle\Service\Notification;
 use App\Entity\Users\Personnel;
 use App\Notification\NotificationService;
 use App\Service\Email\EmailService;
+use Doctrine\ORM\EntityManagerInterface;
 use FinanceBundle\Entity\FinanceBonCommande;
+use FinanceBundle\Entity\FinanceNotificationReglage;
 use FinanceBundle\Enum\ActionWorkflowEnum as Action;
 use FinanceBundle\Enum\TypeNotificationEnum as Type;
 use FinanceBundle\Security\FinanceAccess;
@@ -22,7 +24,14 @@ class FinanceNotifier
         private readonly FinanceDestinataires $destinataires,
         private readonly EmailService $emails,
         private readonly LoggerInterface $logger,
+        private readonly EntityManagerInterface $em,
     ) {
+    }
+
+    /** Événement laissé actif par le service financier (par défaut : oui). */
+    private function actif(Type $type): bool
+    {
+        return $this->em->getRepository(FinanceNotificationReglage::class)->find($type->value)?->isActif() ?? true;
     }
 
     public static function url(FinanceBonCommande $commande): string
@@ -59,6 +68,21 @@ class FinanceNotifier
             case Action::REJETER:
                 $this->notifier($demandeur, Type::DEMANDE_REJETEE, sprintf('Votre demande d\'achat « %s » est rejetée : %s', $objet, $this->extrait($commande->getMotifRejet())), $commande, $auteur);
                 break;
+            case Action::VERIFIER:
+                $this->notifierTous(
+                    $this->destinataires->avecRole($departement, FinanceAccess::ROLE_GESTIONNAIRE, $commande),
+                    Type::DEMANDE_A_ENGAGER,
+                    sprintf('La demande d\'achat « %s » (%s) est vérifiée : elle attend le visa d\'engagement.', $objet, $this->montant($commande)),
+                    $commande,
+                    $auteur,
+                );
+                break;
+            case Action::CERTIFIER_SERVICE_FAIT:
+                $this->notifier($demandeur, Type::SERVICE_FAIT_CERTIFIE, sprintf('Le service fait de votre commande « %s » est certifié.', $objet), $commande, $auteur);
+                break;
+            case Action::REJETER_FACTURE:
+                $this->notifier($demandeur, Type::FACTURE_REJETEE, sprintf('La facture de la commande « %s » est rejetée : %s', $objet, $this->extrait($commande->getRejetFactureMotif())), $commande, $auteur);
+                break;
             case Action::VISER:
                 $this->notifier($demandeur, Type::COMMANDE_ENGAGEE, sprintf('Votre demande d\'achat « %s » est engagée : la commande va être passée.', $objet), $commande, $auteur);
                 break;
@@ -91,6 +115,9 @@ class FinanceNotifier
      */
     public function recapitulatif(Personnel $destinataire, array $recapitulatif): void
     {
+        if (!$this->actif(Type::RECAPITULATIF)) {
+            return;
+        }
         $adresse = $destinataire->getMailUniv();
         $this->notifications->notifier(
             $destinataire,
@@ -131,7 +158,7 @@ class FinanceNotifier
 
     private function notifier(?Personnel $destinataire, Type $type, string $texte, FinanceBonCommande $commande, Personnel $auteur): void
     {
-        if ($destinataire === null || FinanceAccess::memePersonne($destinataire, $auteur)) {
+        if ($destinataire === null || FinanceAccess::memePersonne($destinataire, $auteur) || !$this->actif($type)) {
             return;
         }
         $this->notifications->notifier($destinataire, $type->cle(), $texte, self::url($commande));

@@ -1,5 +1,5 @@
 <script setup>
-import { etapeParId, formatDate, nomPersonne } from '@/utils/finance';
+import { etapeParId, formatDate, nomPersonne, aujourdhui, pasDansLeFutur } from '@/utils/finance';
 import Tag from 'primevue/tag';
 import Message from 'primevue/message';
 import { Card, ValidatedInput } from '@components';
@@ -34,8 +34,9 @@ const etape = etapeParId(3);
                 <div><dt class="q-label">Visa accordé par</dt><dd>{{ nomPersonne(commande.signataireVisaEngagement) }}</dd></div>
                 <div><dt class="q-label">N° de bon de commande</dt><dd>{{ commande.numeroBonCommande || '—' }}</dd></div>
             </dl>
-            <ValidatedInput v-model="form.dateBonCommande" name="engagement-date-bc" label="Date du bon de commande" type="native-date" :disabled="!modifiable('dateBonCommande')" compact class="mt-4 max-w-xs" />
-            <div class="mt-4 pt-3 border-t border-gray-100 dark:border-gray-800">
+            <ValidatedInput v-model="form.dateBonCommande" name="engagement-date-bc" label="Date du bon de commande" type="native-date" :input-attrs="{ max: aujourdhui() }" :rules="[pasDansLeFutur]" :disabled="!modifiable('dateBonCommande')" compact class="mt-4 max-w-xs" />
+            <div class="mt-4 pt-3 border-t border-gray-100 dark:border-gray-800 flex flex-wrap justify-end gap-2">
+                <slot name="pied" />
                 <ActionsWorkflow :actions="actions" :etape="3" :envoi="envoi" @executer="emit('executer', $event)" />
             </div>
         </Card>

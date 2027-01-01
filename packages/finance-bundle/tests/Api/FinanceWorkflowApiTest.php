@@ -104,7 +104,8 @@ final class FinanceWorkflowApiTest extends FinanceApiTestCase
         self::assertSame(422, $this->action($id, 'rejeter_facture', $this->gestionnaire)->getStatusCode());
         self::assertSame(200, $this->action($id, 'rejeter_facture', $this->gestionnaire, ['commentaire' => 'Montant erroné'])->getStatusCode());
         self::assertSame(200, $this->action($id, 'recevoir_facture', $this->gestionnaire)->getStatusCode());
-        self::assertSame(200, $this->action($id, 'payer', $this->gestionnaire, ['date' => '2026-11-05'])->getStatusCode());
+        self::assertSame(422, $this->action($id, 'payer', $this->gestionnaire, ['date' => '2026-11-05'])->getStatusCode(), 'avant la facture du jour');
+        self::assertSame(200, $this->action($id, 'payer', $this->gestionnaire)->getStatusCode());
         self::assertSame(200, $this->action($id, 'cloturer', $this->gestionnaire)->getStatusCode());
 
         $this->em->clear();
@@ -116,7 +117,7 @@ final class FinanceWorkflowApiTest extends FinanceApiTestCase
         self::assertSame($this->gestionnaire->getId(), $c->getCertificateurServiceFait()->getId());
         self::assertTrue($c->isBcTransmis());
         self::assertNotNull($c->getDateSignatureDemandeur());
-        self::assertSame('2026-11-05', $c->getDatePaiement()->format('Y-m-d'));
+        self::assertSame(date('Y-m-d'), $c->getDatePaiement()->format('Y-m-d'));
         self::assertNull($c->getRejetFactureMotif());
         self::assertCount(2, $c->getReceptions());
         self::assertSame($this->demandeur->getId(), $c->getReceptions()->first()->getReceptionnaire()->getId());
@@ -267,7 +268,7 @@ final class FinanceWorkflowApiTest extends FinanceApiTestCase
     public function testLeDocumentSigneValideLaSuiteSansRessaisie(): void
     {
         $id = $this->creer();
-        $reponse = $this->deposer($id, $this->demandeur, ['decision' => 'favorable', 'commentaire' => 'OK pour la DSI']);
+        $reponse = $this->deposer($id, $this->gestionnaire, ['decision' => 'favorable', 'commentaire' => 'OK pour la DSI']);
         self::assertSame(200, $reponse->getStatusCode(), (string) $reponse->getContent());
         self::assertSame('VERIFICATION_FINANCIERE', $this->json($reponse)['statut']);
 
@@ -279,7 +280,7 @@ final class FinanceWorkflowApiTest extends FinanceApiTestCase
         self::assertNotNull($c->getDateAvisDirecteur());
         self::assertTrue($c->hasPdfSigne());
         // L'avis est rendu : plus de décision possible, ni par document ni par transition.
-        self::assertSame(403, $this->deposer($id, $this->demandeur, ['decision' => 'defavorable', 'commentaire' => 'x'])->getStatusCode(), 'le demandeur ne dépose plus après l\'avis');
+        self::assertSame(403, $this->deposer($id, $this->demandeur, ['decision' => 'defavorable', 'commentaire' => 'x'])->getStatusCode(), 'le demandeur ne décide pas par document');
         self::assertSame(409, $this->deposer($id, $this->gestionnaire, ['decision' => 'defavorable', 'commentaire' => 'x'])->getStatusCode(), 'l\'avis est déjà rendu');
         self::assertSame(409, $this->action($id, 'avis_favorable', $this->valideur)->getStatusCode());
         self::assertContains('verifier', $this->actions($id, $this->gestionnaire));
@@ -289,10 +290,10 @@ final class FinanceWorkflowApiTest extends FinanceApiTestCase
     {
         $id = $this->creer();
         // Motif obligatoire ; document facultatif.
-        self::assertSame(422, $this->deposer($id, $this->demandeur, ['decision' => 'defavorable'], false)->getStatusCode());
+        self::assertSame(422, $this->deposer($id, $this->gestionnaire, ['decision' => 'defavorable'], false)->getStatusCode());
         self::assertSame(StatutCommandeEnum::BROUILLON, $this->statut($id));
 
-        $reponse = $this->deposer($id, $this->demandeur, ['decision' => 'defavorable', 'commentaire' => 'Hors budget'], false);
+        $reponse = $this->deposer($id, $this->gestionnaire, ['decision' => 'defavorable', 'commentaire' => 'Hors budget'], false);
         self::assertSame(200, $reponse->getStatusCode(), (string) $reponse->getContent());
         $this->em->clear();
         $c = $this->em->find(FinanceBonCommande::class, $id);
@@ -306,12 +307,13 @@ final class FinanceWorkflowApiTest extends FinanceApiTestCase
     {
         $id = $this->creer();
         self::assertSame(403, $this->deposer($id, $this->valideur, ['decision' => 'favorable'])->getStatusCode(), 'le valideur passe par son avis');
-        self::assertSame(422, $this->deposer($id, $this->demandeur, ['decision' => 'peut-etre'])->getStatusCode());
-        self::assertSame(400, $this->deposer($id, $this->demandeur, ['decision' => 'favorable'], false)->getStatusCode(), 'document requis pour un avis favorable');
+        self::assertSame(403, $this->deposer($id, $this->demandeur, ['decision' => 'favorable'])->getStatusCode(), 'réservé au service financier');
+        self::assertSame(422, $this->deposer($id, $this->gestionnaire, ['decision' => 'peut-etre'])->getStatusCode());
+        self::assertSame(400, $this->deposer($id, $this->gestionnaire, ['decision' => 'favorable'], false)->getStatusCode(), 'document requis pour un avis favorable');
         self::assertSame(StatutCommandeEnum::BROUILLON, $this->statut($id));
 
-        $droits = $this->json($this->requete('GET', $this->iri('finance_bon_commandes', $id), $this->demandeur))['droits'];
-        self::assertTrue($droits['decisionDocument']);
+        self::assertTrue($this->json($this->requete('GET', $this->iri('finance_bon_commandes', $id), $this->gestionnaire))['droits']['decisionDocument']);
+        self::assertFalse($this->json($this->requete('GET', $this->iri('finance_bon_commandes', $id), $this->demandeur))['droits']['decisionDocument']);
         self::assertFalse($this->json($this->requete('GET', $this->iri('finance_bon_commandes', $id), $this->valideur))['droits']['decisionDocument']);
     }
 }

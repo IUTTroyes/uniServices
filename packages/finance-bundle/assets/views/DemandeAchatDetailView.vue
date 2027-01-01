@@ -1,6 +1,6 @@
 <script setup>
-import { ref, computed, onMounted, watch } from 'vue';
-import { useRoute, useRouter } from 'vue-router';
+import { ref, computed, onMounted, onBeforeUnmount, watch } from 'vue';
+import { useRoute, useRouter, onBeforeRouteLeave, onBeforeRouteUpdate } from 'vue-router';
 import Button from 'primevue/button';
 import Message from 'primevue/message';
 import Tabs from 'primevue/tabs';
@@ -28,7 +28,8 @@ import {
     getStructureServicesService,
     telechargerBlob,
 } from '@/service/financeService';
-import { ETAPES, etapeCourante, etapeTerminee, montantApi, iri, dateSaisie, messageErreurApi } from '@/utils/finance';
+import { ETAPES, etapeCourante, etapeTerminee, montantApi, iri, dateSaisie, formatMontant, messageErreurApi } from '@/utils/finance';
+import HistoriqueDemande from '@/components/HistoriqueDemande.vue';
 import BonCommandeWorkflowTimeline from '@/components/BonCommandeWorkflowTimeline.vue';
 import PdfApercuDialog from '@/components/PdfApercuDialog.vue';
 import ActionWorkflowDialog from '@/components/ActionWorkflowDialog.vue';
@@ -52,6 +53,13 @@ const userStore = useUsersStore();
 /** Champs saisissables à la création (identique à FinanceWorkflow::champsCreation côté serveur). */
 const CHAMPS_CREATION = ['prestation', 'objetDemande', 'montantHt', 'montantTtc', 'tauxTva', 'noteExplicative', 'centreFinancier', 'fournisseur', 'fournisseurPropose', 'departement', 'service'];
 const CHAMPS_DATE = ['dateBonCommande', 'dateArriveeFacture', 'datePaiement'];
+/** Champs saisis dans chaque onglet : « Enregistrer » n'apparaît en bas que si l'un d'eux est modifiable. */
+const CHAMPS_ONGLET = {
+    1: ['prestation', 'objetDemande', 'montantHt', 'montantTtc', 'tauxTva', 'noteExplicative', 'centreFinancier', 'fournisseur', 'fournisseurPropose'],
+    2: ['fournisseur', 'numeroBonCommande', 'centreFinancier', 'colisAttendu', 'commandeSurMarche', 'dateLivraisonRenseignee', 'pjSurSifac'],
+    3: ['dateBonCommande'],
+    5: ['dateArriveeFacture', 'datePaiement', 'factureFinale'],
+};
 const ROLES_CREATION = ['ROLE_FINANCE_DEMANDEUR', 'ROLE_FINANCE_MANAGER'];
 
 const nouvelle = computed(() => !route.params.id);
@@ -76,7 +84,16 @@ const droits = computed(() => commande.value?.droits ?? { actions: [], champs: [
 const champsModifiables = computed(() => (nouvelle.value ? CHAMPS_CREATION : droits.value.champs));
 const modifiable = (champ) => champsModifiables.value.includes(champ);
 const statut = computed(() => commande.value?.statut ?? 'BROUILLON');
+const enregistrable = (etape) => CHAMPS_ONGLET[etape].some(modifiable);
 const atteinte = (etape) => etape === 1 || etapeTerminee(statut.value, etape - 1);
+/** Montant commandé non encore constaté par une réception. */
+const resteAReceptionner = computed(() => {
+    const total = Number(commande.value?.montantTtc);
+    if (!total) return null;
+    const recu = (commande.value.receptions ?? []).reduce((s, r) => s + Number(r.montantTtcConstate || 0), 0);
+    return Math.max(0, total - recu).toFixed(2);
+});
+const peutDupliquer = computed(() => hasPermission('canCreateFinanceDemande'));
 const titre = computed(() => (nouvelle.value ? 'Nouvelle demande d\'achat' : `Demande d'achat : ${commande.value?.objetDemande || '#' + route.params.id}`));
 
 /** Formulaire à partir de la demande reçue (ou vierge). */
@@ -137,6 +154,8 @@ async function charger() {
     if (nouvelle.value) {
         commande.value = null;
         form.value = formulaireDepuis(null);
+        if (route.query?.depuis) await reprendre(route.query.depuis);
+        initial = JSON.stringify(form.value);
         return;
     }
     chargement.value = true;
@@ -151,6 +170,49 @@ async function charger() {
     }
 }
 
+/** Duplication : la nouvelle demande reprend la saisie d'une demande existante, sans rien de son circuit. */
+async function reprendre(id) {
+    try {
+        const source = formulaireDepuis(await getFinanceBonCommandeDetailService(id));
+        const tauxActif = tauxTva.value.some(t => t.actif && Number(t.taux) === Number(source.tauxTva));
+        const repris = { ...form.value };
+        for (const champ of CHAMPS_CREATION) {
+            if (champ === 'departement' && !departements.value.some(d => d.id === source.departement)) continue;
+            if (champ === 'tauxTva' && !tauxActif) continue;
+            repris[champ] = source[champ];
+        }
+        if (source.service) repris.departement = null;
+        // Nouvel objet : l'étape se recale sur l'imputation reprise.
+        form.value = repris;
+    } catch (e) {
+        toast.add({ severity: 'warn', summary: 'Duplication impossible', detail: messageErreurApi(e), life: 5000 });
+    }
+}
+
+const dupliquer = () => router.push({ name: 'finance_demande_new', query: { depuis: route.params.id } });
+
+/** Saisie non enregistrée : on prévient avant de quitter la demande ou la page. */
+let initial = '';
+function saisieEnCours() {
+    if (nouvelle.value) return initial !== '' && JSON.stringify(form.value) !== initial;
+    return Boolean(commande.value) && Object.keys(corps()).length > 0;
+}
+const confirmerSortie = async () => !saisieEnCours() || confirmer({
+    titre: 'Saisie non enregistrée',
+    message: 'Quitter sans enregistrer ? Les modifications seront perdues.',
+    libelle: 'Quitter sans enregistrer',
+    danger: true,
+});
+onBeforeRouteLeave(confirmerSortie);
+onBeforeRouteUpdate(confirmerSortie);
+function avantDechargement(event) {
+    if (!saisieEnCours()) return;
+    event.preventDefault();
+    event.returnValue = '';
+}
+window.addEventListener('beforeunload', avantDechargement);
+onBeforeUnmount(() => window.removeEventListener('beforeunload', avantDechargement));
+
 /** Enregistre la saisie ; renvoie false en cas d'échec. */
 async function enregistrer({ silencieux = false } = {}) {
     const donnees = corps();
@@ -159,6 +221,7 @@ async function enregistrer({ silencieux = false } = {}) {
     try {
         if (nouvelle.value) {
             const creee = await createFinanceBonCommandeService(donnees);
+            initial = '';
             await router.replace({ name: 'finance_detail', params: { id: creee.id } });
             return true;
         }
@@ -208,6 +271,7 @@ async function envoyerAction(action, donnees) {
 async function supprimer() {
     try {
         await deleteFinanceBonCommandeService(route.params.id);
+        commande.value = null;
         router.push({ name: 'finance_dashboard' });
     } catch {
         // Erreur affichée par apiCall.
@@ -287,7 +351,11 @@ async function chargerDepartements() {
 // Accès direct à l'URL : les départements de la personne connectée arrivent parfois après le montage.
 watch(() => [userStore.isLoaded, userStore.departements], () => { if (nouvelle.value) chargerDepartements(); });
 
-watch(() => route.params.id, charger);
+watch(() => route.params.id, async () => {
+    // La vue est réutilisée entre une demande et le formulaire de création.
+    if (nouvelle.value && !departements.value.length) await chargerDepartements();
+    await charger();
+});
 
 onMounted(async () => {
     try {
@@ -316,9 +384,9 @@ onMounted(async () => {
         >
             <template #actions>
                 <div class="flex flex-wrap items-center gap-2">
+                    <Button v-if="!nouvelle && commande && peutDupliquer" label="Dupliquer" icon="pi pi-copy" severity="secondary" outlined size="small" @click="dupliquer" />
                     <Button v-if="!nouvelle && commande" label="Aperçu PDF" icon="pi pi-file-pdf" severity="secondary" outlined size="small" @click="etapePdf = 5; apercu = true" />
                     <ButtonDelete v-if="droits.supprimer" label="Supprimer" tooltip="Supprimer la demande" message="Supprimer définitivement cette demande d'achat ?" @confirm-delete="supprimer" />
-                    <Button v-if="champsModifiables.length" :label="nouvelle ? 'Créer la demande' : 'Enregistrer'" icon="pi pi-save" size="small" :loading="enregistrement" @click="enregistrer()" />
                 </div>
             </template>
         </HeaderComponent>
@@ -334,6 +402,11 @@ onMounted(async () => {
                 Précisions demandées : {{ commande.avisDirecteurCommentaire }} — complétez la demande puis soumettez-la à nouveau.
             </Message>
 
+            <Message v-if="commande?.budget" :severity="commande.budget.depassement ? 'warn' : 'info'" :closable="false">
+                <template v-if="commande.budget.depassement">Enveloppe {{ commande.budget.annee }} dépassée si cette demande est engagée : il reste {{ formatMontant(commande.budget.reste) }} sur {{ formatMontant(commande.budget.enveloppe) }}.</template>
+                <template v-else>Enveloppe {{ commande.budget.annee }} : {{ formatMontant(commande.budget.reste) }} disponibles sur {{ formatMontant(commande.budget.enveloppe) }}.</template>
+            </Message>
+
             <Card v-if="!nouvelle && commande" body-class="p-4">
                 <BonCommandeWorkflowTimeline :commande="commande" :selection="Number(onglet)" @select-step="onglet = String($event)" />
             </Card>
@@ -346,11 +419,19 @@ onMounted(async () => {
                 :taux-tva="tauxTva"
                 :departements="departements"
                 :services="services"
-            />
+            >
+                <template #pied>
+                    <div class="ml-auto flex gap-2">
+                        <Button label="Annuler" severity="secondary" outlined size="small" @click="router.push({ name: 'finance_dashboard' })" />
+                        <Button label="Créer la demande" icon="pi pi-save" size="small" :loading="enregistrement" @click="enregistrer()" />
+                    </div>
+                </template>
+            </EtapeDemande>
 
             <div v-else-if="commande" class="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_18rem] gap-6 items-start">
-            <aside class="lg:order-2 lg:sticky lg:top-4" aria-label="Résumé de la demande">
+            <aside class="lg:order-2 space-y-4" aria-label="Résumé et historique de la demande">
                 <ResumeDemande :commande="commande" />
+                <HistoriqueDemande :historique="commande.historique ?? []" />
             </aside>
             <Tabs v-model:value="onglet" class="lg:order-1 min-w-0">
                 <TabList>
@@ -381,19 +462,35 @@ onMounted(async () => {
                             @deposer="deposer"
                             @consulter-document="consulterDocument"
                             @telecharger-pdf="telechargerPdf"
-                        />
+                        >
+                            <template #pied>
+                                <Button v-if="enregistrable(1)" label="Enregistrer" icon="pi pi-save" severity="secondary" outlined size="small" :loading="enregistrement" @click="enregistrer()" />
+                            </template>
+                        </EtapeDemande>
                     </TabPanel>
                     <TabPanel value="2">
-                        <EtapeVerification :form="form" :commande="commande" :modifiable="modifiable" :atteinte="atteinte(2)" :actions="droits.actions" :envoi="envoi" :peut-creer-fournisseur="droits.gererReceptions" @executer="executer" />
+                        <EtapeVerification :form="form" :commande="commande" :modifiable="modifiable" :atteinte="atteinte(2)" :actions="droits.actions" :envoi="envoi" :peut-creer-fournisseur="droits.gererReceptions" @executer="executer">
+                            <template #pied>
+                                <Button v-if="enregistrable(2)" label="Enregistrer" icon="pi pi-save" severity="secondary" outlined size="small" :loading="enregistrement" @click="enregistrer()" />
+                            </template>
+                        </EtapeVerification>
                     </TabPanel>
                     <TabPanel value="3">
-                        <EtapeEngagement :form="form" :commande="commande" :modifiable="modifiable" :atteinte="atteinte(3)" :actions="droits.actions" :envoi="envoi" @executer="executer" />
+                        <EtapeEngagement :form="form" :commande="commande" :modifiable="modifiable" :atteinte="atteinte(3)" :actions="droits.actions" :envoi="envoi" @executer="executer">
+                            <template #pied>
+                                <Button v-if="enregistrable(3)" label="Enregistrer" icon="pi pi-save" severity="secondary" outlined size="small" :loading="enregistrement" @click="enregistrer()" />
+                            </template>
+                        </EtapeEngagement>
                     </TabPanel>
                     <TabPanel value="4">
                         <EtapeServiceFait :commande="commande" :atteinte="atteinte(4)" :gerer-receptions="droits.gererReceptions" :bons-livraison="droits.bonsLivraison" :viser-receptions="droits.viserReceptions" :actions="droits.actions" :envoi="envoi" :reception-enregistree="receptionEnregistree" @executer="executer" @enregistrer-reception="enregistrerReception" @recharger="charger" />
                     </TabPanel>
                     <TabPanel value="5">
-                        <EtapeFacture :form="form" :commande="commande" :modifiable="modifiable" :atteinte="atteinte(5)" :actions="droits.actions" :envoi="envoi" @executer="executer" @envoyer="envoyerAction" />
+                        <EtapeFacture :form="form" :commande="commande" :modifiable="modifiable" :atteinte="atteinte(5)" :actions="droits.actions" :envoi="envoi" @executer="executer" @envoyer="envoyerAction">
+                            <template #pied>
+                                <Button v-if="enregistrable(5)" label="Enregistrer" icon="pi pi-save" severity="secondary" outlined size="small" :loading="enregistrement" @click="enregistrer()" />
+                            </template>
+                        </EtapeFacture>
                     </TabPanel>
                 </TabPanels>
             </Tabs>
@@ -404,7 +501,8 @@ onMounted(async () => {
         <ActionWorkflowDialog
             v-model:visible="dialogueAction"
             :action="actionEnCours"
-            :montant-ttc="commande?.montantTtc"
+            :montant-ttc="resteAReceptionner"
+            :date-facture="commande?.dateArriveeFacture?.slice(0, 10) ?? ''"
             :envoi="envoi !== null"
             @valider="envoyerAction(actionEnCours, $event)"
         />

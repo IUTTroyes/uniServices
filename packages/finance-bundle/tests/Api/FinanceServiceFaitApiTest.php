@@ -47,7 +47,7 @@ final class FinanceServiceFaitApiTest extends FinanceApiTestCase
         self::assertSame(422, $this->requete('POST', sprintf('/api/finance_bon_commandes/%d/transitions/constater_service_fait', $id), $demandeur, null, $fauxPdf)->getStatusCode(), 'pas un PDF');
         self::assertSame([], $this->receptions($id));
 
-        $reponse = $this->constater($id, $demandeur, ['typeReception' => 'PARTIELLE', 'detailsReceptionPartielle' => '3 écrans sur 5', 'prestationsConformes' => 'false'], 2);
+        $reponse = $this->constater($id, $demandeur, ['typeReception' => 'PARTIELLE', 'detailsReceptionPartielle' => '3 écrans sur 5', 'montantTtcConstate' => '60', 'prestationsConformes' => 'false'], 2);
         self::assertSame(200, $reponse->getStatusCode(), (string) $reponse->getContent());
         [$reception] = $this->receptions($id);
         $r = $this->em->find(FinanceReception::class, $reception);
@@ -80,7 +80,7 @@ final class FinanceServiceFaitApiTest extends FinanceApiTestCase
     public function testVisaParLeServiceFinancierAvecMigo(): void
     {
         [$id, $demandeur, $gestionnaire] = $this->commandeTransmise();
-        self::assertSame(200, $this->constater($id, $demandeur, ['typeReception' => 'PARTIELLE', 'detailsReceptionPartielle' => 'moitié'])->getStatusCode());
+        self::assertSame(200, $this->constater($id, $demandeur, ['typeReception' => 'PARTIELLE', 'detailsReceptionPartielle' => 'moitié', 'montantTtcConstate' => '60'])->getStatusCode());
         [$partielle] = $this->receptions($id);
 
         self::assertSame(403, $this->viser($partielle, $demandeur)->getStatusCode(), 'visa réservé au service financier');
@@ -111,7 +111,7 @@ final class FinanceServiceFaitApiTest extends FinanceApiTestCase
     public function testUneLivraisonRestantPartielleSeCertifieALaMain(): void
     {
         [$id, $demandeur, $gestionnaire] = $this->commandeTransmise();
-        self::assertSame(200, $this->constater($id, $demandeur, ['typeReception' => 'PARTIELLE', 'detailsReceptionPartielle' => 'le reste ne sera pas livré'])->getStatusCode());
+        self::assertSame(200, $this->constater($id, $demandeur, ['typeReception' => 'PARTIELLE', 'detailsReceptionPartielle' => 'le reste ne sera pas livré', 'montantTtcConstate' => '60'])->getStatusCode());
         $transition = sprintf('/api/finance_bon_commandes/%d/transitions/certifier_service_fait', $id);
         self::assertSame(403, $this->requete('POST', $transition, $gestionnaire, [])->getStatusCode(), 'pas avant le visa');
         self::assertSame(200, $this->viser($this->receptions($id)[0], $gestionnaire)->getStatusCode());

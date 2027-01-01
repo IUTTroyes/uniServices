@@ -1,5 +1,5 @@
 <script setup>
-import { etapeParId, formatDate, formatMontant, nomPersonne, dateSaisie, messageErreurApi } from '@/utils/finance';
+import { etapeParId, formatDate, formatMontant, nomPersonne, dateSaisie, messageErreurApi, aujourdhui, pasDansLeFutur } from '@/utils/finance';
 import { ref, computed, watch } from 'vue';
 import Tag from 'primevue/tag';
 import Message from 'primevue/message';
@@ -217,8 +217,8 @@ const etape = etapeParId(4);
                             </div>
                             <small v-if="erreurMigo[r.id]" class="text-red-600">{{ erreurMigo[r.id] }}</small>
                         </div>
-                        <ValidatedInput v-model="sifac[r.id].dateMigo103" :name="`migo103-${r.id}`" label="Date MIGO 103" type="native-date" :disabled="!gererReceptions" compact />
-                        <ValidatedInput v-model="sifac[r.id].dateMigo105" :name="`migo105-${r.id}`" label="Date MIGO 105" type="native-date" :disabled="!gererReceptions" compact />
+                        <ValidatedInput v-model="sifac[r.id].dateMigo103" :name="`migo103-${r.id}`" label="Date MIGO 103" type="native-date" :input-attrs="{ max: aujourdhui() }" :rules="[pasDansLeFutur]" :disabled="!gererReceptions" compact />
+                        <ValidatedInput v-model="sifac[r.id].dateMigo105" :name="`migo105-${r.id}`" label="Date MIGO 105" type="native-date" :input-attrs="{ max: aujourdhui() }" :rules="[pasDansLeFutur]" :disabled="!gererReceptions" compact />
                         <ValidatedInput v-model="sifac[r.id].blRattacheSifac" :name="`bl-${r.id}`" type="checkbox" label="Bon de livraison rattaché dans SIFAC" :disabled="!gererReceptions" compact class="self-end" />
                         <div v-if="gererReceptions" class="sm:col-span-3 flex flex-wrap justify-end gap-2">
                             <Button label="Enregistrer" icon="pi pi-save" size="small" severity="secondary" outlined :loading="receptionEnregistree === r.id" @click="enregistrer(r.id)" />

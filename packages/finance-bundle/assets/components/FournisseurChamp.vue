@@ -2,7 +2,7 @@
 import { ref } from 'vue';
 import Button from 'primevue/button';
 import { ValidatedInput, validationRules } from '@components';
-import { searchFinanceFournisseursService, createFinanceFournisseurService } from '@/service/financeService';
+import { searchFinanceFournisseursService, createFinanceFournisseurService, updateFinanceFournisseurService } from '@/service/financeService';
 
 /**
  * Fournisseur d'une demande : choix dans le référentiel (recherche) ; à défaut, le demandeur propose un nom en clair
@@ -29,6 +29,19 @@ async function rechercher(event) {
         suggestions.value = await searchFinanceFournisseursService(event.query);
     } catch {
         suggestions.value = [];
+    }
+}
+
+/** Fiche du référentiel sans n° SIFAC : le service financier le complète sans quitter la demande. */
+async function completerNumero() {
+    creation.value = true;
+    try {
+        fournisseur.value = await updateFinanceFournisseurService(fournisseur.value.id, { numeroFournisseur: numero.value.trim() });
+        numero.value = '';
+    } catch {
+        // Erreur affichée par apiCall.
+    } finally {
+        creation.value = false;
     }
 }
 
@@ -60,6 +73,20 @@ async function ajouterAuReferentiel() {
             compact
             @complete="rechercher"
         />
+        <p v-if="fournisseur?.id" class="text-sm">
+            <span class="font-semibold">N° fournisseur SIFAC :</span> {{ fournisseur.numeroFournisseur || 'non renseigné' }}
+        </p>
+        <div v-if="peutCreer && modifiable && fournisseur?.id && !fournisseur.numeroFournisseur" class="flex flex-wrap items-end gap-2">
+            <ValidatedInput
+                v-model="numero"
+                :name="`${idPrefixe}-numero-manquant`"
+                label="Compléter le n° SIFAC"
+                :rules="[validationRules.maxLength(50)]"
+                :input-attrs="{ maxlength: 50 }"
+                compact
+            />
+            <Button label="Enregistrer le n°" icon="pi pi-save" size="small" severity="secondary" outlined :disabled="!numero.trim()" :loading="creation" @click="completerNumero" />
+        </div>
         <ValidatedInput
             v-if="proposable || propose"
             v-model="propose"

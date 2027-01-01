@@ -232,8 +232,8 @@ final class MergePermissionsTest extends TestCase
         $access = new FinanceAccess($this->permissions, $this->createMock(DepartmentPermissionChecker::class), new FinanceVoter($this->permissions));
         $workflow = new \FinanceBundle\Workflow\FinanceWorkflow($access);
         self::assertTrue($workflow->peut($demandeur, $commande, \FinanceBundle\Enum\ActionWorkflowEnum::SOUMETTRE));
-        // Le document signé déposé par le demandeur peut porter la décision (avis favorable ou refus).
-        self::assertTrue($workflow->peutDecider($demandeur, $commande));
+        // La décision portée par le document signé est réservée au service financier.
+        self::assertFalse($workflow->peutDecider($demandeur, $commande));
         self::assertTrue($workflow->peutDecider($gestionnaire, $commande));
         $commande->setStatut(\FinanceBundle\Enum\StatutCommandeEnum::SOUMIS);
         self::assertFalse($workflow->peut($demandeur, $commande, \FinanceBundle\Enum\ActionWorkflowEnum::AVIS_FAVORABLE));
