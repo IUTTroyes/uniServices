@@ -184,7 +184,7 @@ const deleteObject = async (objectType, id) => {
       description="Gestion de la maquette pédagogique"
   />
   <ErrorState v-if="hasError"/>
-  <div v-else class="card h-full">
+  <div v-else class="card">
     <div class="card-header">
 
     </div>
