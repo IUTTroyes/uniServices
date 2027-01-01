@@ -8,6 +8,18 @@ const documentMenu = {
   icon: 'pi pi-fw pi-folder',
   items: [
     { label: 'Tous les documents', icon: 'pi pi-fw pi-file', to: '/documents' },
+    {
+      label: 'Catégories',
+      icon: 'pi pi-fw pi-folder-open',
+      to: '/documents/categories',
+      permission: 'isAdminDepartement'
+    },
+    {
+      label: 'Toutes les catégories',
+      icon: 'pi pi-fw pi-sitemap',
+      to: '/documents/categories/globales',
+      permission: 'isSuperAdmin'
+    },
   ],
   bottomItems: [
     {

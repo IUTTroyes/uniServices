@@ -34,7 +34,7 @@
         </button>
         <div v-else class="w-5"></div>
         
-        <span class="text-lg">{{ category.icon }}</span>
+        <CategorieIcone :icon="category.icon" :color="category.color" />
         <span class="flex-1 text-left">{{ category.name }}</span>
         
         <span class="text-xs bg-surface-100 dark:bg-surface-800 text-surface-600 dark:text-surface-300 px-2 py-1 rounded-full">
@@ -61,6 +61,7 @@
 <script setup lang="ts">
 import { ref } from 'vue';
 import type { Category } from '@types';
+import CategorieIcone from './CategorieIcone.vue';
 
 interface Props {
   category: Category;

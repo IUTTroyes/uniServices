@@ -1,6 +1,6 @@
 import api from '@helpers/axios';
 import apiCall from '@helpers/apiCall';
-import type { Category, Document } from '@types';
+import type { Category, Document, SortField, SortOrder } from '@types';
 
 const defaultHeaders = {
   'Accept': 'application/ld+json, application/json'
@@ -24,7 +24,7 @@ const elements = (reponse: any): any[] => reponse?.member ?? reponse?.data ?? []
 // ----------------------------------------------
 
 export const getDocumentCategoriesService = async (options?: { activePackages?: string[]; currentDepartmentId?: string }, showToast = false): Promise<Category[]> => {
-      const rawItems = elements(await appel('getDocumentCategoriesService', api.get, ['/api/document_categories', { headers: defaultHeaders }], 'Catégories récupérées', 'Impossible de charger les catégories', showToast));
+      const rawItems = elements(await appel('getDocumentCategoriesService', api.get, ['/api/document_categories', { params: { pagination: false }, headers: defaultHeaders }], 'Catégories récupérées', 'Impossible de charger les catégories', showToast));
 
       if (!Array.isArray(rawItems)) return [];
 
@@ -77,8 +77,8 @@ export const getDocumentCategoriesService = async (options?: { activePackages?: 
           id,
           name: item.libelle || item.name || 'Sans nom',
           parentId,
-          icon: item.icon || '📁',
-          color: item.color || 'bg-blue-500',
+          icon: item.icon || 'pi pi-folder',
+          color: item.color || '#3b82f6',
           packageKey,
           isSystem,
           departementId,
@@ -143,30 +143,35 @@ const versDocument = (item: any) => {
   };
 };
 
-export const getDocumentsService = async (params?: { categoryId?: string; isFavorite?: boolean; query?: string }, showToast = false): Promise<Document[]> => {
-      const rawItems = elements(await appel('getDocumentsService', api.get, ['/api/documents', { headers: defaultHeaders }], 'Documents récupérés', 'Impossible de charger les documents', showToast));
+export interface FiltresDocuments {
+  page: number;
+  itemsPerPage: number;
+  categorie?: string | null;
+  favori?: boolean;
+  q?: string;
+  tri: SortField;
+  ordre: SortOrder;
+}
 
-      if (!Array.isArray(rawItems)) return [];
+const CHAMPS_TRI: Record<SortField, string> = { title: 'titre', lastModified: 'updatedAt', size: 'fileSize', type: 'type' };
 
-      let docs: Document[] = rawItems.map(versDocument);
+/** Une page de documents ; filtres et tri sont appliqués par le serveur. */
+export const getDocumentsService = async (filtres: FiltresDocuments, showToast = false): Promise<{ documents: Document[]; total: number }> => {
+  const params = {
+    page: filtres.page,
+    itemsPerPage: filtres.itemsPerPage,
+    ...(filtres.categorie ? { categorie: filtres.categorie } : {}),
+    ...(filtres.favori ? { favori: true } : {}),
+    ...(filtres.q ? { q: filtres.q } : {}),
+    [`order[${CHAMPS_TRI[filtres.tri]}]`]: filtres.ordre
+  };
+  const reponse = await appel('getDocumentsService', api.get, ['/api/documents', { params, headers: defaultHeaders }], 'Documents récupérés', 'Impossible de charger les documents', showToast);
 
-      if (params?.categoryId) {
-        docs = docs.filter(d => d.categoryId === params.categoryId);
-      }
-      if (params?.isFavorite) {
-        docs = docs.filter(d => d.isFavorite);
-      }
-      if (params?.query) {
-        const q = params.query.toLowerCase();
-        docs = docs.filter(d =>
-          d.title.toLowerCase().includes(q) ||
-          d.description?.toLowerCase().includes(q) ||
-          d.author.toLowerCase().includes(q) ||
-          d.tags.some(t => t.toLowerCase().includes(q))
-        );
-      }
-      return docs;
+  return { documents: elements(reponse).map(versDocument), total: reponse?.totalItems ?? 0 };
 };
+
+export const getCompteursDocumentsService = async (showToast = false): Promise<{ total: number; favoris: number; categories: Record<string, number> }> =>
+  appel('getCompteursDocumentsService', api.get, ['/api/documents/compteurs', { headers: defaultHeaders }], 'Compteurs récupérés', 'Impossible de compter les documents', showToast);
 
 export const getDocumentService = async (documentId: string, showToast = false): Promise<Document> =>
   versDocument(await appel('getDocumentService', api.get, [`/api/documents/${documentId}`, { headers: defaultHeaders }], 'Document récupéré', 'Document introuvable', showToast));
@@ -265,31 +270,11 @@ export const deleteDocumentService = async (documentId: string, showToast = true
     await appel('deleteDocumentService', api.delete, [`/api/documents/${documentId}`, { headers: defaultHeaders }], 'Document supprimé', 'Impossible de supprimer le document', showToast);
 };
 
-/** Recalcule le nombre de documents de chaque catégorie (sous-catégories comprises). */
-export const updateCategoryCounts = (categories: Category[], documents: Document[]): void => {
-    const computeCount = (cat: Category): number => {
-      const categoryIds = new Set<string>([cat.id]);
-      const collectSubIds = (subs?: Category[]) => {
-        if (!subs) return;
-        for (const sub of subs) {
-          categoryIds.add(sub.id);
-          collectSubIds(sub.children);
-        }
-      };
-      collectSubIds(cat.children);
-
-      const total = documents.filter(d => categoryIds.has(d.categoryId)).length;
-      cat.documentCount = total;
-
-      if (cat.children) {
-        for (const child of cat.children) {
-          computeCount(child);
-        }
-      }
-      return total;
-    };
-
-    for (const category of categories) {
-      computeCount(category);
-    }
+/** Reporte sur chaque catégorie le nombre de documents visibles, sous-catégories comprises. */
+export const updateCategoryCounts = (categories: Category[], comptes: Record<string, number>): void => {
+  const compter = (categorie: Category): number => {
+    categorie.documentCount = (categorie.children ?? []).reduce((total, enfant) => total + compter(enfant), comptes[categorie.id] ?? 0);
+    return categorie.documentCount;
+  };
+  categories.forEach(compter);
 };

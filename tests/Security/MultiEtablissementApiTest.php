@@ -193,6 +193,32 @@ final class MultiEtablissementApiTest extends TestCase
         $this->get('/api/document_categories/'.$partage->getId(), $this->a->getId(), 200);
     }
 
+    public function testListeDesDocumentsFiltreePagineeEtComptee(): void
+    {
+        $parent = (new DocumentCategory())->setLibelle('Parent')->setEtablissement($this->a);
+        $enfant = (new DocumentCategory())->setLibelle('Enfant')->setEtablissement($this->a)->setParent($parent);
+        $this->em->persist($parent);
+        $this->em->persist($enfant);
+        foreach ([['Alpha', $parent, false, $this->a], ['Bravo', $enfant, true, $this->a], ['Charlie', null, false, $this->a], ['Ailleurs', null, true, $this->b]] as [$titre, $categorie, $favori, $etablissement]) {
+            $this->em->persist((new \DocumentBundle\Entity\Document())->setTitre($titre)->setCategory($categorie)->setIsFavorite($favori)
+                ->setEtablissement($etablissement)->setTags($titre === 'Charlie' ? ['Budget'] : []));
+        }
+        $this->em->flush();
+
+        $titres = fn (string $requete): array => array_column($this->get('/api/documents?'.$requete, $this->a->getId(), 200)['member'], 'titre');
+        self::assertSame(['Alpha', 'Bravo'], $titres('categorie='.$parent->getId().'&order[titre]=asc'));
+        self::assertSame(['Bravo'], $titres('favori=true'));
+        self::assertSame(['Charlie'], $titres('q=budget'));
+        self::assertSame(['Bravo'], $titres('itemsPerPage=1&page=2&order[titre]=asc'));
+        self::assertSame(3, $this->get('/api/documents?itemsPerPage=1', $this->a->getId(), 200)['totalItems']);
+
+        $compteurs = $this->get('/api/documents/compteurs', $this->a->getId(), 200);
+        self::assertSame(3, $compteurs['total']);
+        self::assertSame(1, $compteurs['favoris']);
+        self::assertSame(1, $compteurs['categories'][$parent->getId()]);
+        self::assertSame(1, $compteurs['categories'][$enfant->getId()]);
+    }
+
     public function testEvenementPersonnelVisibleHorsStructure(): void
     {
         $evenement = (new EdtEvent())->setPersonnel($this->user)->setTypeEvenement(TypeEvenementEdt::Personnel);

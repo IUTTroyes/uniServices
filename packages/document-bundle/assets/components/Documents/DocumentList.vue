@@ -7,7 +7,7 @@
           {{ title }}
         </h2>
         <p class="text-sm text-muted-color mt-1">
-          {{ paginatedDocuments.length }} documents
+          {{ paginationInfo.totalItems }} documents
           <span v-if="paginationInfo.totalItems > paginationInfo.itemsPerPage">
             ({{ paginationInfo.totalItems }} au total)
           </span>
@@ -31,10 +31,10 @@
     </div>
 
     <!-- Documents -->
-    <div v-if="paginatedDocuments.length > 0">
+    <div v-if="documents.length > 0">
       <div class="space-y-2">
         <DocumentListItem
-          v-for="document in paginatedDocuments"
+          v-for="document in documents"
           :key="document.id"
           :document="document"
           @selectDocument="$emit('selectDocument', $event)"
@@ -64,7 +64,6 @@
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue';
 import DocumentListItem from './DocumentListItem.vue';
 import SortDropdown from './SortDropdown.vue';
 import Pagination from './Pagination.vue';
@@ -82,7 +81,7 @@ interface Props {
   emptyMessage?: string;
 }
 
-const props = defineProps<Props>();
+defineProps<Props>();
 
 defineEmits<{
   selectDocument: [document: Document];
@@ -94,9 +93,5 @@ defineEmits<{
   changeView: [mode: ViewMode];
 }>();
 
-const paginatedDocuments = computed(() => {
-  const start = (props.paginationInfo.currentPage - 1) * props.paginationInfo.itemsPerPage;
-  const end = start + props.paginationInfo.itemsPerPage;
-  return props.documents.slice(start, end);
-});
+
 </script>

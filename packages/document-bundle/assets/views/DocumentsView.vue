@@ -39,7 +39,7 @@
       <div v-else class="flex-1 min-w-0">
         <DocumentGrid
             v-if="viewMode === 'grid'"
-            :documents="filteredDocuments"
+            :documents="documentsList"
             :title="getTitle()"
             :sort-field="sortField"
             :sort-order="sortOrder"
@@ -57,7 +57,7 @@
 
         <DocumentList
             v-else
-            :documents="filteredDocuments"
+            :documents="documentsList"
             :title="getTitle()"
             :sort-field="sortField"
             :sort-order="sortOrder"
@@ -115,6 +115,7 @@ import {
   getFichierDocumentService,
   deleteDocumentService,
   updateCategoryCounts,
+  getCompteursDocumentsService,
 } from '@/service/documentService';
 import { HeaderComponent, CardSkeleton, ErrorState, ListSkeleton } from '@components';
 import { useSecurity } from '@stores';
@@ -150,9 +151,11 @@ const currentPage = ref(1);
 const itemsPerPage = ref(20);
 const viewMode = ref<ViewMode>('grid');
 
+const totalItems = ref(0);
+const totalDocuments = ref(0);
+const favoriteCount = ref(0);
+
 // Computed
-const totalDocuments = computed(() => documentsList.value.length);
-const favoriteCount = computed(() => documentsList.value.filter(d => d.isFavorite).length);
 
 const selectedDocumentCategoryName = computed(() => {
   if (!selectedDocument.value?.categoryId) return undefined;
@@ -169,126 +172,85 @@ const selectedDocumentCategoryName = computed(() => {
   return findCat(categories.value)?.name;
 });
 
-const currentDocuments = computed(() => {
-  if (showFavorites.value) {
-    return documentsList.value.filter(d => d.isFavorite);
-  }
-
-  if (selectedCategory.value) {
-    // Collect all subcategory IDs including selectedCategory
-    const categoryIds = new Set<string>([selectedCategory.value]);
-    const collectChildIds = (cats: Category[]) => {
-      for (const c of cats) {
-        if (categoryIds.has(c.id)) {
-          if (c.children) {
-            c.children.forEach(child => {
-              categoryIds.add(child.id);
-              if (child.children) collectChildIds([child]);
-            });
-          }
-        } else if (c.children) {
-          collectChildIds(c.children);
-        }
-      }
-    };
-    collectChildIds(categories.value);
-    return documentsList.value.filter(d => categoryIds.has(d.categoryId));
-  }
-
-  return documentsList.value;
-});
-
-const searchedDocuments = computed(() => {
-  if (!searchQuery.value) {
-    return currentDocuments.value;
-  }
-
-  const q = searchQuery.value.toLowerCase();
-  return currentDocuments.value.filter(doc =>
-    doc.title.toLowerCase().includes(q) ||
-    doc.description?.toLowerCase().includes(q) ||
-    doc.author.toLowerCase().includes(q) ||
-    doc.tags.some(t => t.toLowerCase().includes(q))
-  );
-});
-
-const sortedDocuments = computed(() => {
-  const docs = [...searchedDocuments.value];
-
-  docs.sort((a, b) => {
-    let aValue: any;
-    let bValue: any;
-
-    switch (sortField.value) {
-      case 'title':
-        aValue = a.title.toLowerCase();
-        bValue = b.title.toLowerCase();
-        break;
-      case 'lastModified':
-        aValue = a.lastModified instanceof Date ? a.lastModified.getTime() : new Date(a.lastModified).getTime();
-        bValue = b.lastModified instanceof Date ? b.lastModified.getTime() : new Date(b.lastModified).getTime();
-        break;
-      case 'size':
-        aValue = a.size;
-        bValue = b.size;
-        break;
-      case 'type':
-        aValue = a.type;
-        bValue = b.type;
-        break;
-      default:
-        return 0;
-    }
-
-    if (sortOrder.value === 'asc') {
-      return aValue < bValue ? -1 : aValue > bValue ? 1 : 0;
-    } else {
-      return aValue > bValue ? -1 : aValue < bValue ? 1 : 0;
-    }
-  });
-
-  return docs;
-});
-
-const filteredDocuments = computed(() => sortedDocuments.value);
-
-const paginationInfo = computed((): PaginationInfo => {
-  const totalItems = filteredDocuments.value.length;
-  const totalPages = Math.ceil(totalItems / itemsPerPage.value);
-
-  return {
-    currentPage: currentPage.value,
-    totalPages,
-    totalItems,
-    itemsPerPage: itemsPerPage.value
-  };
-});
+const paginationInfo = computed((): PaginationInfo => ({
+  currentPage: currentPage.value,
+  totalPages: Math.ceil(totalItems.value / itemsPerPage.value),
+  totalItems: totalItems.value,
+  itemsPerPage: itemsPerPage.value
+}));
 
 // Methods
 const hasError = ref(false);
 
-const loadData = async () => {
+// Seule la réponse à la dernière demande est affichée.
+let demande = 0;
+
+const loadDocuments = async () => {
+  const numero = ++demande;
   loading.value = true;
   hasError.value = false;
+  try {
+    const { documents, total } = await getDocumentsService({
+      page: currentPage.value,
+      itemsPerPage: itemsPerPage.value,
+      categorie: selectedCategory.value,
+      favori: showFavorites.value,
+      q: searchQuery.value.trim(),
+      tri: sortField.value,
+      ordre: sortOrder.value
+    });
+    if (numero !== demande) return;
+    // Dernier élément de la page supprimé ou retiré des favoris : revenir à la page précédente.
+    if (documents.length === 0 && currentPage.value > 1) {
+      currentPage.value -= 1;
+      return;
+    }
+    documentsList.value = documents;
+    totalItems.value = total;
+  } catch (e) {
+    console.error('Error loading documents:', e);
+    if (numero === demande) hasError.value = true;
+  } finally {
+    if (numero === demande) loading.value = false;
+  }
+};
+
+const loadCounts = async () => {
+  try {
+    const compteurs = await getCompteursDocumentsService();
+    totalDocuments.value = compteurs.total;
+    favoriteCount.value = compteurs.favoris;
+    updateCategoryCounts(categories.value, compteurs.categories);
+  } catch (e) {
+    console.error('Error loading document counts:', e);
+  }
+};
+
+const loadCategories = async () => {
   try {
     const security = useSecurity();
     const activePackages = security.activePackages || [];
     const currentDepartmentId = security.currentDepartment?.id ? String(security.currentDepartment.id) : undefined;
-
-    const [fetchedCategories, fetchedDocs] = await Promise.all([
-      getDocumentCategoriesService({ activePackages, currentDepartmentId }),
-      getDocumentsService()
-    ]);
-    categories.value = fetchedCategories;
-    documentsList.value = fetchedDocs;
-    updateCategoryCounts(categories.value, documentsList.value);
+    categories.value = await getDocumentCategoriesService({ activePackages, currentDepartmentId });
+    await loadCounts();
   } catch (e) {
-    console.error('Error loading documents:', e);
+    console.error('Error loading document categories:', e);
     hasError.value = true;
-  } finally {
-    loading.value = false;
   }
 };
+
+const refresh = () => Promise.all([loadDocuments(), loadCounts()]);
+
+watch([currentPage, selectedCategory, showFavorites, sortField, sortOrder], loadDocuments);
+
+let minuterie: ReturnType<typeof setTimeout>;
+watch(searchQuery, () => {
+  clearTimeout(minuterie);
+  minuterie = setTimeout(() => {
+    if (currentPage.value === 1) loadDocuments();
+    else currentPage.value = 1;
+  }, 300);
+});
 
 const openDetailDrawer = (doc: Document) => {
   selectedDocument.value = doc;
@@ -309,7 +271,6 @@ const selectFavorites = () => {
 
 const handleSearch = (query: string) => {
   searchQuery.value = query;
-  currentPage.value = 1;
 };
 
 const handleSort = ({ field, order }: { field: SortField; order: SortOrder }) => {
@@ -332,6 +293,7 @@ const toggleFavorite = async (documentId: string) => {
     try {
       const newStatus = await toggleFavoriteDocumentService(documentId, doc.isFavorite);
       doc.isFavorite = newStatus;
+      await (showFavorites.value ? refresh() : loadCounts());
       toast.add({
         severity: 'info',
         summary: 'Favoris',
@@ -366,8 +328,7 @@ const handleDownloadDocument = async (doc: Document) => {
 const deleteDocument = async (doc: Document) => {
   try {
     await deleteDocumentService(doc.id);
-    documentsList.value = documentsList.value.filter(d => d.id !== doc.id);
-    updateCategoryCounts(categories.value, documentsList.value);
+    await refresh();
     if (selectedDocument.value?.id === doc.id) {
       showDetailDrawer.value = false;
       selectedDocument.value = null;
@@ -381,12 +342,11 @@ const handleCreateDocument = async (docData: { titre: string; description?: stri
   try {
     const security = useSecurity();
     const currentDepartmentId = security.currentDepartment?.id ? String(security.currentDepartment.id) : undefined;
-    const created = await createDocumentService({
+    await createDocumentService({
       ...docData,
       departementId: currentDepartmentId
     });
-    documentsList.value.unshift(created);
-    updateCategoryCounts(categories.value, documentsList.value);
+    await refresh();
   } catch {
     // Erreur affichée par apiCall.
   }
@@ -444,6 +404,7 @@ watch(() => route.query.document, async (id) => {
 
 // Lifecycle
 onMounted(() => {
-  loadData();
+  loadDocuments();
+  loadCategories();
 });
 </script>

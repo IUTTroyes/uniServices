@@ -57,11 +57,11 @@ class DocumentCategory implements TimestampableInterface
 
     #[ORM\Column(length: 50, nullable: true)]
     #[Groups(['document_category:read', 'document_category:write', 'document:read'])]
-    private ?string $icon = '📁';
+    private ?string $icon = 'pi pi-folder';
 
     #[ORM\Column(length: 50, nullable: true)]
     #[Groups(['document_category:read', 'document_category:write', 'document:read'])]
-    private ?string $color = 'bg-blue-500';
+    private ?string $color = '#3b82f6';
 
     #[ORM\ManyToOne(targetEntity: self::class, inversedBy: 'children')]
     #[ORM\JoinColumn(onDelete: 'SET NULL')]

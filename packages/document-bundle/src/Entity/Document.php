@@ -3,14 +3,18 @@
 namespace DocumentBundle\Entity;
 
 use App\Entity\Traits\OldIdTrait;
+use ApiPlatform\Doctrine\Orm\Filter\OrderFilter;
+use ApiPlatform\Metadata\ApiFilter;
 use ApiPlatform\Metadata\ApiResource;
 use ApiPlatform\Metadata\Delete;
 use ApiPlatform\Metadata\Get;
 use ApiPlatform\Metadata\GetCollection;
 use ApiPlatform\Metadata\Patch;
 use ApiPlatform\Metadata\Post;
+use ApiPlatform\Metadata\QueryParameter;
 use App\Entity\Contracts\TimestampableInterface;
 use App\Entity\Structure\StructureDepartement;
+use DocumentBundle\Filter\DocumentListeFilter;
 use DocumentBundle\Repository\DocumentRepository;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
@@ -20,7 +24,15 @@ use Symfony\Component\Serializer\Attribute\Groups;
 #[ApiResource(
     operations: [
         new Get(security: "is_granted('CAN_VIEW_DOCUMENT', object)", normalizationContext: ['groups' => ['document:read']]),
-        new GetCollection(normalizationContext: ['groups' => ['document:read']]),
+        new GetCollection(
+            normalizationContext: ['groups' => ['document:read']],
+            order: ['updatedAt' => 'DESC', 'id' => 'DESC'],
+            parameters: [
+                'q' => new QueryParameter(filter: DocumentListeFilter::class),
+                'categorie' => new QueryParameter(filter: DocumentListeFilter::class),
+                'favori' => new QueryParameter(filter: DocumentListeFilter::class),
+            ],
+        ),
         new Post(
             processor: \DocumentBundle\State\DocumentProcessor::class,
             denormalizationContext: ['groups' => ['document:write']],
@@ -39,6 +51,7 @@ use Symfony\Component\Serializer\Attribute\Groups;
     normalizationContext: ['groups' => ['document:read']],
     denormalizationContext: ['groups' => ['document:write']]
 )]
+#[ApiFilter(OrderFilter::class, properties: ['titre', 'updatedAt', 'fileSize', 'type'])]
 class Document implements TimestampableInterface
 {
     use OldIdTrait;

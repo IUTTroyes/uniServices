@@ -29,8 +29,22 @@ final readonly class DocumentProcessor implements ProcessorInterface
         if ($parent !== null && ((!$parent->isPartageInstance() && $parent->getEtablissement() !== $e) || ($data->isPartageInstance() && !$parent->isPartageInstance()))) {
             throw new BadRequestHttpException('Le périmètre de la catégorie ne permet pas ce rattachement.');
         }
+        if ($data instanceof DocumentCategory && $parent !== null) $this->controlerHierarchie($data, $parent);
         $this->em->persist($data);
         $this->em->flush();
         return $data;
+    }
+
+    /** Une boucle ferait tourner sans fin le comptage récursif des documents. */
+    private function controlerHierarchie(DocumentCategory $categorie, DocumentCategory $parent): void
+    {
+        if ($parent->getDepartement() !== null && $parent->getDepartement() !== $categorie->getDepartement()) {
+            throw new BadRequestHttpException('La catégorie parente appartient à un autre département.');
+        }
+        $vues = [];
+        for ($ancetre = $parent; $ancetre !== null && !in_array($ancetre, $vues, true); $ancetre = $ancetre->getParent()) {
+            if ($ancetre === $categorie) throw new BadRequestHttpException('Une catégorie ne peut pas être placée sous elle-même.');
+            $vues[] = $ancetre;
+        }
     }
 }
