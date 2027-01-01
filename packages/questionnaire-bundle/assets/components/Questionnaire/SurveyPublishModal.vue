@@ -16,7 +16,6 @@ import {
   BuildingOfficeIcon,
   ArrowUpTrayIcon
 } from '@heroicons/vue/24/outline';
-import * as XLSX from 'xlsx';
 import type { Survey, Section } from '@types';
 import { useSurveyStore } from '@/stores/survey';
 import { useResponseStore } from '@/stores/responses';
@@ -29,6 +28,7 @@ import {
 import { getDepartementSemestresService } from '@requests';
 import { DialogHeader, FormField, FormSection, ToggleCard } from '../Form';
 import { calculateEstimatedTime, formatEstimatedTime } from '@/utils/survey';
+import { ACCEPT_DESTINATAIRES, FORMATS_DESTINATAIRES, lireAdressesFichier } from '@/utils/lireAdressesFichier.js';
 
 interface Props {
   survey: Survey | null;
@@ -190,8 +190,6 @@ const isConfirmed = ref(false);
 const hasImported = ref(false);
 const importMessage = ref<{ type: 'success' | 'error'; text: string } | null>(null);
 
-const EMAIL_REGEX = /[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/g;
-
 async function handleFileUpload(event: Event) {
   const input = event.target as HTMLInputElement;
   const file = input.files?.[0];
@@ -200,30 +198,7 @@ async function handleFileUpload(event: Event) {
   importMessage.value = null;
 
   try {
-    const data = await file.arrayBuffer();
-    const workbook = XLSX.read(data, { type: 'array' });
-
-    const foundEmails = new Set<string>();
-
-    for (const sheetName of workbook.SheetNames) {
-      const sheet = workbook.Sheets[sheetName];
-      if (!sheet) continue;
-
-      const rows: any[] = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: '' });
-      for (const row of rows) {
-        if (Array.isArray(row)) {
-          for (const cell of row) {
-            if (cell !== null && cell !== undefined) {
-              const str = String(cell).trim();
-              const matches = str.match(EMAIL_REGEX);
-              if (matches) {
-                matches.forEach(email => foundEmails.add(email.toLowerCase().trim()));
-              }
-            }
-          }
-        }
-      }
-    }
+    const foundEmails = new Set(await lireAdressesFichier(file));
 
     if (foundEmails.size === 0) {
       importMessage.value = {
@@ -263,11 +238,7 @@ async function handleFileUpload(event: Event) {
       text: `${foundEmails.size} adresse(s) email détectée(s) dans "${file.name}" (${addedCount} nouvelle(s) ajoutée(s)).`
     };
   } catch (error) {
-    console.error('Erreur lors de la lecture du fichier:', error);
-    importMessage.value = {
-      type: 'error',
-      text: `Erreur lors de la lecture du fichier "${file.name}". Assurez-vous qu'il s'agit d'un fichier CSV ou Excel valide.`
-    };
+    importMessage.value = { type: 'error', text: error.message };
   } finally {
     input.value = '';
   }
@@ -639,7 +610,7 @@ onMounted(async () => {
                 <!-- Exception ValidatedInput : champ fichier caché, déclenché par un bouton. -->
                 <input
                   type="file"
-                  accept=".csv,.xlsx,.xls,.tsv,.txt"
+                  :accept="ACCEPT_DESTINATAIRES"
                   class="hidden"
                   @change="handleFileUpload"
                 />
@@ -647,12 +618,14 @@ onMounted(async () => {
             </div>
           </div>
 
+          <p class="text-sm text-slate-600 dark:text-slate-400">{{ FORMATS_DESTINATAIRES }}</p>
+
           <ValidatedInput
             v-model="rawEmails"
             name="publish-emails"
             type="textarea"
             :rows="5"
-            placeholder="invite1@example.com&#10;invite2@example.com&#10;ou importez un fichier CSV / Excel..."
+            placeholder="invite1@example.com&#10;invite2@example.com&#10;ou importez un fichier XLSX ou CSV..."
           />
 
           <!-- Success/Error banner for import -->
