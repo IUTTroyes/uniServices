@@ -180,8 +180,8 @@ class PostVoter extends Voter
     }
 
     /**
-     * Données sensibles : l'étudiant lui-même, la scolarité et l'administration de l'intranet d'un département
-     * où il a été inscrit (décision du 16/12/2026).
+     * Données sensibles : l'étudiant lui-même, la scolarité, l'administration de l'intranet et la direction des études
+     * d'un département où il a été inscrit, et le responsable de parcours d'un de ses diplômes (décision du 01/01/2027).
      */
     private function canViewEtudiantSensible(mixed $subject, Personnel|Etudiant $user): bool
     {
@@ -191,11 +191,17 @@ class PostVoter extends Voter
         if ($user instanceof Etudiant) {
             return $user === $subject;
         }
+        $roles = [...CorePermissionProvider::ROLES_ADMINISTRATION_INTRANET, 'ROLE_SCOLARITE', 'ROLE_DIRECTEUR_ETUDES', 'ROLE_RESP_PARCOURS'];
         foreach ($subject->getScolarites() as $scolarite) {
-            if ($this->effectivePermissionService->hasAnyPermissionInDepartment(
-                $user, [...CorePermissionProvider::ROLES_ADMINISTRATION_INTRANET, 'ROLE_SCOLARITE'], $scolarite->getDepartement(),
-            )) {
+            $departement = $scolarite->getDepartement();
+            if ($this->effectivePermissionService->hasAnyPermissionInDepartment($user, $roles, $departement)) {
                 return true;
+            }
+            // Le rôle de responsable de parcours n'existe que rapporté au diplôme du semestre.
+            foreach ($scolarite->getScolariteSemestre() as $inscription) {
+                if ($this->effectivePermissionService->hasAnyPermissionInDepartment($user, $roles, $departement, $inscription->getSemestre())) {
+                    return true;
+                }
             }
         }
 
