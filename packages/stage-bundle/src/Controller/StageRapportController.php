@@ -24,7 +24,8 @@ use Symfony\Component\Routing\Attribute\Route;
  * Rapport de stage :
  *  - dépôt / remplacement : l'étudiant (ou le service des stages), une fois la demande validée ;
  *  - téléchargement : toute personne qui peut voir le dossier (étudiant, tuteur, responsables) ;
- *  - retrait : l'étudiant tant que le stage n'est pas noté, ou le service des stages.
+ *  - retrait : l'étudiant tant que le stage n'est pas noté, ou le service des stages ;
+ *  - passé la date limite de rendu, l'étudiant ne dépose ni ne retire plus rien.
  */
 #[Route('/api/stage_etudiants/{id}/rapport', requirements: ['id' => '\d+'])]
 #[\App\AnneeUniversitaire\ContexteAnnuel('ressource', 'Opération rattachée à une ressource identifiée et contrôlée par le métier.')]
@@ -56,6 +57,10 @@ class StageRapportController extends AbstractController
         }
         if (!\in_array($stage->getEtatStage(), self::ETATS_DEPOT, true)) {
             return $this->json(['error' => 'Le rapport peut être déposé une fois la demande de convention validée.'], Response::HTTP_CONFLICT);
+        }
+
+        if (!$this->access->peutGerer($user, $stage) && $this->echeancePassee($stage)) {
+            return $this->json(['error' => 'La date limite de rendu du rapport est passée.'], Response::HTTP_CONFLICT);
         }
 
         $fichier = $request->files->get('file');
@@ -122,12 +127,23 @@ class StageRapportController extends AbstractController
             return $this->json(['error' => 'Le stage est noté : le rapport ne peut plus être retiré.'], Response::HTTP_CONFLICT);
         }
 
+        if (!$gestion && $this->echeancePassee($stage)) {
+            return $this->json(['error' => 'La date limite de rendu du rapport est passée.'], Response::HTTP_CONFLICT);
+        }
+
         $ancien = $stage->getReportPath();
         $stage->deposerRapport(null, null);
         $this->em->flush();
         $this->storage->supprimer($ancien);
 
         return $this->json($this->etat($stage));
+    }
+
+    private function echeancePassee(StageEtudiant $stage): bool
+    {
+        $limite = $stage->getRapportDateLimite();
+
+        return $limite !== null && new \DateTime('today') > $limite; // le jour limite reste ouvert
     }
 
     private function stage(int $id): StageEtudiant

@@ -56,7 +56,8 @@ import {
   Cog6ToothIcon,
 } from '@heroicons/vue/24/outline';
 
-import { HeaderComponent, ActionButtonVertical, Kpi, SimpleSkeleton, Card, EmptyState, ErrorState, DepartementSelect } from '@components';
+import { HeaderComponent, ActionButtonVertical, Kpi, SimpleSkeleton, Card, EmptyState, ErrorState, DepartementSelect, PermissionGuard } from '@components';
+import AlerteResponsablesSansRole from '../../components/AlerteResponsablesSansRole.vue';
 
 const toast = useToast();
 const route = useRoute();
@@ -1005,6 +1006,10 @@ const confirmDeletePeriod = async (p) => {
     <div v-else>
       <!-- TABLEAU DE BORD GÉNÉRAL (viewMode === 'dashboard') -->
       <div v-if="viewMode === 'dashboard'" class="space-y-6 animate-fade-in">
+        <PermissionGuard permission="isSuperAdmin">
+          <AlerteResponsablesSansRole />
+        </PermissionGuard>
+
         <!-- Département affiché (sélecteur si l'utilisateur gère plusieurs départements, ou super administrateur) -->
         <div v-if="departementOptions.length > 1"
           class="bg-white dark:bg-slate-800 p-4 border border-slate-100 dark:border-slate-700/60 rounded-3xl shadow-sm flex flex-wrap items-center gap-3">

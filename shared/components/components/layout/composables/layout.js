@@ -39,19 +39,22 @@ export function useLayout() {
         layoutConfig.menuMode = mode;
     };
 
-    const toggleDarkMode = () => {
-        if (!document.startViewTransition) {
-            executeDarkModeToggle();
+    // animer : uniquement pour un choix de la personne, pas à l'application des réglages mémorisés.
+    const setDarkMode = (sombre, animer = false) => {
+        const appliquer = () => {
+            layoutConfig.darkTheme = sombre;
+            document.documentElement.classList.toggle('app-dark', sombre);
+        };
+
+        if (!animer || sombre === layoutConfig.darkTheme || !document.startViewTransition || document.visibilityState !== 'visible'
+            || document.documentElement.classList.contains('a11y-animations')) {
+            appliquer();
 
             return;
         }
 
-        document.startViewTransition(() => executeDarkModeToggle(event));
-    };
-
-    const executeDarkModeToggle = () => {
-        layoutConfig.darkTheme = !layoutConfig.darkTheme;
-        document.documentElement.classList.toggle('app-dark');
+        // Une transition interrompue rejette ses promesses ; le thème est tout de même appliqué.
+        document.startViewTransition(appliquer).ready.catch(() => {});
     };
 
     const onMenuToggle = () => {
@@ -80,5 +83,5 @@ export function useLayout() {
 
     const getSurface = computed(() => layoutConfig.surface);
 
-    return { layoutConfig: readonly(layoutConfig), layoutState: readonly(layoutState), onMenuToggle, isSidebarActive, isDarkTheme, getPrimary, getSurface, setActiveMenuItem, toggleDarkMode, setPrimary, setSurface, setPreset, resetMenu, setMenuMode };
+    return { layoutConfig: readonly(layoutConfig), layoutState: readonly(layoutState), onMenuToggle, isSidebarActive, isDarkTheme, getPrimary, getSurface, setActiveMenuItem, setDarkMode, setPrimary, setSurface, setPreset, resetMenu, setMenuMode };
 }

@@ -27,7 +27,7 @@ use Symfony\Component\Serializer\Attribute\Groups;
 #[ORM\Entity(repositoryClass: ScolEnseignementRepository::class)]
 #[ApiResource(
     operations: [
-        new Get(normalizationContext: ['groups' => ['enseignement:detail', 'enseignement_ue:read']]),
+        new Get(normalizationContext: ['groups' => ['enseignement:detail', 'enseignement_ue:read', 'enseignement:fiche']]),
         new GetCollection(normalizationContext: ['groups' => ['enseignement:detail']]),
         new GetCollection(
             normalizationContext: ['groups' => ['enseignement:dashboard']],
@@ -624,6 +624,23 @@ class ScolEnseignement
             return $enseignementUe->getUe()->getSemestre()->getDiplome();
         }
         return null;
+    }
+
+    /** @return list<string> semestres où l'enseignement figure, pour sa fiche (pas pour les collections) */
+    #[Groups(['enseignement:fiche'])]
+    public function getSemestresLibelles(): array
+    {
+        $libelles = [];
+        foreach ($this->enseignementUes as $lien) {
+            $libelle = $lien->getUe()?->getSemestre()?->getLibelle();
+            if ($libelle !== null) {
+                $libelles[$libelle] = true;
+            }
+        }
+        $libelles = array_map(strval(...), array_keys($libelles));
+        natsort($libelles);
+
+        return array_values($libelles);
     }
 
     #[Groups(['enseignement:dashboard'])]

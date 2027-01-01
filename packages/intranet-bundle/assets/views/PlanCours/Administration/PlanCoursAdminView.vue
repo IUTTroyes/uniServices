@@ -296,7 +296,7 @@ const getBadgeSeverity = (etat) => {
           <div class="w-full sm:w-72">
             <IconField>
               <InputIcon class="pi pi-search" />
-              <InputText v-model="searchQuery" placeholder="Filtrer les enseignements..." class="w-full" />
+              <InputText v-model="searchQuery" aria-label="Filtrer les enseignements" placeholder="Filtrer les enseignements..." class="w-full" />
             </IconField>
           </div>
         </div>

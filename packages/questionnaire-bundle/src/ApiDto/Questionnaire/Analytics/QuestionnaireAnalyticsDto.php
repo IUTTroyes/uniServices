@@ -49,6 +49,9 @@ final class QuestionnaireAnalyticsDto
         /** Faux si le seuil n'est pas atteint : le détail des réponses (sections) est alors masqué. */
         #[Groups(['questionnaire:read'])]
         public bool $seuilAtteint = true,
+        /** Questionnaire anonyme encore ouvert : le détail n'est donné qu'après la clôture. */
+        #[Groups(['questionnaire:read'])]
+        public bool $attenteCloture = false,
         #[Groups(['questionnaire:read'])]
         public string $title = '',
         #[Groups(['questionnaire:read'])]
@@ -63,6 +66,9 @@ final class QuestionnaireAnalyticsDto
         /** Réponses purgées : statistiques issues de l'archive (figées à la date de purge). */
         #[Groups(['questionnaire:read'])]
         public ?string $archiveLe = null,
+        /** Résultats non publiés : le détail est réservé au référent qualité. */
+        #[Groups(['questionnaire:read'])]
+        public bool $attentePublication = false,
     ) {}
 
     /**

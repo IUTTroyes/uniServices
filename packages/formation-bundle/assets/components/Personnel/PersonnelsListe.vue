@@ -153,7 +153,7 @@ const editAccessPersonnel = (personnel) => {
           {{ data.nom }}
         </template>
         <template #filter="{ filterModel, filterCallback }">
-          <InputText v-model="filterModel.value" type="text" @input="filterCallback()" placeholder="Filtrer par nom"/>
+          <InputText v-model="filterModel.value" type="text" @input="filterCallback()" aria-label="Filtrer par nom" placeholder="Filtrer par nom"/>
         </template>
       </Column>
       <Column field="prenom" :showFilterMenu="false" header="Prénom" style="min-width: 6rem" sortable>
@@ -161,7 +161,7 @@ const editAccessPersonnel = (personnel) => {
           {{ data.prenom }}
         </template>
         <template #filter="{ filterModel, filterCallback }">
-          <InputText v-model="filterModel.value" type="text" @input="filterCallback()" placeholder="Filtrer par prénom"/>
+          <InputText v-model="filterModel.value" type="text" @input="filterCallback()" aria-label="Filtrer par prénom" placeholder="Filtrer par prénom"/>
         </template>
       </Column>
       <Column field="statut" header="Statut" :showFilterMenu="false" style="min-width: 6rem" sortable>
@@ -195,7 +195,7 @@ const editAccessPersonnel = (personnel) => {
         </template>
         <template #filter="{ filterModel, filterCallback }">
           <InputText v-model="filterModel.value" type="text" @input="filterCallback()"
-                     placeholder="Filtrer par N° Harpège."/>
+                     aria-label="Filtrer par N° Harpège" placeholder="Filtrer par N° Harpège."/>
         </template>
       </Column>
       <Column :showFilterMenu="false" style="min-width: 12rem">

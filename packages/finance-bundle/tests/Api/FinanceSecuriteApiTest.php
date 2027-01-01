@@ -279,4 +279,62 @@ final class FinanceSecuriteApiTest extends FinanceApiTestCase
         self::assertSame($sienne->getId(), $intacte->getBonCommande()->getId());
         self::assertNull($intacte->getQualiteReceptionnaire());
     }
+
+    public function testUneReceptionNeSeReecritPasEnDehorsDuCircuit(): void
+    {
+        $dept = $this->departement();
+        $gestionnaireDept = $this->personnel($dept, ['ROLE_FINANCE_MANAGER']);
+        $financier = $this->serviceFinancier();
+        $commande = $this->commande($dept, null, StatutCommandeEnum::SERVICE_FAIT_CONSTATE);
+        $reception = (new FinanceReception())->setBonCommande($commande)->setMontantTtcConstate('120.00');
+        $this->em->persist($reception);
+        $this->em->flush();
+        $iri = $this->iri('finance_receptions', $reception->getId());
+        $idCommande = $commande->getId();
+
+        self::assertContains($this->requete('POST', '/api/finance_receptions', $financier, ['bonCommande' => $this->iri('finance_bon_commandes', $idCommande)])->getStatusCode(), [404, 405]);
+        self::assertContains($this->requete('DELETE', $iri, $financier)->getStatusCode(), [404, 405]);
+
+        $reponse = $this->requete('PATCH', $iri, $gestionnaireDept, ['prestationsConformes' => false, 'montantTtcConstate' => '999.00', 'blRattacheSifac' => true]);
+        self::assertSame(200, $reponse->getStatusCode(), (string) $reponse->getContent());
+        $this->em->clear();
+        $relue = $this->em->find(FinanceReception::class, $reception->getId());
+        self::assertTrue($relue->isPrestationsConformes());
+        self::assertSame('120.00', $relue->getMontantTtcConstate());
+        self::assertTrue($relue->isBlRattacheSifac());
+
+        self::assertSame(200, $this->requete('PATCH', $iri, $financier, ['montantTtcConstate' => '130.00'])->getStatusCode());
+        $this->em->clear();
+        self::assertSame('130.00', $this->em->find(FinanceReception::class, $reception->getId())->getMontantTtcConstate());
+    }
+
+    public function testLesMontantsSontFigesApresLAvisSaufPourLeServiceFinancier(): void
+    {
+        $dept = $this->departement();
+        $gestionnaireDept = $this->personnel($dept, ['ROLE_FINANCE_MANAGER']);
+        $financier = $this->serviceFinancier();
+        $apresAvis = $this->commande($dept, null, StatutCommandeEnum::VERIFICATION_FINANCIERE);
+        $serviceFait = $this->commande($dept, null, StatutCommandeEnum::SERVICE_FAIT_CERTIFIE);
+        $this->em->flush();
+        $a = $this->iri('finance_bon_commandes', $apresAvis->getId());
+        $b = $this->iri('finance_bon_commandes', $serviceFait->getId());
+
+        self::assertSame(403, $this->requete('PATCH', $a, $gestionnaireDept, ['montantHt' => '999.00'])->getStatusCode());
+        self::assertSame(200, $this->requete('PATCH', $a, $financier, ['montantHt' => '150.00'])->getStatusCode());
+        self::assertSame(403, $this->requete('PATCH', $b, $gestionnaireDept, ['montantHt' => '999.00'])->getStatusCode());
+        self::assertSame(200, $this->requete('PATCH', $b, $financier, ['montantHt' => '110.00'])->getStatusCode());
+    }
+
+    public function testLesTauxDeTvaSontReservesAuServiceFinancier(): void
+    {
+        $gestionnaireDept = $this->personnel($this->departement(), ['ROLE_FINANCE_MANAGER']);
+        $financier = $this->serviceFinancier();
+        $this->em->flush();
+        $taux = ['taux' => '7.3', 'libelle' => 'Essai'];
+
+        self::assertSame(403, $this->requete('POST', '/api/finance_taux_tvas', $gestionnaireDept, $taux)->getStatusCode());
+        self::assertFalse($this->json($this->requete('GET', '/api/finance/droits', $gestionnaireDept))['gererTauxTva']);
+        self::assertTrue($this->json($this->requete('GET', '/api/finance/droits', $financier))['gererTauxTva']);
+        self::assertSame(201, $this->requete('POST', '/api/finance_taux_tvas', $financier, $taux)->getStatusCode());
+    }
 }

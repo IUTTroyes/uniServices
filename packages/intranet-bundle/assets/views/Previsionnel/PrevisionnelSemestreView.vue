@@ -463,7 +463,7 @@ const footerColsForm = computed(() => {
             <InputIcon>
               <i class="pi pi-search" />
             </InputIcon>
-            <InputText v-model="searchTerm" placeholder="Rechercher par matière" />
+            <InputText v-model="searchTerm" aria-label="Rechercher par matière" placeholder="Rechercher par matière" />
           </IconField>
         </div>
       </div>

@@ -68,6 +68,11 @@ export async function searchFinanceFournisseursService(recherche = '', showToast
 }
 
 /** Taux de TVA du référentiel (actifs et inactifs, triés). */
+/** Droits hors demande (gestion des taux de TVA). */
+export async function getFinanceDroitsService(showToast = false) {
+    return appel('getFinanceDroitsService', api.get, ['/api/finance/droits'], 'Droits récupérés', 'Impossible de vérifier vos droits', showToast);
+}
+
 export async function getFinanceTauxTvaService(showToast = false) {
     return toutesLesPages('getFinanceTauxTvaService', '/api/finance_taux_tvas', {}, 'Erreur lors du chargement des taux de TVA', showToast);
 }

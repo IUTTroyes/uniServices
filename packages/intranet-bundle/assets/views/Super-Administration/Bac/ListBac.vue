@@ -149,7 +149,7 @@ const deleteBac = async (bac) => {
       <div class="mb-4 flex justify-between items-center">
         <IconField iconPosition="left" class="w-full md:w-80">
           <InputIcon class="pi pi-search" />
-          <InputText v-model="searchQuery" placeholder="Rechercher un bac..." class="w-full" />
+          <InputText v-model="searchQuery" aria-label="Rechercher un bac" placeholder="Rechercher un bac..." class="w-full" />
         </IconField>
       </div>
 

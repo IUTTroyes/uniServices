@@ -17,3 +17,4 @@ export {
   useDepartementStore,
   useSecurity
 }
+export { useAccessibiliteStore } from './accessibiliteStore.js'

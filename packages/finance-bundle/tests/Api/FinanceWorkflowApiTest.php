@@ -217,12 +217,14 @@ final class FinanceWorkflowApiTest extends FinanceApiTestCase
     public function testReferentiels(): void
     {
         // Taux de TVA : lecture pour tous, gestion par le service financier, un seul taux par défaut.
+        $financier = $this->serviceFinancier();
+        $this->em->flush();
         self::assertSame(200, $this->requete('GET', '/api/finance_taux_tvas', $this->demandeur)->getStatusCode());
         self::assertSame(403, $this->requete('POST', '/api/finance_taux_tvas', $this->demandeur, ['taux' => '7', 'libelle' => 'x'])->getStatusCode());
-        $a = $this->requete('POST', '/api/finance_taux_tvas', $this->gestionnaire, ['taux' => '7.7', 'libelle' => 'Test A', 'parDefaut' => true]);
+        $a = $this->requete('POST', '/api/finance_taux_tvas', $financier, ['taux' => '7.7', 'libelle' => 'Test A', 'parDefaut' => true]);
         self::assertSame(201, $a->getStatusCode(), (string) $a->getContent());
-        self::assertSame(201, $this->requete('POST', '/api/finance_taux_tvas', $this->gestionnaire, ['taux' => '8.8', 'libelle' => 'Test B', 'parDefaut' => true])->getStatusCode());
-        self::assertSame(422, $this->requete('POST', '/api/finance_taux_tvas', $this->gestionnaire, ['taux' => '8.80', 'libelle' => 'Doublon'])->getStatusCode());
+        self::assertSame(201, $this->requete('POST', '/api/finance_taux_tvas', $financier, ['taux' => '8.8', 'libelle' => 'Test B', 'parDefaut' => true])->getStatusCode());
+        self::assertSame(422, $this->requete('POST', '/api/finance_taux_tvas', $financier, ['taux' => '8.80', 'libelle' => 'Doublon'])->getStatusCode());
         $this->em->clear();
         $parDefaut = $this->em->getRepository(FinanceTauxTva::class)->findBy(['parDefaut' => true]);
         self::assertCount(1, $parDefaut);

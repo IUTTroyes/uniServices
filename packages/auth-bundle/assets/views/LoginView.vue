@@ -5,11 +5,14 @@ import LogoIut from '@images/logo/logo_iut.png';
 import { loginService, getLoginBrandingService } from '@/service/connexionService.js';
 import { tools } from '@config/uniServices.js';
 import {ValidatedInput, validationRules} from "@components";
+import { useContactSupport } from '@composables/useContactSupport.js';
+import LiensLegaux from '@components/components/legal/LiensLegaux.vue';
 import { resolveLogoEtablissementUrl } from "@/utils/logo.js";
 import { useRouter } from 'vue-router';
 import { getEtatInstallationService } from '@/service/installationService';
 
 const router = useRouter();
+const { contactSupport } = useContactSupport();
 
 const username = ref('');
 const password = ref('');
@@ -107,11 +110,11 @@ onMounted(async () => {
 <template>
   <div class="bg w-full h-screen fixed top-0 left-0 -z-10" aria-hidden="true">
   </div>
-  <div class="w-full min-h-screen flex justify-center items-center py-6 sm:py-10 p-4">
+  <main class="w-full min-h-screen flex justify-center items-center py-6 sm:py-10 p-4">
     <div class="w-full max-w-5xl flex md:flex-row flex-col shadow-lg rounded-2xl overflow-hidden border border-surface-200 dark:border-surface-700">
       <div class="bg-surface-50 dark:bg-surface-900 text-surface-900 dark:text-surface-0 p-6 lg:p-8 w-full md:w-2/5 flex flex-col gap-4">
         <div class="flex items-center w-full gap-4">
-          <Logo :logo-url="logoUrl" alt="logo de l'iut" class="w-16 rounded-lg shrink-0"/>
+          <Logo :logo-url="logoUrl" alt="Logo de l'établissement" class="w-16 rounded-lg shrink-0"/>
           <div>
             <div class="text-xl font-bold">Bienvenue sur UniServices</div>
             <p class="text-sm text-muted-color mt-2">Vos services universitaires, réunis au même endroit.</p>
@@ -122,7 +125,7 @@ onMounted(async () => {
           <div class="flex flex-col gap-4">
             <ul class="flex flex-col gap-5 py-2">
               <li v-for="tool in paginatedTools" :key="tool.name" class="w-full p-0 flex items-center gap-4">
-                <Logo :logo-url="tool.logo" alt="logo de l'iut" class="w-10 bg-white rounded-lg shrink-0"/>
+                <Logo :logo-url="tool.logo" alt="" class="w-10 bg-white rounded-lg shrink-0"/>
                 <div>
               <span class="font-semibold text-sm">
                 {{ tool.name }}
@@ -157,7 +160,7 @@ onMounted(async () => {
       </div>
       <div class="bg-white dark:bg-surface-950 p-6 lg:p-8 w-full md:w-3/5 flex flex-col gap-4">
         <div class="text-center mb-8">
-          <div class="text-surface-900 dark:text-surface-0 text-3xl font-bold">Connexion</div>
+          <h1 class="m-0! text-surface-900 dark:text-surface-0 text-3xl! font-bold">Connexion</h1>
           <span class="text-muted-color font-medium">Etudiants, personnels de l'Université et vacataires, connectez-vous avec l'authentification de l'Université.</span>
         </div>
         <Button label="Connexion URCA" class="w-full login-primary" as="router-link" to="/"></Button>
@@ -169,6 +172,7 @@ onMounted(async () => {
           <ValidatedInput
               v-model="username"
               name="username"
+              :input-attrs="{ autocomplete: 'username' }"
               label="Login"
               type="text"
               :rules="validationRules.required"
@@ -178,6 +182,7 @@ onMounted(async () => {
               class="pwd"
               v-model="password"
               name="password"
+              :input-attrs="{ autocomplete: 'current-password' }"
               label="Mot de passe"
               type="password"
               :feedback="false"
@@ -199,12 +204,13 @@ onMounted(async () => {
             </div>
           </div>
         </form>
-        <small class="text-muted-color">En cas de problème de connexion, contactez le support à cette adresse :
-          <a href="mailto:intranet.iut-troyes@univ-reims.fr" class="underline">intranet.iut-troyes@univ-reims.fr</a></small>
+        <small v-if="contactSupport" class="text-muted-color">En cas de problème de connexion, contactez le support à cette adresse :
+          <a :href="`mailto:${contactSupport}`" class="underline">{{ contactSupport }}</a></small>
+        <LiensLegaux class="text-sm" />
       </div>
     </div>
 
-  </div>
+  </main>
 </template>
 
 <style scoped>

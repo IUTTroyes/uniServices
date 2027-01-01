@@ -337,7 +337,8 @@ onMounted(async () => {
   <ListSkeleton v-else-if="isLoadingSurvey" />
   <div v-else class="flex dark:bg-gray-900">
     <!-- Left Panel - Survey Structure -->
-    <div class="w-80 bg-white dark:bg-gray-800 border-r border-gray-200 dark:border-gray-700 flex flex-col me-3">
+    <!-- Même habillage et même marge basse que les cartes de questions, pour finir à la même hauteur. -->
+    <div class="w-80 bg-white dark:bg-gray-800 border border-slate-200 dark:border-slate-700/80 rounded-2xl overflow-hidden flex flex-col me-3 mb-4">
       <!-- Survey Info -->
       <div class="p-4 border-b border-slate-200 dark:border-slate-700/80 bg-slate-50/50 dark:bg-slate-900/30 space-y-3">
         <div class="space-y-3">
@@ -377,6 +378,19 @@ onMounted(async () => {
         <div class="pt-1 flex items-center gap-1.5 text-sm text-slate-500 dark:text-slate-400">
           <ClockIcon class="w-3.5 h-3.5 text-slate-400 shrink-0" />
           <span>Temps estimé : <strong class="text-slate-700 dark:text-slate-300 font-semibold">{{ formatEstimatedTime(estimatedTime) }}</strong></span>
+        </div>
+
+        <div class="space-y-2">
+          <Tag v-if="currentSurvey?.estModele" severity="info" value="Modèle" icon="pi pi-bookmark" />
+          <Button severity="secondary" @click="showSettings = true" class="w-full text-sm">
+            <Cog6ToothIcon class="w-4 h-4" />
+            Paramètres du questionnaire
+          </Button>
+          <Button v-if="currentSurvey && currentSurvey.status === 'draft' && !currentSurvey.estModele" @click="publishSurvey" severity="primary"
+            class="w-full text-sm">
+            <RocketLaunchIcon class="w-4 h-4" />
+            <span class="hidden sm:inline">Publier</span>
+          </Button>
         </div>
       </div>
 
@@ -431,20 +445,6 @@ onMounted(async () => {
             </div>
           </draggable>
         </div>
-      </div>
-
-      <!-- Survey Settings -->
-      <div class="p-4 border-t border-gray-200 dark:border-gray-700">
-        <Button severity="secondary" @click="showSettings = true" class="w-full text-sm">
-          <Cog6ToothIcon class="w-4 h-4" />
-          Paramètres du questionnaire
-        </Button>
-        <Tag v-if="currentSurvey?.estModele" severity="info" value="Modèle" icon="pi pi-bookmark" />
-        <Button v-if="currentSurvey && currentSurvey.status === 'draft' && !currentSurvey.estModele" @click="publishSurvey" severity="primary"
-          class="w-full mt-2 text-sm">
-          <RocketLaunchIcon class="w-4 h-4" />
-          <span class="hidden sm:inline">Publier</span>
-        </Button>
       </div>
     </div>
 

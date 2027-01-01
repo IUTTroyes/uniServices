@@ -168,7 +168,7 @@ const deleteTypeDiplome = async (type) => {
       <div class="mb-4 flex justify-between items-center">
         <IconField iconPosition="left" class="w-full md:w-80">
           <InputIcon class="pi pi-search" />
-          <InputText v-model="searchQuery" placeholder="Rechercher un type de diplôme..." class="w-full" />
+          <InputText v-model="searchQuery" aria-label="Rechercher un type de diplôme" placeholder="Rechercher un type de diplôme..." class="w-full" />
         </IconField>
       </div>
 

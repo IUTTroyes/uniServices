@@ -113,13 +113,19 @@ final class OrganisationContextTest extends TestCase
 
     public function testApiPersonnelNePeutModifierLesHabilitationsInstance(): void
     {
-        $resource = (new \ReflectionClass(Personnel::class))->getAttributes(\ApiPlatform\Metadata\ApiResource::class)[0]->newInstance();
+        $classe = new \ReflectionClass(Personnel::class);
+        $resource = $classe->getAttributes(\ApiPlatform\Metadata\ApiResource::class)[0]->newInstance();
         foreach ($resource->getOperations() as $operation) {
             if ($operation instanceof \ApiPlatform\Metadata\Post || $operation instanceof \ApiPlatform\Metadata\Patch) {
-                self::assertContains('instancePermissions', $operation->getDenormalizationContext()['ignored_attributes'] ?? []);
-                self::assertContains('instancePackages', $operation->getDenormalizationContext()['ignored_attributes'] ?? []);
-                self::assertContains('etablissementsPersonnel', $operation->getDenormalizationContext()['ignored_attributes'] ?? []);
+                self::assertSame(['personnel:write'], $operation->getDenormalizationContext()['groups'] ?? null);
             }
+        }
+        foreach ([
+            'instancePermissions', 'instancePackages', 'etablissementsPersonnel', 'departementsPersonnel', 'structureServices',
+            'responsableDiplome', 'assistantDiplome', 'evaluations', 'password',
+        ] as $champ) {
+            $groupes = $classe->getProperty($champ)->getAttributes(\Symfony\Component\Serializer\Attribute\Groups::class)[0] ?? null;
+            self::assertNotContains('personnel:write', $groupes?->newInstance()->groups ?? [], $champ);
         }
     }
 }

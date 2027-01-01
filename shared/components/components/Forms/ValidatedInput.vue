@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { nextTick, computed } from 'vue';
+import { nextTick, computed, useId } from 'vue';
 import FormValidator from './FormValidator.vue';
 import InputText from 'primevue/inputtext';
 import Password from 'primevue/password';
@@ -242,6 +242,10 @@ const relayBlur = (event: Event, handleBlurFn: Function) => {
   handleBlurFn(event);
   emit('blur', event);
 };
+// Un <label for> ne nomme pas les listes PrimeVue : elles sont reliées par aria-labelledby.
+const labelId = `libelle-${useId()}`;
+const nommeParLibelle = computed(() => (props.label && !props.inputAttrs['aria-label'] ? labelId : undefined));
+
 const isRequired = computed(() => {
   if (!props.rules) return false;
   if (props.rules === 'required' || props.rules === validationRules.required) return true;
@@ -254,9 +258,9 @@ const isRequired = computed(() => {
 
 <template>
   <div class="validated-input" :class="{ 'validated-input--compact': compact }">
-    <label v-if="label && !['toggle', 'checkbox'].includes(type)" :for="name" class="q-label">
+    <label v-if="label && !['toggle', 'checkbox'].includes(type)" :id="labelId" :for="name" class="q-label">
       {{ label }}
-      <span v-if="isRequired" class="text-red-500 ml-0.5" title="Champ obligatoire">*</span>
+      <span v-if="isRequired" class="text-red-600 dark:text-red-400 ml-0.5" title="Champ obligatoire">*</span>
     </label>
     <FormValidator
         :model-value="modelValue"
@@ -284,8 +288,7 @@ const isRequired = computed(() => {
 
         <InputNumber
             v-if="type === 'number'"
-            :input-id="name"
-            :id="inputId || name"
+            :input-id="inputId || name"
             :name="name"
             :placeholder="placeholder"
             :modelValue="modelValue"
@@ -319,7 +322,7 @@ const isRequired = computed(() => {
         <Select
             v-else-if="type === 'select'"
             :show-clear="showClear"
-            :id="name"
+            :aria-labelledby="nommeParLibelle"
             :name="name"
             :options="options"
             :modelValue="modelValue"
@@ -339,7 +342,8 @@ const isRequired = computed(() => {
         <MultiSelect
             v-else-if="type === 'multiselect'"
             :show-clear="showClear"
-            :id="name"
+            :input-id="name"
+            :aria-labelledby="nommeParLibelle"
             :name="name"
             :options="options"
             :modelValue="modelValue"
@@ -359,7 +363,7 @@ const isRequired = computed(() => {
           v-else-if="type === 'date'"
           showIcon
           :showButtonBar="true"
-          :id="name"
+          :input-id="name"
           :name="name"
           :modelValue="modelValue"
           :placeholder="placeholder"
@@ -402,7 +406,7 @@ const isRequired = computed(() => {
           />
           <label v-if="label" :for="name" class="cursor-pointer">
             {{ label }}
-            <span v-if="isRequired" class="text-red-500 ml-0.5" title="Champ obligatoire">*</span>
+            <span v-if="isRequired" class="text-red-600 dark:text-red-400 ml-0.5" title="Champ obligatoire">*</span>
           </label>
         </div>
 
@@ -420,7 +424,7 @@ const isRequired = computed(() => {
           />
           <label v-if="label" :for="name" class="cursor-pointer">
             {{ label }}
-            <span v-if="isRequired" class="text-red-500 ml-0.5" title="Champ obligatoire">*</span>
+            <span v-if="isRequired" class="text-red-600 dark:text-red-400 ml-0.5" title="Champ obligatoire">*</span>
           </label>
         </div>
 

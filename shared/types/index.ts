@@ -24,6 +24,7 @@ export interface Document {
   version: string;
   tags: string[];
   departementId?: string;
+  fichierDisponible?: boolean;
 }
 
 export type DocumentType = 'pdf' | 'excel' | 'word' | 'powerpoint' | 'image' | 'video' | 'audio' | 'text' | 'archive';

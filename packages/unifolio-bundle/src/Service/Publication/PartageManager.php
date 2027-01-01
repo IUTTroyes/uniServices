@@ -39,7 +39,9 @@ class PartageManager
             }
             $visibilite = $portfolio->getVisibilite();
             if ($visibilite === VisibilitePortfolioEnum::PUBLIC || $visibilite === VisibilitePortfolioEnum::LIEN_SECRET) {
-                $portfolio->getSlug() ?? $this->changerSlug($portfolio, $this->proposerSlug($portfolio));
+                if ($portfolio->getSlug() === null) {
+                    $this->changerSlug($portfolio, $this->proposerSlug($portfolio));
+                }
             }
             if ($visibilite === VisibilitePortfolioEnum::LIEN_SECRET && ($portfolio->getTokenPartage() === null || !empty($donnees['regenererLien']))) {
                 $portfolio->regenererTokenPartage();

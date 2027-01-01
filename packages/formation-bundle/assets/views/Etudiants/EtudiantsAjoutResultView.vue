@@ -1,4 +1,5 @@
 <script setup>
+import { urlPhoto } from '@helpers/photos';
 import { ref, onMounted } from 'vue';
 import { useRoute } from 'vue-router';
 import { Kpi, HeaderComponent, ListSkeleton } from '@components';
@@ -59,27 +60,7 @@ const viewEtudiantProfile = async (etudiantId) => {
         etudiant: etudiant
       };
       console.log(etudiantSco.value);
-      const photoPath = new URL(
-          `@common-images/photos_etudiants/${etudiantSco.photoName}`,
-          import.meta.url
-      ).href;
-
-      if (etudiantSco.photoName) {
-        const photoPath = new URL(
-            `@common-images/photos_etudiants/${etudiantSco.photoName}`,
-            import.meta.url
-        ).href;
-
-        fetch(photoPath)
-            .then((response) => {
-              if (response.ok) {
-                etudiantPhoto.value = photoPath;
-              }
-            })
-            .catch(() => {
-              etudiantPhoto.value = noImage;
-            });
-      }
+      etudiantPhoto.value = urlPhoto(etudiant.photoName, 'photos_etudiants') ?? noImage;
 
       displayEtudiantModal.value = true;
     } else {

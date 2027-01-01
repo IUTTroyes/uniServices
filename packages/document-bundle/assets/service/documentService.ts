@@ -101,51 +101,54 @@ export const getDocumentCategoriesService = async (options?: { activePackages?: 
       return rootCategories;
 };
 
+const versDocument = (item: any) => {
+  const id = item.id
+    ? item.id.toString()
+    : item['@id']
+      ? item['@id'].split('/').pop()
+      : Date.now().toString();
+
+  let categoryId = '';
+  if (item.category) {
+    if (typeof item.category === 'object' && item.category.id) {
+      categoryId = item.category.id.toString();
+    } else if (typeof item.category === 'string') {
+      categoryId = item.category.split('/').pop() || '';
+    }
+  }
+
+  let departementId: string | undefined = undefined;
+  if (item.departement) {
+    if (typeof item.departement === 'object' && item.departement.id) {
+      departementId = item.departement.id.toString();
+    } else if (typeof item.departement === 'string') {
+      departementId = item.departement.split('/').pop();
+    }
+  }
+
+  return {
+    id,
+    title: item.titre || item.title || 'Document sans titre',
+    type: item.type || 'pdf',
+    size: item.fileSize || item.size || 0,
+    lastModified: new Date(item.updatedAt || item.createdAt || Date.now()),
+    description: item.description,
+    categoryId,
+    departementId,
+    isFavorite: !!item.isFavorite,
+    author: item.author || 'Inconnu',
+    version: item.version || 'v1.0',
+    tags: Array.isArray(item.tags) ? item.tags : [],
+    fichierDisponible: !!item.fichierDisponible
+  };
+};
+
 export const getDocumentsService = async (params?: { categoryId?: string; isFavorite?: boolean; query?: string }, showToast = false): Promise<Document[]> => {
       const rawItems = elements(await appel('getDocumentsService', api.get, ['/api/documents', { headers: defaultHeaders }], 'Documents récupérés', 'Impossible de charger les documents', showToast));
 
       if (!Array.isArray(rawItems)) return [];
 
-      let docs: Document[] = rawItems.map((item: any) => {
-        const id = item.id
-          ? item.id.toString()
-          : item['@id']
-            ? item['@id'].split('/').pop()
-            : Date.now().toString();
-
-        let categoryId = '';
-        if (item.category) {
-          if (typeof item.category === 'object' && item.category.id) {
-            categoryId = item.category.id.toString();
-          } else if (typeof item.category === 'string') {
-            categoryId = item.category.split('/').pop() || '';
-          }
-        }
-
-        let departementId: string | undefined = undefined;
-        if (item.departement) {
-          if (typeof item.departement === 'object' && item.departement.id) {
-            departementId = item.departement.id.toString();
-          } else if (typeof item.departement === 'string') {
-            departementId = item.departement.split('/').pop();
-          }
-        }
-
-        return {
-          id,
-          title: item.titre || item.title || 'Document sans titre',
-          type: item.type || 'pdf',
-          size: item.fileSize || item.size || 0,
-          lastModified: new Date(item.updatedAt || item.createdAt || Date.now()),
-          description: item.description,
-          categoryId,
-          departementId,
-          isFavorite: !!item.isFavorite,
-          author: item.author || 'Inconnu',
-          version: item.version || 'v1.0',
-          tags: Array.isArray(item.tags) ? item.tags : []
-        };
-      });
+      let docs: Document[] = rawItems.map(versDocument);
 
       if (params?.categoryId) {
         docs = docs.filter(d => d.categoryId === params.categoryId);
@@ -164,6 +167,13 @@ export const getDocumentsService = async (params?: { categoryId?: string; isFavo
       }
       return docs;
 };
+
+export const getDocumentService = async (documentId: string, showToast = false): Promise<Document> =>
+  versDocument(await appel('getDocumentService', api.get, [`/api/documents/${documentId}`, { headers: defaultHeaders }], 'Document récupéré', 'Document introuvable', showToast));
+
+/** Contenu du fichier : les droits sont vérifiés par le serveur, qui ne le sert qu'en téléchargement. */
+export const getFichierDocumentService = async (documentId: string, showToast = false): Promise<Blob> =>
+  appel('getFichierDocumentService', api.get, [`/api/documents/${documentId}/fichier`, { responseType: 'blob' }], 'Fichier récupéré', 'Fichier indisponible', showToast);
 
 // ----------------------------------------------
 // ------------------- UPDATE -------------------
@@ -186,31 +196,40 @@ export const toggleFavoriteDocumentService = async (documentId: string, currentS
 export const createDocumentService = async (newDoc: {
     titre: string;
     description?: string;
-    type: string;
     categoryId?: string;
     departementId?: string;
     tags?: string[];
     author?: string;
     partageInstance?: boolean;
+    visibility?: string;
+    fichier: File;
   }, showToast = true): Promise<Document> => {
     const item = await appel('createDocumentService', api.post, ['/api/documents', {
       titre: newDoc.titre,
       description: newDoc.description || '',
-      filename: newDoc.titre.toLowerCase().replace(/[^a-z0-9]/g, '_') + '.' + (newDoc.type === 'excel' ? 'xlsx' : 'pdf'),
-      mimeType: 'application/pdf',
-      fileSize: Math.floor(Math.random() * 5000000) + 1024,
-      type: newDoc.type,
-      author: newDoc.author || 'Utilisateur Connecté',
+      author: newDoc.author || '',
       version: 'v1.0',
       tags: newDoc.tags || [],
       isFavorite: false,
-      visibility: 'PUBLIC',
+      visibility: newDoc.visibility || 'PUBLIC',
       partageInstance: newDoc.partageInstance ?? false,
       category: newDoc.categoryId ? `/api/document_categories/${newDoc.categoryId}` : null,
       departement: newDoc.departementId ? `/api/structure_departements/${newDoc.departementId}` : null
     }, {
       headers: { ...defaultHeaders, 'Content-Type': 'application/ld+json' }
-    }], 'Document créé', 'Impossible de créer le document', showToast);
+    }], 'Fiche créée', 'Impossible de créer le document', false);
+
+    // Sans fichier accepté, la fiche n'a pas lieu d'être.
+    const donnees = new FormData();
+    donnees.append('file', newDoc.fichier);
+    let depot: any;
+    try {
+      depot = await appel('deposerFichierDocumentService', api.post, [`/api/documents/${item.id}/fichier`, donnees, { headers: { 'Content-Type': 'multipart/form-data' } }], 'Document déposé', 'Impossible de déposer le fichier', showToast);
+    } catch (error) {
+      await deleteDocumentService(String(item.id), false);
+      throw error;
+    }
+    Object.assign(item, depot, { fichierDisponible: true });
 
     let categoryId = newDoc.categoryId || '';
     if (item.category) {
@@ -233,8 +252,9 @@ export const createDocumentService = async (newDoc: {
       isFavorite: item.isFavorite,
       author: item.author,
       version: item.version,
-      tags: item.tags || []
-    };
+      tags: item.tags || [],
+      fichierDisponible: !!item.fichierDisponible
+    } as Document;
 };
 
 // ----------------------------------------------

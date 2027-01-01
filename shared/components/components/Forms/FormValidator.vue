@@ -1,5 +1,5 @@
 <script setup>
-import { computed, ref, watch, onMounted } from 'vue';
+import { computed, ref, watch, onMounted, onUpdated, useId } from 'vue';
 import { validateField, validationRules } from '../../utils/formValidation';
 import Message from 'primevue/message';
 
@@ -82,6 +82,27 @@ const showError = computed(() => {
   return !validationResult.value.isValid && ((touched.value && props.validateOnBlur) || (dirty.value && props.validateOnInput));
 });
 
+// Relie le message d'erreur au champ (RGAA 11.10). Les champs PrimeVue ne transmettent pas tous les
+// attributs à leur élément focalisable : ils sont posés directement dessus après rendu.
+const racine = ref(null);
+const erreurId = `erreur-${useId()}`;
+const relierErreur = () => {
+  const champs = racine.value?.querySelectorAll('input:not([type="hidden"]):not([tabindex="-1"]), textarea, [role="combobox"]') ?? [];
+  champs.forEach(champ => {
+    const autres = (champ.getAttribute('aria-describedby') || '').split(' ').filter(id => id && id !== erreurId);
+    if (showError.value) {
+      champ.setAttribute('aria-invalid', 'true');
+      champ.setAttribute('aria-describedby', [...autres, erreurId].join(' '));
+    } else if ((champ.getAttribute('aria-describedby') || '').includes(erreurId)) {
+      champ.removeAttribute('aria-invalid');
+      if (autres.length) champ.setAttribute('aria-describedby', autres.join(' '));
+      else champ.removeAttribute('aria-describedby');
+    }
+  });
+};
+watch(showError, relierErreur, { flush: 'post' });
+onUpdated(relierErreur);
+
 // Run initial validation on mount to emit validity to parent without showing errors yet
 onMounted(() => {
   // Do not set touched/dirty here to avoid displaying the error message prematurely
@@ -93,7 +114,7 @@ defineExpose({ validate });
 </script>
 
 <template>
-  <div class="form-validator">
+  <div ref="racine" class="form-validator">
     <slot
       :validate="validate"
       :is-valid="validationResult.isValid"
@@ -104,6 +125,7 @@ defineExpose({ validate });
 
     <Message
       v-if="showError"
+      :id="erreurId"
       severity="error"
       class="mt-1 p-0"
     >

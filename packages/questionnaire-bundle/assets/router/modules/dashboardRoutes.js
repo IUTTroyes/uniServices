@@ -4,6 +4,6 @@ export default [
         alias: '/',
         component: () => import('@/views/DashboardView.vue'),
         name: 'QuestionnaireDashboard',
-        meta: { breadcrumb: [{ label: 'Dashboard', route: '/'}] },
+        meta: { title: 'Accueil Questionnaires', breadcrumb: [{ label: 'Dashboard', route: '/'}] },
     },
 ];

@@ -226,6 +226,21 @@ export default [
     }
   },
   {
+    path: 'pilotage',
+    component: () => import('../../views/configuration/PilotageView.vue'),
+    name: 'pilotage',
+    meta: {
+      permission: 'isSuperAdmin',
+      breadcrumb: [{ label: 'Portail', route: '/portail' }, {
+        label: 'Configuration',
+        route: '/configuration'
+      }, {
+        label: 'Pilotage',
+        route: null
+      }]
+    },
+  },
+  {
     path: 'scheduler',
     component: () => import('../../views/configuration/scheduler/ListSchedulerTasks.vue'),
     name: 'scheduler-list',

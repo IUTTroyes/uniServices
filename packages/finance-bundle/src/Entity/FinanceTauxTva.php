@@ -17,7 +17,8 @@ use Symfony\Component\Serializer\Attribute\Groups;
 use Symfony\Component\Validator\Constraints as Assert;
 
 /**
- * Taux de TVA proposés à la saisie d'une demande (référentiel de l'établissement, géré par le service financier).
+ * Taux de TVA proposés à la saisie d'une demande (référentiel de l'instance, modifiable par le service
+ * financier seulement, pas par un gestionnaire de département).
  * Une demande recopie la valeur du taux choisi : modifier ou désactiver un taux ne change pas les demandes existantes.
  * Un taux qui n'a plus cours est désactivé (il n'est plus proposé) plutôt que supprimé.
  */
@@ -32,9 +33,9 @@ use Symfony\Component\Validator\Constraints as Assert;
             paginationMaximumItemsPerPage: 100,
         ),
         new Get(security: "is_granted('FINANCE_ACCES')"),
-        new Post(security: "is_granted('FINANCE_REFERENTIEL_GERER')", processor: FinanceReferentielProcessor::class),
-        new Patch(security: "is_granted('FINANCE_REFERENTIEL_GERER')", processor: FinanceReferentielProcessor::class),
-        new Delete(security: "is_granted('FINANCE_REFERENTIEL_GERER')"),
+        new Post(security: "is_granted('FINANCE_SERVICE_FINANCIER')", processor: FinanceReferentielProcessor::class),
+        new Patch(security: "is_granted('FINANCE_SERVICE_FINANCIER')", processor: FinanceReferentielProcessor::class),
+        new Delete(security: "is_granted('FINANCE_SERVICE_FINANCIER')"),
     ],
     normalizationContext: ['groups' => ['taux_tva:read']],
     denormalizationContext: ['groups' => ['taux_tva:write']],

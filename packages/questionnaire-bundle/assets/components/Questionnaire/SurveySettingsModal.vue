@@ -198,7 +198,7 @@ function saveSettings() {
           name="seuil-min-reponses"
           label="Seuil minimal de réponses"
           type="number"
-          help-text="En dessous de ce nombre de réponses envoyées, le détail des résultats et les exports restent masqués (0 = aucun seuil). Figé après publication."
+          help-text="En dessous de ce nombre de réponses envoyées, le détail des résultats et les exports restent masqués (3 au minimum). Figé après publication."
           :min="0"
           :max="50"
           :disabled="estPublie"

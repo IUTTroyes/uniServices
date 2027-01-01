@@ -20,6 +20,10 @@ final readonly class DocumentProcessor implements ProcessorInterface
         $e = $data->getEtablissement() ?? $data->getDepartement()?->getEtablissement() ?? $this->contexte->courant();
         if ($e === null) throw new BadRequestHttpException('Établissement requis.');
         $data->setEtablissement($e);
+        if ($data instanceof Document) {
+            if (!in_array($data->getVisibility(), Document::VISIBILITES, true)) throw new BadRequestHttpException('Visibilité inconnue.');
+            if ($data->getVisibility() === 'DEPARTEMENT' && $data->getDepartement() === null) throw new BadRequestHttpException('Choisissez le département concerné.');
+        }
         if ($data->getDepartement() !== null && $data->getDepartement()->getEtablissement() !== $e) throw new BadRequestHttpException('Département hors établissement.');
         $parent = $data instanceof Document ? $data->getCategory() : $data->getParent();
         if ($parent !== null && ((!$parent->isPartageInstance() && $parent->getEtablissement() !== $e) || ($data->isPartageInstance() && !$parent->isPartageInstance()))) {

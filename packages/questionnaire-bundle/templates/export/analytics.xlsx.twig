@@ -5,12 +5,14 @@
     <title>Statistiques questionnaire</title>
 </head>
 <body>
+{# Textes saisis (titre, libellés, réponses libres) : type « string » obligatoire. Avec tout autre type, une valeur
+   commençant par « = » devient une formule. #}
 
 {# ───────────── Feuille 1 : vue d'ensemble ───────────── #}
 <table data-xls-sheet="Vue d'ensemble" data-xls-autosize="true">
     <thead>
         <tr>
-            <th data-xls-colspan="2" data-xls-font-bold="true" data-xls-font-size="16" data-xls-bg-color="#0284C7" data-xls-font-color="#FFFFFF">
+            <th data-xls-type="string" data-xls-colspan="2" data-xls-font-bold="true" data-xls-font-size="16" data-xls-bg-color="#0284C7" data-xls-font-color="#FFFFFF">
                 {{ questionnaire.title }}
             </th>
         </tr>
@@ -22,19 +24,19 @@
     </thead>
     <tbody>
         <tr>
-            <td data-xls-border="thin" data-xls-type="text">Participants invités</td>
+            <td data-xls-border="thin" data-xls-type="string">Participants invités</td>
             <td data-xls-border="thin" data-xls-type="number">{{ analytics.totalInvited }}</td>
         </tr>
         <tr>
-            <td data-xls-border="thin" data-xls-type="text">Réponses complétées</td>
+            <td data-xls-border="thin" data-xls-type="string">Réponses complétées</td>
             <td data-xls-border="thin" data-xls-type="number">{{ analytics.totalResponses }}</td>
         </tr>
         <tr>
-            <td data-xls-border="thin" data-xls-type="text">Taux de complétion (%)</td>
+            <td data-xls-border="thin" data-xls-type="string">Taux de complétion (%)</td>
             <td data-xls-border="thin" data-xls-type="number">{{ analytics.completionRate|round(1) }}</td>
         </tr>
         <tr>
-            <td data-xls-border="thin" data-xls-type="text">Temps moyen (secondes)</td>
+            <td data-xls-border="thin" data-xls-type="string">Temps moyen (secondes)</td>
             <td data-xls-border="thin" data-xls-type="number">{{ analytics.averageTimeSpent|round(0) }}</td>
         </tr>
         <tr><td data-xls-colspan="2"></td></tr>
@@ -43,15 +45,15 @@
             <td data-xls-border="thin" data-xls-bg-color="#F1F5F9" data-xls-font-bold="true">Nombre</td>
         </tr>
         <tr>
-            <td data-xls-border="thin" data-xls-type="text">Terminé</td>
+            <td data-xls-border="thin" data-xls-type="string">Terminé</td>
             <td data-xls-border="thin" data-xls-type="number">{{ analytics.statusCounts.submitted|default(0) }}</td>
         </tr>
         <tr>
-            <td data-xls-border="thin" data-xls-type="text">En cours</td>
+            <td data-xls-border="thin" data-xls-type="string">En cours</td>
             <td data-xls-border="thin" data-xls-type="number">{{ analytics.statusCounts.started|default(0) }}</td>
         </tr>
         <tr>
-            <td data-xls-border="thin" data-xls-type="text">Non commencé</td>
+            <td data-xls-border="thin" data-xls-type="string">Non commencé</td>
             <td data-xls-border="thin" data-xls-type="number">{{ analytics.statusCounts.pending|default(0) }}</td>
         </tr>
     </tbody>
@@ -77,65 +79,65 @@
             {% if question.questionType in ['single_choice', 'multiple_choice'] %}
                 {% for choice in stats.choices|default([]) %}
                     <tr>
-                        <td data-xls-border="thin" data-xls-type="text">{{ sectionLabel }}</td>
-                        <td data-xls-border="thin" data-xls-type="text">{{ question.questionLabel }}</td>
-                        <td data-xls-border="thin" data-xls-type="text">{{ question.questionType }}</td>
-                        <td data-xls-border="thin" data-xls-type="text">{{ choice.text }}</td>
+                        <td data-xls-border="thin" data-xls-type="string">{{ sectionLabel }}</td>
+                        <td data-xls-border="thin" data-xls-type="string">{{ question.questionLabel }}</td>
+                        <td data-xls-border="thin" data-xls-type="string">{{ question.questionType }}</td>
+                        <td data-xls-border="thin" data-xls-type="string">{{ choice.text }}</td>
                         <td data-xls-border="thin" data-xls-type="number">{{ choice.count }}</td>
                         <td data-xls-border="thin" data-xls-type="number">{{ choice.percentage }}</td>
                     </tr>
                 {% endfor %}
             {% elseif question.questionType == 'scale' %}
                 <tr>
-                    <td data-xls-border="thin" data-xls-type="text">{{ sectionLabel }}</td>
-                    <td data-xls-border="thin" data-xls-type="text">{{ question.questionLabel }}</td>
-                    <td data-xls-border="thin" data-xls-type="text">{{ question.questionType }}</td>
-                    <td data-xls-border="thin" data-xls-type="text" data-xls-font-bold="true">Note moyenne</td>
+                    <td data-xls-border="thin" data-xls-type="string">{{ sectionLabel }}</td>
+                    <td data-xls-border="thin" data-xls-type="string">{{ question.questionLabel }}</td>
+                    <td data-xls-border="thin" data-xls-type="string">{{ question.questionType }}</td>
+                    <td data-xls-border="thin" data-xls-type="string" data-xls-font-bold="true">Note moyenne</td>
                     <td data-xls-border="thin" data-xls-type="number">{{ stats.average|default(0) }}</td>
-                    <td data-xls-border="thin" data-xls-type="text"></td>
+                    <td data-xls-border="thin" data-xls-type="string"></td>
                 </tr>
                 {% for note, count in stats.distribution|default({}) %}
                     <tr>
-                        <td data-xls-border="thin" data-xls-type="text">{{ sectionLabel }}</td>
-                        <td data-xls-border="thin" data-xls-type="text">{{ question.questionLabel }}</td>
-                        <td data-xls-border="thin" data-xls-type="text">{{ question.questionType }}</td>
-                        <td data-xls-border="thin" data-xls-type="text">Note {{ note }}</td>
+                        <td data-xls-border="thin" data-xls-type="string">{{ sectionLabel }}</td>
+                        <td data-xls-border="thin" data-xls-type="string">{{ question.questionLabel }}</td>
+                        <td data-xls-border="thin" data-xls-type="string">{{ question.questionType }}</td>
+                        <td data-xls-border="thin" data-xls-type="string">Note {{ note }}</td>
                         <td data-xls-border="thin" data-xls-type="number">{{ count }}</td>
-                        <td data-xls-border="thin" data-xls-type="text"></td>
+                        <td data-xls-border="thin" data-xls-type="string"></td>
                     </tr>
                 {% endfor %}
             {% elseif question.questionType == 'ranking' %}
                 {% for item in stats.ranking|default([]) %}
                     <tr>
-                        <td data-xls-border="thin" data-xls-type="text">{{ sectionLabel }}</td>
-                        <td data-xls-border="thin" data-xls-type="text">{{ question.questionLabel }}</td>
-                        <td data-xls-border="thin" data-xls-type="text">{{ question.questionType }}</td>
-                        <td data-xls-border="thin" data-xls-type="text">{{ item.text }} (rang moyen)</td>
+                        <td data-xls-border="thin" data-xls-type="string">{{ sectionLabel }}</td>
+                        <td data-xls-border="thin" data-xls-type="string">{{ question.questionLabel }}</td>
+                        <td data-xls-border="thin" data-xls-type="string">{{ question.questionType }}</td>
+                        <td data-xls-border="thin" data-xls-type="string">{{ item.text }} (rang moyen)</td>
                         <td data-xls-border="thin" data-xls-type="number">{{ item.averageRank }}</td>
-                        <td data-xls-border="thin" data-xls-type="text"></td>
+                        <td data-xls-border="thin" data-xls-type="string"></td>
                     </tr>
                 {% endfor %}
             {% elseif question.questionType == 'matrix' %}
                 {% for row in stats.rows|default([]) %}
                     {% for col in stats.columns|default([]) %}
                         <tr>
-                            <td data-xls-border="thin" data-xls-type="text">{{ sectionLabel }}</td>
-                            <td data-xls-border="thin" data-xls-type="text">{{ question.questionLabel }}</td>
-                            <td data-xls-border="thin" data-xls-type="text">{{ question.questionType }}</td>
-                            <td data-xls-border="thin" data-xls-type="text">{{ row }} / {{ col }}</td>
+                            <td data-xls-border="thin" data-xls-type="string">{{ sectionLabel }}</td>
+                            <td data-xls-border="thin" data-xls-type="string">{{ question.questionLabel }}</td>
+                            <td data-xls-border="thin" data-xls-type="string">{{ question.questionType }}</td>
+                            <td data-xls-border="thin" data-xls-type="string">{{ row }} / {{ col }}</td>
                             <td data-xls-border="thin" data-xls-type="number">{{ stats.grid[row][col]|default(0) }}</td>
-                            <td data-xls-border="thin" data-xls-type="text"></td>
+                            <td data-xls-border="thin" data-xls-type="string"></td>
                         </tr>
                     {% endfor %}
                 {% endfor %}
             {% else %}
                 <tr>
-                    <td data-xls-border="thin" data-xls-type="text">{{ sectionLabel }}</td>
-                    <td data-xls-border="thin" data-xls-type="text">{{ question.questionLabel }}</td>
-                    <td data-xls-border="thin" data-xls-type="text">{{ question.questionType }}</td>
-                    <td data-xls-border="thin" data-xls-type="text">Nombre de réponses</td>
+                    <td data-xls-border="thin" data-xls-type="string">{{ sectionLabel }}</td>
+                    <td data-xls-border="thin" data-xls-type="string">{{ question.questionLabel }}</td>
+                    <td data-xls-border="thin" data-xls-type="string">{{ question.questionType }}</td>
+                    <td data-xls-border="thin" data-xls-type="string">Nombre de réponses</td>
                     <td data-xls-border="thin" data-xls-type="number">{{ question.totalResponses }}</td>
-                    <td data-xls-border="thin" data-xls-type="text"></td>
+                    <td data-xls-border="thin" data-xls-type="string"></td>
                 </tr>
             {% endif %}
         {% endfor %}
@@ -160,9 +162,9 @@
             {% if question.questionType in ['text_short', 'text_long'] %}
             {% for sample in question.stats.samples|default([]) %}
                 <tr>
-                    <td data-xls-border="thin" data-xls-type="text">{{ section.sectionTitle }}</td>
-                    <td data-xls-border="thin" data-xls-type="text">{{ question.questionLabel }}</td>
-                    <td data-xls-border="thin" data-xls-type="text">{{ sample }}</td>
+                    <td data-xls-border="thin" data-xls-type="string">{{ section.sectionTitle }}</td>
+                    <td data-xls-border="thin" data-xls-type="string">{{ question.questionLabel }}</td>
+                    <td data-xls-border="thin" data-xls-type="string">{{ sample }}</td>
                 </tr>
             {% endfor %}
             {% endif %}

@@ -2,6 +2,8 @@ export * from './etablissementService.js';
 export * from './organisationService.js';
 export * from './notificationService.js';
 export * from './messagerieService.js';
+export * from './rechercheService.js';
+export * from './preferenceAffichageService.js';
 export * from './addressService.js';
 
 export * from './structure_services/departementService.js';

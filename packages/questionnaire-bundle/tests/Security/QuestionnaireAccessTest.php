@@ -112,11 +112,11 @@ final class QuestionnaireAccessTest extends TestCase
         self::assertTrue($access->peutVoirSynthese($user, $q));
     }
 
-    public function testLectureEtudianteLocaleConserveeSansDroitDEcriture(): void
+    public function testEtudiantNaAucunDroitSurLeQuestionnaire(): void
     {
         $user = new Etudiant();
         $q = new Questionnaire();
-        self::assertTrue($this->access()->peutVoir($user, $q));
+        self::assertFalse($this->access()->peutVoir($user, $q));
         self::assertFalse($this->access()->peutGerer($user, $q));
         self::assertFalse($this->access()->peutVoirSynthese($user, $q));
     }

@@ -27,6 +27,9 @@ import ReminderSendModal from '@/components/Questionnaire/ReminderSendModal.vue'
 import ReminderHistoryModal from '@/components/Questionnaire/ReminderHistoryModal.vue';
 import Button from 'primevue/button';
 import Tag from 'primevue/tag';
+import Dialog from 'primevue/dialog';
+import InputText from 'primevue/inputtext';
+import { getLienInvitationService } from '@/service/participation';
 import type { Response } from '@/types/survey';
 import { initiales } from '@/utils/participants';
 import { exportCsv } from '@helpers/downloadCsv.js';
@@ -184,6 +187,31 @@ async function cloturer() {
   }
 }
 
+// --- Lien de réponse à transmettre par un autre moyen ---
+const lienReponse = ref<{ nom: string; url: string } | null>(null);
+
+async function afficherLien(response: any) {
+  try {
+    const { lien } = await getLienInvitationService(surveyId, response.id);
+    // Sans URL_FRONTEND côté serveur, le lien est relatif.
+    lienReponse.value = { nom: response.participantName, url: new URL(lien, window.location.origin).href };
+  } catch (e) {
+    // apiCall a affiché l'erreur du serveur.
+  }
+}
+
+// La copie suit directement un clic : certains navigateurs la refusent après un appel au serveur.
+async function copierLien() {
+  if (!lienReponse.value) return;
+  try {
+    await navigator.clipboard.writeText(lienReponse.value.url);
+    showSuccess('Le lien est dans le presse-papiers.', 'Lien copié');
+    lienReponse.value = null;
+  } catch (e) {
+    showWarn('Sélectionnez le lien et copiez-le manuellement.', 'Copie impossible');
+  }
+}
+
 function openHistoryModal(response: any) {
   historyTargetResponse.value = response;
   showHistoryModal.value = true;
@@ -266,7 +294,7 @@ function getProgress(response: Response): number {
     sum + (section.questions?.length || 0), 0
   );
 
-  const answeredQuestions = response.answers ? Object.keys(response.answers).length : 0;
+  const answeredQuestions = (response as any).nbReponses || Object.keys(response.answers ?? {}).length;
 
   return totalQuestions > 0 ? Math.round((answeredQuestions / totalQuestions) * 100) : 0;
 }
@@ -655,6 +683,18 @@ onMounted(async () => {
                 class="text-sm !py-1 !px-2"
                 @click="openReminderModal([data])"
               />
+              <Button
+                v-if="!data.completed && survey?.status === 'published'"
+                type="button"
+                icon="pi pi-link"
+                label="Lien"
+                text
+                size="small"
+                severity="secondary"
+                title="Obtenir le lien de réponse à transmettre"
+                class="text-sm !py-1 !px-2"
+                @click="afficherLien(data)"
+              />
             </div>
           </template>
         </Column>
@@ -678,6 +718,26 @@ onMounted(async () => {
       @invited="handleParticipantsInvited" />
 
     <!-- Response Detail Modal -->
+    <Dialog
+      :visible="lienReponse !== null"
+      modal
+      header="Lien de réponse"
+      :style="{ width: '560px', maxWidth: '95vw' }"
+      @update:visible="lienReponse = null"
+    >
+      <div v-if="lienReponse" class="space-y-3">
+        <p class="text-sm text-slate-600 dark:text-slate-400">
+          À transmettre uniquement à {{ lienReponse.nom === 'Participant anonyme' ? 'la personne invitée' : lienReponse.nom }} :
+          ce lien permet de répondre en son nom.
+        </p>
+        <InputText :model-value="lienReponse.url" readonly class="w-full" aria-label="Lien de réponse" @focus="($event.target as HTMLInputElement).select()" />
+      </div>
+      <template #footer>
+        <Button label="Fermer" severity="secondary" text @click="lienReponse = null" />
+        <Button label="Copier" icon="pi pi-copy" @click="copierLien" />
+      </template>
+    </Dialog>
+
     <ResponseDetailModal v-if="showResponseDetail" :response="selectedResponse" :survey="survey"
       @close="showResponseDetail = false" />
 

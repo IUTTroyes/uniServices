@@ -110,7 +110,7 @@ onMounted(charger);
 </script>
 
 <template>
-  <div class="w-full min-h-screen flex justify-center items-start py-6 sm:py-10 p-4 bg-surface-50 dark:bg-surface-950">
+  <main class="w-full min-h-screen flex justify-center items-start py-6 sm:py-10 p-4 bg-surface-50 dark:bg-surface-950">
     <div class="w-full max-w-6xl flex flex-col gap-4">
       <div class="card">
         <div class="card-header">
@@ -291,7 +291,7 @@ onMounted(charger);
         </div>
       </div>
     </div>
-  </div>
+  </main>
 </template>
 
 <style scoped>

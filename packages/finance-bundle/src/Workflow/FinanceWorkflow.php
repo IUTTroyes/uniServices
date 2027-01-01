@@ -28,6 +28,8 @@ class FinanceWorkflow
     public const CHAMPS_DEMANDE = ['prestation', 'objetDemande', 'montantHt', 'montantTtc', 'tauxTva', 'noteExplicative', 'centreFinancier', 'fournisseur', 'fournisseurPropose', 'responsable'];
     /** Champs de la vérification et du suivi SIFAC (service financier). */
     public const CHAMPS_SIFAC = ['centreFinancier', 'fournisseur', 'commandeSurMarche', 'numeroBonCommande', 'dateBonCommande', 'dateLivraisonRenseignee', 'pjSurSifac', 'colisAttendu'];
+    /** Figés une fois l'avis rendu : seul le service financier les corrige, jusqu'au service fait. */
+    public const CHAMPS_MONTANTS = ['montantHt', 'montantTtc', 'tauxTva'];
     /** Corrections de la facturation après coup (service financier). */
     public const CHAMPS_FACTURE = ['dateArriveeFacture', 'datePaiement', 'factureFinale'];
 
@@ -269,6 +271,13 @@ class FinanceWorkflow
                 Statut::FACTURE_RECUE, Statut::PAYE => [...self::CHAMPS_SIFAC, ...self::CHAMPS_FACTURE],
                 Statut::CLOTURE, Statut::REJETE => [],
             };
+            $financier = $this->access->estServiceFinancier($user, $commande);
+            if (!$financier && \in_array($statut, [Statut::VERIFICATION_FINANCIERE, Statut::VISA_ENGAGEMENT], true)) {
+                $champs = array_diff($champs, self::CHAMPS_MONTANTS);
+            }
+            if ($financier && \in_array($statut, [Statut::COMMANDE_VALIDEE, Statut::COMMANDE_TRANSMISE, Statut::SERVICE_FAIT_CONSTATE, Statut::SERVICE_FAIT_CERTIFIE], true)) {
+                $champs = [...$champs, ...self::CHAMPS_MONTANTS];
+            }
         } elseif ($statut === Statut::BROUILLON && $this->access->estDemandeur($user, $commande)) {
             $champs = self::CHAMPS_DEMANDE;
         }

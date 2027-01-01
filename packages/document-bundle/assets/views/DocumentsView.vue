@@ -36,7 +36,7 @@
       <ErrorState v-else-if="hasError" message="Impossible de charger les documents. Veuillez réessayer plus tard." />
 
       <!-- Content -->
-      <main v-else class="flex-1 min-w-0">
+      <div v-else class="flex-1 min-w-0">
         <DocumentGrid
             v-if="viewMode === 'grid'"
             :documents="filteredDocuments"
@@ -72,7 +72,7 @@
             @pageChange="handlePageChange"
             @changeView="handleViewModeChange"
         />
-      </main>
+      </div>
     </div>
 
     </div>
@@ -97,7 +97,8 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted } from 'vue';
+import { ref, computed, onMounted, watch } from 'vue';
+import { useRoute, useRouter } from 'vue-router';
 import { useToast } from 'primevue/usetoast';
 
 import Sidebar from '@/components/Documents/Sidebar.vue';
@@ -108,8 +109,10 @@ import DocumentDetailDrawer from '@/components/Documents/DocumentDetailDrawer.vu
 import {
   getDocumentCategoriesService,
   getDocumentsService,
+  getDocumentService,
   toggleFavoriteDocumentService,
   createDocumentService,
+  getFichierDocumentService,
   deleteDocumentService,
   updateCategoryCounts,
 } from '@/service/documentService';
@@ -118,6 +121,17 @@ import { useSecurity } from '@stores';
 import type { Category, Document, SortField, SortOrder, PaginationInfo, ViewMode } from '@types';
 
 const toast = useToast();
+const route = useRoute();
+const router = useRouter();
+
+const EXTENSIONS: Record<string, string> = {
+  'application/pdf': 'pdf', 'image/png': 'png', 'image/jpeg': 'jpg', 'image/gif': 'gif', 'image/webp': 'webp', 'text/plain': 'txt', 'text/csv': 'csv',
+  'application/vnd.openxmlformats-officedocument.wordprocessingml.document': 'docx',
+  'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet': 'xlsx',
+  'application/vnd.openxmlformats-officedocument.presentationml.presentation': 'pptx',
+  'application/vnd.oasis.opendocument.text': 'odt', 'application/vnd.oasis.opendocument.spreadsheet': 'ods',
+  'application/vnd.oasis.opendocument.presentation': 'odp',
+};
 
 // State
 const loading = ref(true);
@@ -330,13 +344,22 @@ const toggleFavorite = async (documentId: string) => {
   }
 };
 
-const handleDownloadDocument = (doc: Document) => {
-  toast.add({
-    severity: 'success',
-    summary: 'Téléchargement',
-    detail: `Préparation du téléchargement de "${doc.title}"`,
-    life: 3000
-  });
+const handleDownloadDocument = async (doc: Document) => {
+  if (!(doc as any).fichierDisponible) {
+    toast.add({ severity: 'warn', summary: 'Aucun fichier', detail: `Aucun fichier n'est joint à « ${doc.title} ».`, life: 4000 });
+    return;
+  }
+  try {
+    const blob = await getFichierDocumentService(doc.id, true);
+    const url = URL.createObjectURL(blob);
+    const lien = document.createElement('a');
+    lien.href = url;
+    lien.download = `${doc.title}.${EXTENSIONS[blob.type] ?? 'bin'}`;
+    lien.click();
+    URL.revokeObjectURL(url);
+  } catch {
+    // Erreur affichée par apiCall.
+  }
 };
 
 /** La confirmation est portée par ButtonDelete dans la carte, la ligne ou le panneau de détail. */
@@ -354,7 +377,7 @@ const deleteDocument = async (doc: Document) => {
   }
 };
 
-const handleCreateDocument = async (docData: { titre: string; description?: string; type: string; categoryId?: string; tags?: string[]; partageInstance?: boolean }) => {
+const handleCreateDocument = async (docData: { titre: string; description?: string; categoryId?: string; tags?: string[]; partageInstance?: boolean; visibility: string; fichier: File }) => {
   try {
     const security = useSecurity();
     const currentDepartmentId = security.currentDepartment?.id ? String(security.currentDepartment.id) : undefined;
@@ -406,6 +429,18 @@ const getEmptyMessage = () => {
 
   return 'Aucun document dans cette catégorie';
 };
+
+// Fiche demandée par l'adresse (recherche globale) ; le paramètre est retiré pour pouvoir la redemander.
+watch(() => route.query.document, async (id) => {
+  if (typeof id !== 'string' || !/^\d+$/.test(id)) return;
+  const { document: _, ...query } = route.query;
+  router.replace({ query });
+  try {
+    openDetailDrawer(await getDocumentService(id));
+  } catch {
+    toast.add({ severity: 'error', summary: 'Document introuvable', detail: 'Il n’existe plus ou ne vous est pas partagé.', life: 5000 });
+  }
+}, { immediate: true });
 
 // Lifecycle
 onMounted(() => {

@@ -7,6 +7,7 @@ use ApiPlatform\State\ProcessorInterface;
 use App\Entity\Users\Etudiant;
 use App\Entity\Users\Personnel;
 use StageBundle\Entity\Stages\StageEtudiant;
+use StageBundle\Entity\Stages\StagePeriode;
 use StageBundle\Enum\EtatStageEnum;
 use StageBundle\Security\StageAccess;
 use StageBundle\Service\Notification\StageNotifier;
@@ -40,6 +41,8 @@ final class StageEtudiantProcessor implements ProcessorInterface
     private const AUTORISES_TUTEUR = ['suiviRencontres', 'evaluationNote', 'evaluationCommentaire'];
     /** États dans lesquels l'étudiant ne peut plus toucher à son dossier : saisie fermée, convention signée. */
     private const VERROUILLES_ETUDIANT = [EtatStageEnum::INCOMPLET, EtatStageEnum::CONVENTION_RECUE];
+    /** États validés : une modification de l'étudiant renvoie la demande en validation. */
+    private const A_REVALIDER = [EtatStageEnum::VALIDE, EtatStageEnum::CONVENTION_IMPRIMEE, EtatStageEnum::CONVENTION_ENVOYEE];
 
     public function __construct(
         #[Autowire(service: 'api_platform.doctrine.orm.state.persist_processor')]
@@ -67,9 +70,14 @@ final class StageEtudiantProcessor implements ProcessorInterface
         $etatAvant = $avant?->getEtatStage();
         $tuteurAvant = $avant?->getTuteurUniversitaire();
 
+        if ($auteur instanceof Etudiant && \in_array($etatAvant, self::A_REVALIDER, true)) {
+            $data->setEtatStage(EtatStageEnum::DEPOSE);
+            $data->setDateValidation(null);
+        }
+
         $this->controlerTransition($data, $etatAvant, $auteur);
 
-        $this->entreprises->resoudre($data, $avant?->getEntreprise(), $avant?->getTuteur());
+        $this->entreprises->resoudre($data, $avant?->getEntreprise(), $avant?->getTuteur(), $this->access->peutGerer($auteur, $avant ?? $data));
         $this->horodater($data, $etatAvant, $auteur);
 
         $resultat = $this->persist->process($data, $operation, $uriVariables, $context);
@@ -139,6 +147,9 @@ final class StageEtudiantProcessor implements ProcessorInterface
                     ? 'Votre convention est signée : contactez le service des stages pour toute modification (avenant).'
                     : 'La saisie de votre demande de convention n\'est pas ouverte.');
             }
+            if ($avant === null && !self::periodeDeSonAnnee($auteur, $stage->getStagePeriode())) {
+                throw new AccessDeniedHttpException('Cette période ne correspond pas à votre semestre.');
+            }
             $interdits = array_values(array_intersect($cles, self::INTERDITS_ETUDIANT));
             if ($interdits !== []) {
                 throw new AccessDeniedHttpException(sprintf('Champs réservés au service des stages : %s.', implode(', ', $interdits)));
@@ -162,6 +173,27 @@ final class StageEtudiantProcessor implements ProcessorInterface
         }
 
         throw new AccessDeniedHttpException('Vous ne pouvez pas modifier ce dossier de stage.');
+    }
+
+    /** La période vise une année de formation d'un des semestres de la scolarité en cours. */
+    private static function periodeDeSonAnnee(Etudiant $etudiant, ?StagePeriode $periode): bool
+    {
+        $annee = $periode?->getSemestreProgramme()?->getAnnee();
+        if ($annee === null) {
+            return false;
+        }
+        foreach ($etudiant->getScolarites() as $scolarite) {
+            if (!$scolarite->isActif()) {
+                continue;
+            }
+            foreach ($scolarite->getScolariteSemestre() as $inscription) {
+                if ($inscription->getSemestre()?->getAnnee() === $annee) {
+                    return true;
+                }
+            }
+        }
+
+        return false;
     }
 
     /** @return list<string> */

@@ -15,6 +15,9 @@ import Textarea from 'primevue/textarea';
 // jsdom ne fournit pas matchMedia (utilisé par les fenêtres PrimeVue).
 window.matchMedia ??= () => ({ matches: false, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {} });
 
+// ni ResizeObserver (utilisé par les onglets PrimeVue).
+window.ResizeObserver ??= class { observe() {} unobserve() {} disconnect() {} };
+
 vi.mock('vue-router', () => ({ useRoute: () => ({ params: { id: 'uuid-1' }, query: {}, meta: {} }), useRouter: () => ({ push: vi.fn() }) }));
 
 vi.mock('@components', async () => ({
@@ -30,6 +33,7 @@ vi.mock('@components', async () => ({
   validationRules: (await import('@components/utils/formValidation.js')).validationRules,
   validateField: (await import('@components/utils/formValidation.js')).validateField,
   HeaderComponent: defineComponent({ props: ['titre', 'description', 'icon', 'color', 'showBack', 'backUrl'], setup: (p, { slots }) => () => h('header', [h('h1', p.titre), h('p', p.description), slots.actions?.()]) }),
+  PermissionGuard: defineComponent({ props: ['permission'], setup: (_, { slots }) => () => slots.default?.() }),
   ButtonDelete: defineComponent({ props: ['tooltip', 'label', 'message'], emits: ['confirm-delete'], setup: (p, { emit }) => () => h('button', { type: 'button', 'aria-label': p.tooltip, onClick: () => emit('confirm-delete') }, p.label) }),
   ActionButtonVertical: defineComponent({ props: ['label', 'icon', 'severity', 'disabled', 'to'], emits: ['click'], setup: (p, { emit }) => () => h('button', { type: 'button', disabled: p.disabled, onClick: () => emit('click') }, p.label) }),
 }));
@@ -58,6 +62,7 @@ import DashboardStudent from '../components/Dashboard/DashboardStudent.vue';
 import ResultatsSection from '../components/Resultats/ResultatsSection.vue';
 import ComparaisonView from '../views/Questionnaire/ComparaisonView.vue';
 import ModelesView from '../views/Questionnaire/ModelesView.vue';
+import ModerationView from '../views/Questionnaire/ModerationView.vue';
 
 let avertissements = [];
 let montages = [];
@@ -279,8 +284,24 @@ describe('ModelesView', () => {
   });
 });
 
+describe('ModerationView', () => {
+  it('présente les cas signalés et enregistre la version masquée', async () => {
+    api.get.mockResolvedValue({ data: {
+      configuree: true, peutModerer: true, statut: 'a_traiter', total: 3, restants: 0, aTraiter: 1,
+      cas: [{ id: 'abc', section: 'Section 1', question: 'Votre avis', original: 'M. Durand est en retard', affiche: 'M. Durand est en retard', statut: 'a_traiter', categorie: 'nominatif', motif: 'Un nom.', proposition: '*** est en retard' }],
+    } });
+    api.put.mockResolvedValue({ data: {} });
+    const { el } = await monter(ModerationView);
+
+    expect(el.textContent).toContain('Propos nominatifs');
+    bouton('Publier la version masquée').click();
+    await attendre();
+    expect(api.put).toHaveBeenCalledWith('/api/questionnaires/uuid-1/moderation/commentaires/abc', { decision: 'masque', texte: '*** est en retard' });
+  });
+});
+
 describe('DashboardAdmin', () => {
-  it('utilise DepartementSelect et affiche les questionnaires complétés à la place de l\'activité récente', async () => {
+  it('suit le département de la barre du haut et affiche les questionnaires complétés à la place de l\'activité récente', async () => {
     api.get.mockImplementation(async (url) => {
       if (url.includes('structure_departements')) {
         return {
@@ -328,29 +349,41 @@ describe('DashboardAdmin', () => {
     });
 
     const { el } = await monter(DashboardAdmin);
+    const choisirPortee = async (libelle) => {
+      [...el.querySelectorAll('button')].find(b => b.textContent.trim() === libelle).click();
+      await attendre();
+    };
+    await choisirPortee('Tous les départements');
     const texte = el.textContent;
 
     expect(texte).not.toContain('Activité récente');
+    // Un questionnaire clôturé garde ses résultats et n'est plus modifiable.
+    const ligne = [...el.querySelectorAll('tbody tr')].find(tr => tr.textContent.includes('Enquête clôturée MMI'));
+    expect(ligne.textContent).toContain('Résultats');
+    expect(ligne.textContent).toContain('Diffusion');
+    expect(ligne.textContent).not.toContain('Modifier');
+    expect(ligne.querySelectorAll('a')).toHaveLength(2);
     expect(texte).toContain('Questionnaires complétés');
     expect(texte).toContain('Tous les départements');
 
-    const completedSection = [...el.querySelectorAll('aside > div')].find(d => d.textContent.includes('Questionnaires complétés'));
+    const onglets = [...el.querySelectorAll('[role="tab"]')];
+    expect(onglets.map(o => o.textContent.trim())).toEqual(expect.arrayContaining(['Diffusion des résultats', 'Vous avez dit, nous avons fait']));
+    expect(onglets).toHaveLength(4);
+    const panneaux = [...el.querySelectorAll('[role="tabpanel"]')];
+    expect(panneaux[1].textContent).toContain('Enquête clôturée MMI');
+    expect(panneaux[1].textContent).not.toContain('Enquête 100 % Info');
+    expect(panneaux[2].textContent).toContain('Rédiger le retour');
+    onglets.find(o => o.textContent.includes('Questionnaires complétés')).click();
+    await attendre();
+    const completedSection = [...el.querySelectorAll('[role="tabpanel"]')].find(p => p.textContent.includes('100 % de participation'));
     expect(completedSection).toBeTruthy();
     expect(completedSection.textContent).toContain('Enquête clôturée MMI');
     expect(completedSection.textContent).toContain('Enquête 100 % Info');
     expect(completedSection.textContent).not.toContain('Enquête en cours');
 
-    // Filtrage par département via DepartementSelect
-    const selectTrigger = el.querySelector('#dept-scope-select');
-    expect(selectTrigger).toBeTruthy();
-    selectTrigger.click();
-    await attendre();
-    const mmiOption = [...document.body.querySelectorAll('.p-select-option')].find(o => o.textContent.includes('MMI'));
-    expect(mmiOption).toBeTruthy();
-    mmiOption.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
-    await attendre();
-
-    expect(completedSection.textContent).toContain('Enquête clôturée MMI');
-    expect(completedSection.textContent).not.toContain('Enquête 100 % Info');
+    // Retour au département de la barre du haut (Informatique) : les questionnaires MMI sortent.
+    await choisirPortee('Département sélectionné');
+    expect(completedSection.textContent).toContain('Enquête 100 % Info');
+    expect(completedSection.textContent).not.toContain('Enquête clôturée MMI');
   });
 });

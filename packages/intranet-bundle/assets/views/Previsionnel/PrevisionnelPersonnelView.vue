@@ -742,7 +742,7 @@ const deleteHrs = async (hrsId) => {
               <InputIcon>
                 <i class="pi pi-search" />
               </InputIcon>
-              <InputText v-model="searchTerm" placeholder="Rechercher par enseignant" />
+              <InputText v-model="searchTerm" aria-label="Rechercher par enseignant" placeholder="Rechercher par enseignant" />
             </IconField>
           </div>
         </div>

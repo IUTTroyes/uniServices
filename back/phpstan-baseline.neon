@@ -1,0 +1,1147 @@
+parameters:
+	ignoreErrors:
+		-
+			message: '#^Instanceof between App\\Entity\\Users\\Etudiant and App\\Entity\\Users\\Etudiant will always evaluate to true\.$#'
+			identifier: instanceof.alwaysTrue
+			count: 1
+			path: ../packages/auth-bundle/src/Services/Dashboard/Provider/AuthWidgetDataProvider.php
+
+		-
+			message: '#^Cannot call method advance\(\) on null\.$#'
+			identifier: method.nonObject
+			count: 1
+			path: ../packages/document-bundle/src/Command/MigrateIntranetV3DocumentCommand.php
+
+		-
+			message: '#^Strict comparison using \!\=\= between null and null will always evaluate to false\.$#'
+			identifier: notIdentical.alwaysFalse
+			count: 1
+			path: ../packages/document-bundle/src/Command/MigrateIntranetV3DocumentCommand.php
+
+		-
+			message: '#^Variable \$currentMigration on left side of \?\? always exists and is always null\.$#'
+			identifier: nullCoalesce.variable
+			count: 1
+			path: ../packages/document-bundle/src/Command/MigrateIntranetV3DocumentCommand.php
+
+		-
+			message: '#^Offset ''children'' on array\{libelle\: ''Finance &…'', icon\: ''💰'', color\: ''bg\-green\-500'', packageKey\: ''intranet'', isSystem\: true, children\: array\{array\{libelle\: ''Budgets…'', icon\: ''📈'', color\: ''bg\-green\-400'', packageKey\: ''intranet'', isSystem\: true\}, array\{libelle\: ''Factures &…'', icon\: ''📊'', color\: ''bg\-green\-400'', packageKey\: ''intranet'', isSystem\: true\}\}\}\|array\{libelle\: ''Ressources Humaines'', icon\: ''👥'', color\: ''bg\-blue\-500'', packageKey\: ''intranet'', isSystem\: true, children\: array\{array\{libelle\: ''Contrats'', icon\: ''📋'', color\: ''bg\-blue\-400'', packageKey\: ''intranet'', isSystem\: true\}, array\{libelle\: ''Formations'', icon\: ''🎓'', color\: ''bg\-blue\-400'', packageKey\: ''intranet'', isSystem\: true\}\}\}\|array\{libelle\: ''Stages & Alternances'', icon\: ''💼'', color\: ''bg\-teal\-500'', packageKey\: ''stage'', isSystem\: true, children\: array\{array\{libelle\: ''Modèles de…'', icon\: ''📝'', color\: ''bg\-teal\-400'', packageKey\: ''stage'', isSystem\: true\}, array\{libelle\: ''Fiches d\\''Offres de…'', icon\: ''📄'', color\: ''bg\-teal\-400'', packageKey\: ''stage'', isSystem\: true\}\}\}\|array\{libelle\: ''Technique &…'', icon\: ''⚙️'', color\: ''bg\-purple\-500'', packageKey\: null, isSystem\: false, children\: array\{array\{libelle\: ''Documentation API'', icon\: ''🔧'', color\: ''bg\-purple\-400'', packageKey\: null, isSystem\: false\}, array\{libelle\: ''Guides Utilisateur'', icon\: ''📖'', color\: ''bg\-purple\-400'', packageKey\: null, isSystem\: false\}\}\} in isset\(\) always exists and is not nullable\.$#'
+			identifier: isset.offset
+			count: 1
+			path: ../packages/document-bundle/src/DataFixtures/DocumentFixtures.php
+
+		-
+			message: '#^Method HelpdeskBundle\\Filter\\TicketFilter\:\:filterProperty\(\) has parameter \$value with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: ../packages/helpdesk-bundle/src/Filter/TicketFilter.php
+
+		-
+			message: '#^Method HelpdeskBundle\\Filter\\TicketFilter\:\:getDescription\(\) should return array\<string, array\{property\?\: string, type\?\: string, required\?\: bool, description\?\: string, strategy\?\: string, is_collection\?\: bool, openapi\?\: ApiPlatform\\OpenApi\\Model\\Parameter, schema\?\: array\<string, mixed\>\}\> but returns array\{latest\: array\{property\: ''latest'', type\: ''int'', required\: false, openapi\: array\{description\: ''Filter by latests…''\}\}, auteur\: array\{property\: ''auteur'', type\: ''int'', required\: false, openapi\: array\{description\: ''Filter by auteur''\}\}, statut\: array\{property\: ''statut'', type\: ''string'', required\: false, openapi\: array\{description\: ''Filter by statut''\}\}, hasRecentMessage\: array\{property\: ''hasRecentMessage'', type\: ''bool'', required\: false, openapi\: array\{description\: ''Filter by new…''\}\}\}\.$#'
+			identifier: return.type
+			count: 1
+			path: ../packages/helpdesk-bundle/src/Filter/TicketFilter.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>value" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: ../packages/intranet-bundle/src/Commission/Strategy/AbstractCommissionStrategy.php
+
+		-
+			message: '#^Expression on left side of \?\? is not nullable\.$#'
+			identifier: nullCoalesce.expr
+			count: 3
+			path: ../packages/intranet-bundle/src/Commission/Strategy/ApcCommissionStrategy.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>value" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: ../packages/intranet-bundle/src/Commission/Strategy/ApcCommissionStrategy.php
+
+		-
+			message: '#^Parameter \#2 \$auteur of method IntranetBundle\\Commission\\Service\\SousCommissionService\:\:restaurer\(\) expects App\\Entity\\Users\\Personnel, Symfony\\Component\\Security\\Core\\User\\UserInterface\|null given\.$#'
+			identifier: argument.type
+			count: 1
+			path: ../packages/intranet-bundle/src/Controller/CommissionController.php
+
+		-
+			message: '#^Parameter \#2 \$auteur of method IntranetBundle\\Commission\\Service\\SousCommissionService\:\:rouvrir\(\) expects App\\Entity\\Users\\Personnel, Symfony\\Component\\Security\\Core\\User\\UserInterface\|null given\.$#'
+			identifier: argument.type
+			count: 1
+			path: ../packages/intranet-bundle/src/Controller/CommissionController.php
+
+		-
+			message: '#^Parameter \#2 \$auteur of method IntranetBundle\\Commission\\Service\\SousCommissionService\:\:valider\(\) expects App\\Entity\\Users\\Personnel, Symfony\\Component\\Security\\Core\\User\\UserInterface\|null given\.$#'
+			identifier: argument.type
+			count: 1
+			path: ../packages/intranet-bundle/src/Controller/CommissionController.php
+
+		-
+			message: '#^Method IntranetBundle\\Controller\\GroupesParSemestreController\:\:__invoke\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: ../packages/intranet-bundle/src/Controller/GroupesParSemestreController.php
+
+		-
+			message: '#^Method IntranetBundle\\Controller\\GroupesParSemestreController\:\:__invoke\(\) has parameter \$semestreId with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: ../packages/intranet-bundle/src/Controller/GroupesParSemestreController.php
+
+		-
+			message: '#^Call to function is_array\(\) with array will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: ../packages/intranet-bundle/src/Controller/ImportApogeeEtudiantController.php
+
+		-
+			message: '#^Method IntranetBundle\\Entity\\Etudiant\\EtudiantAbsenceJustificatif\:\:getEtudiant\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: ../packages/intranet-bundle/src/Entity/Etudiant/EtudiantAbsenceJustificatif.php
+
+		-
+			message: '#^Call to an undefined method Symfony\\Component\\Security\\Core\\User\\UserInterface\:\:getId\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: ../packages/intranet-bundle/src/EventListener/ScolariteIntegrityListener.php
+
+		-
+			message: '#^Parameter \#1 \$array \(array\{0\?\: App\\Entity\\Structure\\StructureSemestre\}\) of array_values is already a list, call has no effect\.$#'
+			identifier: arrayValues.list
+			count: 2
+			path: ../packages/intranet-bundle/src/EventListener/ScolariteIntegrityListener.php
+
+		-
+			message: '#^Method IntranetBundle\\Filter\\Enseignement\\AvancementEnseignementFilter\:\:filterProperty\(\) has parameter \$value with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: ../packages/intranet-bundle/src/Filter/Enseignement/AvancementEnseignementFilter.php
+
+		-
+			message: '#^Method IntranetBundle\\Filter\\JustificatifAbsenceFilter\:\:filterProperty\(\) has parameter \$value with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: ../packages/intranet-bundle/src/Filter/JustificatifAbsenceFilter.php
+
+		-
+			message: '#^Method IntranetBundle\\Filter\\JustificatifAbsenceFilter\:\:getDescription\(\) should return array\<string, array\{property\?\: string, type\?\: string, required\?\: bool, description\?\: string, strategy\?\: string, is_collection\?\: bool, openapi\?\: ApiPlatform\\OpenApi\\Model\\Parameter, schema\?\: array\<string, mixed\>\}\> but returns array\{annee\: array\{property\: ''annee'', type\: ''int'', required\: false, openapi\: array\{description\: ''Filter by annee''\}\}, anneeUniversitaire\: array\{property\: ''anneeUniversitaire'', type\: ''int'', required\: false, openapi\: array\{description\: ''Filter by…''\}\}, etat\: array\{property\: ''etat'', type\: ''string'', required\: false, openapi\: array\{description\: ''Filter by etat''\}\}, motif\: array\{property\: ''motif'', type\: ''string'', required\: false, openapi\: array\{description\: ''Filter by motif''\}\}, etudiant\: array\{property\: ''etudiant'', type\: ''string'', required\: false, openapi\: array\{description\: ''Filter by etudiant…''\}\}, debut\: array\{property\: ''debut'', type\: ''string'', required\: false, openapi\: array\{description\: ''Filter by start date''\}\}, fin\: array\{property\: ''fin'', type\: ''string'', required\: false, openapi\: array\{description\: ''Filter by end date''\}\}\}\.$#'
+			identifier: return.type
+			count: 1
+			path: ../packages/intranet-bundle/src/Filter/JustificatifAbsenceFilter.php
+
+		-
+			message: '#^Method IntranetBundle\\Filter\\PlanCours\\PlanCoursFilter\:\:filterProperty\(\) has parameter \$value with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: ../packages/intranet-bundle/src/Filter/PlanCours/PlanCoursFilter.php
+
+		-
+			message: '#^Method IntranetBundle\\Filter\\PlanCours\\PlanCoursFilter\:\:getDescription\(\) should return array\<string, array\{property\?\: string, type\?\: string, required\?\: bool, description\?\: string, strategy\?\: string, is_collection\?\: bool, openapi\?\: ApiPlatform\\OpenApi\\Model\\Parameter, schema\?\: array\<string, mixed\>\}\> but returns array\{anneeUniversitaire\: array\{property\: ''anneeUniversitaire'', type\: ''int'', required\: false, openapi\: array\{description\: ''Filtre par année…''\}\}, enseignement\: array\{property\: ''enseignement'', type\: ''int'', required\: false, openapi\: array\{description\: ''Filtre par…''\}\}, responsable\: array\{property\: ''responsable'', type\: ''int'', required\: false, openapi\: array\{description\: ''Filtre par…''\}\}, etatPlanCours\: array\{property\: ''etatPlanCours'', type\: ''string'', required\: false, openapi\: array\{description\: ''Filtre par état du…''\}\}\}\.$#'
+			identifier: return.type
+			count: 1
+			path: ../packages/intranet-bundle/src/Filter/PlanCours/PlanCoursFilter.php
+
+		-
+			message: '#^Method IntranetBundle\\Filter\\PrevisionnelFilter\:\:filterProperty\(\) has parameter \$value with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: ../packages/intranet-bundle/src/Filter/PrevisionnelFilter.php
+
+		-
+			message: '#^Method IntranetBundle\\Filter\\PrevisionnelFilter\:\:getDescription\(\) should return array\<string, array\{property\?\: string, type\?\: string, required\?\: bool, description\?\: string, strategy\?\: string, is_collection\?\: bool, openapi\?\: ApiPlatform\\OpenApi\\Model\\Parameter, schema\?\: array\<string, mixed\>\}\> but returns array\{personnel\: array\{property\: ''personnel'', type\: ''int'', required\: false, openapi\: array\{description\: ''Filter by personnel''\}\}, anneeUniversitaire\: array\{property\: ''anneeUniversitaire'', type\: ''int'', required\: false, openapi\: array\{description\: ''Filter by…''\}\}, departement\: array\{property\: ''departement'', type\: ''int'', required\: false, openapi\: array\{description\: ''Filter by…''\}\}, diplome\: array\{property\: ''diplome'', type\: ''int'', required\: false, openapi\: array\{description\: ''Filter by diplome''\}\}, semestre\: array\{property\: ''semestre'', type\: ''int'', required\: false, openapi\: array\{description\: ''Filter by semestre''\}\}, enseignement\: array\{property\: ''enseignement'', type\: ''int'', required\: false, openapi\: array\{description\: ''Filter by…''\}\}, annee\: array\{property\: ''annee'', type\: ''int'', required\: false, openapi\: array\{description\: ''Filter by annee''\}\}\}\.$#'
+			identifier: return.type
+			count: 1
+			path: ../packages/intranet-bundle/src/Filter/PrevisionnelFilter.php
+
+		-
+			message: '#^Instanceof between App\\Entity\\Users\\Etudiant and App\\Entity\\Users\\Etudiant will always evaluate to true\.$#'
+			identifier: instanceof.alwaysTrue
+			count: 2
+			path: ../packages/intranet-bundle/src/Security/Voter/AbsenceVoter.php
+
+		-
+			message: '#^Method IntranetBundle\\Security\\Voter\\AbsenceVoter\:\:hasAnyRole\(\) is unused\.$#'
+			identifier: method.unused
+			count: 1
+			path: ../packages/intranet-bundle/src/Security/Voter/AbsenceVoter.php
+
+		-
+			message: '#^Instanceof between App\\Entity\\Etudiant\\EtudiantScolariteSemestre and App\\Entity\\Etudiant\\EtudiantScolariteSemestre will always evaluate to true\.$#'
+			identifier: instanceof.alwaysTrue
+			count: 1
+			path: ../packages/intranet-bundle/src/Service/Absence/JustificatifReconciliationService.php
+
+		-
+			message: '#^Instanceof between IntranetBundle\\Entity\\Etudiant\\EtudiantAbsence and IntranetBundle\\Entity\\Etudiant\\EtudiantAbsence will always evaluate to true\.$#'
+			identifier: instanceof.alwaysTrue
+			count: 1
+			path: ../packages/intranet-bundle/src/Service/Absence/JustificatifReconciliationService.php
+
+		-
+			message: '#^Instanceof between App\\Entity\\Users\\Etudiant and App\\Entity\\Users\\Etudiant will always evaluate to true\.$#'
+			identifier: instanceof.alwaysTrue
+			count: 1
+			path: ../packages/intranet-bundle/src/Service/Export/ListingEtudiantExportService.php
+
+		-
+			message: '#^Instanceof between App\\Enum\\TypeGroupeEnum and App\\Enum\\TypeGroupeEnum will always evaluate to true\.$#'
+			identifier: instanceof.alwaysTrue
+			count: 1
+			path: ../packages/intranet-bundle/src/Service/Export/ListingEtudiantExportService.php
+
+		-
+			message: '#^Property IntranetBundle\\Service\\Export\\ListingEtudiantExportService\:\:\$entityManager is never read, only written\.$#'
+			identifier: property.onlyWritten
+			count: 1
+			path: ../packages/intranet-bundle/src/Service/Export/ListingEtudiantExportService.php
+
+		-
+			message: '#^Property IntranetBundle\\Service\\Export\\ListingEtudiantExportService\:\:\$semestreRepository is never read, only written\.$#'
+			identifier: property.onlyWritten
+			count: 1
+			path: ../packages/intranet-bundle/src/Service/Export/ListingEtudiantExportService.php
+
+		-
+			message: '#^Method IntranetBundle\\State\\Provider\\Absence\\AbsenceStatsProvider\:\:provide\(\) should return iterable\<object\>\|object\|null but returns array\<string, array\<string, int\|string\>\>\.$#'
+			identifier: return.type
+			count: 1
+			path: ../packages/intranet-bundle/src/State/Provider/Absence/AbsenceStatsProvider.php
+
+		-
+			message: '#^Method IntranetBundle\\State\\Provider\\Edt\\PointageStatsProvider\:\:provide\(\) should return iterable\<object\>\|object\|null but returns array\<string, array\<string, int\|string\>\>\.$#'
+			identifier: return.type
+			count: 1
+			path: ../packages/intranet-bundle/src/State/Provider/Edt/PointageStatsProvider.php
+
+		-
+			message: '#^Property IntranetBundle\\State\\Provider\\Previsionnel\\PreviStatsEdtProvider\:\:\$previsionnelRepository is never read, only written\.$#'
+			identifier: property.onlyWritten
+			count: 1
+			path: ../packages/intranet-bundle/src/State/Provider/Previsionnel/PreviStatsEdtProvider.php
+
+		-
+			message: '#^Strict comparison using \!\=\= between \(int\|string\) and null will always evaluate to true\.$#'
+			identifier: notIdentical.alwaysTrue
+			count: 1
+			path: ../packages/intranet-bundle/src/State/Provider/Previsionnel/PreviStatsEdtProvider.php
+
+		-
+			message: '#^Method IntranetBundle\\State\\Provider\\Previsionnel\\PrevisionnelAllPersonnelsProvider\:\:provide\(\) should return iterable\<object\>\|object\|null but returns array\<string, array\<int\<0, max\>\|string, float\|int\|IntranetBundle\\Dto\\Previsionnel\\PrevisionnelAllPersonnelsDto\>\>\.$#'
+			identifier: return.type
+			count: 1
+			path: ../packages/intranet-bundle/src/State/Provider/Previsionnel/PrevisionnelAllPersonnelsProvider.php
+
+		-
+			message: '#^Method IntranetBundle\\State\\Provider\\Previsionnel\\PrevisionnelAllPersonnelsProvider\:\:toDto\(\) has parameter \$group with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: ../packages/intranet-bundle/src/State/Provider/Previsionnel/PrevisionnelAllPersonnelsProvider.php
+
+		-
+			message: '#^Method IntranetBundle\\State\\Provider\\Previsionnel\\PrevisionnelPersonnelProvider\:\:provide\(\) should return iterable\<object\>\|object\|null but returns array\<int, array\<int\<0, max\>\|string, float\|int\|IntranetBundle\\Dto\\Previsionnel\\PrevisionnelPersonnelDto\|string\>\>\.$#'
+			identifier: return.type
+			count: 1
+			path: ../packages/intranet-bundle/src/State/Provider/Previsionnel/PrevisionnelPersonnelProvider.php
+
+		-
+			message: '#^Method IntranetBundle\\State\\Provider\\Previsionnel\\PrevisionnelPersonnelProvider\:\:provide\(\) should return iterable\<object\>\|object\|null but returns array\<int, array\<string, int\|string\>\>\.$#'
+			identifier: return.type
+			count: 1
+			path: ../packages/intranet-bundle/src/State/Provider/Previsionnel/PrevisionnelPersonnelProvider.php
+
+		-
+			message: '#^Method IntranetBundle\\State\\Provider\\Previsionnel\\PrevisionnelPersonnelProvider\:\:toDto\(\) has parameter \$item with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: ../packages/intranet-bundle/src/State/Provider/Previsionnel/PrevisionnelPersonnelProvider.php
+
+		-
+			message: '#^Method IntranetBundle\\State\\Provider\\Previsionnel\\PrevisionnelSemestreTestProvider\:\:provide\(\) should return iterable\<object\>\|object\|null but returns array\<string, array\<array\<array\<string, \(float\|int\)\>\>\|IntranetBundle\\Dto\\Previsionnel\\PrevisionnelSemestreDto\>\>\.$#'
+			identifier: return.type
+			count: 1
+			path: ../packages/intranet-bundle/src/State/Provider/Previsionnel/PrevisionnelSemestreTestProvider.php
+
+		-
+			message: '#^Offset ''anneeUniversitaireId'' on array\{departement\?\: App\\Entity\\Structure\\StructureDepartement\|null, modele\?\: bool, modeleOrigine\?\: QuestionnaireBundle\\Entity\\Questionnaires\\Questionnaire\|null\} on left side of \?\? does not exist\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: ../packages/questionnaire-bundle/src/Domain/Questionnaire/Duplicate/DuplicateQuestionnaireService.php
+
+		-
+			message: '#^Property QuestionnaireBundle\\Security\\QuestionnaireAccess\:\:\$departements is never read, only written\.$#'
+			identifier: property.onlyWritten
+			count: 1
+			path: ../packages/questionnaire-bundle/src/Security/QuestionnaireAccess.php
+
+		-
+			message: '#^Property QuestionnaireBundle\\Security\\QuestionnaireAccess\:\:\$reglages is never read, only written\.$#'
+			identifier: property.onlyWritten
+			count: 1
+			path: ../packages/questionnaire-bundle/src/Security/QuestionnaireAccess.php
+
+		-
+			message: '#^Instanceof between App\\Entity\\Users\\Personnel and App\\Entity\\Users\\Personnel will always evaluate to true\.$#'
+			identifier: instanceof.alwaysTrue
+			count: 1
+			path: ../packages/questionnaire-bundle/src/Security/QuestionnaireVoter.php
+
+		-
+			message: '#^Variable \$domaines on left side of \?\? always exists and is always null\.$#'
+			identifier: nullCoalesce.variable
+			count: 1
+			path: ../packages/stage-bundle/src/Adapter/StageConventionAdapter.php
+
+		-
+			message: '#^Cannot call method advance\(\) on null\.$#'
+			identifier: method.nonObject
+			count: 1
+			path: ../packages/stage-bundle/src/Command/MigrateIntranetV3StageCommand.php
+
+		-
+			message: '#^Strict comparison using \!\=\= between null and null will always evaluate to false\.$#'
+			identifier: notIdentical.alwaysFalse
+			count: 1
+			path: ../packages/stage-bundle/src/Command/MigrateIntranetV3StageCommand.php
+
+		-
+			message: '#^Variable \$currentMigration on left side of \?\? always exists and is always null\.$#'
+			identifier: nullCoalesce.variable
+			count: 1
+			path: ../packages/stage-bundle/src/Command/MigrateIntranetV3StageCommand.php
+
+		-
+			message: '#^Call to function method_exists\(\) with App\\Entity\\Users\\Etudiant and ''getAdresseEtudiante'' will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: ../packages/stage-bundle/src/Controller/StagePdfController.php
+
+		-
+			message: '#^Call to function method_exists\(\) with App\\Entity\\Users\\Etudiant and ''getAdresseSecuriteS…'' will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: ../packages/stage-bundle/src/Controller/StagePdfController.php
+
+		-
+			message: '#^Call to function method_exists\(\) with App\\Entity\\Users\\Etudiant and ''getCivilite'' will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: ../packages/stage-bundle/src/Controller/StagePdfController.php
+
+		-
+			message: '#^Call to function method_exists\(\) with App\\Entity\\Users\\Etudiant and ''getIntituleSecurite…'' will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: ../packages/stage-bundle/src/Controller/StagePdfController.php
+
+		-
+			message: '#^Call to function method_exists\(\) with App\\Entity\\Users\\Etudiant and ''getOpt'' will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 2
+			path: ../packages/stage-bundle/src/Controller/StagePdfController.php
+
+		-
+			message: '#^Call to function method_exists\(\) with App\\Entity\\Users\\Personnel and ''getTelBureau'' will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: ../packages/stage-bundle/src/Controller/StagePdfController.php
+
+		-
+			message: '#^Expression on left side of \?\? is not nullable\.$#'
+			identifier: nullCoalesce.expr
+			count: 2
+			path: ../packages/stage-bundle/src/Controller/StagePdfController.php
+
+		-
+			message: '#^Left side of && is always true\.$#'
+			identifier: booleanAnd.leftAlwaysTrue
+			count: 1
+			path: ../packages/stage-bundle/src/Controller/StagePdfController.php
+
+		-
+			message: '#^Right side of && is always true\.$#'
+			identifier: booleanAnd.rightAlwaysTrue
+			count: 1
+			path: ../packages/stage-bundle/src/Controller/StagePdfController.php
+
+		-
+			message: '#^Property StageBundle\\Service\\StageReglesLegales\:\:\$etablissements is never read, only written\.$#'
+			identifier: property.onlyWritten
+			count: 1
+			path: ../packages/stage-bundle/src/Service/StageReglesLegales.php
+
+		-
+			message: '#^Call to function assert\(\) with true will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: ../packages/unifolio-bundle/src/Command/RelancerEvaluateursCommand.php
+
+		-
+			message: '#^Instanceof between App\\Entity\\Users\\Personnel and App\\Entity\\Users\\Personnel will always evaluate to true\.$#'
+			identifier: instanceof.alwaysTrue
+			count: 1
+			path: ../packages/unifolio-bundle/src/Command/RelancerEvaluateursCommand.php
+
+		-
+			message: '#^Using nullsafe method call on non\-nullable type App\\Entity\\Structure\\StructureAnnee\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: ../packages/unifolio-bundle/src/Controller/AdminCampagneController.php
+
+		-
+			message: '#^Parameter \#1 \$array \(list\<App\\Entity\\Etudiant\\EtudiantScolarite\>\) of array_values is already a list, call has no effect\.$#'
+			identifier: arrayValues.list
+			count: 1
+			path: ../packages/unifolio-bundle/src/Controller/ReferentielController.php
+
+		-
+			message: '#^Parameter \#1 \$array \(list\<UnifolioBundle\\Entity\\Campagne\>\) of array_values is already a list, call has no effect\.$#'
+			identifier: arrayValues.list
+			count: 1
+			path: ../packages/unifolio-bundle/src/Controller/SuiviController.php
+
+		-
+			message: '#^Parameter \#1 \$array \(list\<UnifolioBundle\\Entity\\CvExperience\>\) of array_values is already a list, call has no effect\.$#'
+			identifier: arrayValues.list
+			count: 1
+			path: ../packages/unifolio-bundle/src/Entity/Cv.php
+
+		-
+			message: '#^Parameter \#1 \$array \(list\<UnifolioBundle\\Entity\\CvFormation\>\) of array_values is already a list, call has no effect\.$#'
+			identifier: arrayValues.list
+			count: 1
+			path: ../packages/unifolio-bundle/src/Entity/Cv.php
+
+		-
+			message: '#^Parameter \#1 \$array \(list\<string\>\) of array_values is already a list, call has no effect\.$#'
+			identifier: arrayValues.list
+			count: 1
+			path: ../packages/unifolio-bundle/src/Entity/Portfolio.php
+
+		-
+			message: '#^Parameter \#1 \$array \(list\<string\>\) of array_values is already a list, call has no effect\.$#'
+			identifier: arrayValues.list
+			count: 1
+			path: ../packages/unifolio-bundle/src/Entity/PortfolioPublication.php
+
+		-
+			message: '#^Unreachable statement \- code above always terminates\.$#'
+			identifier: deadCode.unreachable
+			count: 1
+			path: ../packages/unifolio-bundle/src/Entity/ReponseCritere.php
+
+		-
+			message: '#^Parameter \#1 \$collection of method UnifolioBundle\\Entity\\Trace\:\:prochainOrdre\(\) expects Doctrine\\Common\\Collections\\Collection\<int, UnifolioBundle\\Entity\\TraceMedia\|UnifolioBundle\\Entity\\TraceRattachement\>, Doctrine\\Common\\Collections\\Collection\<int, UnifolioBundle\\Entity\\TraceMedia\> given\.$#'
+			identifier: argument.type
+			count: 1
+			path: ../packages/unifolio-bundle/src/Entity/Trace.php
+
+		-
+			message: '#^Parameter \#1 \$collection of method UnifolioBundle\\Entity\\Trace\:\:prochainOrdre\(\) expects Doctrine\\Common\\Collections\\Collection\<int, UnifolioBundle\\Entity\\TraceMedia\|UnifolioBundle\\Entity\\TraceRattachement\>, Doctrine\\Common\\Collections\\Collection\<int, UnifolioBundle\\Entity\\TraceRattachement\> given\.$#'
+			identifier: argument.type
+			count: 1
+			path: ../packages/unifolio-bundle/src/Entity/Trace.php
+
+		-
+			message: '#^Call to function assert\(\) with true will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: ../packages/unifolio-bundle/src/Security/AutoEvaluationVoter.php
+
+		-
+			message: '#^Instanceof between UnifolioBundle\\Entity\\AutoEvaluation and UnifolioBundle\\Entity\\AutoEvaluation will always evaluate to true\.$#'
+			identifier: instanceof.alwaysTrue
+			count: 1
+			path: ../packages/unifolio-bundle/src/Security/AutoEvaluationVoter.php
+
+		-
+			message: '#^Call to function assert\(\) with true will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: ../packages/unifolio-bundle/src/Security/EvaluationVoter.php
+
+		-
+			message: '#^Instanceof between UnifolioBundle\\Entity\\Evaluation and UnifolioBundle\\Entity\\Evaluation will always evaluate to true\.$#'
+			identifier: instanceof.alwaysTrue
+			count: 1
+			path: ../packages/unifolio-bundle/src/Security/EvaluationVoter.php
+
+		-
+			message: '#^Call to function assert\(\) with true will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: ../packages/unifolio-bundle/src/Security/ModeleVoter.php
+
+		-
+			message: '#^Instanceof between UnifolioBundle\\Entity\\PortfolioModele and UnifolioBundle\\Entity\\PortfolioModele will always evaluate to true\.$#'
+			identifier: instanceof.alwaysTrue
+			count: 1
+			path: ../packages/unifolio-bundle/src/Security/ModeleVoter.php
+
+		-
+			message: '#^Call to function assert\(\) with true will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: ../packages/unifolio-bundle/src/Security/PortfolioVoter.php
+
+		-
+			message: '#^Instanceof between UnifolioBundle\\Entity\\Portfolio and UnifolioBundle\\Entity\\Portfolio will always evaluate to true\.$#'
+			identifier: instanceof.alwaysTrue
+			count: 1
+			path: ../packages/unifolio-bundle/src/Security/PortfolioVoter.php
+
+		-
+			message: '#^Call to function assert\(\) with true will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: ../packages/unifolio-bundle/src/Security/TraceVoter.php
+
+		-
+			message: '#^Instanceof between UnifolioBundle\\Entity\\Trace and UnifolioBundle\\Entity\\Trace will always evaluate to true\.$#'
+			identifier: instanceof.alwaysTrue
+			count: 1
+			path: ../packages/unifolio-bundle/src/Security/TraceVoter.php
+
+		-
+			message: '#^Parameter &\$ligne by\-ref type of method UnifolioBundle\\Service\\Evaluation\\FileEvaluation\:\:compter\(\) expects array\<string, int\|string\|null\>, array\<string, mixed\> given\.$#'
+			identifier: parameterByRef.type
+			count: 7
+			path: ../packages/unifolio-bundle/src/Service/Evaluation/FileEvaluation.php
+
+		-
+			message: '#^PHPDoc tag @var for constant UnifolioBundle\\Service\\Grille\\GrillesParDefaut\:\:DEFINITIONS with type array\<string, array\{libelle\: string, description\: string, criteres\: list\<array\{string, UnifolioBundle\\Enum\\TypeCritereEnum, float, string\}\>\}\> is incompatible with value array\{ac\: array\{libelle\: ''BUT — évaluation…'', description\: ''Grille nationale…'', criteres\: array\{array\{''Niveau d…'', UnifolioBundle\\Enum\\TypeCritereEnum\:\:ECHELLE, 2, ''La trace démontre\-t…''\}, array\{''Pertinence de la…'', UnifolioBundle\\Enum\\TypeCritereEnum\:\:ECHELLE, 1, ''La production est…''\}, array\{''Qualité de l…'', UnifolioBundle\\Enum\\TypeCritereEnum\:\:ECHELLE, 1, ''L\\''étudiant explique…''\}, array\{''Appréciation'', UnifolioBundle\\Enum\\TypeCritereEnum\:\:TEXTE, 0, ''Points forts et…''\}\}\}, niveau\: array\{libelle\: ''BUT — évaluation…'', description\: ''Grille nationale…'', criteres\: array\{array\{''Maîtrise du niveau…'', UnifolioBundle\\Enum\\TypeCritereEnum\:\:ECHELLE, 2, ''Les composantes…''\}, array\{''Couverture des…'', UnifolioBundle\\Enum\\TypeCritereEnum\:\:ECHELLE, 1, ''Les apprentissages…''\}, array\{''Réflexivité'', UnifolioBundle\\Enum\\TypeCritereEnum\:\:ECHELLE, 1, ''L\\''étudiant analyse…''\}, array\{''Appréciation'', UnifolioBundle\\Enum\\TypeCritereEnum\:\:TEXTE, 0, ''Points forts et…''\}\}\}, competence\: array\{libelle\: ''BUT — évaluation…'', description\: ''Grille nationale…'', criteres\: array\{array\{''Maîtrise de la…'', UnifolioBundle\\Enum\\TypeCritereEnum\:\:ECHELLE, 2, ''La compétence est…''\}, array\{''Diversité et…'', UnifolioBundle\\Enum\\TypeCritereEnum\:\:ECHELLE, 1, ''Les traces couvrent…''\}, array\{''Réflexivité'', UnifolioBundle\\Enum\\TypeCritereEnum\:\:ECHELLE, 1, ''L\\''étudiant analyse…''\}, array\{''Appréciation'', UnifolioBundle\\Enum\\TypeCritereEnum\:\:TEXTE, 0, ''Points forts et…''\}\}\}\}\.$#'
+			identifier: classConstant.phpDocType
+			count: 1
+			path: ../packages/unifolio-bundle/src/Service/Grille/GrillesParDefaut.php
+
+		-
+			message: '#^Property UnifolioBundle\\Service\\Migration\\V1\\MigrationV1\:\:\$grilleHeritage \(UnifolioBundle\\Entity\\GrilleVersion\|null\) is never assigned UnifolioBundle\\Entity\\GrilleVersion so it can be removed from the property type\.$#'
+			identifier: property.unusedType
+			count: 1
+			path: ../packages/unifolio-bundle/src/Service/Migration/V1/MigrationV1.php
+
+		-
+			message: '#^Property UnifolioBundle\\Service\\Migration\\V1\\MigrationV1\:\:\$grilleHeritage is never read, only written\.$#'
+			identifier: property.onlyWritten
+			count: 1
+			path: ../packages/unifolio-bundle/src/Service/Migration/V1/MigrationV1.php
+
+		-
+			message: '#^Parameter \#1 \$array \(list\<App\\Entity\\Etudiant\\EtudiantScolarite\>\) of array_values is already a list, call has no effect\.$#'
+			identifier: arrayValues.list
+			count: 1
+			path: ../packages/unifolio-bundle/src/Service/Portfolio/PortfolioDonnees.php
+
+		-
+			message: '#^Offset ''blocs'' on array\{titre\: string, verrouillee\: bool, blocs\: list\<array\<string, mixed\>\>, verrouilles\: list\<string\>\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: ../packages/unifolio-bundle/src/Service/Portfolio/PortfolioManager.php
+
+		-
+			message: '#^Offset ''verrouillee'' on array\{titre\: string, verrouillee\: bool, blocs\: list\<array\<string, mixed\>\>, verrouilles\: list\<string\>\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: ../packages/unifolio-bundle/src/Service/Portfolio/PortfolioManager.php
+
+		-
+			message: '#^Offset ''verrouilles'' on array\{titre\: string, verrouillee\: bool, blocs\: list\<array\<string, mixed\>\>, verrouilles\: list\<string\>\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: ../packages/unifolio-bundle/src/Service/Portfolio/PortfolioManager.php
+
+		-
+			message: '#^Parameter &\$types by\-ref type of method UnifolioBundle\\Service\\Publication\\PublicationInstantane\:\:parcourir\(\) expects array\<string, true\>, non\-empty\-array\<true\> given\.$#'
+			identifier: parameterByRef.type
+			count: 1
+			path: ../packages/unifolio-bundle/src/Service/Publication/PublicationInstantane.php
+
+		-
+			message: '#^Unable to resolve the template type T in call to method Doctrine\\ORM\\EntityManagerInterface\:\:getRepository\(\)$#'
+			identifier: argument.templateType
+			count: 1
+			path: src/AnneeUniversitaire/AnnualRequestSubscriber.php
+
+		-
+			message: '#^Strict comparison using \!\=\= between null and null will always evaluate to false\.$#'
+			identifier: notIdentical.alwaysFalse
+			count: 3
+			path: src/Command/MigrateIntranetV3Command.php
+
+		-
+			message: '#^Variable \$currentMigration on left side of \?\? always exists and is always null\.$#'
+			identifier: nullCoalesce.variable
+			count: 1
+			path: src/Command/MigrateIntranetV3Command.php
+
+		-
+			message: '#^Call to an undefined method Symfony\\Component\\Security\\Core\\User\\UserInterface\:\:getId\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: src/Controller/AuthController.php
+
+		-
+			message: '#^Call to function is_array\(\) with array will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 2
+			path: src/Controller/Etudiant/CreateEtudiantController.php
+
+		-
+			message: '#^Call to function is_array\(\) with array will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: src/Controller/Etudiant/ImportApogeeEtudiantController.php
+
+		-
+			message: '#^Method App\\Controller\\ExportTablerController\:\:download\(\) has parameter \$data with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: src/Controller/ExportTablerController.php
+
+		-
+			message: '#^Method App\\Controller\\ExportTablerController\:\:download\(\) has parameter \$type with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: src/Controller/ExportTablerController.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>sourceLibelle" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: src/Controller/NotificationController.php
+
+		-
+			message: '#^Parameter \#1 \$bundles of class App\\Organisation\\ModuleCatalog constructor expects array\<string, class\-string\>, array\<string, true\> given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/Controller/OrganisationController.php
+
+		-
+			message: '#^Unable to resolve the template type T in call to method Doctrine\\ORM\\EntityManagerInterface\:\:getRepository\(\)$#'
+			identifier: argument.templateType
+			count: 1
+			path: src/Controller/OrganisationStructuresController.php
+
+		-
+			message: '#^Expression on left side of \?\? is not nullable\.$#'
+			identifier: nullCoalesce.expr
+			count: 1
+			path: src/Controller/Scheduler/AvailableCommandsController.php
+
+		-
+			message: '#^Call to an undefined method Symfony\\Component\\Security\\Core\\User\\UserInterface\:\:getId\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: src/Controller/SecurityController.php
+
+		-
+			message: '#^Call to an undefined method Symfony\\Component\\Security\\Core\\User\\UserInterface\:\:getMailPerso\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: src/Controller/SecurityController.php
+
+		-
+			message: '#^Call to an undefined method Symfony\\Component\\Security\\Core\\User\\UserInterface\:\:getMailUniv\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: src/Controller/SecurityController.php
+
+		-
+			message: '#^Call to an undefined method Symfony\\Component\\Security\\Core\\User\\UserInterface\:\:getNom\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: src/Controller/SecurityController.php
+
+		-
+			message: '#^Call to an undefined method Symfony\\Component\\Security\\Core\\User\\UserInterface\:\:getPrenom\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: src/Controller/SecurityController.php
+
+		-
+			message: '#^Call to an undefined method Symfony\\Component\\Security\\Core\\User\\UserInterface\:\:getUsername\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: src/Controller/SecurityController.php
+
+		-
+			message: '#^Parameter \#1 \$user of method App\\Security\\UserEffectivePermissionService\:\:getEffectivePermissions\(\) expects App\\Entity\\Users\\Etudiant\|App\\Entity\\Users\\Personnel, Symfony\\Component\\Security\\Core\\User\\UserInterface given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/Controller/SecurityController.php
+
+		-
+			message: '#^Parameter \#1 \$user of method App\\Security\\UserEffectivePermissionService\:\:getScopedPermissions\(\) expects App\\Entity\\Users\\Etudiant\|App\\Entity\\Users\\Personnel, Symfony\\Component\\Security\\Core\\User\\UserInterface given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/Controller/SecurityController.php
+
+		-
+			message: '#^Parameter \#1 \$user of method App\\Security\\UserPackageResolver\:\:packagesDesactives\(\) expects App\\Entity\\Users\\Etudiant\|App\\Entity\\Users\\Personnel, Symfony\\Component\\Security\\Core\\User\\UserInterface given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/Controller/SecurityController.php
+
+		-
+			message: '#^Property App\\Controller\\SecurityController\:\:\$etudiantRepository is never read, only written\.$#'
+			identifier: property.onlyWritten
+			count: 1
+			path: src/Controller/SecurityController.php
+
+		-
+			message: '#^Property App\\Controller\\SecurityController\:\:\$personnelRepository is never read, only written\.$#'
+			identifier: property.onlyWritten
+			count: 1
+			path: src/Controller/SecurityController.php
+
+		-
+			message: '#^Method App\\Controller\\Structure\\GroupesParSemestreController\:\:__invoke\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: src/Controller/Structure/GroupesParSemestreController.php
+
+		-
+			message: '#^Method App\\Controller\\Structure\\GroupesParSemestreController\:\:__invoke\(\) has parameter \$semestreId with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: src/Controller/Structure/GroupesParSemestreController.php
+
+		-
+			message: '#^Strict comparison using \=\=\= between App\\Entity\\Structure\\StructureSemestre and null will always evaluate to false\.$#'
+			identifier: identical.alwaysFalse
+			count: 1
+			path: src/DataFixtures/StructureGroupeFixtures.php
+
+		-
+			message: '#^Parameter \#1 \$boursier of method App\\Entity\\Users\\Etudiant\:\:setBoursier\(\) expects bool, int given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/DataFixtures/StructureUserFixtures.php
+
+		-
+			message: '#^Unable to resolve the template type T in call to method Doctrine\\ORM\\EntityManagerInterface\:\:getClassMetadata\(\)$#'
+			identifier: argument.templateType
+			count: 2
+			path: src/Doctrine/SousRequetePerimetre.php
+
+		-
+			message: '#^Instanceof between App\\Enum\\TypePublicEnum and App\\Enum\\TypePublicEnum will always evaluate to true\.$#'
+			identifier: instanceof.alwaysTrue
+			count: 1
+			path: src/Entity/DepartementActualite.php
+
+		-
+			message: '#^Method App\\Entity\\Edt\\EdtEvent\:\:getUuid\(\) should return Symfony\\Component\\Uid\\UuidV4 but returns Symfony\\Component\\Uid\\Uuid\|null\.$#'
+			identifier: return.type
+			count: 1
+			path: src/Entity/Edt/EdtEvent.php
+
+		-
+			message: '#^PHPDoc tag @return with type Doctrine\\Common\\Collections\\Collection\<int, App\\Entity\\Users\\Etudiant\> is incompatible with native type string\|null\.$#'
+			identifier: return.phpDocType
+			count: 1
+			path: src/Entity/Scolarite/ScolBac.php
+
+		-
+			message: '#^Method App\\Entity\\Scolarite\\ScolEnseignement\:\:getSemestre\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: src/Entity/Scolarite/ScolEnseignement.php
+
+		-
+			message: '#^PHPDoc tag @return with type Doctrine\\Common\\Collections\\Collection\<int, App\\Entity\\Etudiant\\EtudiantNote\> is incompatible with native type array\|null\.$#'
+			identifier: return.phpDocType
+			count: 1
+			path: src/Entity/Scolarite/ScolEvaluation.php
+
+		-
+			message: '#^Negated boolean expression is always true\.$#'
+			identifier: booleanNot.alwaysTrue
+			count: 1
+			path: src/Entity/Structure/StructureAnneeUniversitaire.php
+
+		-
+			message: '#^Property App\\Entity\\Structure\\StructureDepartementPersonnel\:\:\$packages \(array\) on left side of \?\? is not nullable\.$#'
+			identifier: nullCoalesce.property
+			count: 1
+			path: src/Entity/Structure/StructureDepartementPersonnel.php
+
+		-
+			message: '#^Property App\\Entity\\Structure\\StructureDepartementPersonnel\:\:\$permissions \(array\) on left side of \?\? is not nullable\.$#'
+			identifier: nullCoalesce.property
+			count: 1
+			path: src/Entity/Structure/StructureDepartementPersonnel.php
+
+		-
+			message: '#^Negated boolean expression is always true\.$#'
+			identifier: booleanNot.alwaysTrue
+			count: 1
+			path: src/Entity/Structure/StructureDiplome.php
+
+		-
+			message: '#^Parameter \#1 \$typeDiplome of method App\\Entity\\Apc\\ApcReferentiel\:\:setTypeDiplome\(\) expects App\\Entity\\Structure\\StructureTypeDiplome, null given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/Entity/Structure/StructureTypeDiplome.php
+
+		-
+			message: '#^Call to function is_string\(\) with array\|null will always evaluate to false\.$#'
+			identifier: function.impossibleType
+			count: 1
+			path: src/Entity/Users/Etudiant.php
+
+		-
+			message: '#^Call to an undefined method Symfony\\Component\\Security\\Core\\User\\UserInterface\:\:getId\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: src/EventListener/JWTCreatedListener.php
+
+		-
+			message: '#^Method App\\Filter\\AnneeFilter\:\:filterProperty\(\) has parameter \$value with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: src/Filter/AnneeFilter.php
+
+		-
+			message: '#^Method App\\Filter\\AnneeUniversitaireFilter\:\:filterProperty\(\) has parameter \$value with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: src/Filter/AnneeUniversitaireFilter.php
+
+		-
+			message: '#^Method App\\Filter\\CompetenceFilter\:\:filterProperty\(\) has parameter \$value with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: src/Filter/CompetenceFilter.php
+
+		-
+			message: '#^Method App\\Filter\\DepartementFilter\:\:filterProperty\(\) has parameter \$value with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: src/Filter/DepartementFilter.php
+
+		-
+			message: '#^Method App\\Filter\\DepartementPersonnelFilter\:\:filterProperty\(\) has parameter \$value with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: src/Filter/DepartementPersonnelFilter.php
+
+		-
+			message: '#^Method App\\Filter\\DepartementPersonnelFilter\:\:getOrCreateJoin\(\) is unused\.$#'
+			identifier: method.unused
+			count: 1
+			path: src/Filter/DepartementPersonnelFilter.php
+
+		-
+			message: '#^Method App\\Filter\\DiplomeFilter\:\:filterProperty\(\) has parameter \$value with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: src/Filter/DiplomeFilter.php
+
+		-
+			message: '#^Method App\\Filter\\EdtFilter\:\:filterProperty\(\) has parameter \$value with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: src/Filter/EdtFilter.php
+
+		-
+			message: '#^Method App\\Filter\\EtudiantNoteFilter\:\:filterProperty\(\) has parameter \$value with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: src/Filter/EtudiantNoteFilter.php
+
+		-
+			message: '#^Method App\\Filter\\EtudiantScolariteSemestreFilter\:\:filterProperty\(\) has parameter \$value with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: src/Filter/EtudiantScolariteSemestreFilter.php
+
+		-
+			message: '#^Method App\\Filter\\EvaluationFilter\:\:filterProperty\(\) has parameter \$value with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: src/Filter/EvaluationFilter.php
+
+		-
+			message: '#^Method App\\Filter\\GroupeFilter\:\:filterProperty\(\) has parameter \$value with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: src/Filter/GroupeFilter.php
+
+		-
+			message: '#^Method App\\Filter\\PersonnelEnseignantHrsFilter\:\:filterProperty\(\) has parameter \$value with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: src/Filter/PersonnelEnseignantHrsFilter.php
+
+		-
+			message: '#^Method App\\Filter\\PersonnelFilter\:\:filterProperty\(\) has parameter \$value with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: src/Filter/PersonnelFilter.php
+
+		-
+			message: '#^Method App\\Filter\\PnFilter\:\:filterProperty\(\) has parameter \$value with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: src/Filter/PnFilter.php
+
+		-
+			message: '#^Method App\\Filter\\UeFilter\:\:filterProperty\(\) has parameter \$value with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: src/Filter/UeFilter.php
+
+		-
+			message: '#^Offset ''IntranetBundle'' on array\{ServicesBundle\: string, ConsoleBundle\: string, FrameworkBundle\: string, DoctrineBundle\: string, DoctrineMigrationsBundle\: string, MakerBundle\: string, SecurityBundle\: string, TwigBundle\: string, \.\.\.\} in isset\(\) always exists and is not nullable\.$#'
+			identifier: isset.offset
+			count: 1
+			path: src/Kernel.php
+
+		-
+			message: '#^Unreachable statement \- code above always terminates\.$#'
+			identifier: deadCode.unreachable
+			count: 1
+			path: src/Kernel.php
+
+		-
+			message: '#^Call to function method_exists\(\) with App\\Entity\\Users\\Personnel and ''setMailPerso'' will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: src/Migration/IntranetV3/Users/PersonnelMigrator.php
+
+		-
+			message: '#^Match expression does not handle remaining value\: mixed$#'
+			identifier: match.unhandled
+			count: 1
+			path: src/Organisation/IntegrationCatalog.php
+
+		-
+			message: '#^Method App\\Repository\\Apc\\ApcCompetenceRepository\:\:findByDiplome\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: src/Repository/Apc/ApcCompetenceRepository.php
+
+		-
+			message: '#^Method App\\Repository\\DepartementActualiteRepository\:\:findByDepartementAndPublic\(\) has parameter \$departement with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: src/Repository/DepartementActualiteRepository.php
+
+		-
+			message: '#^Method App\\Repository\\Structure\\StructureDepartementRepository\:\:findOneByEtudiant\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: src/Repository/Structure/StructureDepartementRepository.php
+
+		-
+			message: '#^Method App\\Repository\\Structure\\StructureDepartementRepository\:\:findOneByEtudiant\(\) has parameter \$etudiant with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: src/Repository/Structure/StructureDepartementRepository.php
+
+		-
+			message: '#^Method App\\Repository\\Structure\\StructureGroupeRepository\:\:findAllBySemestreId\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: src/Repository/Structure/StructureGroupeRepository.php
+
+		-
+			message: '#^Method App\\Repository\\Structure\\StructureGroupeRepository\:\:findAllBySemestreId\(\) has parameter \$semestreId with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: src/Repository/Structure/StructureGroupeRepository.php
+
+		-
+			message: '#^Method App\\Repository\\Structure\\StructureGroupeRepository\:\:findBySemestreId\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: src/Repository/Structure/StructureGroupeRepository.php
+
+		-
+			message: '#^Method App\\Repository\\Structure\\StructureGroupeRepository\:\:findBySemestreId\(\) has parameter \$semestreId with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: src/Repository/Structure/StructureGroupeRepository.php
+
+		-
+			message: '#^Method App\\Repository\\Structure\\StructureSemestreRepository\:\:findSemestresByDepartement\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: src/Repository/Structure/StructureSemestreRepository.php
+
+		-
+			message: '#^Method App\\Repository\\Structure\\StructureSemestreRepository\:\:findSemestresByDepartement\(\) has parameter \$departementId with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: src/Repository/Structure/StructureSemestreRepository.php
+
+		-
+			message: '#^Call to an undefined method App\\Entity\\Structure\\StructureTypeDiplome\:\:getOldId\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: src/Repository/Structure/StructureTypeDiplomeRepository.php
+
+		-
+			message: '#^Parameter \#1 \$array \(list\) of array_values is already a list, call has no effect\.$#'
+			identifier: arrayValues.list
+			count: 1
+			path: src/Security/MigrationRoles.php
+
+		-
+			message: '#^Call to function is_string\(\) with string will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: src/Security/PermissionRegistry.php
+
+		-
+			message: '#^Method App\\Security\\PersonnelVoter\:\:hasAnyRole\(\) is unused\.$#'
+			identifier: method.unused
+			count: 1
+			path: src/Security/PersonnelVoter.php
+
+		-
+			message: '#^Instanceof between App\\Entity\\Users\\Etudiant and App\\Entity\\Users\\Etudiant will always evaluate to true\.$#'
+			identifier: instanceof.alwaysTrue
+			count: 3
+			path: src/Security/PostVoter.php
+
+		-
+			message: '#^Using nullsafe method call on non\-nullable type Symfony\\Component\\HttpFoundation\\RequestStack\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: src/Security/UserEffectivePermissionService.php
+
+		-
+			message: '#^Using nullsafe property access on non\-nullable type Symfony\\Component\\HttpFoundation\\Request\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: src/Security/UserEffectivePermissionService.php
+
+		-
+			message: '#^Property App\\Security\\UserPackageResolver\:\:\$affectations is never read, only written\.$#'
+			identifier: property.onlyWritten
+			count: 1
+			path: src/Security/UserPackageResolver.php
+
+		-
+			message: '#^Call to function method_exists\(\) with Symfony\\Component\\Security\\Core\\User\\UserInterface and ''getUserIdentifier'' will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: src/Service/Pdf/PdfExportService.php
+
+		-
+			message: '#^Instanceof between App\\Entity\\Etablissement and App\\Entity\\Etablissement will always evaluate to true\.$#'
+			identifier: instanceof.alwaysTrue
+			count: 1
+			path: src/State/Processor/EtablissementSuppressionProcessor.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>value" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: src/State/Processor/EtudiantScolariteSemestre/SynchroSemestrePreviousProcessor.php
+
+		-
+			message: '#^Method App\\State\\Processor\\Structure\\StructureDeleteProcessor\:\:process\(\) with return type void returns null but should not return anything\.$#'
+			identifier: return.void
+			count: 1
+			path: src/State/Processor/Structure/StructureDeleteProcessor.php
+
+		-
+			message: '#^Method App\\State\\Provider\\Edt\\EdtAgendaProvider\:\:syntheseToDto\(\) has parameter \$item with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: src/State/Provider/Edt/EdtAgendaProvider.php
+
+		-
+			message: '#^Offset ''heures'' on array\{id\: mixed, heures\: float\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: src/State/Provider/Edt/EdtStatsProvider.php
+
+		-
+			message: '#^Method App\\State\\Provider\\Etudiant\\EtudiantAnneesStatsProvider\:\:provide\(\) should return iterable\<object\>\|object\|null but returns list\<array\<string, mixed\>\>\.$#'
+			identifier: return.type
+			count: 1
+			path: src/State/Provider/Etudiant/EtudiantAnneesStatsProvider.php
+
+		-
+			message: '#^Method App\\State\\Provider\\Etudiant\\EtudiantCountProvider\:\:provide\(\) should return iterable\<object\>\|object\|null but returns array\<string, int\<0, max\>\>\.$#'
+			identifier: return.type
+			count: 1
+			path: src/State/Provider/Etudiant/EtudiantCountProvider.php
+
+		-
+			message: '#^Method App\\State\\Provider\\Etudiant\\EtudiantCountProvider\:\:provide\(\) should return iterable\<object\>\|object\|null but returns array\<string, int\>\.$#'
+			identifier: return.type
+			count: 1
+			path: src/State/Provider/Etudiant/EtudiantCountProvider.php
+
+		-
+			message: '#^Method App\\State\\Provider\\Etudiant\\EtudiantListeProvider\:\:provide\(\) should return iterable\<object\>\|object\|null but returns list\<array\>\.$#'
+			identifier: return.type
+			count: 1
+			path: src/State/Provider/Etudiant/EtudiantListeProvider.php
+
+		-
+			message: '#^Call to function is_array\(\) with array will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 4
+			path: src/State/Provider/Etudiant/EtudiantTrombinoscopeProvider.php
+
+		-
+			message: '#^Call to function method_exists\(\) with App\\ApiDto\\EtudiantScolariteSemestre\\EtudiantScolariteSemestreDto and ''getEtudiant'' will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 4
+			path: src/State/Provider/Etudiant/EtudiantTrombinoscopeProvider.php
+
+		-
+			message: '#^Call to function is_array\(\) with array will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 4
+			path: src/State/Provider/EtudiantScolariteSemestre/EtudiantScolariteSemestreProvider.php
+
+		-
+			message: '#^Call to function method_exists\(\) with App\\ApiDto\\EtudiantScolariteSemestre\\EtudiantScolariteSemestreDto and ''getEtudiant'' will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 4
+			path: src/State/Provider/EtudiantScolariteSemestre/EtudiantScolariteSemestreProvider.php
+
+		-
+			message: '#^Method App\\State\\Provider\\Personnel\\PersonnelConfigProvider\:\:formatPersonnel\(\) has parameter \$item with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: src/State/Provider/Personnel/PersonnelConfigProvider.php
+
+		-
+			message: '#^Method App\\State\\Provider\\Personnel\\PersonnelConfigProvider\:\:provide\(\) should return iterable\<object\>\|object\|null but returns array\<int\|string, array\|int\>\.$#'
+			identifier: return.type
+			count: 1
+			path: src/State/Provider/Personnel/PersonnelConfigProvider.php
+
+		-
+			message: '#^Method App\\State\\Provider\\Personnel\\PersonnelCountProvider\:\:provide\(\) should return iterable\<object\>\|object\|null but returns array\<string, int\<0, max\>\>\.$#'
+			identifier: return.type
+			count: 1
+			path: src/State/Provider/Personnel/PersonnelCountProvider.php
+
+		-
+			message: '#^Method App\\State\\Provider\\Personnel\\PersonnelCountProvider\:\:provide\(\) should return iterable\<object\>\|object\|null but returns array\<string, int\>\.$#'
+			identifier: return.type
+			count: 1
+			path: src/State/Provider/Personnel/PersonnelCountProvider.php
+
+		-
+			message: '#^Deprecated in PHP 8\.4\: Parameter \#1 \$content \(string\) is implicitly nullable via default value null\.$#'
+			identifier: parameter.implicitlyNullable
+			count: 1
+			path: src/Utils/JsonRequest.php
+
+		-
+			message: '#^Strict comparison using \=\=\= between string and null will always evaluate to false\.$#'
+			identifier: identical.alwaysFalse
+			count: 1
+			path: src/Utils/JsonRequest.php
