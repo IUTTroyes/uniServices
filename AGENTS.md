@@ -15,7 +15,7 @@ Répondre en français, brièvement et directement. Distinguer faits vérifiés,
 - `packages/*-bundle/` : PHP métier sous `src/`, frontend Vue sous `assets/`. Respecter les namespaces Composer et les variantes existantes `Service`/`Services`, `service`/`requests`, JS/TS ; pas de normalisation globale.
 - `packages/shell/` : application hôte unique ; registre des manifests, routeur, Vite et build vers `back/public/app/`.
 - `shared/` : frontend commun ; lire son guide pour une modification qui affecte plusieurs modules.
-- Versions : consulter les manifestes et lockfiles racine/backend. Les manifestes actuels demandent PHP 8.4 et Symfony 8.1 ; le README contient encore des exemples Symfony 7/PHP 8.2 et `edt-bundle` obsolètes. L'EDT actuel se trouve notamment dans le noyau et Intranet.
+- Versions : consulter les manifestes et lockfiles racine/backend. Les manifestes actuels demandent PHP 8.4 et Symfony 8.1. L'EDT actuel se trouve notamment dans le noyau et Intranet.
 
 ## Périmètres métier à préserver
 
