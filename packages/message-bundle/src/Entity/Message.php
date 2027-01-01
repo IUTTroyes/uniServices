@@ -66,6 +66,14 @@ class Message implements TimestampableInterface
     private ?StructureAnneeUniversitaire $anneeUniversitaire = null;
 
     /**
+     * Sélection faite à la rédaction, reprise quand le message est dupliqué.
+     *
+     * @var array<string, mixed>|null
+     */
+    #[ORM\Column(type: Types::JSON, nullable: true)]
+    private ?array $ciblage = null;
+
+    /**
      * @var Collection<int, MessageDestinataire>
      */
     #[ORM\OneToMany(targetEntity: MessageDestinataire::class, mappedBy: 'message', cascade: ['persist', 'remove'], orphanRemoval: true)]
@@ -193,6 +201,20 @@ class Message implements TimestampableInterface
     public function setAnneeUniversitaire(?StructureAnneeUniversitaire $anneeUniversitaire): static
     {
         $this->anneeUniversitaire = $anneeUniversitaire;
+
+        return $this;
+    }
+
+    /** @return array<string, mixed>|null */
+    public function getCiblage(): ?array
+    {
+        return $this->ciblage;
+    }
+
+    /** @param array<string, mixed>|null $ciblage */
+    public function setCiblage(?array $ciblage): static
+    {
+        $this->ciblage = $ciblage;
 
         return $this;
     }

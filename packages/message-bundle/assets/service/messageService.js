@@ -15,7 +15,7 @@ const appel = async (nom, methode, args, succes, erreur, showToast) => {
 // ------------------- GET ----------------------
 // ----------------------------------------------
 
-/** Boîte de réception : { messages, unreadCount }. */
+/** Boîte de réception : { messages, unreadCount, total }. */
 export const getInboxService = async (params = {}, showToast = false) =>
   appel('getInboxService', api.get, ['/api/messages', { params }], 'Messages récupérés', 'Erreur lors du chargement des messages', showToast);
 
@@ -26,9 +26,9 @@ export const getUnreadCountService = async (showToast = false) =>
 export const getMessageService = async (id, showToast = false) =>
   appel('getMessageService', api.get, [`/api/messages/${id}`], 'Message récupéré', 'Erreur lors de la lecture du message', showToast);
 
-/** Messages envoyés : { messages }. */
-export const getSentMessagesService = async (showToast = false) =>
-  appel('getSentMessagesService', api.get, ['/api/messages/sent'], 'Messages envoyés récupérés', 'Erreur lors du chargement des messages envoyés', showToast);
+/** Messages envoyés : { messages, total }. */
+export const getSentMessagesService = async (params = {}, showToast = false) =>
+  appel('getSentMessagesService', api.get, ['/api/messages/sent', { params }], 'Messages envoyés récupérés', 'Erreur lors du chargement des messages envoyés', showToast);
 
 export const getSentMessageStatsService = async (id, showToast = false) =>
   appel('getSentMessageStatsService', api.get, [`/api/messages/sent/${id}/stats`], 'Statistiques récupérées', 'Erreur lors du chargement des statistiques', showToast);

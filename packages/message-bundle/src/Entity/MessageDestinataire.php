@@ -14,6 +14,7 @@ use Symfony\Component\Serializer\Attribute\Groups;
 #[ORM\Entity(repositoryClass: MessageDestinataireRepository::class)]
 #[ORM\Table(name: 'message_destinataire')]
 #[ORM\Index(name: 'idx_message_dest_user', columns: ['etudiant_id', 'personnel_id', 'is_lu'])]
+#[ORM\Index(name: 'idx_message_dest_email', columns: ['email_aenvoyer'])]
 class MessageDestinataire implements TimestampableInterface
 {
     use TimestampableTrait;
@@ -53,6 +54,37 @@ class MessageDestinataire implements TimestampableInterface
     #[ORM\Column(type: Types::BOOLEAN, options: ['default' => false])]
     #[Groups(['message:read', 'message:detail'])]
     private bool $isCopie = false;
+
+    /** Copie e-mail en attente d'expédition. */
+    #[ORM\Column(name: 'email_aenvoyer', type: Types::BOOLEAN, options: ['default' => false])]
+    private bool $emailAEnvoyer = false;
+
+    #[ORM\Column(type: Types::SMALLINT, options: ['default' => 0])]
+    private int $emailTentatives = 0;
+
+    public function isEmailAEnvoyer(): bool
+    {
+        return $this->emailAEnvoyer;
+    }
+
+    public function setEmailAEnvoyer(bool $emailAEnvoyer): static
+    {
+        $this->emailAEnvoyer = $emailAEnvoyer;
+
+        return $this;
+    }
+
+    public function getEmailTentatives(): int
+    {
+        return $this->emailTentatives;
+    }
+
+    public function ajouterEmailTentative(): static
+    {
+        ++$this->emailTentatives;
+
+        return $this;
+    }
 
     public function getId(): ?int
     {

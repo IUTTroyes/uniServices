@@ -10,10 +10,16 @@ import {
   toggleArchiveMessageService,
 } from '../service/messageService';
 
+export const PAR_PAGE = 20;
+
 export const useMessageStore = defineStore('message', {
   state: () => ({
     messages: [],
     sentMessages: [],
+    total: 0,
+    first: 0,
+    totalSent: 0,
+    firstSent: 0,
     currentMessage: null,
     unreadCount: 0,
     isLoading: false,
@@ -45,11 +51,19 @@ export const useMessageStore = defineStore('message', {
         const mergedParams = {
           status: this.activeFilter,
           search: this.searchQuery,
+          limit: PAR_PAGE,
+          offset: this.first,
           ...params,
         };
         const response = await getInboxService(mergedParams);
         this.messages = response?.messages ?? [];
+        this.total = response?.total ?? this.messages.length;
         this.unreadCount = response?.unreadCount ?? this.unreadCount;
+        // La page demandée n'existe plus (dernier message archivé) : on revient sur la précédente.
+        if (this.messages.length === 0 && this.total > 0 && this.first > 0) {
+          this.first = Math.max(0, this.first - PAR_PAGE);
+          await this.fetchInbox(params);
+        }
       } catch (err) {
         this.error = err.response?.data?.message || 'Erreur lors du chargement des messages';
         console.error(err);
@@ -64,9 +78,9 @@ export const useMessageStore = defineStore('message', {
       try {
         const response = await getMessageService(id);
         this.currentMessage = response;
-        // Décrémente le compteur local si le message vient d'être lu
-        if (response?.isLu && this.unreadCount > 0) {
-          this.unreadCount = Math.max(0, this.unreadCount - 1);
+        // Le serveur a pu marquer le message comme lu : son décompte fait foi.
+        if (typeof response?.unreadCount === 'number') {
+          this.unreadCount = response.unreadCount;
         }
         return response;
       } catch (err) {
@@ -92,6 +106,7 @@ export const useMessageStore = defineStore('message', {
             this.unreadCount = response.unreadCount;
           }
         }
+        return response;
       } catch (err) {
         console.error('Erreur toggle read:', err);
       }
@@ -126,6 +141,7 @@ export const useMessageStore = defineStore('message', {
             this.messages = this.messages.filter(m => m.id !== id);
           }
         }
+        return response;
       } catch (err) {
         console.error('Erreur toggle archive:', err);
       }
@@ -135,8 +151,9 @@ export const useMessageStore = defineStore('message', {
       this.isLoading = true;
       this.error = null;
       try {
-        const response = await getSentMessagesService();
+        const response = await getSentMessagesService({ limit: PAR_PAGE, offset: this.firstSent });
         this.sentMessages = response?.messages ?? [];
+        this.totalSent = response?.total ?? this.sentMessages.length;
       } catch (err) {
         this.error = err.response?.data?.message || 'Erreur lors du chargement des messages envoyés';
         console.error('Erreur fetch sent messages:', err);

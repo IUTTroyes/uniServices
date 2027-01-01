@@ -80,8 +80,8 @@ onMounted(async () => {
     enseignantsList.value = res?.enseignants ?? [];
     personnelsList.value = res?.personnels ?? [];
 
-    // Présélection par défaut : premier semestre si disponible
-    if (semestresList.value.length > 0 && selectedSemestres.value.length === 0) {
+    // Présélection par défaut : premier semestre si disponible (pas sur une copie, qui reprend ses destinataires)
+    if (!route.query.duplicate && semestresList.value.length > 0 && selectedSemestres.value.length === 0) {
       selectedSemestres.value = [semestresList.value[0]];
     }
 
@@ -102,9 +102,7 @@ onMounted(async () => {
           contenu.value = d.contenu || '';
           prioritaire.value = !!d.prioritaire;
           copieEmail.value = !!d.copieEmail;
-          if (d.typeCible && ['SEMESTRES', 'GROUPES', 'ETUDIANTS', 'ENSEIGNANTS'].includes(d.typeCible)) {
-            targetType.value = d.typeCible;
-          }
+          reprendreDestinataires(d.ciblage);
         }
       } catch (e) {
         console.warn('Impossible de charger le message à dupliquer:', e);
@@ -117,6 +115,31 @@ onMounted(async () => {
     isLoadingTargets.value = false;
   }
 });
+
+// Reprise des destinataires d'un message dupliqué, limitée à ceux que les listes actuelles proposent.
+const reprendreDestinataires = (ciblage) => {
+  if (!ciblage) return;
+  const types = { PROMO: 'SEMESTRES', GROUPE: 'GROUPES', INDIVIDUEL: 'ETUDIANTS' };
+  const type = types[ciblage.typeCible] ?? ciblage.typeCible;
+  if (targetTypeOptions.some(o => o.value === type)) targetType.value = type;
+  if (ciblage.enseignantsType) enseignantsType.value = ciblage.enseignantsType;
+
+  let absents = 0;
+  const retrouver = (liste, ids = []) => {
+    const trouves = liste.filter(element => ids.includes(element.id));
+    absents += ids.length - trouves.length;
+    return trouves;
+  };
+  selectedSemestres.value = retrouver(semestresList.value, ciblage.semestreIds);
+  selectedGroupes.value = retrouver(groupesList.value, ciblage.groupeIds);
+  selectedEtudiants.value = retrouver(etudiantsList.value, ciblage.etudiantIds);
+  selectedEnseignants.value = retrouver(enseignantsList.value, ciblage.enseignantIds);
+  selectedCopiePersonnels.value = retrouver(personnelsList.value, ciblage.copiePersonnelIds);
+
+  if (absents > 0) {
+    errorMessage.value = `${absents} destinataire(s) du message d'origine ne sont plus proposés (autre année ou département) : vérifiez la sélection avant l'envoi.`;
+  }
+};
 
 // Gestion des pièces jointes
 const triggerFileInput = () => {

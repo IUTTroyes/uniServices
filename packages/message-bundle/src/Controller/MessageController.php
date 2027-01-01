@@ -2,6 +2,7 @@
 
 namespace MessageBundle\Controller;
 
+use App\Entity\Structure\StructureAnneeUniversitaire;
 use App\Entity\Structure\StructureDepartement;
 use App\Entity\Structure\StructureDepartementPersonnel;
 use App\Entity\Structure\StructureGroupe;
@@ -14,7 +15,6 @@ use App\Repository\PersonnelRepository;
 use App\Repository\Structure\StructureGroupeRepository;
 use App\Repository\Structure\StructureSemestreRepository;
 use App\Security\UserEffectivePermissionService;
-use App\Service\Email\EmailService;
 use App\Service\Fichier\FichierRefuseException;
 use App\Service\Fichier\StockageFichiers;
 use Doctrine\ORM\EntityManagerInterface;
@@ -23,6 +23,8 @@ use MessageBundle\Entity\MessageDestinataire;
 use MessageBundle\Entity\MessagePieceJointe;
 use MessageBundle\Repository\MessageDestinataireRepository;
 use MessageBundle\Repository\MessageRepository;
+use MessageBundle\Services\CheminPieceJointe;
+use MessageBundle\Services\ContenuMessage;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
@@ -53,7 +55,7 @@ class MessageController extends AbstractController
         private readonly UserEffectivePermissionService $permissions,
         private readonly ContexteEtablissement $contexte,
         private readonly StockageFichiers $fichiers,
-        private readonly ?EmailService $emailService = null,
+        private readonly CheminPieceJointe $cheminPieceJointe,
     ) {
     }
 
@@ -73,9 +75,10 @@ class MessageController extends AbstractController
         $limit = max(1, min(100, (int) $request->query->get('limit', 50)));
         $offset = max(0, (int) $request->query->get('offset', 0));
 
+        $filtres = ['status' => $status, 'search' => $search];
         $destinataires = $this->destinataireRepository->findForUser(
             $user,
-            ['status' => $status, 'search' => $search],
+            $filtres,
             $limit,
             $offset
         );
@@ -88,7 +91,7 @@ class MessageController extends AbstractController
                 'destinataireId' => $d->getId(),
                 'id' => $msg?->getId(),
                 'sujet' => $msg?->getSujet(),
-                'contenu' => $msg?->getContenu(),
+                'contenu' => mb_substr(ContenuMessage::texte((string) $msg?->getContenu()), 0, 300),
                 'prioritaire' => $msg?->isPrioritaire() ?? false,
                 'copieEmail' => $msg?->isCopieEmail() ?? false,
                 'typeCible' => $msg?->getTypeCible(),
@@ -114,7 +117,7 @@ class MessageController extends AbstractController
         return new JsonResponse([
             'messages' => $data,
             'unreadCount' => $unreadCount,
-            'total' => count($data),
+            'total' => $this->destinataireRepository->countForUser($user, $filtres),
         ]);
     }
 
@@ -201,12 +204,16 @@ class MessageController extends AbstractController
             'id' => $message->getId(),
             'sujet' => $message->getSujet(),
             'contenu' => $message->getContenu(),
+            'contenuHtml' => ContenuMessage::html((string) $message->getContenu()),
             'prioritaire' => $message->isPrioritaire(),
             'copieEmail' => $message->isCopieEmail(),
             'typeCible' => $message->getTypeCible(),
             'cibleLibelle' => $message->getCibleLibelle(),
             'createdAt' => $message->getCreatedAt()?->format('c'),
             'isAuthor' => $isAuthor,
+            'isDestinataire' => $destinataire !== null,
+            'unreadCount' => $this->destinataireRepository->countUnreadForUser($user),
+            'ciblage' => $isAuthor ? $this->ciblage($message) : null,
             'isLu' => $destinataire?->isLu() ?? true,
             'isCopie' => $destinataire?->isCopie() ?? false,
             'dateLecture' => $destinataire?->getDateLecture()?->format('c'),
@@ -257,7 +264,7 @@ class MessageController extends AbstractController
             return new JsonResponse(['message' => 'Pièce jointe introuvable'], Response::HTTP_NOT_FOUND);
         }
 
-        $filePath = $this->cheminPieceJointe($pieceJointe);
+        $filePath = ($this->cheminPieceJointe)($pieceJointe);
         if (!is_file($filePath)) {
             return new JsonResponse(['message' => 'Fichier introuvable sur le serveur'], Response::HTTP_NOT_FOUND);
         }
@@ -327,22 +334,25 @@ class MessageController extends AbstractController
      * Liste des messages envoyés par le personnel connecté (Réservé Personnel).
      */
     #[Route('/sent', name: 'api_messages_sent', methods: ['GET'])]
-    public function getSentMessages(): JsonResponse
+    public function getSentMessages(Request $request): JsonResponse
     {
         $user = $this->getCurrentUser();
         if (!$user instanceof Personnel) {
             return new JsonResponse(['message' => 'Accès réservé au personnel'], Response::HTTP_FORBIDDEN);
         }
 
-        $messages = $this->messageRepository->findSentByPersonnel($user);
+        $limit = max(1, min(100, (int) $request->query->get('limit', 50)));
+        $offset = max(0, (int) $request->query->get('offset', 0));
+        $messages = $this->messageRepository->findSentByPersonnel($user, $limit, $offset);
 
         $data = array_map(function (Message $m) {
             $stats = $this->destinataireRepository->getReadStatisticsForMessage($m);
+            $texte = ContenuMessage::texte((string) $m->getContenu());
 
             return [
                 'id' => $m->getId(),
                 'sujet' => $m->getSujet(),
-                'contenu' => mb_substr(strip_tags((string) $m->getContenu()), 0, 150) . '...',
+                'contenu' => mb_strlen($texte) > 150 ? mb_substr($texte, 0, 150).'…' : $texte,
                 'prioritaire' => $m->isPrioritaire(),
                 'copieEmail' => $m->isCopieEmail(),
                 'typeCible' => $m->getTypeCible(),
@@ -355,7 +365,7 @@ class MessageController extends AbstractController
             ];
         }, $messages);
 
-        return new JsonResponse(['messages' => $data]);
+        return new JsonResponse(['messages' => $data, 'total' => $this->messageRepository->count(['expediteur' => $user])]);
     }
 
     /**
@@ -628,16 +638,19 @@ class MessageController extends AbstractController
         $primaryPersonnelIds = [];
 
         $cibleLibelle = '';
+        // Sélection retenue (après contrôle du périmètre), reprise à la duplication.
+        $ciblage = ['semestreIds' => [], 'groupeIds' => [], 'etudiantIds' => [], 'enseignantIds' => [], 'enseignantsType' => null, 'copiePersonnelIds' => []];
 
         // 1. Résolution des destinataires principaux
         if (in_array($destinataireType, ['SEMESTRES', 'PROMO'], true)) {
-            $semestreIds = (array) ($payload['semestreIds'] ?? ($payload['semestreId'] ? [$payload['semestreId']] : []));
+            $semestreIds = (array) ($payload['semestreIds'] ?? (!empty($payload['semestreId']) ? [$payload['semestreId']] : []));
             $semestreIds = array_map('intval', array_filter($semestreIds));
             $nomsSemestres = [];
 
             if (!empty($semestreIds)) {
                 $semestres = array_filter($this->semestreRepository->findBy(['id' => $semestreIds]), fn (StructureSemestre $s): bool => $this->dansPerimetre($s->getDepartement(), $departement));
                 foreach ($semestres as $semestre) {
+                    $ciblage['semestreIds'][] = $semestre->getId();
                     $nomsSemestres[] = $semestre->getLibelle();
                     foreach ($semestre->getScolariteSemestre() as $scol) {
                         $etudiant = $scol->getScolarite()?->getEtudiant();
@@ -665,13 +678,14 @@ class MessageController extends AbstractController
             }
             $cibleLibelle = 'Semestre(s) ' . implode(', ', $nomsSemestres);
         } elseif (in_array($destinataireType, ['GROUPES', 'GROUPE'], true)) {
-            $groupeIds = (array) ($payload['groupeIds'] ?? ($payload['groupeId'] ? [$payload['groupeId']] : []));
+            $groupeIds = (array) ($payload['groupeIds'] ?? (!empty($payload['groupeId']) ? [$payload['groupeId']] : []));
             $groupeIds = array_map('intval', array_filter($groupeIds));
             $nomsGroupes = [];
 
             if (!empty($groupeIds)) {
                 $groupes = array_filter($this->groupeRepository->findBy(['id' => $groupeIds]), fn (StructureGroupe $g): bool => $g->getSemestres()->exists(fn ($k, StructureSemestre $s): bool => $this->dansPerimetre($s->getDepartement(), $departement)));
                 foreach ($groupes as $groupe) {
+                    $ciblage['groupeIds'][] = $groupe->getId();
                     // Un même nom de groupe existe dans plusieurs semestres : le libellé les précise.
                     $semestresDuGroupe = $groupe->getSemestres()
                         ->filter(fn (StructureSemestre $s): bool => $this->dansPerimetre($s->getDepartement(), $departement))
@@ -700,6 +714,7 @@ class MessageController extends AbstractController
                 foreach ($primaryEtudiants as $et) {
                     $primaryEtudiantIds[$et->getId()] = true;
                 }
+                $ciblage['etudiantIds'] = array_keys($primaryEtudiantIds);
             }
             $count = count($primaryEtudiants);
             if ($count === 1) {
@@ -754,6 +769,10 @@ class MessageController extends AbstractController
             foreach ($primaryPersonnels as $p) {
                 $primaryPersonnelIds[$p->getId()] = true;
             }
+            $ciblage['enseignantsType'] = $enseignantsType;
+            if ($enseignantsType === 'NOMINATIF') {
+                $ciblage['enseignantIds'] = array_keys($primaryPersonnelIds);
+            }
         }
 
         if (empty($cibleLibelle)) {
@@ -770,6 +789,7 @@ class MessageController extends AbstractController
         $message->setPrioritaire($prioritaire);
         $message->setCopieEmail($copieEmail);
         $message->setDepartement($departement);
+        $message->setAnneeUniversitaire($this->anneeDeRedaction($request, $payload));
 
         // Ajout des destinataires principaux ($isCopie = false)
         foreach ($primaryEtudiants as $etudiant) {
@@ -790,19 +810,25 @@ class MessageController extends AbstractController
         $copiePersonnelIds = array_map('intval', (array) ($payload['copiePersonnelIds'] ?? []));
         $copiePersonnelIds = array_unique($copiePersonnelIds);
 
-        foreach ($copiePersonnelIds as $pId) {
-            // Éviter d'ajouter en copie un personnel déjà destinataire principal
-            if (isset($primaryPersonnelIds[$pId])) {
-                continue;
-            }
-            $personnel = $this->personnelRepository->find($pId);
-            if ($personnel !== null) {
-                $dest = new MessageDestinataire();
-                $dest->setPersonnel($personnel);
-                $dest->setIsCopie(true);
-                $message->addDestinataire($dest);
+        // Seuls les personnels du même périmètre que les destinataires principaux peuvent être mis en copie.
+        $copiables = [];
+        if ($copiePersonnelIds !== []) {
+            foreach ($this->personnelsDuPerimetre($departement, $departement?->getEtablissement() ?? $this->contexte->courant()) as ['personnel' => $p]) {
+                $copiables[$p->getId()] = $p;
             }
         }
+        foreach ($copiePersonnelIds as $pId) {
+            // Éviter d'ajouter en copie un personnel déjà destinataire principal
+            if (isset($primaryPersonnelIds[$pId]) || !isset($copiables[$pId])) {
+                continue;
+            }
+            $dest = new MessageDestinataire();
+            $dest->setPersonnel($copiables[$pId]);
+            $dest->setIsCopie(true);
+            $message->addDestinataire($dest);
+            $ciblage['copiePersonnelIds'][] = $pId;
+        }
+        $message->setCiblage($ciblage);
 
         if ($message->getDestinataires()->isEmpty()) {
             return new JsonResponse(['message' => 'Aucun destinataire sélectionné ou trouvé.'], Response::HTTP_BAD_REQUEST);
@@ -836,13 +862,15 @@ class MessageController extends AbstractController
                 ->setMimeType($depot['mimeType']));
         }
 
+        // Les e-mails partent ensuite, hors de la requête (app:message:envoyer-emails).
+        if ($copieEmail) {
+            foreach ($message->getDestinataires() as $dest) {
+                $dest->setEmailAEnvoyer(true);
+            }
+        }
+
         $this->em->persist($message);
         $this->em->flush();
-
-        // Envoi optionnel par email si copie demandée
-        if ($copieEmail && $this->emailService !== null) {
-            $this->dispatchEmailCopies($message, $departement);
-        }
 
         return new JsonResponse([
             'success' => true,
@@ -852,76 +880,47 @@ class MessageController extends AbstractController
         ], Response::HTTP_CREATED);
     }
 
-    private function dispatchEmailCopies(Message $message, ?object $departement): void
+    /** Année de travail au moment de l'envoi (sélection du client), à défaut l'année active. */
+    private function anneeDeRedaction(Request $request, array $payload): ?StructureAnneeUniversitaire
     {
-        if (null === $this->emailService) {
-            return;
-        }
+        $id = (string) ($payload['anneeUniversitaire'] ?? $request->headers->get('X-Annee-Universitaire', ''));
+        $annees = $this->em->getRepository(StructureAnneeUniversitaire::class);
 
-        $emailAttachments = [];
-        foreach ($message->getPiecesJointes() as $pj) {
-            $filePath = $this->cheminPieceJointe($pj);
-            if (file_exists($filePath)) {
-                $emailAttachments[] = [
-                    'path' => $filePath,
-                    'name' => $pj->getNomOriginal(),
-                    'contentType' => $pj->getMimeType(),
-                ];
-            }
-        }
-
-        $exp = $message->getExpediteur();
-        $expName = $exp ? sprintf('%s %s', $exp->getPrenom(), $exp->getNom()) : 'Expéditeur';
-
-        foreach ($message->getDestinataires() as $dest) {
-            $email = null;
-            $destName = '';
-
-            if ($dest->getEtudiant() !== null) {
-                $email = $dest->getEtudiant()->getMailUniv();
-                $destName = sprintf('%s %s', $dest->getEtudiant()->getPrenom(), $dest->getEtudiant()->getNom());
-            } elseif ($dest->getPersonnel() !== null) {
-                $email = $dest->getPersonnel()->getMailUniv();
-                $destName = sprintf('%s %s', $dest->getPersonnel()->getPrenom(), $dest->getPersonnel()->getNom());
-            }
-
-            if (empty($email)) {
-                continue;
-            }
-
-            $subjectPrefix = $dest->isCopie() ? '[Copie] ' : ($message->isPrioritaire() ? '[URGENT] ' : '');
-
-            try {
-                $this->emailService->send(
-                    emailKey: 'message.new_message',
-                    to: $email,
-                    context: [
-                        'message' => $message,
-                        'sujet' => $subjectPrefix . $message->getSujet(),
-                        'contenu' => $message->getContenu(),
-                        'destinataire_nom' => $destName,
-                        'expediteur_nom' => $expName,
-                        'is_copie' => $dest->isCopie(),
-                        'prioritaire' => $message->isPrioritaire(),
-                        'date_envoi' => $message->getCreatedAt()?->format('d/m/Y H:i'),
-                    ],
-                    departement: $departement instanceof StructureDepartement ? $departement : null,
-                    attachments: $emailAttachments,
-                );
-            } catch (\Throwable) {
-                // Ne pas bloquer l'enregistrement du message si l'envoi individuel échoue
-            }
-        }
+        return (ctype_digit($id) ? $annees->find((int) $id) : null) ?? $annees->findOneBy(['actif' => true]);
     }
 
-    /** Les pièces jointes antérieures (nom seul, sans dossier) sont restées dans public/uploads/messages. */
-    private function cheminPieceJointe(MessagePieceJointe $pj): string
+    /**
+     * Sélection d'origine du message. Les messages antérieurs à sa mémorisation sont repris nominativement.
+     *
+     * @return array<string, mixed>
+     */
+    private function ciblage(Message $message): array
     {
-        $fichier = (string) $pj->getFichier();
+        if ($message->getCiblage() !== null) {
+            return ['typeCible' => $message->getTypeCible(), ...$message->getCiblage()];
+        }
 
-        return str_contains($fichier, '/')
-            ? $this->fichiers->cheminAbsolu($fichier)
-            : $this->getParameter('kernel.project_dir').'/public/uploads/messages/'.basename($fichier);
+        $etudiants = $personnels = $copies = [];
+        foreach ($message->getDestinataires() as $dest) {
+            if ($dest->isCopie()) {
+                $copies[] = $dest->getPersonnel()?->getId();
+            } elseif ($dest->getEtudiant() !== null) {
+                $etudiants[] = $dest->getEtudiant()->getId();
+            } else {
+                $personnels[] = $dest->getPersonnel()?->getId();
+            }
+        }
+        $enseignants = $personnels !== [] && $etudiants === [];
+
+        return [
+            'typeCible' => $enseignants ? 'ENSEIGNANTS' : 'ETUDIANTS',
+            'semestreIds' => [],
+            'groupeIds' => [],
+            'etudiantIds' => $etudiants,
+            'enseignantIds' => $personnels,
+            'enseignantsType' => $enseignants ? 'NOMINATIF' : null,
+            'copiePersonnelIds' => array_values(array_filter($copies)),
+        ];
     }
 
     private function estEnseignant(Personnel $personnel): bool

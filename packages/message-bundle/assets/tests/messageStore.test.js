@@ -57,16 +57,16 @@ describe('useMessageStore', () => {
     expect(store.isLoading).toBe(false);
   });
 
-  it('fetchMessage stores currentMessage and decrements unreadCount if read', async () => {
+  it('fetchMessage reprend le décompte de non lus du serveur', async () => {
     store.unreadCount = 2;
-    const msg = { id: 1, sujet: 'Message test', isLu: true };
+    const msg = { id: 1, sujet: 'Message test', isLu: true, unreadCount: 2 };
     service.getMessageService.mockResolvedValueOnce(msg);
 
     const result = await store.fetchMessage(1);
 
     expect(result).toEqual(msg);
     expect(store.currentMessage).toEqual(msg);
-    expect(store.unreadCount).toBe(1);
+    expect(store.unreadCount).toBe(2);
   });
 
   it('toggleRead updates state of message in list and currentMessage', async () => {
@@ -119,6 +119,19 @@ describe('useMessageStore', () => {
     await store.fetchSentMessages();
 
     expect(store.sentMessages).toEqual(sentList);
+  });
+
+  it('fetchInbox demande la page courante et revient en arrière si elle est vide', async () => {
+    store.first = 20;
+    service.getInboxService
+      .mockResolvedValueOnce({ messages: [], total: 20 })
+      .mockResolvedValueOnce({ messages: [{ id: 1 }], total: 20 });
+
+    await store.fetchInbox();
+
+    expect(service.getInboxService).toHaveBeenLastCalledWith(expect.objectContaining({ limit: 20, offset: 0 }));
+    expect(store.messages).toHaveLength(1);
+    expect(store.total).toBe(20);
   });
 
   it('sendMessage calls messageService and returns response data', async () => {

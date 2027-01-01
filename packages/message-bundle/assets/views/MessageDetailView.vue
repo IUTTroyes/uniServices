@@ -58,15 +58,19 @@ const formatDate = (isoString) => {
 
 const toggleRead = async () => {
   if (!message.value) return;
-  await messageStore.toggleRead(messageId, !message.value.isLu);
-  message.value.isLu = !message.value.isLu;
+  // La réponse fait foi : le store et la vue partagent le même objet, l'inverser deux fois annulerait le changement.
+  const response = await messageStore.toggleRead(messageId, !message.value.isLu);
+  if (response?.success) {
+    message.value.isLu = response.isLu;
+  }
 };
 
 const toggleArchive = async () => {
   if (!message.value) return;
-  await messageStore.toggleArchive(messageId, !message.value.isArchive);
-  message.value.isArchive = !message.value.isArchive;
-  router.push('/message');
+  const response = await messageStore.toggleArchive(messageId, !message.value.isArchive);
+  if (response?.success) {
+    router.push('/message');
+  }
 };
 
 const formatFileSize = (bytes) => {
@@ -110,6 +114,7 @@ const getFileIcon = (mimeType, filename) => {
           @click="router.push(`/message/nouveau?duplicate=${message.id}`)"
         />
         <Button
+          v-if="message.isDestinataire"
           :label="message.isLu ? 'Marquer comme non lu' : 'Marquer comme lu'"
           :icon="message.isLu ? 'pi pi-envelope' : 'pi pi-envelope-open'"
           severity="secondary"
@@ -118,6 +123,7 @@ const getFileIcon = (mimeType, filename) => {
           @click="toggleRead"
         />
         <Button
+          v-if="message.isDestinataire"
           :label="message.isArchive ? 'Désarchiver' : 'Archiver'"
           :icon="message.isArchive ? 'pi pi-inbox' : 'pi pi-folder'"
           severity="secondary"
@@ -205,10 +211,9 @@ const getFileIcon = (mimeType, filename) => {
       </div>
 
       <!-- Contenu du message -->
-      <div class="py-2 text-surface-800 dark:text-surface-200 text-base leading-relaxed whitespace-pre-line prose dark:prose-invert max-w-none">
-        <!-- Texte brut : jamais de v-html sur un contenu saisi par un utilisateur. -->
-        <div>{{ message.contenu }}</div>
-      </div>
+      <!-- v-html uniquement sur contenuHtml, reconstruit par le serveur à partir d'une liste blanche ; jamais sur contenu. -->
+      <div v-if="message.contenuHtml" class="contenu-html py-2 text-surface-800 dark:text-surface-200 text-base leading-relaxed overflow-x-auto" v-html="message.contenuHtml" />
+      <div v-else class="py-2 text-surface-800 dark:text-surface-200 text-base leading-relaxed whitespace-pre-line">{{ message.contenu }}</div>
 
       <!-- Pièces jointes attachées -->
       <div v-if="message.piecesJointes && message.piecesJointes.length > 0" class="pt-4 border-t border-surface-200 dark:border-surface-800 space-y-3">
@@ -333,3 +338,22 @@ const getFileIcon = (mimeType, filename) => {
     </div>
   </Dialog>
 </template>
+
+<style scoped>
+/* Les styles de base sont remis à zéro par Tailwind : on les rend au HTML des messages. */
+.contenu-html :deep(p),
+.contenu-html :deep(ul),
+.contenu-html :deep(ol),
+.contenu-html :deep(blockquote),
+.contenu-html :deep(pre),
+.contenu-html :deep(table) { margin-block: 0.5rem; }
+.contenu-html :deep(ul) { list-style: disc; padding-left: 1.5rem; }
+.contenu-html :deep(ol) { list-style: decimal; padding-left: 1.5rem; }
+.contenu-html :deep(a) { color: var(--p-primary-color); text-decoration: underline; }
+.contenu-html :deep(h1) { font-size: 1.5rem; font-weight: 700; }
+.contenu-html :deep(h2) { font-size: 1.25rem; font-weight: 700; }
+.contenu-html :deep(h3) { font-size: 1.125rem; font-weight: 600; }
+.contenu-html :deep(blockquote) { border-left: 4px solid var(--p-content-border-color); padding-left: 1rem; }
+.contenu-html :deep(td),
+.contenu-html :deep(th) { border: 1px solid var(--p-content-border-color); padding: 0.25rem 0.5rem; }
+</style>

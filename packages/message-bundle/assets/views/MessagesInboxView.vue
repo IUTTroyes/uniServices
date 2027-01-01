@@ -2,12 +2,13 @@
 import { ref, onMounted, computed, watch } from 'vue';
 import { useRouter } from 'vue-router';
 import { HeaderComponent, PermissionGuard, ListSkeleton, EmptyState, ErrorState } from '@components';
-import { useMessageStore } from '../stores/messageStore';
+import { useMessageStore, PAR_PAGE } from '../stores/messageStore';
 import Button from 'primevue/button';
 import InputText from 'primevue/inputtext';
 import SelectButton from 'primevue/selectbutton';
 import Badge from 'primevue/badge';
 import Tag from 'primevue/tag';
+import Paginator from 'primevue/paginator';
 
 const router = useRouter();
 const messageStore = useMessageStore();
@@ -79,6 +80,7 @@ onMounted(async () => {
 
 const onFilterChange = async (val) => {
   messageStore.activeFilter = val;
+  messageStore.first = 0;
   await messageStore.fetchInbox();
 };
 
@@ -87,9 +89,21 @@ watch(searchInput, (newVal) => {
   clearTimeout(searchTimeout);
   searchTimeout = setTimeout(() => {
     messageStore.searchQuery = newVal;
+    messageStore.first = 0;
     messageStore.fetchInbox();
   }, 300);
 });
+
+const changerPage = async (event) => {
+  messageStore.first = event.first;
+  await messageStore.fetchInbox();
+};
+
+// Archiver retire une ligne : on recharge la page pour la compléter.
+const archiver = async (msg) => {
+  await messageStore.toggleArchive(msg.id, !msg.isArchive);
+  await messageStore.fetchInbox();
+};
 
 const formatDate = (isoString) => {
   if (!isoString) return '';
@@ -290,6 +304,7 @@ const getInitiales = (nom, prenom) => {
               rounded
               size="small"
               :tooltip="msg.isLu ? 'Marquer comme non lu' : 'Marquer comme lu'"
+              :aria-label="msg.isLu ? 'Marquer comme non lu' : 'Marquer comme lu'"
               @click="messageStore.toggleRead(msg.id, !msg.isLu)"
             />
             <Button
@@ -299,12 +314,21 @@ const getInitiales = (nom, prenom) => {
               rounded
               size="small"
               :tooltip="msg.isArchive ? 'Désarchiver' : 'Archiver'"
-              @click="messageStore.toggleArchive(msg.id, !msg.isArchive)"
+              :aria-label="msg.isArchive ? 'Désarchiver' : 'Archiver'"
+              @click="archiver(msg)"
             />
           </div>
         </div>
       </div>
     </div>
+
+    <Paginator
+      v-if="messageStore.total > PAR_PAGE"
+      :first="messageStore.first"
+      :rows="PAR_PAGE"
+      :total-records="messageStore.total"
+      @page="changerPage"
+    />
   </div>
 </template>
 
