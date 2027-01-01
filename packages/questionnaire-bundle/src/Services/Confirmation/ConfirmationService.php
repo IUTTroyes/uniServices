@@ -215,6 +215,55 @@ class ConfirmationService
             return null;
         }
 
+        [$retenus, $ajouts, $enAttente, $propositions] = $this->examiner($q, $confirmations);
+
+        if (($enAttente !== [] || $propositions !== []) && !$forcer) {
+            $semestres = array_map(static fn (QuestionnaireConfirmation $c) => (string) $c->getSemestre()->getLibelle(), $enAttente);
+            foreach (array_keys($propositions) as $id) {
+                $semestres[] = (string) $this->em->find(StructureSemestre::class, $id)?->getLibelle();
+            }
+            throw new ConflictHttpException(sprintf('Matières à évaluer non confirmées : %s.', implode(', ', $semestres)));
+        }
+        foreach ($enAttente as $confirmation) {
+            $confirmation->forcer($par);
+        }
+
+        return $this->transformation($retenus, $ajouts);
+    }
+
+    /**
+     * Éléments que chaque section répétée générerait à la publication, confirmations appliquées (sans rien modifier).
+     * Vide si aucune confirmation n'a été demandée.
+     *
+     * @return list<array{uuid: string, elements: list<array<string, mixed>>}>
+     */
+    public function apercu(Questionnaire $q): array
+    {
+        $confirmations = $this->pour($q);
+        if ($confirmations === []) {
+            return [];
+        }
+        [$retenus, $ajouts] = $this->examiner($q, $confirmations);
+        $transformer = $this->transformation($retenus, $ajouts);
+
+        // Même ordre que la publication : un enseignement ajouté va dans la première section de son type.
+        $sections = $this->sectionsRepetees($q);
+        usort($sections, static fn (QuestionnaireSection $a, QuestionnaireSection $b) => $a->getSortOrder() <=> $b->getSortOrder());
+
+        return array_map(static fn (QuestionnaireSection $s) => [
+            'uuid' => $s->getUuidString(),
+            'elements' => $transformer($s, array_values($s->getOpt()['elements'] ?? [])),
+        ], $sections);
+    }
+
+    /**
+     * @param list<QuestionnaireConfirmation> $confirmations
+     *
+     * @return array{array<int, list<int>>, array<int, list<int>>, list<QuestionnaireConfirmation>, array<int, list<int>>}
+     *         retenus par semestre, semestres par enseignement ajouté, demandes en attente, propositions sans demande
+     */
+    private function examiner(Questionnaire $q, array $confirmations): array
+    {
         $propositions = $this->propositions($q);
         $retenus = [];
         $ajouts = [];
@@ -234,17 +283,17 @@ class ConfirmationService
             }
         }
 
-        if (($enAttente !== [] || $propositions !== []) && !$forcer) {
-            $semestres = array_map(static fn (QuestionnaireConfirmation $c) => (string) $c->getSemestre()->getLibelle(), $enAttente);
-            foreach (array_keys($propositions) as $id) {
-                $semestres[] = (string) $this->em->find(StructureSemestre::class, $id)?->getLibelle();
-            }
-            throw new ConflictHttpException(sprintf('Matières à évaluer non confirmées : %s.', implode(', ', $semestres)));
-        }
-        foreach ($enAttente as $confirmation) {
-            $confirmation->forcer($par);
-        }
+        return [$retenus, $ajouts, $enAttente, $propositions];
+    }
 
+    /**
+     * @param array<int, list<int>> $retenus
+     * @param array<int, list<int>> $ajouts
+     *
+     * @return callable(QuestionnaireSection, list<array<string, mixed>>): list<array<string, mixed>>
+     */
+    private function transformation(array $retenus, array $ajouts): callable
+    {
         return function (QuestionnaireSection $section, array $elements) use ($retenus, &$ajouts): array {
             $elements = array_values(array_filter($elements, static function (mixed $element) use ($retenus): bool {
                 if (!is_numeric($element['enseignementId'] ?? null) || ($element['semesters'] ?? []) === []) {

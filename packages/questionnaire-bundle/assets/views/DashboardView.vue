@@ -30,6 +30,10 @@ const currentView = computed(() => {
   return null;
 });
 
+const description = computed(() => currentView.value === 'admin'
+  ? 'Pilotez les enquêtes de votre département et suivez la participation.'
+  : 'Votre avis compte pour améliorer les formations : retrouvez ici les questionnaires qui vous sont adressés.');
+
 // Initialization
 onMounted(async () => {
   // Load data from state stores for child components
@@ -43,7 +47,7 @@ onMounted(async () => {
       color="blue"
       :show-back="false"
       titre="Portail Évaluation & Qualité"
-      description="Pilotez les enquêtes de votre département, consultez vos évaluations d'enseignant et suivez la participation."
+      :description="description"
     >
       <template #actions>
         <!-- Sélecteur de vue pour les enseignants ayant également un rôle de pilotage qualité / chef de département -->
