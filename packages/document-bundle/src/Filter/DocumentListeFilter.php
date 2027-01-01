@@ -6,15 +6,22 @@ use ApiPlatform\Doctrine\Orm\Filter\FilterInterface;
 use ApiPlatform\Doctrine\Orm\Util\QueryNameGeneratorInterface;
 use ApiPlatform\Metadata\BackwardCompatibleFilterDescriptionTrait;
 use ApiPlatform\Metadata\Operation;
+use App\Entity\Users\Etudiant;
+use App\Entity\Users\Personnel;
 use Doctrine\ORM\QueryBuilder;
 use DocumentBundle\Repository\DocumentCategoryRepository;
+use DocumentBundle\Repository\DocumentFavoriRepository;
+use Symfony\Bundle\SecurityBundle\Security;
 
 /** Filtres de la liste des documents : recherche (q), catégorie et ses sous-catégories (categorie), favoris (favori). */
 final class DocumentListeFilter implements FilterInterface
 {
     use BackwardCompatibleFilterDescriptionTrait;
 
-    public function __construct(private readonly DocumentCategoryRepository $categories) {}
+    public function __construct(
+        private readonly DocumentCategoryRepository $categories,
+        private readonly Security $security,
+    ) {}
 
     public function apply(QueryBuilder $queryBuilder, QueryNameGeneratorInterface $queryNameGenerator, string $resourceClass, ?Operation $operation = null, array $context = []): void
     {
@@ -34,8 +41,18 @@ final class DocumentListeFilter implements FilterInterface
             'categorie' => $queryBuilder
                 ->andWhere(sprintf('IDENTITY(%s.category) IN (:%s)', $alias, $nom))
                 ->setParameter($nom, $this->categories->idsAvecDescendants((int) $valeur)),
-            'favori' => filter_var($valeur, \FILTER_VALIDATE_BOOL) ? $queryBuilder->andWhere($alias.'.isFavorite = true') : null,
+            'favori' => filter_var($valeur, \FILTER_VALIDATE_BOOL) ? $this->favoris($queryBuilder) : null,
             default => null,
         };
+    }
+
+    private function favoris(QueryBuilder $queryBuilder): void
+    {
+        $compte = $this->security->getUser();
+        if ($compte instanceof Personnel || $compte instanceof Etudiant) {
+            DocumentFavoriRepository::restreindre($queryBuilder, $compte);
+        } else {
+            $queryBuilder->andWhere('1 = 0');
+        }
     }
 }

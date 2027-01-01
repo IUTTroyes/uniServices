@@ -13,6 +13,13 @@ export interface Category {
 
 export interface Document {
   id: string;
+  visibility?: string;
+  /** Calculé par le serveur pour la personne connectée. */
+  modifiable?: boolean;
+  partageInstance?: boolean;
+  typesPersonnel?: string[];
+  semestresIds?: number[];
+  ciblage?: string[];
   title: string;
   type: DocumentType;
   size: number;

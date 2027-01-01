@@ -4,7 +4,7 @@
       @click="$emit('navigate', null)"
       class="hover:text-gray-700 transition-colors"
     >
-      📁 Accueil
+      <i class="pi pi-home me-1" aria-hidden="true" />Accueil
     </button>
     
     <template v-for="(item, index) in breadcrumbItems" :key="item.id">
@@ -17,11 +17,11 @@
         @click="$emit('navigate', item.id)"
         class="hover:text-gray-700 transition-colors"
       >
-        {{ item.icon }} {{ item.name }}
+        <CategorieIcone :icon="item.icon" :color="item.color" class="me-1" />{{ item.name }}
       </button>
       
       <span v-else class="text-gray-900 font-medium">
-        {{ item.icon }} {{ item.name }}
+        <CategorieIcone :icon="item.icon" :color="item.color" class="me-1" />{{ item.name }}
       </span>
     </template>
   </nav>
@@ -30,6 +30,7 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import type { Category } from '@types';
+import CategorieIcone from './CategorieIcone.vue';
 
 interface Props {
   categories: Category[];
@@ -45,7 +46,7 @@ defineEmits<{
 
 const breadcrumbItems = computed(() => {
   if (props.showFavorites) {
-    return [{ id: 'favorites', name: 'Favoris', icon: '⭐' }];
+    return [{ id: 'favorites', name: 'Favoris', icon: 'pi pi-star-fill' }];
   }
   
   if (!props.currentCategory) {

@@ -7,7 +7,7 @@
   >
     <template #header>
       <div class="flex items-center space-x-3">
-        <span class="text-2xl">{{ getFileIcon(document?.type || 'pdf') }}</span>
+        <i :class="[getFileIcon(document?.type || 'pdf'), getFileIconColor(document?.type || 'pdf'), 'text-2xl']" aria-hidden="true" />
         <div class="min-w-0">
           <h3 class="font-bold text-gray-900 truncate">{{ document?.title }}</h3>
           <p class="text-xs text-gray-500">{{ getFileExtension(document?.type || 'pdf') }}</p>
@@ -19,7 +19,7 @@
       <!-- File Preview Box -->
       <div class="bg-gray-50 border border-gray-200 rounded-lg p-6 text-center">
         <div :class="['text-5xl mb-2', getFileIconColor(document.type)]">
-          {{ getFileIcon(document.type) }}
+          <i :class="getFileIcon(document.type)" class="!text-5xl" aria-hidden="true" />
         </div>
         <p class="font-semibold text-gray-800 text-sm truncate">{{ document.title }}</p>
         <p class="text-xs text-gray-500 mt-1">{{ formatFileSize(document.size) }}</p>
@@ -40,9 +40,16 @@
           @click="$emit('download', document)"
           class="flex-1 bg-primary-600 hover:bg-primary-700 text-white font-medium py-2 px-3 rounded-lg text-sm transition-colors flex items-center justify-center space-x-2 shadow-sm"
         >
-          <span>📥</span>
+          <i class="pi pi-download" aria-hidden="true" />
           <span>Télécharger</span>
         </button>
+
+        <Button
+          v-if="document.modifiable"
+          icon="pi pi-pencil" severity="secondary" outlined
+          aria-label="Modifier le document" title="Modifier le document"
+          @click="$emit('edit', document)"
+        />
 
         <button
           @click="$emit('toggleFavorite', document.id)"
@@ -54,7 +61,7 @@
           ]"
           :title="document.isFavorite ? 'Retirer des favoris' : 'Ajouter aux favoris'"
         >
-          <span>{{ document.isFavorite ? '⭐' : '☆' }}</span>
+          <i :class="document.isFavorite ? 'pi pi-star-fill' : 'pi pi-star'" aria-hidden="true" />
         </button>
 
         <ButtonDelete
@@ -89,6 +96,10 @@
           <span class="font-medium text-gray-800">{{ formatFileSize(document.size) }}</span>
         </div>
 
+        <div v-if="document.visibility" class="flex justify-between gap-3 py-1 border-b border-surface-100 dark:border-surface-800">
+          <span class="text-muted-color">Visible par</span>
+          <span class="font-medium text-right">{{ libelleAudience }}</span>
+        </div>
         <div v-if="categoryName" class="flex justify-between py-1 border-b border-gray-50">
           <span class="text-gray-500">Catégorie</span>
           <span class="font-medium text-primary-700 bg-primary-50 px-2 py-0.5 rounded text-xs">{{ categoryName }}</span>
@@ -123,6 +134,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref, watch } from 'vue';
 import Sidebar from 'primevue/sidebar';
+import Button from 'primevue/button';
 import { getFichierDocumentService } from '@/service/documentService';
 import type { Document } from '@types';
 import { ButtonDelete } from '@components';
@@ -157,9 +169,18 @@ const afficherApercu = async () => {
 watch(() => props.document?.id, liberer);
 onBeforeUnmount(liberer);
 
+const AUDIENCES: Record<string, string> = {
+  PUBLIC: 'Tout l’établissement', DEPARTEMENT: 'Les membres du département', PERSONNEL: 'Les personnels', ETUDIANT: 'Les étudiants',
+};
+const libelleAudience = computed(() => {
+  const audience = AUDIENCES[props.document?.visibility ?? ''] ?? '';
+  return props.document?.ciblage?.length ? `${audience} : ${props.document.ciblage.join(', ')}` : audience;
+});
+
 defineEmits<{
   'update:visible': [value: boolean];
   download: [document: Document];
+  edit: [document: Document];
   delete: [document: Document];
   toggleFavorite: [documentId: string];
 }>();

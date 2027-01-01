@@ -39,6 +39,7 @@
           :document="document"
           @selectDocument="$emit('selectDocument', $event)"
           @downloadDocument="$emit('downloadDocument', $event)"
+          @editDocument="$emit('editDocument', $event)"
           @deleteDocument="$emit('deleteDocument', $event)"
           @toggleFavorite="$emit('toggleFavorite', $event)"
         />
@@ -86,6 +87,7 @@ defineProps<Props>();
 defineEmits<{
   selectDocument: [document: Document];
   downloadDocument: [document: Document];
+  editDocument: [document: Document];
   deleteDocument: [document: Document];
   toggleFavorite: [documentId: string];
   sort: [{ field: SortField; order: SortOrder }];

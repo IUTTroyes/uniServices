@@ -15,7 +15,7 @@ use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 
-/** Fichier d'un document : dépôt par un gestionnaire, téléchargement par ceux qui voient le document. */
+/** Fichier d'un document : dépôt par un gestionnaire ou la personne qui a déposé le document, téléchargement par ceux qui voient le document. */
 #[IsGranted('IS_AUTHENTICATED_FULLY')]
 #[\App\AnneeUniversitaire\ContexteAnnuel('independant', 'Fichier d’un document, sans année universitaire.')]
 final class DocumentFichierController extends AbstractController
@@ -29,7 +29,7 @@ final class DocumentFichierController extends AbstractController
     #[Route('/api/documents/{id}/fichier', name: 'api_document_fichier_depot', requirements: ['id' => '\d+'], methods: ['POST'])]
     public function deposer(Document $document, Request $request): JsonResponse
     {
-        $this->denyAccessUnlessGranted(DocumentVoter::MANAGE, $document);
+        $this->denyAccessUnlessGranted(DocumentVoter::EDIT, $document);
         $fichier = $request->files->get('file');
         if (!$fichier instanceof UploadedFile) {
             return $this->json(['error' => 'Aucun fichier reçu (fichier trop lourd ?). '.StockageFichiers::CONSEIL], Response::HTTP_BAD_REQUEST);
@@ -51,10 +51,24 @@ final class DocumentFichierController extends AbstractController
             'txt' => 'text',
             default => 'pdf',
         });
+        $document->numeroterDepot();
         $this->em->flush();
         $this->fichiers->supprimer($ancien);
 
-        return $this->json(['type' => $document->getType(), 'fileSize' => $document->getFileSize(), 'mimeType' => $document->getMimeType()], Response::HTTP_CREATED);
+        return $this->json(['type' => $document->getType(), 'fileSize' => $document->getFileSize(), 'mimeType' => $document->getMimeType(), 'version' => $document->getVersion()], Response::HTTP_CREATED);
+    }
+
+    #[Route('/api/documents/{id}/fichier', name: 'api_document_fichier_suppression', requirements: ['id' => '\d+'], methods: ['DELETE'])]
+    public function supprimer(Document $document): Response
+    {
+        $this->denyAccessUnlessGranted(DocumentVoter::EDIT, $document);
+        // Comme au remplacement, les fichiers repris de la V3 restent dans le stockage.
+        $ancien = str_starts_with((string) $document->getFilename(), 'documents/') ? $document->getFilename() : null;
+        $document->setFilename('')->setFileSize(0);
+        $this->em->flush();
+        $this->fichiers->supprimer($ancien);
+
+        return new Response(null, Response::HTTP_NO_CONTENT);
     }
 
     #[Route('/api/documents/{id}/fichier', name: 'api_document_fichier', requirements: ['id' => '\d+'], methods: ['GET'])]

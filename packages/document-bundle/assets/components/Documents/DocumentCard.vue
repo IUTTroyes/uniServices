@@ -7,14 +7,14 @@
       <!-- Header -->
       <div class="flex items-start justify-between mb-3">
         <div class="flex items-center space-x-3 min-w-0">
-          <div :class="['text-3xl p-2 rounded-lg bg-surface-50 dark:bg-surface-800 flex items-center justify-center', getFileIconColor(document.type)]">
-            {{ getFileIcon(document.type) }}
+          <div :class="['w-14 h-14 shrink-0 rounded-xl flex items-center justify-center', getFileIconFond(document.type), getFileIconColor(document.type)]">
+            <i :class="[getFileIcon(document.type), '!text-3xl']" aria-hidden="true" />
           </div>
           <div class="flex-1 min-w-0">
-            <h3 class="font-semibold text-surface-900 dark:text-surface-0 truncate group-hover:text-primary-600 transition-colors">
+            <h3 class="!m-0 text-base leading-snug font-semibold text-surface-900 dark:text-surface-0 truncate group-hover:text-primary-600 transition-colors">
               {{ document.title }}
             </h3>
-            <p class="text-xs text-surface-500 dark:text-surface-400 truncate">
+            <p class="!m-0 text-xs text-surface-500 dark:text-surface-400 truncate">
               {{ getFileExtension(document.type) }} • {{ formatFileSize(document.size) }}
             </p>
           </div>
@@ -26,7 +26,7 @@
           :title="document.isFavorite ? 'Retirer des favoris' : 'Ajouter aux favoris'"
         >
           <span :class="['text-lg', document.isFavorite ? 'text-yellow-500' : 'text-gray-300 group-hover:text-gray-400']">
-            {{ document.isFavorite ? '⭐' : '☆' }}
+            <i :class="document.isFavorite ? 'pi pi-star-fill' : 'pi pi-star'" aria-hidden="true" />
           </span>
         </button>
       </div>
@@ -34,12 +34,12 @@
       <!-- Info badges -->
       <div class="space-y-1.5 text-xs text-surface-500 dark:text-surface-400 my-2">
         <div class="flex items-center">
-          <span class="w-4 me-1 opacity-70">👤</span>
+          <i class="pi pi-user w-4 me-1 opacity-70" aria-hidden="true" />
           <span class="truncate">{{ document.author }}</span>
         </div>
 
         <div class="flex items-center">
-          <span class="w-4 me-1 opacity-70">📅</span>
+          <i class="pi pi-calendar w-4 me-1 opacity-70" aria-hidden="true" />
           <span>{{ formatDate(document.lastModified) }}</span>
         </div>
       </div>
@@ -70,13 +70,17 @@
     <div class="mt-4 pt-3 border-t border-surface-100 dark:border-surface-700 flex items-center justify-between opacity-100 transition-opacity">
       <span class="text-xs font-medium text-primary-600 hover:underline">Voir détails →</span>
       <div class="flex items-center space-x-1">
-        <button
+        <Button
+          icon="pi pi-download" text rounded size="small" severity="secondary"
+          aria-label="Télécharger" title="Télécharger"
           @click.stop="$emit('downloadDocument', document)"
-          class="p-1.5 text-surface-500 dark:text-surface-400 hover:text-primary-600 hover:bg-primary-50 rounded transition-colors"
-          title="Télécharger"
-        >
-          📥
-        </button>
+        />
+        <Button
+          v-if="document.modifiable"
+          icon="pi pi-pencil" text rounded size="small" severity="secondary"
+          aria-label="Modifier" title="Modifier"
+          @click.stop="$emit('editDocument', document)"
+        />
         <span v-permission="'isPersonnel'" @click.stop>
           <ButtonDelete
             size="small"
@@ -92,8 +96,9 @@
 
 <script setup lang="ts">
 import type { Document } from '@types';
+import Button from 'primevue/button';
 import { ButtonDelete } from '@components';
-import { getFileIcon, getFileIconColor, formatFileSize, formatDate, getFileExtension } from '@/service/utils/fileUtils';
+import { getFileIcon, getFileIconColor, getFileIconFond, formatFileSize, formatDate, getFileExtension } from '@/service/utils/fileUtils';
 
 interface Props {
   document: Document;
@@ -104,6 +109,7 @@ defineProps<Props>();
 defineEmits<{
   selectDocument: [document: Document];
   downloadDocument: [document: Document];
+  editDocument: [document: Document];
   deleteDocument: [document: Document];
   toggleFavorite: [documentId: string];
 }>();

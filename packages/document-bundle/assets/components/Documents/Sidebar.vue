@@ -2,13 +2,15 @@
   <div class="bg-surface-0 dark:bg-surface-900 border border-surface-200 dark:border-surface-700 rounded-2xl flex flex-col w-full">
     <!-- Action Header -->
     <div class="p-4 border-b border-surface-200 dark:border-surface-700 space-y-3">
-      <Button
-        v-permission="'isPersonnel'"
-        label="Nouveau document"
-        icon="pi pi-plus"
-        class="w-full"
-        @click="$emit('openUploadModal')"
-      />
+      <!-- Mêmes comptes que côté serveur (DocumentVoter). -->
+      <PermissionGuard :permission="['isSuperAdmin', 'isAdminDepartement', 'ROLE_DOCUMENT_MANAGER']">
+        <Button
+          label="Nouveau document"
+          icon="pi pi-plus"
+          class="w-full"
+          @click="$emit('openUploadModal')"
+        />
+      </PermissionGuard>
 
       <SearchBar
           v-model="searchQuery"
@@ -74,6 +76,7 @@
 <script setup lang="ts">
 import { ref } from 'vue';
 import Button from 'primevue/button';
+import { PermissionGuard } from '@components';
 import CategoryItem from './CategoryItem.vue';
 import SearchBar from './SearchBar.vue';
 import type { Category } from '@types';

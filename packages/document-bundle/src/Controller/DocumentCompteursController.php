@@ -2,7 +2,10 @@
 
 namespace DocumentBundle\Controller;
 
+use App\Entity\Users\Etudiant;
+use App\Entity\Users\Personnel;
 use DocumentBundle\Doctrine\DocumentScope;
+use DocumentBundle\Repository\DocumentFavoriRepository;
 use DocumentBundle\Repository\DocumentRepository;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -21,7 +24,7 @@ final class DocumentCompteursController extends AbstractController
         $qb = $documents->createQueryBuilder('d');
         $scope->apply($qb, true);
         $lignes = $qb
-            ->select('IDENTITY(d.category) AS categorie, COUNT(d.id) AS total, SUM(CASE WHEN d.isFavorite = true THEN 1 ELSE 0 END) AS favoris')
+            ->select('IDENTITY(d.category) AS categorie, COUNT(d.id) AS total')
             ->groupBy('d.category')
             ->getQuery()->getArrayResult();
 
@@ -32,9 +35,17 @@ final class DocumentCompteursController extends AbstractController
             }
         }
 
+        $favoris = 0;
+        $compte = $this->getUser();
+        if ($compte instanceof Personnel || $compte instanceof Etudiant) {
+            $qb = $documents->createQueryBuilder('d')->select('COUNT(d.id)');
+            $scope->apply($qb, true);
+            $favoris = (int) DocumentFavoriRepository::restreindre($qb, $compte)->getQuery()->getSingleScalarResult();
+        }
+
         return $this->json([
             'total' => array_sum(array_map('intval', array_column($lignes, 'total'))),
-            'favoris' => array_sum(array_map('intval', array_column($lignes, 'favoris'))),
+            'favoris' => $favoris,
             'categories' => (object) $categories,
         ]);
     }

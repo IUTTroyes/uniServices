@@ -13,7 +13,7 @@
         @selectCategory="selectCategory"
         @selectFavorites="selectFavorites"
         @search="handleSearch"
-        @openUploadModal="showUploadModal = true"
+        @openUploadModal="openUploadModal"
         class="w-full lg:w-64 lg:shrink-0"
     />
 
@@ -48,6 +48,7 @@
             :empty-message="getEmptyMessage()"
             @selectDocument="openDetailDrawer"
             @downloadDocument="handleDownloadDocument"
+            @editDocument="openEditModal"
             @deleteDocument="deleteDocument"
             @toggleFavorite="toggleFavorite"
             @sort="handleSort"
@@ -66,6 +67,7 @@
             :empty-message="getEmptyMessage()"
             @selectDocument="openDetailDrawer"
             @downloadDocument="handleDownloadDocument"
+            @editDocument="openEditModal"
             @deleteDocument="deleteDocument"
             @toggleFavorite="toggleFavorite"
             @sort="handleSort"
@@ -84,14 +86,18 @@
       :category-name="selectedDocumentCategoryName"
       @download="handleDownloadDocument"
       @delete="deleteDocument"
+      @edit="openEditModal"
       @toggleFavorite="toggleFavorite"
     />
 
     <!-- Upload Modal -->
     <DocumentUploadModal
       v-model:visible="showUploadModal"
-      :categories="categories"
+      :document="editedDocument"
       @submit="handleCreateDocument"
+      @update="handleUpdateDocument"
+      @fichierSupprime="refresh"
+      @download="handleDownloadDocument"
     />
   </div>
 </template>
@@ -99,7 +105,7 @@
 <script setup lang="ts">
 import { ref, computed, onMounted, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { useToast } from 'primevue/usetoast';
+import { showDanger, showWarn } from '@helpers/toast.js';
 
 import Sidebar from '@/components/Documents/Sidebar.vue';
 import DocumentGrid from '@/components/Documents/DocumentGrid.vue';
@@ -111,6 +117,7 @@ import {
   getDocumentsService,
   getDocumentService,
   toggleFavoriteDocumentService,
+  updateDocumentService,
   createDocumentService,
   getFichierDocumentService,
   deleteDocumentService,
@@ -121,7 +128,6 @@ import { HeaderComponent, CardSkeleton, ErrorState, ListSkeleton } from '@compon
 import { useSecurity } from '@stores';
 import type { Category, Document, SortField, SortOrder, PaginationInfo, ViewMode } from '@types';
 
-const toast = useToast();
 const route = useRoute();
 const router = useRouter();
 
@@ -138,6 +144,7 @@ const EXTENSIONS: Record<string, string> = {
 const loading = ref(true);
 const showUploadModal = ref(false);
 const showDetailDrawer = ref(false);
+const editedDocument = ref<Document | null>(null);
 const selectedDocument = ref<Document | null>(null);
 
 const categories = ref<Category[]>([]);
@@ -252,6 +259,26 @@ watch(searchQuery, () => {
   }, 300);
 });
 
+const openUploadModal = () => {
+  editedDocument.value = null;
+  showUploadModal.value = true;
+};
+
+const openEditModal = (doc: Document) => {
+  editedDocument.value = doc;
+  showDetailDrawer.value = false;
+  showUploadModal.value = true;
+};
+
+const handleUpdateDocument = async (documentId: string, docData: Parameters<typeof updateDocumentService>[1]) => {
+  try {
+    await updateDocumentService(documentId, docData);
+  } catch {
+    // Erreur affichée par apiCall.
+  }
+  await refresh();
+};
+
 const openDetailDrawer = (doc: Document) => {
   selectedDocument.value = doc;
   showDetailDrawer.value = true;
@@ -294,21 +321,15 @@ const toggleFavorite = async (documentId: string) => {
       const newStatus = await toggleFavoriteDocumentService(documentId, doc.isFavorite);
       doc.isFavorite = newStatus;
       await (showFavorites.value ? refresh() : loadCounts());
-      toast.add({
-        severity: 'info',
-        summary: 'Favoris',
-        detail: newStatus ? `"${doc.title}" ajouté aux favoris` : `"${doc.title}" retiré des favoris`,
-        life: 2500
-      });
-    } catch (e) {
-      toast.add({ severity: 'error', summary: 'Erreur', detail: 'Échec de la mise à jour des favoris', life: 3000 });
+    } catch {
+      // Erreur affichée par apiCall.
     }
   }
 };
 
 const handleDownloadDocument = async (doc: Document) => {
   if (!(doc as any).fichierDisponible) {
-    toast.add({ severity: 'warn', summary: 'Aucun fichier', detail: `Aucun fichier n'est joint à « ${doc.title} ».`, life: 4000 });
+    showWarn(`Aucun fichier n'est joint à « ${doc.title} ».`, 'Aucun fichier');
     return;
   }
   try {
@@ -338,14 +359,9 @@ const deleteDocument = async (doc: Document) => {
   }
 };
 
-const handleCreateDocument = async (docData: { titre: string; description?: string; categoryId?: string; tags?: string[]; partageInstance?: boolean; visibility: string; fichier: File }) => {
+const handleCreateDocument = async (docData: { titre: string; description?: string; categoryId?: string; departementId?: string; semestres?: number[]; typesPersonnel?: string[]; tags?: string[]; partageInstance?: boolean; visibility: string; fichier: File }) => {
   try {
-    const security = useSecurity();
-    const currentDepartmentId = security.currentDepartment?.id ? String(security.currentDepartment.id) : undefined;
-    await createDocumentService({
-      ...docData,
-      departementId: currentDepartmentId
-    });
+    await createDocumentService(docData);
     await refresh();
   } catch {
     // Erreur affichée par apiCall.
@@ -398,7 +414,7 @@ watch(() => route.query.document, async (id) => {
   try {
     openDetailDrawer(await getDocumentService(id));
   } catch {
-    toast.add({ severity: 'error', summary: 'Document introuvable', detail: 'Il n’existe plus ou ne vous est pas partagé.', life: 5000 });
+    showDanger('Il n’existe plus ou ne vous est pas partagé.', 'Document introuvable');
   }
 }, { immediate: true });
 
