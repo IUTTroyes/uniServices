@@ -9,15 +9,15 @@ const annee = new Date().getFullYear();
 </script>
 
 <template>
-  <div class="flex flex-col gap-3 border-t pt-6 sm:flex-row sm:items-center sm:justify-between">
+  <footer class="flex flex-col gap-3 border-t pt-6 sm:flex-row sm:items-center sm:justify-between">
     <div class="flex flex-col gap-1">
       <p class="m-0"><span class="font-bold">UniServices</span> · Version {{ version }}</p>
-      <p class="m-0">Copyright &copy; {{ annee }} David Annebicque - Cyndel Herolt · All rights reserved</p>
+      <p class="m-0">Copyright &copy; {{ annee }} David Annebicque - Cyndel Herolt · <span lang="en">All rights reserved</span></p>
     </div>
 
     <div class="flex flex-col gap-1 sm:items-end">
       <LiensLegaux />
       <p v-if="contactSupport" class="m-0">Contact : <a :href="`mailto:${contactSupport}`" class="underline break-all">{{ contactSupport }}</a></p>
     </div>
-  </div>
+  </footer>
 </template>

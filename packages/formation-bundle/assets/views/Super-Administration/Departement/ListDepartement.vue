@@ -192,7 +192,7 @@ const deleteDepartement = async (dept) => {
       <div class="mb-4 flex justify-between items-center">
         <IconField iconPosition="left" class="w-full md:w-80">
           <InputIcon class="pi pi-search" />
-          <InputText v-model="searchQuery" placeholder="Rechercher un département..." class="w-full" />
+          <InputText v-model="searchQuery" aria-label="Rechercher un département" placeholder="Rechercher un département..." class="w-full" />
         </IconField>
       </div>
 

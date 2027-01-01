@@ -397,7 +397,7 @@ onUnmounted(() => {
       />
 
       <!-- Main Content Area -->
-      <main class="flex-1 flex flex-col min-w-0 overflow-hidden bg-gray-50/50">
+      <div class="flex-1 flex flex-col min-w-0 overflow-hidden bg-gray-50/50">
         <!-- Statistics Panel -->
         <StatisticsPanel
           :students="students"
@@ -515,7 +515,7 @@ onUnmounted(() => {
             {{ currentFilteredData.length }} élément{{ currentFilteredData.length > 1 ? 's' : '' }} affiché{{ currentFilteredData.length > 1 ? 's' : '' }}
           </div>
         </footer>
-      </main>
+      </div>
     </div>
 
     <!-- Student Profile Dialog -->

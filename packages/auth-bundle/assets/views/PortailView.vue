@@ -158,8 +158,9 @@ watch(() => route.path, async (newPath, oldPath) => {
 
     <RouterView class="mx-4 lg:mx-10"/>
     <div v-if="!route.path.includes('/portail/widgets')" class="px-4 lg:px-10">
-      <div class="grid grid-cols-12 gap-4">
-        <aside class="col-span-12 lg:col-span-2 portal-column pb-8">
+      <!-- Colonne des applications en rem : elle s’élargit avec la taille du texte choisie. -->
+      <div class="grid grid-cols-1 lg:grid-cols-[minmax(13rem,1fr)_5fr] gap-4">
+        <aside class="min-w-0 portal-column pb-8">
           <div class="card card-body h-full overflow-y-auto flex flex-col">
             <div class="flex flex-col gap-4">
               <div class="flex items-center justify-between gap-3">
@@ -227,7 +228,7 @@ watch(() => route.path, async (newPath, oldPath) => {
           </div>
         </aside>
 
-        <section class="col-span-12 lg:col-span-10 portal-column pb-8">
+        <section class="min-w-0 portal-column pb-8">
           <div class="h-full overflow-y-auto">
             <HeaderComponent
                 icon="pi pi-home"

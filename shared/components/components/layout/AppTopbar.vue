@@ -3,7 +3,7 @@ import { useLayout } from './composables/layout.js';
 import { computed, onMounted, onBeforeUnmount, ref, watch } from 'vue';
 import { AVAILABLE_ROLES } from "@utils/permissions";
 import Logo from '@components/components/Logo.vue';
-import { useUsersStore, useSecurity } from "@stores";
+import { useUsersStore, useSecurity, useAccessibiliteStore } from "@stores";
 import Tag from 'primevue/tag';
 import { useRoute, useRouter } from 'vue-router';
 import { tools } from '@config/uniServices.js';
@@ -23,6 +23,28 @@ const route = useRoute();
 const router = useRouter();
 
 const hasError = ref(false);
+
+const menuOuvert = ref(false);
+const boutonMenu = ref(null);
+const menuBarre = ref(null);
+const fermerMenuAuClicExterieur = event => {
+  if (!menuOuvert.value || boutonMenu.value?.contains(event.target) || menuBarre.value?.contains(event.target)) return;
+  menuOuvert.value = false;
+};
+const fermerMenuAvecEchap = event => {
+  if (event.key !== 'Escape' || !menuOuvert.value) return;
+  menuOuvert.value = false;
+  boutonMenu.value?.focus();
+};
+onMounted(() => {
+  document.addEventListener('click', fermerMenuAuClicExterieur);
+  document.addEventListener('keydown', fermerMenuAvecEchap);
+});
+onBeforeUnmount(() => {
+  document.removeEventListener('click', fermerMenuAuClicExterieur);
+  document.removeEventListener('keydown', fermerMenuAvecEchap);
+});
+watch(() => route.fullPath, () => { menuOuvert.value = false; });
 
 const header = ref(null);
 let headerObserver;
@@ -86,7 +108,9 @@ const props = defineProps({
   },
 });
 
-const { onMenuToggle, toggleDarkMode, isDarkTheme } = useLayout();
+const { onMenuToggle, isDarkTheme } = useLayout();
+const accessibilite = useAccessibiliteStore();
+const toggleDarkMode = () => accessibilite.modifier({ theme: isDarkTheme.value ? 'clair' : 'sombre' });
 
 const search = ref('');
 
@@ -181,19 +205,19 @@ const showRolesMenu = computed(() => userStore.isPersonnel && userStore.rolesAct
   <header ref="header" class="layout-header">
   <div class="layout-topbar">
     <div class="layout-topbar-logo-container">
-      <button v-if="route.name !== 'portail'" class="layout-menu-button layout-topbar-action" @click="onMenuToggle">
+      <button v-if="route.name !== 'portail'" class="layout-menu-button layout-topbar-action" aria-label="Menu" @click="onMenuToggle">
         <i class="pi pi-bars"></i>
       </button>
 
       <router-link to="/" class="layout-topbar-logo">
-        <Logo :logo-url="logoUrl" alt="logo" class="rounded-xl p-2" /> <span class="text-lg">{{ appName }}</span>
+        <Logo :logo-url="logoUrl" alt="" class="rounded-xl p-2" /> <span class="text-lg">{{ appName }}</span>
       </router-link>
     </div>
 
     <div v-if="route.name !== 'portail'" class="layout-topbar-search hidden lg:block">
       <IconField>
         <InputIcon class="pi pi-search" />
-        <InputText v-model="search" placeholder="Recherche" />
+        <InputText v-model="search" placeholder="Recherche" aria-label="Rechercher" />
       </IconField>
     </div>
 
@@ -201,16 +225,17 @@ const showRolesMenu = computed(() => userStore.isPersonnel && userStore.rolesAct
       <div v-if="route.name !== 'portail'" class="layout-topbar-search lg:hidden">
         <IconField>
           <InputIcon class="pi pi-search" />
-          <InputText v-model="search" placeholder="Recherche" />
+          <InputText v-model="search" placeholder="Recherche" aria-label="Rechercher" />
         </IconField>
       </div>
 
-      <button class="layout-topbar-menu-button layout-topbar-action"
-        v-styleclass="{ selector: '@next', enterFromClass: 'hidden', enterActiveClass: 'animate-scalein', leaveToClass: 'hidden', leaveActiveClass: 'animate-fadeout', hideOnOutsideClick: true }">
-        <i class="pi pi-ellipsis-v"></i>
+      <button ref="boutonMenu" class="layout-topbar-menu-button layout-topbar-action" type="button" aria-label="Autres actions"
+        aria-controls="topbar_menu" :aria-expanded="menuOuvert" @click="menuOuvert = !menuOuvert">
+        <i class="pi pi-ellipsis-v" aria-hidden="true"></i>
       </button>
 
-      <div class="layout-topbar-menu lg:block">
+      <!-- Sur petit écran, le menu reste fermé tant qu'il n'est pas demandé. -->
+      <div id="topbar_menu" ref="menuBarre" class="layout-topbar-menu lg:block" :class="menuOuvert ? 'animate-scalein' : 'hidden'">
         <div class="layout-topbar-menu-content">
           <router-link :to="{ name: 'portail' }" v-if="route.name !== 'portail'"
             class="layout-topbar-action layout-topbar-action-text">
@@ -275,13 +300,19 @@ const showRolesMenu = computed(() => userStore.isPersonnel && userStore.rolesAct
           </button>
           <EtablissementSelect v-if="userStore.userType === 'personnels'" />
       <NotificationBell />
+          <button type="button" class="layout-topbar-action" aria-haspopup="dialog" aria-label="Accessibilité"
+            v-tooltip.bottom="'Accessibilité'" data-test="ouvrir-accessibilite" @click="accessibilite.panneauOuvert = true">
+            <i class="pi pi-eye" aria-hidden="true"></i>
+            <span>Accessibilité</span>
+          </button>
           <div class="layout-config-menu">
-            <button type="button" class="layout-topbar-action" @click="toggleDarkMode">
+            <button type="button" class="layout-topbar-action" @click="toggleDarkMode"
+              :aria-label="isDarkTheme ? 'Passer au thème clair' : 'Passer au thème sombre'">
               <i :class="['pi', { 'pi-moon': isDarkTheme, 'pi-sun': !isDarkTheme }]"></i>
             </button>
           </div>
           <Button severity="secondary" rounded @click="toggleProfileMenu" aria-haspopup="true"
-            aria-controls="profile_menu" class="layout-topbar-action p-0!">
+            aria-controls="profile_menu" aria-label="Mon compte" class="layout-topbar-action p-0!">
             <template v-if="userStore.userPhoto">
               <img :src="userStore.userPhoto" alt="photo de profil" class="rounded-full max-w-12 mx-auto">
             </template>

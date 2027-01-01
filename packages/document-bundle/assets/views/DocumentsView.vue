@@ -36,7 +36,7 @@
       <ErrorState v-else-if="hasError" message="Impossible de charger les documents. Veuillez réessayer plus tard." />
 
       <!-- Content -->
-      <main v-else class="flex-1 min-w-0">
+      <div v-else class="flex-1 min-w-0">
         <DocumentGrid
             v-if="viewMode === 'grid'"
             :documents="filteredDocuments"
@@ -72,7 +72,7 @@
             @pageChange="handlePageChange"
             @changeView="handleViewModeChange"
         />
-      </main>
+      </div>
     </div>
 
     </div>

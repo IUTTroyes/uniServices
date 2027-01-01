@@ -39,6 +39,7 @@ const showConfirmDialog = () => {
           severity="success"
           rounded
           v-tooltip.bottom="tooltip"
+          :aria-label="tooltip"
           class="mr-2"
           @click="showConfirmDialog"
            />

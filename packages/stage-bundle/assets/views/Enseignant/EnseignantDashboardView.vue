@@ -451,7 +451,7 @@ const getInitials = (name) => {
                       <InputIcon>
                         <MagnifyingGlassIcon class="w-4 h-4 text-slate-400" />
                       </InputIcon>
-                      <InputText v-model="filters.global.value" placeholder="Rechercher..." class="py-1.5 px-3 text-xs w-[180px] bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl focus:outline-none" />
+                      <InputText v-model="filters.global.value" aria-label="Rechercher" placeholder="Rechercher..." class="py-1.5 px-3 text-xs w-[180px] bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl focus:outline-none" />
                     </IconField>
                     
                     <!-- Filter by Period -->
@@ -570,7 +570,7 @@ const getInitials = (name) => {
                       <InputIcon>
                         <MagnifyingGlassIcon class="w-4 h-4 text-slate-400" />
                       </InputIcon>
-                      <InputText v-model="archiveFilters.global.value" placeholder="Rechercher..." class="py-1.5 px-3 text-xs w-[180px] bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl focus:outline-none" />
+                      <InputText v-model="archiveFilters.global.value" aria-label="Rechercher" placeholder="Rechercher..." class="py-1.5 px-3 text-xs w-[180px] bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl focus:outline-none" />
                     </IconField>
                     
                     <!-- Filter by Année Universitaire -->

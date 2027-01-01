@@ -663,7 +663,7 @@ onUnmounted(() => {
           <template #filter="{ filterModel, filterCallback }">
             <InputText
             v-model="filterModel.value"
-            placeholder="Filtrer par n° étudiant"
+            aria-label="Filtrer par n° étudiant" placeholder="Filtrer par n° étudiant"
             class="w-full"
             @input="filterCallback()"
             />
@@ -678,7 +678,7 @@ onUnmounted(() => {
           <template #filter="{ filterModel, filterCallback }">
             <InputText
             v-model="filterModel.value"
-            placeholder="Filtrer par nom"
+            aria-label="Filtrer par nom" placeholder="Filtrer par nom"
             class="w-full"
             @input="filterCallback()"
             />
@@ -693,7 +693,7 @@ onUnmounted(() => {
           <template #filter="{ filterModel, filterCallback }">
             <InputText
             v-model="filterModel.value"
-            placeholder="Filtrer par prénom"
+            aria-label="Filtrer par prénom" placeholder="Filtrer par prénom"
             class="w-full"
             @input="filterCallback()"
             />

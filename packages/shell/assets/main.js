@@ -1,5 +1,6 @@
 import { createApp } from 'vue';
 import { createPinia } from "pinia";
+import { useAccessibiliteStore } from '@stores/accessibiliteStore.js';
 import App from './App.vue';
 import '@styles/main.scss';
 import router from './router';
@@ -49,6 +50,8 @@ registerAllBundleWidgets();
 
 app.provide(CLE_BUNDLES, bundles);
 app.use(pinia);
+// Avant le montage : la page s'affiche directement avec les réglages mémorisés.
+useAccessibiliteStore(pinia).appliquer();
 app.use(router);
 
 app.use(PrimeVue, {

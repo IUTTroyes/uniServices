@@ -65,11 +65,11 @@ const handleSubmit = async () => {
 </script>
 
 <template>
-  <div class="bg bg-surface-50 dark:bg-surface-950 flex flex-wrap items-center justify-center min-h-screen overflow-hidden md:py-16 p-4">
+  <main class="bg bg-surface-50 dark:bg-surface-950 flex flex-wrap items-center justify-center min-h-screen overflow-hidden md:py-16 p-4">
     <div class="login-container flex flex-col md:w-3/4 w-full h-full">
       <div class="bg-black bg-opacity-60 text-white backdrop-blur-sm p-12 rounded-tl-xl rounded-tr-xl w-full flex flex-col gap-4">
         <div class="flex items-center w-full gap-4">
-          <Logo logo-url="common-images/logo/logo_iut.png" alt="logo de l'iut" class="w-1/4 rounded-md"/>
+          <Logo logo-url="common-images/logo/logo_iut.png" alt="Logo de l'établissement" class="w-1/4 rounded-md"/>
           <div>
             <div class="text-2xl font-bold">Bienvenue sur UniServices</div>
             <div>Plateforme de gestion centralisée des services universitaires</div>
@@ -119,7 +119,7 @@ const handleSubmit = async () => {
         </div>
       </div>
     </div>
-  </div>
+  </main>
 </template>
 
 <style scoped>

@@ -2,7 +2,7 @@
 export const PAGES_LEGALES = [
   { page: 'mentions', path: '/mentions-legales', titre: 'Mentions légales' },
   { page: 'donnees', path: '/donnees-personnelles', titre: 'Données personnelles' },
-  { page: 'accessibilite', path: '/accessibilite', titre: 'Accessibilité' },
+  { page: 'accessibilite', path: '/accessibilite', titre: 'Déclaration d’accessibilité' },
 ];
 
 export const STATUTS_ACCESSIBILITE = [
