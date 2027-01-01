@@ -27,6 +27,7 @@ use Symfony\Component\Console\Style\SymfonyStyle;
 final class PurgerReponsesCommand extends Command
 {
     public function __construct(
+        private readonly \QuestionnaireBundle\Services\Tuteur\TuteurService $tuteurs,
         private readonly EntityManagerInterface $em,
         private readonly QuestionnaireAnalyticsService $analytics,
         private readonly QuestionnaireReglages $reglages,
@@ -72,6 +73,7 @@ final class PurgerReponsesCommand extends Command
             foreach ($q->getInvitations() as $invitation) {
                 $invitation->anonymiser();
             }
+            $this->tuteurs->purger($q);
             $this->em->flush();
         }
 

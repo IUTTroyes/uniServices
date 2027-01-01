@@ -122,6 +122,23 @@ class QuestionnaireMailer
         ]);
     }
 
+    /** @param non-empty-list<\QuestionnaireBundle\Entity\Questionnaires\QuestionnaireTuteurSujet> $sujets couples d'un même tuteur */
+    public function tuteur(array $sujets, \QuestionnaireBundle\Entity\Questionnaires\QuestionnaireTuteurAcces $acces, bool $relance, ?string $objet = null, ?string $message = null): bool
+    {
+        $q = $sujets[0]->getQuestionnaire();
+
+        return $this->envoyer('questionnaire.tuteur', $sujets[0]->getTuteurEmail(), $q, [
+            'tuteur_nom' => $sujets[0]->getTuteur(),
+            'questionnaire_titre' => (string) $q->getTitle(),
+            'etudiants' => array_map(static fn ($s) => $s->getEtudiant(), $sujets),
+            'date_cloture' => $q->getClosingDate()?->format('d/m/Y') ?? '',
+            'relance' => $relance,
+            'objet' => $objet ?? '',
+            'message' => $message ?? '',
+            'lien' => $this->absolu('/app/questionnaire-tuteur/'.$acces->getJeton()),
+        ]);
+    }
+
     /** @return array<string, mixed> */
     private function contexteRepondant(QuestionnaireInvitation $invitation): array
     {

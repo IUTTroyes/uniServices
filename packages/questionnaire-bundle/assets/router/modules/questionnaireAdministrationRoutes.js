@@ -150,6 +150,15 @@ export default [
     }
   },
   {
+    path: 'qualite/enquetes/tuteurs/:id',
+    name: 'questionnaire_tuteurs',
+    component: () => import('@/views/Questionnaire/TuteursView.vue'),
+    meta: {
+      permission: 'canManageQuestionnaires',
+      breadcrumb: [{ label: 'Dashboard', route: '/' }, { label: 'Liste des questionnaires', route: '/questionnaire/qualite/enquetes/liste' }, { label: 'Tuteurs d\'entreprise', route: null }]
+    }
+  },
+  {
     path: 'qualite/enquetes/take/:token',
     name: 'questionnaire_take-survey',
     component: SurveyTakeView,

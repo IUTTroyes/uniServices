@@ -20,6 +20,8 @@ final class InvitationIndexProvider implements ProviderInterface
     public function __construct(
         private readonly EntityManagerInterface $em,
         private readonly InvitationRuntime $runtime,
+        private readonly \QuestionnaireBundle\Services\Tuteur\TuteurService $tuteurs,
+        private readonly \QuestionnaireBundle\Services\ContactQualite $contact,
     ) {
     }
 
@@ -46,6 +48,8 @@ final class InvitationIndexProvider implements ProviderInterface
             );
         }
 
+        $sujet = $this->tuteurs->sujetDe($invitation);
+
         return new InvitationIndexDto(
             questionnaireTitle: (string) $questionnaire->getTitle(),
             invitationStatus: $invitation->getStatus()->value,
@@ -57,6 +61,14 @@ final class InvitationIndexProvider implements ProviderInterface
             estimatedTime: $questionnaire->getEstimatedTime(),
             startText: $questionnaire->getStartText(),
             endText: $questionnaire->getEndText(),
+            contact: $this->contact->pour($questionnaire),
+            sujet: $sujet === null ? null : [
+                'etudiant' => $sujet->getEtudiant(),
+                'tuteur' => $sujet->getTuteur(),
+                'semestre' => $sujet->getSemestre()->getLibelle(),
+                'departement' => $sujet->getSemestre()->getAnnee()?->getPn()?->getDiplome()?->getDepartement()?->getLibelle(),
+                'entreprise' => $sujet->getEntreprise(),
+            ],
         );
     }
 }

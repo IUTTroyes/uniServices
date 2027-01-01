@@ -21,6 +21,7 @@ final class InvitationSectionProvider implements ProviderInterface
         private readonly EntityManagerInterface $em,
         private readonly QuestionRuntimeMapper $mapper,
         private readonly InvitationRuntime $runtime,
+        private readonly \QuestionnaireBundle\Services\Tuteur\TuteurService $tuteurs,
     ) {
     }
 
@@ -32,6 +33,12 @@ final class InvitationSectionProvider implements ProviderInterface
         $reponses = [];
         foreach ($this->em->getRepository(QuestionnaireAnswer::class)->findBy(['invitation' => $invitation, 'section' => $section]) as $reponse) {
             $reponses[$reponse->getQuestion()?->getId()] = $reponse->getValue();
+        }
+
+        $prerempli = false;
+        if ($reponses === []) {
+            $reponses = $this->tuteurs->reponsesPrecedentes($invitation, $section);
+            $prerempli = $reponses !== [];
         }
 
         $toutes = $this->runtime->toutesLesQuestions($invitation);
@@ -47,6 +54,7 @@ final class InvitationSectionProvider implements ProviderInterface
             repeatItemType: $section->getRepeatSectionItemType(),
             repeatItemId: $section->getRepeatSectionItemId(),
             questions: $questions,
+            prerempli: $prerempli,
         );
     }
 }

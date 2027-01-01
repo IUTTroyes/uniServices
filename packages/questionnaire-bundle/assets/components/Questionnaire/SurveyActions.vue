@@ -69,6 +69,9 @@ const options = computed(() => {
   if (statut.value === 'draft' && peutGerer.value && !props.survey.estModele) {
     liste.push({ label: 'Matières à confirmer', icon: 'pi pi-check-square', command: aller('questionnaire_confirmations') });
   }
+  if (statut.value !== 'closed' && peutGerer.value && !props.survey.estModele) {
+    liste.push({ label: 'Tuteurs d\'entreprise', icon: 'pi pi-briefcase', command: aller('questionnaire_tuteurs') });
+  }
   if (peutGerer.value) {
     liste.push(
       { label: 'Dupliquer', icon: 'pi pi-copy', command: () => { duplication.value = true; } },

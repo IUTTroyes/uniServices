@@ -27,6 +27,7 @@ import {
   getEtudiantsSemestreService 
 } from '@/service/questionnaire_service';
 import { getSuiviConfirmationsService } from '@/service/confirmation';
+import { getTuteursService } from '@/service/tuteurs';
 import { getDepartementSemestresService } from '@requests';
 import { DialogHeader, FormField, FormSection, ToggleCard } from '../Form';
 import { calculateEstimatedTime, formatEstimatedTime } from '@/utils/survey';
@@ -193,6 +194,8 @@ const isConfirmed = ref(false);
 // Matières non confirmées par le département : publication possible, mais seulement sur choix explicite (tracé).
 const enAttente = ref<any[]>([]);
 const sansConfirmation = ref(false);
+/** Couples tuteur/étudiant importés : invités à la publication, en plus des destinataires choisis ici. */
+const nbTuteurs = ref(0);
 onMounted(async () => {
   if (!props.survey?.uuid) return;
   try {
@@ -510,6 +513,15 @@ function submitPublish() {
 }
 
 onMounted(async () => {
+  if (props.survey?.uuid) {
+    try {
+      nbTuteurs.value = (await getTuteursService(props.survey.uuid))?.couples?.length ?? 0;
+    } catch (error) {
+      // Le serveur invite de toute façon les couples importés.
+    }
+  }
+  // Enquête aux tuteurs : les étudiants du semestre ne sont pas présélectionnés comme destinataires.
+  if (nbTuteurs.value) return;
   if (configurableSectionsCount.value > 0 || surveyDeptId.value) {
     await selectMode('etudiants');
   }
@@ -798,6 +810,11 @@ onMounted(async () => {
             La publication figera définitivement la structure du questionnaire (sections et questions). Vous ne pourrez plus y apporter de modifications structurelles.
           </p>
         </div>
+      </div>
+
+      <div v-if="nbTuteurs" class="q-callout q-callout-info">
+        <i class="pi pi-briefcase" aria-hidden="true" />
+        <p>{{ nbTuteurs }} couple(s) tuteur/étudiant importé(s) : les tuteurs seront invités à la publication.</p>
       </div>
 
       <template v-if="enAttente.length">

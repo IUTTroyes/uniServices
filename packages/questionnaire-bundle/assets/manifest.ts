@@ -40,6 +40,13 @@ export default {
       component: () => import('./views/Questionnaire/SurveyTakeView.vue'),
       meta: { public: true, title: 'Répondre au questionnaire' }
     },
+    // Page d'un tuteur d'entreprise (lien reçu par e-mail) : ses étudiants et leurs questionnaires.
+    {
+      path: '/questionnaire-tuteur/:jeton',
+      name: 'questionnaire_page_tuteur',
+      component: () => import('./views/Questionnaire/TuteurView.vue'),
+      meta: { public: true, title: 'Vos étudiants' }
+    },
     {
       path: '/questionnaire',
       component: LayoutComponent,

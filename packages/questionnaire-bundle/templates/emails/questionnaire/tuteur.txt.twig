@@ -1,0 +1,13 @@
+Bonjour {{ tuteur_nom }},
+{% if message %}
+{{ message }}
+{% endif %}
+{% if relance %}Nous attendons toujours{% else %}Nous souhaitons recueillir{% endif %} votre avis (« {{ questionnaire_titre }} ») au sujet de :
+{% for etudiant in etudiants %}- {{ etudiant }}
+{% endfor %}
+Une réponse est demandée pour chaque étudiant :
+{{ lien }}
+{% if date_cloture %}
+Le questionnaire est ouvert jusqu'au {{ date_cloture }}.
+{% endif %}
+Ce lien vous est personnel : ne le transférez pas.

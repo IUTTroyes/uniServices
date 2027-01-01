@@ -12,6 +12,7 @@ use Doctrine\ORM\EntityManagerInterface;
 use QuestionnaireBundle\Services\Confirmation\ConfirmationService;
 use QuestionnaireBundle\Services\Notification\QuestionnaireNotifier;
 use QuestionnaireBundle\Services\QuestionnaireReglages;
+use QuestionnaireBundle\Services\Tuteur\TuteurService;
 use Symfony\Component\HttpKernel\Exception\ConflictHttpException;
 use Symfony\Component\HttpKernel\Exception\UnprocessableEntityHttpException;
 
@@ -23,6 +24,7 @@ final class PublishQuestionnaireService
         private readonly QuestionnaireNotifier $notifier,
         private readonly QuestionnaireReglages $reglages,
         private readonly ConfirmationService $confirmations,
+        private readonly TuteurService $tuteurs,
     ) {}
 
     /**
@@ -36,6 +38,10 @@ final class PublishQuestionnaireService
         }
         if (!$q->estBrouillon()) {
             throw new ConflictHttpException('Ce questionnaire est déjà publié.');
+        }
+
+        if ($q->estAnonyme() && $this->tuteurs->sujets($q) !== []) {
+            throw new ConflictHttpException('Une enquête aux tuteurs est nominative : désactivez l\'anonymat du questionnaire.');
         }
 
         // Générer QuestionnaireSectionInstance (structure figée)
@@ -64,7 +70,7 @@ final class PublishQuestionnaireService
             $this->em->persist($psi);
         }
 
-        $invitations = $this->creerInvitations($q, $emails);
+        $invitations = [...$this->creerInvitations($q, $emails), ...$this->tuteurs->creerInvitations($q)];
         $this->em->flush();
         $envoyes = $this->envoyer($invitations);
 
@@ -158,7 +164,8 @@ final class PublishQuestionnaireService
      */
     private function envoyer(array $invitations): int
     {
-        $envoyes = 0;
+        [$tuteurs, $invitations] = $this->tuteurs->separer($invitations);
+        $envoyes = \count(array_filter($this->tuteurs->envoyer($tuteurs)));
         foreach ($invitations as $invitation) {
             if ($this->notifier->invitation($invitation)) {
                 ++$envoyes;

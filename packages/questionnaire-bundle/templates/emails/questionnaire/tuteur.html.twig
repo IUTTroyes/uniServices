@@ -1,0 +1,28 @@
+{% extends 'emails/layout.html.twig' %}
+
+{% block preheader %}Votre avis au sujet de {{ etudiants|join(', ') }}.{% endblock %}
+
+{% block body %}
+    <h1>Votre avis est attendu</h1>
+
+    <p>Bonjour {{ tuteur_nom }},</p>
+
+    {% if message %}<p>{{ message|nl2br }}</p>{% endif %}
+
+    <p>{% if relance %}Nous attendons toujours{% else %}Nous souhaitons recueillir{% endif %} votre avis (« {{ questionnaire_titre }} ») au sujet de :</p>
+    <ul>
+        {% for etudiant in etudiants %}<li><strong>{{ etudiant }}</strong></li>{% endfor %}
+    </ul>
+
+    <p>Une réponse est demandée pour chaque étudiant.</p>
+
+    <p><a href="{{ lien }}" class="btn">Voir mes étudiants et répondre</a></p>
+
+    {% if date_cloture %}
+    <div class="alert">Le questionnaire est ouvert jusqu'au <strong>{{ date_cloture }}</strong>.</div>
+    {% endif %}
+
+    <hr class="divider">
+
+    <p>Ce lien vous est personnel : ne le transférez pas. S'il ne s'ouvre pas, copiez-le dans votre navigateur :<br>{{ lien }}</p>
+{% endblock %}

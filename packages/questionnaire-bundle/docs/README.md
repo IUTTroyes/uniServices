@@ -201,3 +201,20 @@ Les e-mails sont capturés par un écouteur `MessageEvent` (`QuestionnaireApiTes
 - Au moins 3 réponses, quel que soit le réglage.
 - Les réponses libres sont triées par ordre alphabétique, pas par ordre d'arrivée.
 - La liste des invitations donne le statut, sans les heures de début ni d'envoi.
+
+## Enquêtes aux tuteurs d'entreprise
+
+Un questionnaire par semestre, toujours **nominatif**. Menu d'un questionnaire → « Tuteurs d'entreprise » : import CSV
+`tuteur_email;tuteur_nom;tuteur_prenom;etudiant_nom;etudiant_prenom;entreprise` (l'entreprise est facultative).
+
+- Une invitation (et des réponses) par couple tuteur/étudiant ; un tuteur reçoit un seul e-mail par questionnaire, avec le
+  lien vers `/app/questionnaire-tuteur/{jeton}` qui liste tous ses étudiants, tous questionnaires confondus (90 jours).
+- Les réponses du même tuteur sur le même questionnaire (donc le même semestre) sont proposées pour l'étudiant suivant,
+  modifiables avant envoi.
+- Brouillon : un nouvel import remplace la liste. Questionnaire ouvert : les nouveaux couples sont ajoutés et invités.
+- La purge des réponses supprime aussi les couples et les liens des tuteurs.
+
+## Pages ouvertes par un lien
+
+Les pages de réponse et de tuteur affichent l'établissement, le pied de page et un lien « Contacter le responsable
+qualité » : le référent qualité du département (configuration des questionnaires), à défaut l'auteur du questionnaire.

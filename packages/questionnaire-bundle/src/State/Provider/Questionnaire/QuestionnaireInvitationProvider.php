@@ -26,6 +26,7 @@ final class QuestionnaireInvitationProvider implements ProviderInterface
         private readonly ItemProvider $itemProvider,
         private readonly DestinataireResolver $destinataires,
         private readonly AccesReponses $acces,
+        private readonly \QuestionnaireBundle\Services\Tuteur\TuteurService $tuteurs,
     ) {
     }
 
@@ -88,7 +89,10 @@ final class QuestionnaireInvitationProvider implements ProviderInterface
         foreach ($liste as $invitation) {
             $email = $invitation->getEmail();
             $cle = $email !== null ? mb_strtolower(trim($email)) : '';
-            $invitation->setParticipantName($cle !== '' ? ($noms[$cle] ?? null) : null);
+            $sujet = $this->tuteurs->sujetDe($invitation);
+            $invitation->setParticipantName($sujet !== null
+                ? sprintf('%s (au sujet de %s)', $sujet->getTuteur(), $sujet->getEtudiant())
+                : ($cle !== '' ? ($noms[$cle] ?? null) : null));
         }
     }
 }

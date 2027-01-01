@@ -31,7 +31,14 @@ final class PerimetreAnnuelQuestionnaire extends AbstractPerimetreAnnuelProvider
             'QuestionnaireSignalement' => 'answer.invitation.questionnaire.anneeUniversitaire',
             'QuestionnaireDiffusion' => 'sectionInstance.questionnaire.anneeUniversitaire',
             'QuestionnaireConfirmation' => 'questionnaire.anneeUniversitaire',
+            'QuestionnaireTuteurSujet' => 'questionnaire.anneeUniversitaire',
         ];
+    }
+
+    public function independants(): array
+    {
+        // Lien d'un tuteur : il regroupe des enquêtes de plusieurs années.
+        return ['QuestionnaireTuteurAcces'];
     }
 
     public function modesDto(): array

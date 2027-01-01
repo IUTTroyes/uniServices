@@ -33,6 +33,7 @@ class SendSurveyRemindersCommand extends Command
         private readonly QuestionnaireRepository $questionnaireRepository,
         private readonly QuestionnaireInvitationRepository $invitationRepository,
         private readonly ConfirmationService $confirmations,
+        private readonly \QuestionnaireBundle\Services\Tuteur\TuteurService $tuteurs,
     ) {
         parent::__construct();
     }
@@ -70,8 +71,10 @@ class SendSurveyRemindersCommand extends Command
                 $envoyes += count($invitations);
                 continue;
             }
+            [$tuteurs] = $this->tuteurs->separer($invitations);
+            $envoisTuteurs = $this->tuteurs->envoyer($tuteurs, true);
             foreach ($invitations as $invitation) {
-                if ($this->notifier->relance($invitation)) {
+                if ($envoisTuteurs[$invitation->getId()] ?? $this->notifier->relance($invitation)) {
                     $invitation->incrementRemindersCount();
                     ++$envoyes;
                 } else {

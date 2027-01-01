@@ -17,6 +17,7 @@ final class PublicLoginController
         $etablissement = $repository->findSingleEtablissement();
 
         return new JsonResponse([
+            'libelle' => $etablissement?->getLibelle(),
             'logo_name' => $etablissement?->getLogoName(),
             'url_mot_de_passe_cas' => $etablissement?->getUrlMotDePasseCas(),
             'contact_support' => $etablissement ? ($settings->getSettings($etablissement)['contact_support'] ?? null) : null,
