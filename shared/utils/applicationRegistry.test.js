@@ -6,10 +6,11 @@ import { getApplicationMeta, normalizeAppSlug } from './applicationColors';
 
 const racine = path.resolve(__dirname, '../..');
 const lire = (fichier) => JSON.parse(fs.readFileSync(fichier, 'utf8'));
+const externes = path.join(racine, 'shared/global-data/external-tools');
 const metas = [
   ...fs.readdirSync(path.join(racine, 'packages')).map((d) => path.join(racine, 'packages', d, 'bundle.meta.json')),
-  ...fs.readdirSync(path.join(racine, 'shared/global-data/external-tools'))
-    .map((f) => path.join(racine, 'shared/global-data/external-tools', f)),
+  // Dossier facultatif : absent tant qu'aucun outil externe n'est déclaré (Git ne suit pas les dossiers vides).
+  ...(fs.existsSync(externes) ? fs.readdirSync(externes).map((f) => path.join(externes, f)) : []),
 ].filter((f) => fs.existsSync(f)).map(lire);
 const css = fs.readFileSync(path.join(racine, 'shared/styles/uni-brand.css'), 'utf8');
 const nuance = (cle, n) => css.match(new RegExp(`--color-uni-${cle}-${n}: (#[0-9a-f]{6});`))?.[1];

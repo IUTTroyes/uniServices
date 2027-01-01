@@ -100,7 +100,7 @@ class EmailsStageApiTest extends StageApiTestCase
 
         $mail = $this->dernierEmail();
         self::assertStringNotContainsString('PIEGE', (string) $mail->getSubject());
-        self::assertSame('[Stages] Ma convention', $mail->getSubject(), 'repli sur le modèle par défaut');
+        self::assertSame('[UniStages] Ma convention', $mail->getSubject(), 'repli sur le modèle par défaut');
     }
 
     private function dernierEmail(): Email
