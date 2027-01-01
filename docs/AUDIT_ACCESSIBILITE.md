@@ -91,7 +91,7 @@ Ce n'est pas un audit de conformité RGAA : un échantillon de critères a été
 | 2 | Partiel | Boutons de la barre du haut nommés (menu, autres actions, compte). Les boutons à icône des modules restent à traiter. |
 | 4 | Corrigé | Lien « Aller au contenu » (`LienEvitement.vue`) et zone `main` sur la mise en page commune et les pages publiques. |
 | 5 | Corrigé | Titre tiré de `meta.title`, du fil d'Ariane ou du module (`shared/utils/titrePage.js`). |
-| 6 | Partiel | Champ de recherche étiqueté. Il n'est toujours relié à aucune recherche dans `AppTopbar.vue`. |
+| 6 | Corrigé | Recherche globale branchée le 1er janvier 2027 ([RECHERCHE.md](RECHERCHE.md)) : déclencheur nommé, palette au clavier, nombre de résultats annoncé. Critère 12.1 à réévaluer ; non testé avec un lecteur d'écran. |
 | 7 | Corrigé | Page de connexion : `h1`, zone `main`, `autocomplete`, astérisque plus contrasté. |
 
 Vérifié à l'écran sur la page de connexion seulement ; les écrans connectés sont couverts par les tests et la compilation, sans contrôle visuel après correction.

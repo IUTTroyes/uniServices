@@ -12,6 +12,7 @@ import noImage from "@images/photos_etudiants/noimage.png";
 import { PermissionGuard } from "@components";
 import ApplicationBadge from '../Application/ApplicationBadge.vue';
 import NotificationBell from './NotificationBell.vue';
+import RechercheGlobale from '../Recherche/RechercheGlobale.vue';
 import DepartementSelect from './DepartementSelect.vue';
 import EtablissementSelect from './EtablissementSelect.vue';
 import AnneeUniversitaireSelect from './AnneeUniversitaireSelect.vue';
@@ -112,7 +113,9 @@ const { onMenuToggle, isDarkTheme } = useLayout();
 const accessibilite = useAccessibiliteStore();
 const toggleDarkMode = () => accessibilite.modifier({ theme: isDarkTheme.value ? 'clair' : 'sombre' });
 
-const search = ref('');
+const rechercheOuverte = ref(false);
+// Raccourci affiché selon le système ; Ctrl et Cmd sont acceptés partout.
+const raccourciRecherche = /Mac|iPhone|iPad/.test(navigator.userAgent) ? '⌘K' : 'Ctrl+K';
 
 const toolsMenu = ref();
 const security = useSecurity();
@@ -215,19 +218,19 @@ const showRolesMenu = computed(() => userStore.isPersonnel && userStore.rolesAct
     </div>
 
     <div v-if="route.name !== 'portail'" class="layout-topbar-search hidden lg:block">
-      <IconField>
-        <InputIcon class="pi pi-search" />
-        <InputText v-model="search" placeholder="Recherche" aria-label="Rechercher" />
-      </IconField>
+      <button type="button" class="flex w-60 items-center gap-2 rounded-lg border border-surface-300 dark:border-surface-600 bg-transparent px-3 py-2 text-muted-color cursor-pointer"
+        aria-haspopup="dialog" :aria-expanded="rechercheOuverte" aria-keyshortcuts="Control+K Meta+K" data-test="ouvrir-recherche" @click="rechercheOuverte = true">
+        <i class="pi pi-search" aria-hidden="true"></i>
+        <span class="flex-1 text-left">Rechercher</span>
+        <kbd class="text-xs" aria-hidden="true">{{ raccourciRecherche }}</kbd>
+      </button>
     </div>
 
     <div class="layout-topbar-actions">
-      <div v-if="route.name !== 'portail'" class="layout-topbar-search lg:hidden">
-        <IconField>
-          <InputIcon class="pi pi-search" />
-          <InputText v-model="search" placeholder="Recherche" aria-label="Rechercher" />
-        </IconField>
-      </div>
+      <button v-if="route.name !== 'portail'" type="button" class="layout-topbar-action lg:hidden!" aria-label="Rechercher"
+        aria-haspopup="dialog" :aria-expanded="rechercheOuverte" @click="rechercheOuverte = true">
+        <i class="pi pi-search" aria-hidden="true"></i>
+      </button>
 
       <button ref="boutonMenu" class="layout-topbar-menu-button layout-topbar-action" type="button" aria-label="Autres actions"
         aria-controls="topbar_menu" :aria-expanded="menuOuvert" @click="menuOuvert = !menuOuvert">
@@ -347,5 +350,6 @@ const showRolesMenu = computed(() => userStore.isPersonnel && userStore.rolesAct
       <AnneeUniversitaireSelect />
     </PermissionGuard>
   </section>
+  <RechercheGlobale v-model:visible="rechercheOuverte" />
   </header>
 </template>

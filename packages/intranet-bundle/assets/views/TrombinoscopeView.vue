@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
+import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { useFilters } from '@/composables/useFilters';
 import FilterSidebar from '@/components/Trombinoscope/FilterSidebar.vue';
@@ -37,6 +37,25 @@ const handleViewProfile = (person: PersonItem) => {
     showStaffDialog.value = true;
   }
 };
+
+// Fiche demandée par la recherche globale (?fiche=etudiant-12 ou personnel-7), quel que soit le département affiché.
+watch(() => route.query.fiche, async (fiche) => {
+  const trouve = /^(etudiant|personnel)-(\d+)$/.exec(String(fiche ?? ''));
+  if (!trouve) return;
+  showStudentDialog.value = false;
+  showStaffDialog.value = false;
+  await nextTick();
+  const personne = { id: Number(trouve[2]) };
+  if (trouve[1] === 'etudiant') {
+    selectedStudent.value = personne;
+    showStudentDialog.value = true;
+  } else {
+    selectedStaff.value = personne;
+    showStaffDialog.value = true;
+  }
+  // Retiré de l'adresse : la même fiche peut être redemandée.
+  await router.replace({ query: { ...route.query, fiche: undefined } });
+}, { immediate: true });
 
 const departementId = computed(() => usersStore.departementDefaut?.id);
 const departementLibelle = computed(() => usersStore.departementDefaut?.libelle);

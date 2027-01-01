@@ -31,6 +31,7 @@ class Kernel extends BaseKernel
         SuppressionBloqueeInterface::class => 'app.suppression_bloquee',
         \App\Extension\AlerteProviderInterface::class => 'app.alerte_provider',
         \App\Extension\PerimetreGlobalInterface::class => 'app.perimetre_global',
+        \App\Recherche\RechercheFournisseurInterface::class => 'app.recherche_fournisseur',
     ];
 
     /** Application servie : « intranet » (tous les packages) ou un fichier de config/distributions/. */
