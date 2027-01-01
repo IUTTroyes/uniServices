@@ -12,12 +12,14 @@ import { EmptyState, ValidatedInput, validationRules } from '@components';
 import { createStageAvenantService } from '@/service/stage_service';
 import { messageErreurApi } from '@/utils/erreurApi';
 import { dateFr } from '@/utils/stage';
+import { useTauxGratification } from '../composables/useTauxGratification';
 
 const props = defineProps({
   stage: { type: Object, required: true } // { id, etatStage, avenants: [...] } (réponse de l'API)
 });
 const emit = defineEmits(['cree']);
 const toast = useToast();
+const { taux: tauxMinimal } = useTauxGratification();
 
 const TYPES = [
   { value: 'DATES', label: 'Dates du stage' },
@@ -137,7 +139,7 @@ const envoyer = async () => {
           <ValidatedInput v-model="form.newDureeHebdomadaire" name="avenant-heures" label="Nouvelle durée hebdomadaire (heures)" type="number" :minfractiondigits="0" :maxfractiondigits="1" :min="1" :max="48" />
         </div>
         <div v-else-if="form.typeModification === 'GRATIFICATION'">
-          <ValidatedInput v-model="form.newGratificationMontant" name="avenant-gratification" label="Nouvelle gratification (€ / heure)" type="number" :minfractiondigits="0" :maxfractiondigits="2" :min="0" />
+          <ValidatedInput v-model="form.newGratificationMontant" name="avenant-gratification" label="Nouvelle gratification (€ / heure)" type="number" :minfractiondigits="0" :maxfractiondigits="2" :min="0" :help-text="`Minimum de l'établissement : ${tauxMinimal} €/h`" />
         </div>
         <div v-else-if="form.typeModification === 'TUTEUR'" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>

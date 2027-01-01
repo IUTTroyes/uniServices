@@ -7,3 +7,5 @@
 - **Note et appréciation** : visibles par l'étudiant.
 - **Modèles de convention** : réservés au super administrateur.
 - **Échecs de génération PDF** : signalés sur la page de pilotage pendant sept jours (conservés dans le cache applicatif, vidé au déploiement).
+- **Taux horaire minimal de gratification** : réglage de l'établissement, modifiable par un administrateur de cet établissement (Stages › Configuration) et lisible par tout compte connecté. Un modèle de convention personnalisé l'affiche avec la balise `{stage.gratification_minimale}`.
+- **Suivis par enseignant** : synthèse du département affiché pour l'année sélectionnée, réservée aux gestionnaires de ses stages (pas aux seuls responsables de période).

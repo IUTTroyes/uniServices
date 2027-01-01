@@ -2,6 +2,7 @@
 import Tag from 'primevue/tag';
 import { useConfirmation } from '@composables/useConfirmation';
 import { dateFr, tagStatut } from '@/utils/stage';
+import { useTauxGratification } from '../../../composables/useTauxGratification';
 import EvaluationEntreprisePanel from '@/components/EvaluationEntreprisePanel.vue';
 import { ref, computed } from 'vue';
 import { useToast } from 'primevue/usetoast';
@@ -130,6 +131,8 @@ const getSelectedTutorName = () => {
   return tutorSelect.value || '';
 };
 
+const { taux: tauxMinimal } = useTauxGratification(() => props.selectedPeriodId);
+
 // local form state for proofreading & editing
 const parseSupervisor = (supervisorStr) => {
   if (!supervisorStr || supervisorStr === '-') {
@@ -144,9 +147,9 @@ const parseSupervisor = (supervisorStr) => {
 };
 
 const parseSalary = (salaryStr) => {
-  if (!salaryStr || salaryStr === '-') return 4.35;
+  if (!salaryStr || salaryStr === '-') return tauxMinimal.value;
   const match = salaryStr.match(/(\d+([.,]\d+)?)/);
-  return match ? parseFloat(match[1].replace(',', '.')) : 4.35;
+  return match ? parseFloat(match[1].replace(',', '.')) : tauxMinimal.value;
 };
 
 const parseDatesToStartEnd = (datesStr) => {
@@ -200,7 +203,7 @@ const editForm = ref({
   startDate: '',
   endDate: '',
   weeklyHours: 35,
-  salaryAmount: 4.35,
+  salaryAmount: null,
   subject: '',
   activities: '',
   amenagementStage: ''
@@ -436,7 +439,7 @@ const resetStudentSubmission = async () => {
         startDate: '',
         endDate: '',
         weeklyHours: 35,
-        salaryAmount: 4.35,
+        salaryAmount: tauxMinimal.value,
         amenagementStage: ''
       }
     });
@@ -491,7 +494,7 @@ const deleteStudentSubmission = async () => {
         startDate: '',
         endDate: '',
         weeklyHours: 35,
-        salaryAmount: 4.35,
+        salaryAmount: tauxMinimal.value,
         amenagementStage: ''
       }
     });

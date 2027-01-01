@@ -991,6 +991,11 @@ const confirmDeletePeriod = async (p) => {
     <HeaderComponent v-if="viewMode === 'dashboard'" :icon="ChartBarIcon" color="indigo"
       titre="Espace Responsable des Stages"
       description="Gérez les conventions de stage, supervisez le parcours des étudiants et paramétrez les périodes.">
+      <template #actions>
+        <PermissionGuard permission="ROLE_STAGE_MANAGER">
+          <ActionButtonVertical :icon="UsersIcon" label="Suivis par enseignant" to="/stage/responsable/suivis" />
+        </PermissionGuard>
+      </template>
     </HeaderComponent>
 
     <!-- 2. Header component for Specific Period View -->

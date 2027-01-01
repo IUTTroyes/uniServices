@@ -6,7 +6,8 @@ import { useRouter, useRoute } from 'vue-router';
 import { useToast } from 'primevue/usetoast';
 import { getStagePeriodesService } from '../../service/stage_service';
 import { getStageEtudiantsService, createStageEtudiantService, updateStageEtudiantService } from '../../service/stage_etudiant';
-import { useUsersStore, useEtablissementStore } from '@stores';
+import { useUsersStore } from '@stores';
+import { useTauxGratification } from '../../composables/useTauxGratification';
 import { HeaderComponent, ErrorState, ListSkeleton, ValidatedInput, validationRules } from '@components';
 import { FormSection, ToggleCard } from '../../components/Form';
 import {
@@ -21,7 +22,6 @@ const router = useRouter();
 const route = useRoute();
 const toast = useToast();
 const userStore = useUsersStore();
-const etablissementStore = useEtablissementStore();
 
 const currentStep = ref(1);
 const totalSteps = 4;
@@ -277,10 +277,7 @@ const steps = [
 onMounted(async () => {
   loading.value = true;
   try {
-    await Promise.all([
-      userStore.initAuth(),
-      etablissementStore.getEtablissement()
-    ]);
+    await userStore.initAuth();
     const user = await userStore.getUser();
     if (user) {
       form.value.phone      = user.tel1 || user.tel2 || '';
@@ -400,11 +397,7 @@ const areDatesEditable = computed(() => {
   return !!selectedPeriod.value?.datesFlexibles;
 });
 
-const minGratification = computed(() => {
-  const settings = etablissementStore.etablissement?.settings;
-  const val = Number(settings?.stage?.gratification_minimale);
-  return !isNaN(val) && val > 0 ? val : 4.35;
-});
+const { taux: minGratification } = useTauxGratification(() => selectedPeriod.value?.id);
 
 const formatDate = (val) => {
   if (!val) return '-';

@@ -91,7 +91,7 @@ class StageEvaluationEntrepriseController extends AbstractController
         $jeton = $evaluation->emettreJeton($destinataire);
         $this->em->flush();
 
-        $etab = \App\Security\DepartmentScope::fromSubject($stage)?->getEtablissement();
+        $etab = $stage->getStagePeriode()?->getDepartement()?->getEtablissement();
         $user = $this->getUser();
         try {
             $this->emails->send('stage.evaluation_entreprise', $destinataire, [

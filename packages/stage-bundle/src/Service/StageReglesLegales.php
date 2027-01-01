@@ -2,6 +2,7 @@
 
 namespace StageBundle\Service;
 
+use App\Entity\Etablissement;
 use App\Repository\EtablissementRepository;
 use StageBundle\Entity\Stages\StageEtudiant;
 
@@ -19,6 +20,7 @@ class StageReglesLegales
 {
     public const HEURES_JOUR = 7;
     public const JOURS_GRATIFICATION = 44;
+    public const TAUX_PAR_DEFAUT = 4.35;
     public const JOURS_MAX = 132;
     public const HEURES_HEBDO_MAX = 48;
 
@@ -109,10 +111,18 @@ class StageReglesLegales
         return $jours;
     }
 
-    private function tauxHoraireMinimal(StageEtudiant $stage): float
+    /** Taux horaire minimal de gratification de l'établissement du dossier (réglage « stage.gratification_minimale »). */
+    public function tauxHoraireMinimal(StageEtudiant $stage): float
     {
-        $etab = \App\Security\DepartmentScope::fromSubject($stage)?->getEtablissement();
+        return $this->tauxDe($stage->getStagePeriode()?->getDepartement()?->getEtablissement());
+    }
 
-        return $etab !== null ? ($this->settings?->gratificationMinimale($etab) ?? $etab->getGratificationMinimale()) : 4.35;
+    public function tauxDe(?Etablissement $etablissement): float
+    {
+        if ($etablissement === null) {
+            return self::TAUX_PAR_DEFAUT;
+        }
+
+        return $this->settings?->gratificationMinimale($etablissement) ?? $etablissement->getGratificationMinimale();
     }
 }

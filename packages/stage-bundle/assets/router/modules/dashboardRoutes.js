@@ -69,6 +69,19 @@ export default [
         },
     },
     {
+        path: 'responsable/suivis',
+        component: () => import('@/views/Responsable/SuivisEnseignantsView.vue'),
+        name: 'SuivisEnseignants',
+        meta: {
+            permission: 'canCoordinateStages',
+            breadcrumb: [
+                { label: 'Dashboard', route: '/' },
+                { label: 'Espace Responsable', route: '/stage/responsable', icon: 'pi pi-shield' },
+                { label: 'Suivis par enseignant', route: null, icon: 'pi pi-users' }
+            ]
+        },
+    },
+    {
         path: 'admin/templates',
         component: () => import('@/views/SuperAdmin/TemplateEditorView.vue'),
         name: 'TemplateEditor',

@@ -32,6 +32,7 @@ class StagePdfController extends AbstractController
         private readonly PdfExportService $pdfExportService,
         private readonly StageNotifier $notifier,
         private readonly LoggerInterface $logger,
+        private readonly \StageBundle\Service\StageReglesLegales $reglesLegales,
     ) {
     }
 
@@ -45,7 +46,7 @@ class StagePdfController extends AbstractController
         $this->denyAccessUnlessGranted(StageVoter::STAGE_ETUDIANT_VIEW, $stage);
 
         // Get main establishment
-        $etab = \App\Security\DepartmentScope::fromSubject($stage)?->getEtablissement();
+        $etab = $stage->getStagePeriode()?->getDepartement()?->getEtablissement();
 
         $periode = $stage->getStagePeriode();
         $semestre = $periode?->getSemestreProgramme();
@@ -126,6 +127,7 @@ class StagePdfController extends AbstractController
                 [
                     'proposition' => $adaptedStage,
                     'user_data' => $userData,
+                    'taux_minimal' => $this->reglesLegales->tauxHoraireMinimal($stage),
                 ],
                 $nomFichier,
                 $options
@@ -305,7 +307,7 @@ class StagePdfController extends AbstractController
         $periode = $stage->getStagePeriode();
 
         // Get main establishment
-        $etab = \App\Security\DepartmentScope::fromSubject($stage)?->getEtablissement();
+        $etab = $stage->getStagePeriode()?->getDepartement()?->getEtablissement();
 
         // Safe format helper for dates
         $fmtDate = function(?\DateTimeInterface $d) {
@@ -393,6 +395,7 @@ class StagePdfController extends AbstractController
             '{stage.amenagements}' => $stage->getAmenagementStage() ?? 'Aucun',
             '{stage.modalites_encadrement}' => $periode ? ($periode->getModalitesEncadrement() ?? '') : '',
             '{stage.gratification}' => $stage->getGratificationMontant() ? number_format($stage->getGratificationMontant(), 2, ',', ' ') : '0,00',
+            '{stage.gratification_minimale}' => number_format($this->reglesLegales->tauxHoraireMinimal($stage), 2, ',', ' '),
             '{stage.gratification_periode}' => $stage->getGratificationPeriode() === 'M' ? 'mois' : ($stage->getGratificationPeriode() === 'H' ? 'heure' : 'jour'),
             '{stage.avantages}' => $stage->getAvantages() ?? 'Aucun',
             '{stage.documents_a_rendre}' => $periode ? ($periode->getDocumentsRendre() ?? '') : '',
@@ -445,7 +448,7 @@ class StagePdfController extends AbstractController
     /** @return array{string, string} noms (échappés) de l'établissement et de son université */
     private function nomsEtablissement(StageEtudiant $stage): array
     {
-        $etab = \App\Security\DepartmentScope::fromSubject($stage)?->getEtablissement();
+        $etab = $stage->getStagePeriode()?->getDepartement()?->getEtablissement();
 
         return [
             htmlspecialchars($etab?->getLibelle() ?? ''),
