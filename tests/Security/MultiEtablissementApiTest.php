@@ -393,6 +393,74 @@ final class MultiEtablissementApiTest extends TestCase
         $url = 'departement='.$this->departement->getId();
         self::assertSame(['Commun', 'Du département'], array_column($this->get('/api/documents?order[titre]=asc&'.$url, $this->a->getId(), 200)['member'], 'titre'));
         self::assertSame(2, $this->get('/api/documents/compteurs?'.$url, $this->a->getId(), 200)['total']);
+
+        // Les widgets du Portail suivent le département de l'espace affiché.
+        $security = $this->createStub(\Symfony\Bundle\SecurityBundle\Security::class);
+        $security->method('getUser')->willReturn($this->user);
+        $permissions = $this->createStub(\App\Security\UserEffectivePermissionService::class);
+        $permissions->method('isSuperAdmin')->willReturn(true);
+        $scope = new \DocumentBundle\Doctrine\DocumentScope($this->service(\App\Organisation\ContexteEtablissement::class), $security, $permissions);
+        foreach ($this->em->getRepository(\DocumentBundle\Entity\Document::class)->findAll() as $document) {
+            $document->setPartageInstance(true);
+        }
+        $this->em->flush();
+        $widgets = new \DocumentBundle\Services\Dashboard\Provider\DocumentWidgetDataProvider(
+            $this->em->getRepository(\DocumentBundle\Entity\Document::class),
+            $this->em->getRepository(DocumentCategory::class),
+            $scope,
+            $this->em->getRepository(\DocumentBundle\Entity\DocumentFavori::class),
+        );
+        $espace = new \App\Domain\Dashboard\DashboardContext($this->departement->getId());
+        $titres = array_column($widgets->getData('document.recents', $this->user, $espace)['items'], 'title');
+        self::assertContains('Du département', $titres);
+        self::assertNotContains('D’ailleurs', $titres);
+        self::assertContains('D’ailleurs', array_column($widgets->getData('document.recents', $this->user)['items'], 'title'));
+    }
+
+    public function testRepriseV3DesDocumentsAvecEtablissementSemestresEtFavoris(): void
+    {
+        $this->departement->setOldId(9001);
+        $diplome = (new \App\Entity\Structure\StructureDiplome())->setLibelle('BUT')->setDepartement($this->departement);
+        $pn = (new \App\Entity\Structure\StructurePn($diplome))->setLibelle('PN');
+        $annee = (new \App\Entity\Structure\StructureAnnee())->setLibelle('BUT1')->setOrdre(1)->setPn($pn);
+        $semestre = (new \App\Entity\Structure\StructureSemestre())->setLibelle('S1')->setAnnee($annee)->setOldId(9002);
+        $etudiant = (new \App\Entity\Users\Etudiant())->setUsername('v3-'.bin2hex(random_bytes(3)))->setMailUniv('v3@example.invalid')
+            ->setPrenom('Ana')->setNom('Reprise')->setRoles([])->setBoursier(false)->setAnneeSortie(0)->setOldId(9003);
+        foreach ([$diplome, $pn, $annee, $semestre, $etudiant] as $entite) {
+            $this->em->persist($entite);
+        }
+        $this->em->flush();
+
+        $v3 = \Doctrine\DBAL\DriverManager::getConnection(['driver' => 'pdo_sqlite', 'memory' => true]);
+        foreach ([
+            'CREATE TABLE type_document (id INTEGER, libelle TEXT, departement_id INTEGER, parent_id INTEGER, originaux INTEGER)',
+            'CREATE TABLE document (id INTEGER, taille INTEGER, type_fichier TEXT, type_document_id INTEGER, description TEXT, libelle TEXT, document_name TEXT, type_destinataire TEXT, created TEXT, updated TEXT)',
+            'CREATE TABLE document_semestre (document_id INTEGER, semestre_id INTEGER)',
+            'CREATE TABLE DocumentFavori (id INTEGER, document_id INTEGER, etudiant_id INTEGER, personnel_id INTEGER)',
+            "INSERT INTO type_document VALUES (9100, 'Rentrée', 9001, NULL, 0)",
+            "INSERT INTO document VALUES (9201, 10, 'application/pdf', 9100, '', 'Ciblé', 'a.pdf', 'ETU', NULL, NULL)",
+            "INSERT INTO document VALUES (9202, 10, 'application/pdf', 9100, '', 'Semestre perdu', 'b.pdf', 'ETU', NULL, NULL)",
+            "INSERT INTO document VALUES (9203, 10, 'application/pdf', 9100, '', 'Public du département', 'c.pdf', '', NULL, NULL)",
+            'INSERT INTO document_semestre VALUES (9201, 9002), (9202, 424242)',
+            'INSERT INTO DocumentFavori VALUES (1, 9201, 9003, NULL), (2, 9201, 9003, NULL), (3, 1, 9003, NULL)',
+        ] as $sql) {
+            $v3->executeStatement($sql);
+        }
+        $contexte = new \App\Migration\IntranetV3\MigrationContext();
+        $departementId = $this->departement->getId();
+        (new \DocumentBundle\Migration\IntranetV3\DocumentCategoryMigrator($v3, $this->em))->migrate($contexte);
+        (new \DocumentBundle\Migration\IntranetV3\DocumentMigrator($v3, $this->em))->migrate($contexte);
+        $favoris = (new \DocumentBundle\Migration\IntranetV3\DocumentFavoriMigrator($v3, $this->em))->migrate($contexte);
+        self::assertSame([1, 1, 1], [$favoris->created, $favoris->updated, $favoris->skipped]);
+
+        $repris = fn (int $id): \DocumentBundle\Entity\Document => $this->em->getRepository(\DocumentBundle\Entity\Document::class)->findOneBy(['oldId' => $id]);
+        foreach ([9201, 9202, 9203] as $id) {
+            self::assertSame($this->a->getId(), $repris($id)->getEtablissement()->getId());
+            self::assertSame($departementId, $repris($id)->getDepartement()->getId());
+        }
+        self::assertSame(['ETUDIANT', 1], [$repris(9201)->getVisibility(), $repris(9201)->getSemestres()->count()]);
+        self::assertSame(['PERSONNEL', 0], [$repris(9202)->getVisibility(), $repris(9202)->getSemestres()->count()]);
+        self::assertSame('DEPARTEMENT', $repris(9203)->getVisibility());
     }
 
     private function processeurDocuments(): \DocumentBundle\State\DocumentProcessor

@@ -16,11 +16,13 @@ final class DocumentMigrationRunner
     public function __construct(
         DocumentCategoryMigrator $categoryMigrator,
         DocumentMigrator $documentMigrator,
+        DocumentFavoriMigrator $favoriMigrator,
         private readonly EntityManagerInterface $entityManager,
     ) {
         $this->migrators = [
             $categoryMigrator->getName() => $categoryMigrator,
             $documentMigrator->getName() => $documentMigrator,
+            $favoriMigrator->getName() => $favoriMigrator,
         ];
     }
 

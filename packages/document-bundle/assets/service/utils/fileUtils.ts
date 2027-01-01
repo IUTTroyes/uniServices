@@ -12,7 +12,7 @@ export const getFileIcon = (type: DocumentType): string => {
     text: 'pi pi-file',
     archive: 'pi pi-box'
   };
-  return icons[type];
+  return icons[type] ?? 'pi pi-file';
 };
 
 export const getFileIconColor = (type: DocumentType): string => {
@@ -27,7 +27,7 @@ export const getFileIconColor = (type: DocumentType): string => {
     text: 'text-gray-500',
     archive: 'text-indigo-500'
   };
-  return colors[type];
+  return colors[type] ?? 'text-gray-500';
 };
 
 /** Fond de la tuile d'un fichier, dans la teinte de son type. */
@@ -43,7 +43,7 @@ export const getFileIconFond = (type: DocumentType): string => {
     text: 'bg-gray-100 dark:bg-gray-800',
     archive: 'bg-indigo-50 dark:bg-indigo-950'
   };
-  return fonds[type];
+  return fonds[type] ?? 'bg-gray-100 dark:bg-gray-800';
 };
 
 export const formatFileSize = (bytes: number): string => {
@@ -78,5 +78,5 @@ export const getFileExtension = (type: DocumentType): string => {
     text: 'TXT',
     archive: 'ZIP'
   };
-  return extensions[type];
+  return extensions[type] ?? 'FICHIER';
 };

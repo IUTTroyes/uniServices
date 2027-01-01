@@ -35,6 +35,7 @@ final class DocumentCategoryMigrator extends AbstractMigrator
                 } else {
                     $entity->setDepartement(null);
                 }
+                $entity->setEtablissement(EtablissementRepris::pour($this->entityManager, $entity->getDepartement()));
                 $entity->setIsOriginal((bool) $row['originaux']);
                 if ((bool) $row['originaux']) ++$originaux;
 
