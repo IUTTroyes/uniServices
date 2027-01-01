@@ -123,7 +123,9 @@ router.beforeEach(async (to, from) => {
 
     // Modules du personnel calculés par le serveur (établissement courant ; tous pour le super
     // administrateur). Les modules d'un étudiant ne listent que ses applications : le serveur reste seul juge.
-    const requiredPackage = to.meta.package || to.matched.find(record => record.meta.package)?.meta.package;
+    // « sansModule » : page ouverte depuis un e-mail ou une notification à des personnes à qui le module n'est pas
+    // attribué (ex. chef de département invité à confirmer une liste). Le serveur limite ce qu'elles voient.
+    const requiredPackage = to.meta.sansModule ? null : to.meta.package || to.matched.find(record => record.meta.package)?.meta.package;
     if (requiredPackage && userStore.isPersonnel && !security.hasPackage(requiredPackage)) {
       return { name: 'access' };
     }

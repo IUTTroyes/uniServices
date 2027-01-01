@@ -616,7 +616,8 @@ onMounted(async () => {
       };
 
       currentSectionIndex.value = 0;
-      if (inv.invitationStatus === 'submitted') {
+      // « ?modifier » : lien « Modifier » de la liste, qui ouvre directement les réponses si c'est encore permis.
+      if (inv.invitationStatus === 'submitted' && !(route.query.modifier && modifiable.value)) {
         // Réponses déjà envoyées : écran de remerciement (avec « Modifier mes réponses » si c'est autorisé).
         isCompleted.value = true;
       } else {

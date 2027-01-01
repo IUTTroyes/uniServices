@@ -51,6 +51,12 @@ class QuestionnaireConfirmationApiTest extends QuestionnaireApiTestCase
         // Le référent qualité n'est pas désigné : l'auteur est prévenu.
         self::assertCount(3, $this->emails);
 
+        // L'aperçu avant publication annonce la liste confirmée, pas la proposition.
+        $apercu = $this->json($this->requete('GET', $base.'/confirmations', $gestionnaire))['apercu'];
+        $annonces = array_column($apercu[0]['elements'], 'name');
+        sort($annonces);
+        self::assertSame(['Anglais', 'Web'], $annonces);
+
         self::assertStatut(201, $this->requete('POST', $base.'/publish', $gestionnaire, ['recipients' => []]));
         $sections = $this->em->getRepository(QuestionnaireSectionInstance::class)->findBy(['questionnaire' => $q->getId()]);
         $evalues = array_values(array_filter(array_map(static fn ($s) => $s->getEnseignement()?->getLibelle(), $sections)));

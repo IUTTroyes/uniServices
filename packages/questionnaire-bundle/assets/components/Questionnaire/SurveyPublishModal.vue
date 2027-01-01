@@ -99,11 +99,19 @@ const dateError = computed(() => {
 });
 
 // Sections & Structure KPIs
-const effectiveSections = computed<Section[]>(() => {
+// Sections répétées : éléments réellement publiés une fois les confirmations du département appliquées.
+const apercuConfirmations = ref<{ uuid: string; elements: any[] }[]>([]);
+
+const sectionsDuModele = computed<Section[]>(() => {
   if (props.sections && props.sections.length > 0) return props.sections;
   if (props.survey?.sections && props.survey.sections.length > 0) return props.survey.sections;
   return (surveyStore.currentSections as Section[]) || [];
 });
+
+const effectiveSections = computed<Section[]>(() => sectionsDuModele.value.map(s => {
+  const apercu = apercuConfirmations.value.find(a => a.uuid === s.uuid);
+  return apercu && s.opt ? { ...s, opt: { ...s.opt, elements: apercu.elements } } : s;
+}));
 
 const baseSectionsCount = computed(() => effectiveSections.value.length);
 
@@ -142,7 +150,7 @@ const totalQuestionsCount = computed(() => {
 });
 
 const estimatedSeconds = computed(() => {
-  if (props.estimatedTime !== undefined) {
+  if (props.estimatedTime !== undefined && apercuConfirmations.value.length === 0) {
     return props.estimatedTime;
   }
   if (effectiveSections.value.length > 0) {
@@ -171,7 +179,7 @@ const kpis = computed(() => [
   {
     label: 'Sections dyna.',
     value: configurableSectionsCount.value,
-    detail: configurableSectionsCount.value > 0 ? `${totalDynamicElements.value} éléments` : 'Aucune',
+    detail: configurableSectionsCount.value > 0 ? `${totalDynamicElements.value} élément${totalDynamicElements.value > 1 ? 's' : ''}` : 'Aucune',
   },
   {
     label: 'Temps estimé',
@@ -200,6 +208,7 @@ onMounted(async () => {
   if (!props.survey?.uuid) return;
   try {
     const suivi = await getSuiviConfirmationsService(props.survey.uuid);
+    apercuConfirmations.value = suivi?.apercu ?? [];
     enAttente.value = (suivi?.demandes ?? []).filter((d: any) => !d.confirmeeLe);
   } catch (error) {
     // Le serveur refuse de toute façon la publication tant que des matières ne sont pas confirmées.

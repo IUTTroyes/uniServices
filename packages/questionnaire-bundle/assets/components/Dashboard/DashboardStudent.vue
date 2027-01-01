@@ -10,7 +10,7 @@ import {
   ChatBubbleLeftRightIcon
 } from '@heroicons/vue/24/outline';
 import { getMesInvitationsService, getMesResultatsService, getMesRestitutionsService } from '@/service/questionnaire_service';
-import { EmptyState, ErrorState, ListSkeleton } from '@components';
+import { EmptyState, ErrorState, Kpi, ListSkeleton } from '@components';
 import { hasPermission } from '@utils/permissions';
 import { formatDate } from '@/utils/date';
 
@@ -68,27 +68,10 @@ async function loadData() {
 
 <template>
   <div class="space-y-8">
-    <!-- Banner Info -->
-    <div
-      class="bg-gradient-to-r from-blue-500 to-indigo-600 text-white rounded-2xl p-6 shadow-xl relative overflow-hidden flex flex-col md:flex-row items-center justify-between gap-6">
-      <div class="z-10">
-        <h2 class="text-2xl font-bold mt-2 text-white">Votre avis compte pour améliorer nos formations !</h2>
-        <p class="text-blue-100 mt-1 max-w-xl">
-          Prenez quelques minutes pour évaluer vos enseignements. Vos réponses sont totalement anonymes et permettent
-          d'adapter les cours et équipements.
-        </p>
-      </div>
-      <div class="flex items-center gap-4 z-10 shrink-0">
-        <div class="text-center bg-white/10 px-4 py-3 rounded-xl backdrop-blur-md">
-          <p class="text-2xl font-bold">{{ studentPendingSurveys.length }}</p>
-          <p class="text-sm text-blue-100">À remplir</p>
-        </div>
-        <div class="text-center bg-white/10 px-4 py-3 rounded-xl backdrop-blur-md">
-          <p class="text-2xl font-bold">{{ studentCompletedSurveys.length }}</p>
-          <p class="text-sm text-blue-100">Complétés</p>
-        </div>
-      </div>
-    </div>
+    <section aria-label="Mes questionnaires en chiffres" class="grid grid-cols-1 sm:grid-cols-2 gap-6">
+      <Kpi label="À remplir" :value="studentPendingSurveys.length" :icon="ClockIcon" color="orange" :loading="isLoading" />
+      <Kpi label="Complétés" :value="studentCompletedSurveys.length" :icon="CheckCircleIcon" color="emerald" :loading="isLoading" />
+    </section>
 
     <ErrorState v-if="hasError" />
     <ListSkeleton v-else-if="isLoading" />
@@ -150,7 +133,7 @@ async function loadData() {
                 <p class="text-gray-500 dark:text-gray-400 text-sm mt-1">Soumis : {{ survey.submittedAt }}</p>
               </div>
               <div class="flex items-center gap-2 shrink-0">
-                <router-link v-if="survey.modifiable" :to="{ name: 'questionnaire_take-survey', params: { token: survey.token } }">
+                <router-link v-if="survey.modifiable" :to="{ name: 'questionnaire_take-survey', params: { token: survey.token }, query: { modifier: 1 } }">
                   <Button icon="pi pi-pencil" label="Modifier" size="small" text severity="secondary" />
                 </router-link>
                 <Tag value="Complété" severity="success" icon="pi pi-check" />

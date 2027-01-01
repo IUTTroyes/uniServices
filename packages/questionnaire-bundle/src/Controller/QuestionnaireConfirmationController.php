@@ -143,6 +143,7 @@ class QuestionnaireConfirmationController extends AbstractController
         return new JsonResponse([
             'titre' => $q->getTitle(),
             'brouillon' => $q->estBrouillon(),
+            'apercu' => $this->confirmations->apercu($q),
             'demandes' => array_map(fn (QuestionnaireConfirmation $c) => [
                 ...$this->resume($c),
                 'responsables' => array_map(static fn (Personnel $p) => $p->getDisplay(), $this->responsables->responsables($c->getSemestre())),
