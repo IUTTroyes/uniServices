@@ -35,7 +35,7 @@ class StageTauxGratificationController extends AbstractController
         $id = $request->query->getInt('periode');
         $periode = $id > 0 ? $this->em->find(StagePeriode::class, $id) : null;
         $etablissement = $periode !== null
-            ? $periode?->getDepartement()?->getEtablissement()
+            ? $periode->getDepartement()?->getEtablissement()
             : $this->contexte->courant();
 
         return $this->reponse($etablissement);
