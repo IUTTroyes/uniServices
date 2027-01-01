@@ -3,8 +3,7 @@ import { computed, onMounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import Button from 'primevue/button';
 import Dialog from 'primevue/dialog';
-import Tag from 'primevue/tag';
-import { ActionButtonVertical, ButtonDelete, Card, EmptyState, ErrorState, HeaderComponent, ListSkeleton, ValidatedInput, validationRules, PermissionGuard } from '@components';
+import { ActionButtonVertical, ButtonDelete, Card, DepartementBadge, EmptyState, ErrorState, HeaderComponent, ListSkeleton, ValidatedInput, validationRules, PermissionGuard } from '@components';
 import { useUsersStore } from '@stores';
 import { createQuestionnaireService, deleteQuestionnaireService, getModelesService, instancierModeleService, getUsagesModelesService } from '@/service/questionnaire_service';
 import { useEtablissement } from '@/composables/useEtablissement';
@@ -120,7 +119,7 @@ onMounted(charger);
     <div v-else class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
       <Card v-for="modele in modeles" :key="modele.uuid" :title="modele.title" :subtitle="modele.description || ''" icon="pi pi-bookmark" color="green">
         <template #header-actions>
-          <Tag :value="modele.departement?.libelle || libelleGlobal" :severity="modele.departement ? 'secondary' : 'info'" />
+          <DepartementBadge :departement="modele.departement" :empty-label="libelleGlobal" />
         </template>
         <p class="text-sm text-gray-600 dark:text-gray-400 mb-3">{{ libelleUsage(modele.uuid) }}</p>
         <div class="flex flex-wrap gap-2">

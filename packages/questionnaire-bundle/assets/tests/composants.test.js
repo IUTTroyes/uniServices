@@ -22,6 +22,7 @@ vi.mock('vue-router', () => ({ useRoute: () => ({ params: { id: 'uuid-1' }, quer
 
 vi.mock('@components', async () => ({
   Card: (await import('@components/components/Card.vue')).default,
+  DepartementBadge: (await import('@components/components/Structure/DepartementBadge.vue')).default,
   DepartementSelect: (await import('@components/components/Structure/DepartementSelect.vue')).default,
   EmptyState: (await import('@components/components/EmptyState.vue')).default,
   ErrorState: (await import('@components/components/ErrorState.vue')).default,

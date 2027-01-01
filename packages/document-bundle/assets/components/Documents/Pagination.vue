@@ -17,6 +17,7 @@
         <button
           v-for="page in visiblePages"
           :key="page"
+          :disabled="page === '...'"
           @click="$emit('pageChange', page)"
           :class="[
             'px-3 py-2 text-sm font-medium rounded-md',

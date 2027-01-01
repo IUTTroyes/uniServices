@@ -1,6 +1,6 @@
 import api from '@helpers/axios';
 import apiCall from '@helpers/apiCall';
-import type { Category, Document } from '@types';
+import type { Category, Document, SortField, SortOrder } from '@types';
 
 const defaultHeaders = {
   'Accept': 'application/ld+json, application/json'
@@ -24,7 +24,7 @@ const elements = (reponse: any): any[] => reponse?.member ?? reponse?.data ?? []
 // ----------------------------------------------
 
 export const getDocumentCategoriesService = async (options?: { activePackages?: string[]; currentDepartmentId?: string }, showToast = false): Promise<Category[]> => {
-      const rawItems = elements(await appel('getDocumentCategoriesService', api.get, ['/api/document_categories', { headers: defaultHeaders }], 'Catégories récupérées', 'Impossible de charger les catégories', showToast));
+      const rawItems = elements(await appel('getDocumentCategoriesService', api.get, ['/api/document_categories', { params: { pagination: false }, headers: defaultHeaders }], 'Catégories récupérées', 'Impossible de charger les catégories', showToast));
 
       if (!Array.isArray(rawItems)) return [];
 
@@ -77,8 +77,8 @@ export const getDocumentCategoriesService = async (options?: { activePackages?: 
           id,
           name: item.libelle || item.name || 'Sans nom',
           parentId,
-          icon: item.icon || '📁',
-          color: item.color || 'bg-blue-500',
+          icon: item.icon || 'pi pi-folder',
+          color: item.color || '#3b82f6',
           packageKey,
           isSystem,
           departementId,
@@ -137,36 +137,50 @@ const versDocument = (item: any) => {
     departementId,
     isFavorite: !!item.isFavorite,
     author: item.author || 'Inconnu',
+    visibility: item.visibility,
+    ciblage: Array.isArray(item.ciblage) ? item.ciblage : [],
+    modifiable: !!item.modifiable,
+    partageInstance: !!item.partageInstance,
+    typesPersonnel: item.typesPersonnel ?? [],
+    semestresIds: item.semestresIds ?? [],
     version: item.version || 'v1.0',
     tags: Array.isArray(item.tags) ? item.tags : [],
     fichierDisponible: !!item.fichierDisponible
   };
 };
 
-export const getDocumentsService = async (params?: { categoryId?: string; isFavorite?: boolean; query?: string }, showToast = false): Promise<Document[]> => {
-      const rawItems = elements(await appel('getDocumentsService', api.get, ['/api/documents', { headers: defaultHeaders }], 'Documents récupérés', 'Impossible de charger les documents', showToast));
+export interface FiltresDocuments {
+  page: number;
+  itemsPerPage: number;
+  categorie?: string | null;
+  favori?: boolean;
+  q?: string;
+  tri: SortField;
+  ordre: SortOrder;
+}
 
-      if (!Array.isArray(rawItems)) return [];
+const CHAMPS_TRI: Record<SortField, string> = { title: 'titre', lastModified: 'updatedAt', size: 'fileSize', type: 'type' };
 
-      let docs: Document[] = rawItems.map(versDocument);
+/** Une page de documents ; filtres et tri sont appliqués par le serveur. */
+export const getDocumentsService = async (filtres: FiltresDocuments, showToast = false): Promise<{ documents: Document[]; total: number }> => {
+  const params = {
+    page: filtres.page,
+    itemsPerPage: filtres.itemsPerPage,
+    ...(filtres.categorie ? { categorie: filtres.categorie } : {}),
+    ...(filtres.favori ? { favori: true } : {}),
+    ...(filtres.q ? { q: filtres.q } : {}),
+    [`order[${CHAMPS_TRI[filtres.tri]}]`]: filtres.ordre
+  };
+  const reponse = await appel('getDocumentsService', api.get, ['/api/documents', { params, headers: defaultHeaders }], 'Documents récupérés', 'Impossible de charger les documents', showToast);
 
-      if (params?.categoryId) {
-        docs = docs.filter(d => d.categoryId === params.categoryId);
-      }
-      if (params?.isFavorite) {
-        docs = docs.filter(d => d.isFavorite);
-      }
-      if (params?.query) {
-        const q = params.query.toLowerCase();
-        docs = docs.filter(d =>
-          d.title.toLowerCase().includes(q) ||
-          d.description?.toLowerCase().includes(q) ||
-          d.author.toLowerCase().includes(q) ||
-          d.tags.some(t => t.toLowerCase().includes(q))
-        );
-      }
-      return docs;
+  return { documents: elements(reponse).map(versDocument), total: reponse?.totalItems ?? 0 };
 };
+
+export const getCiblageDocumentsService = async (showToast = false): Promise<{ semestres: { id: number; libelle: string; departement: number }[]; typesPersonnel: { value: string; label: string }[] }> =>
+  appel('getCiblageDocumentsService', api.get, ['/api/documents/ciblage', { headers: defaultHeaders }], 'Publics récupérés', 'Impossible de charger les publics', showToast);
+
+export const getCompteursDocumentsService = async (showToast = false): Promise<{ total: number; favoris: number; categories: Record<string, number> }> =>
+  appel('getCompteursDocumentsService', api.get, ['/api/documents/compteurs', { headers: defaultHeaders }], 'Compteurs récupérés', 'Impossible de compter les documents', showToast);
 
 export const getDocumentService = async (documentId: string, showToast = false): Promise<Document> =>
   versDocument(await appel('getDocumentService', api.get, [`/api/documents/${documentId}`, { headers: defaultHeaders }], 'Document récupéré', 'Document introuvable', showToast));
@@ -179,14 +193,12 @@ export const getFichierDocumentService = async (documentId: string, showToast = 
 // ------------------- UPDATE -------------------
 // ----------------------------------------------
 
-/** Toast laissé à l'écran (ajouté ou retiré des favoris). */
-export const toggleFavoriteDocumentService = async (documentId: string, currentStatus: boolean, showToast = false): Promise<boolean> => {
-    const document = await appel('toggleFavoriteDocumentService', api.patch, [`/api/documents/${documentId}`, {
-      isFavorite: !currentStatus
-    }, {
-      headers: { ...defaultHeaders, 'Content-Type': 'application/merge-patch+json' }
-    }], 'Favoris mis à jour', 'Échec de la mise à jour des favoris', showToast);
-    return !!document.isFavorite;
+export const toggleFavoriteDocumentService = async (documentId: string, currentStatus: boolean, showToast = true): Promise<boolean> => {
+    const reponse = await appel('toggleFavoriteDocumentService', currentStatus ? api.delete : api.put, currentStatus
+      ? [`/api/documents/${documentId}/favori`, { headers: defaultHeaders }]
+      : [`/api/documents/${documentId}/favori`, {}, { headers: defaultHeaders }],
+    currentStatus ? 'Document retiré des favoris' : 'Document ajouté aux favoris', 'Échec de la mise à jour des favoris', showToast);
+    return !!reponse.isFavorite;
 };
 
 // ----------------------------------------------
@@ -202,17 +214,19 @@ export const createDocumentService = async (newDoc: {
     author?: string;
     partageInstance?: boolean;
     visibility?: string;
+    semestres?: number[];
+    typesPersonnel?: string[];
     fichier: File;
   }, showToast = true): Promise<Document> => {
     const item = await appel('createDocumentService', api.post, ['/api/documents', {
       titre: newDoc.titre,
       description: newDoc.description || '',
       author: newDoc.author || '',
-      version: 'v1.0',
       tags: newDoc.tags || [],
-      isFavorite: false,
       visibility: newDoc.visibility || 'PUBLIC',
       partageInstance: newDoc.partageInstance ?? false,
+      semestres: (newDoc.semestres ?? []).map(id => `/api/structure_semestres/${id}`),
+      typesPersonnel: newDoc.typesPersonnel ?? [],
       category: newDoc.categoryId ? `/api/document_categories/${newDoc.categoryId}` : null,
       departement: newDoc.departementId ? `/api/structure_departements/${newDoc.departementId}` : null
     }, {
@@ -251,45 +265,66 @@ export const createDocumentService = async (newDoc: {
       departementId: newDoc.departementId,
       isFavorite: item.isFavorite,
       author: item.author,
-      version: item.version,
+      version: item.version ?? 'v1.0',
       tags: item.tags || [],
       fichierDisponible: !!item.fichierDisponible
     } as Document;
 };
 
 // ----------------------------------------------
+// ------------------- UPDATE -------------------
+// ----------------------------------------------
+
+/** Modifie la fiche d'un document, puis remplace son fichier s'il en est fourni un. */
+export const updateDocumentService = async (documentId: string, doc: {
+    titre: string;
+    description?: string;
+    categoryId?: string;
+    departementId?: string;
+    tags?: string[];
+    partageInstance?: boolean;
+    visibility: string;
+    semestres?: number[];
+    typesPersonnel?: string[];
+    fichier?: File | null;
+  }, showToast = true): Promise<void> => {
+    await appel('updateDocumentService', api.patch, [`/api/documents/${documentId}`, {
+      titre: doc.titre,
+      description: doc.description || '',
+      tags: doc.tags ?? [],
+      visibility: doc.visibility,
+      partageInstance: doc.partageInstance ?? false,
+      semestres: (doc.semestres ?? []).map(id => `/api/structure_semestres/${id}`),
+      typesPersonnel: doc.typesPersonnel ?? [],
+      category: doc.categoryId ? `/api/document_categories/${doc.categoryId}` : null,
+      departement: doc.departementId ? `/api/structure_departements/${doc.departementId}` : null
+    }, {
+      headers: { ...defaultHeaders, 'Content-Type': 'application/merge-patch+json' }
+    }], 'Document modifié', 'Impossible de modifier le document', showToast && !doc.fichier);
+
+    if (!doc.fichier) return;
+    const donnees = new FormData();
+    donnees.append('file', doc.fichier);
+    await appel('deposerFichierDocumentService', api.post, [`/api/documents/${documentId}/fichier`, donnees, { headers: { 'Content-Type': 'multipart/form-data' } }], 'Document modifié', 'La fiche est modifiée, mais le fichier n’a pas été remplacé', showToast);
+};
+
+// ----------------------------------------------
 // ------------------- DELETE -------------------
 // ----------------------------------------------
+
+export const deleteFichierDocumentService = async (documentId: string, showToast = true): Promise<void> => {
+    await appel('deleteFichierDocumentService', api.delete, [`/api/documents/${documentId}/fichier`, { headers: defaultHeaders }], 'Fichier supprimé', 'Impossible de supprimer le fichier', showToast);
+};
 
 export const deleteDocumentService = async (documentId: string, showToast = true): Promise<void> => {
     await appel('deleteDocumentService', api.delete, [`/api/documents/${documentId}`, { headers: defaultHeaders }], 'Document supprimé', 'Impossible de supprimer le document', showToast);
 };
 
-/** Recalcule le nombre de documents de chaque catégorie (sous-catégories comprises). */
-export const updateCategoryCounts = (categories: Category[], documents: Document[]): void => {
-    const computeCount = (cat: Category): number => {
-      const categoryIds = new Set<string>([cat.id]);
-      const collectSubIds = (subs?: Category[]) => {
-        if (!subs) return;
-        for (const sub of subs) {
-          categoryIds.add(sub.id);
-          collectSubIds(sub.children);
-        }
-      };
-      collectSubIds(cat.children);
-
-      const total = documents.filter(d => categoryIds.has(d.categoryId)).length;
-      cat.documentCount = total;
-
-      if (cat.children) {
-        for (const child of cat.children) {
-          computeCount(child);
-        }
-      }
-      return total;
-    };
-
-    for (const category of categories) {
-      computeCount(category);
-    }
+/** Reporte sur chaque catégorie le nombre de documents visibles, sous-catégories comprises. */
+export const updateCategoryCounts = (categories: Category[], comptes: Record<string, number>): void => {
+  const compter = (categorie: Category): number => {
+    categorie.documentCount = (categorie.children ?? []).reduce((total, enfant) => total + compter(enfant), comptes[categorie.id] ?? 0);
+    return categorie.documentCount;
+  };
+  categories.forEach(compter);
 };

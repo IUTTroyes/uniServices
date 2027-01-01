@@ -33,7 +33,8 @@ import {
   ValidatedInput,
   AddressAutocomplete,
   ApplicationBadge,
-  DepartementSelect
+  DepartementSelect,
+  DepartementBadge
 } from '@components';
 import { APPLICATION_REGISTRY } from '@utils';
 import ActionButtonVertical from '@components/components/ActionButtonVertical.vue';
@@ -2303,6 +2304,14 @@ const deptSelectCode = computed(() => {
             Sélecteur PrimeVue normalisé pour les départements avec pastille de couleur (<code class="text-xs font-mono">couleur</code>). Charge automatiquement les départements si la prop <code class="text-xs font-mono">departements</code> est omise, et gère les portées spéciales (<code class="text-xs font-mono">include-global</code>, <code class="text-xs font-mono">include-all</code>).
           </p>
         </div>
+
+        <Card title="DepartementBadge" subtitle="Afficher le département d'une ligne ou d'une fiche">
+          <div class="flex flex-wrap gap-2">
+            <DepartementBadge :departement="{ libelle: 'Informatique', couleur: '2563eb' }" />
+            <DepartementBadge :departement="{ libelle: 'GEA', couleur: '#16a34a' }" />
+            <DepartementBadge />
+          </div>
+        </Card>
 
         <!-- Live Demo -->
         <Card title="Aperçu Interactif">

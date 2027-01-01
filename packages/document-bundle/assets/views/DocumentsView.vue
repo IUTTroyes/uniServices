@@ -13,7 +13,7 @@
         @selectCategory="selectCategory"
         @selectFavorites="selectFavorites"
         @search="handleSearch"
-        @openUploadModal="showUploadModal = true"
+        @openUploadModal="openUploadModal"
         class="w-full lg:w-64 lg:shrink-0"
     />
 
@@ -39,7 +39,7 @@
       <div v-else class="flex-1 min-w-0">
         <DocumentGrid
             v-if="viewMode === 'grid'"
-            :documents="filteredDocuments"
+            :documents="documentsList"
             :title="getTitle()"
             :sort-field="sortField"
             :sort-order="sortOrder"
@@ -48,6 +48,7 @@
             :empty-message="getEmptyMessage()"
             @selectDocument="openDetailDrawer"
             @downloadDocument="handleDownloadDocument"
+            @editDocument="openEditModal"
             @deleteDocument="deleteDocument"
             @toggleFavorite="toggleFavorite"
             @sort="handleSort"
@@ -57,7 +58,7 @@
 
         <DocumentList
             v-else
-            :documents="filteredDocuments"
+            :documents="documentsList"
             :title="getTitle()"
             :sort-field="sortField"
             :sort-order="sortOrder"
@@ -66,6 +67,7 @@
             :empty-message="getEmptyMessage()"
             @selectDocument="openDetailDrawer"
             @downloadDocument="handleDownloadDocument"
+            @editDocument="openEditModal"
             @deleteDocument="deleteDocument"
             @toggleFavorite="toggleFavorite"
             @sort="handleSort"
@@ -84,14 +86,18 @@
       :category-name="selectedDocumentCategoryName"
       @download="handleDownloadDocument"
       @delete="deleteDocument"
+      @edit="openEditModal"
       @toggleFavorite="toggleFavorite"
     />
 
     <!-- Upload Modal -->
     <DocumentUploadModal
       v-model:visible="showUploadModal"
-      :categories="categories"
+      :document="editedDocument"
       @submit="handleCreateDocument"
+      @update="handleUpdateDocument"
+      @fichierSupprime="refresh"
+      @download="handleDownloadDocument"
     />
   </div>
 </template>
@@ -99,7 +105,7 @@
 <script setup lang="ts">
 import { ref, computed, onMounted, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { useToast } from 'primevue/usetoast';
+import { showDanger, showWarn } from '@helpers/toast.js';
 
 import Sidebar from '@/components/Documents/Sidebar.vue';
 import DocumentGrid from '@/components/Documents/DocumentGrid.vue';
@@ -111,16 +117,17 @@ import {
   getDocumentsService,
   getDocumentService,
   toggleFavoriteDocumentService,
+  updateDocumentService,
   createDocumentService,
   getFichierDocumentService,
   deleteDocumentService,
   updateCategoryCounts,
+  getCompteursDocumentsService,
 } from '@/service/documentService';
 import { HeaderComponent, CardSkeleton, ErrorState, ListSkeleton } from '@components';
 import { useSecurity } from '@stores';
 import type { Category, Document, SortField, SortOrder, PaginationInfo, ViewMode } from '@types';
 
-const toast = useToast();
 const route = useRoute();
 const router = useRouter();
 
@@ -137,6 +144,7 @@ const EXTENSIONS: Record<string, string> = {
 const loading = ref(true);
 const showUploadModal = ref(false);
 const showDetailDrawer = ref(false);
+const editedDocument = ref<Document | null>(null);
 const selectedDocument = ref<Document | null>(null);
 
 const categories = ref<Category[]>([]);
@@ -150,9 +158,11 @@ const currentPage = ref(1);
 const itemsPerPage = ref(20);
 const viewMode = ref<ViewMode>('grid');
 
+const totalItems = ref(0);
+const totalDocuments = ref(0);
+const favoriteCount = ref(0);
+
 // Computed
-const totalDocuments = computed(() => documentsList.value.length);
-const favoriteCount = computed(() => documentsList.value.filter(d => d.isFavorite).length);
 
 const selectedDocumentCategoryName = computed(() => {
   if (!selectedDocument.value?.categoryId) return undefined;
@@ -169,125 +179,104 @@ const selectedDocumentCategoryName = computed(() => {
   return findCat(categories.value)?.name;
 });
 
-const currentDocuments = computed(() => {
-  if (showFavorites.value) {
-    return documentsList.value.filter(d => d.isFavorite);
-  }
-
-  if (selectedCategory.value) {
-    // Collect all subcategory IDs including selectedCategory
-    const categoryIds = new Set<string>([selectedCategory.value]);
-    const collectChildIds = (cats: Category[]) => {
-      for (const c of cats) {
-        if (categoryIds.has(c.id)) {
-          if (c.children) {
-            c.children.forEach(child => {
-              categoryIds.add(child.id);
-              if (child.children) collectChildIds([child]);
-            });
-          }
-        } else if (c.children) {
-          collectChildIds(c.children);
-        }
-      }
-    };
-    collectChildIds(categories.value);
-    return documentsList.value.filter(d => categoryIds.has(d.categoryId));
-  }
-
-  return documentsList.value;
-});
-
-const searchedDocuments = computed(() => {
-  if (!searchQuery.value) {
-    return currentDocuments.value;
-  }
-
-  const q = searchQuery.value.toLowerCase();
-  return currentDocuments.value.filter(doc =>
-    doc.title.toLowerCase().includes(q) ||
-    doc.description?.toLowerCase().includes(q) ||
-    doc.author.toLowerCase().includes(q) ||
-    doc.tags.some(t => t.toLowerCase().includes(q))
-  );
-});
-
-const sortedDocuments = computed(() => {
-  const docs = [...searchedDocuments.value];
-
-  docs.sort((a, b) => {
-    let aValue: any;
-    let bValue: any;
-
-    switch (sortField.value) {
-      case 'title':
-        aValue = a.title.toLowerCase();
-        bValue = b.title.toLowerCase();
-        break;
-      case 'lastModified':
-        aValue = a.lastModified instanceof Date ? a.lastModified.getTime() : new Date(a.lastModified).getTime();
-        bValue = b.lastModified instanceof Date ? b.lastModified.getTime() : new Date(b.lastModified).getTime();
-        break;
-      case 'size':
-        aValue = a.size;
-        bValue = b.size;
-        break;
-      case 'type':
-        aValue = a.type;
-        bValue = b.type;
-        break;
-      default:
-        return 0;
-    }
-
-    if (sortOrder.value === 'asc') {
-      return aValue < bValue ? -1 : aValue > bValue ? 1 : 0;
-    } else {
-      return aValue > bValue ? -1 : aValue < bValue ? 1 : 0;
-    }
-  });
-
-  return docs;
-});
-
-const filteredDocuments = computed(() => sortedDocuments.value);
-
-const paginationInfo = computed((): PaginationInfo => {
-  const totalItems = filteredDocuments.value.length;
-  const totalPages = Math.ceil(totalItems / itemsPerPage.value);
-
-  return {
-    currentPage: currentPage.value,
-    totalPages,
-    totalItems,
-    itemsPerPage: itemsPerPage.value
-  };
-});
+const paginationInfo = computed((): PaginationInfo => ({
+  currentPage: currentPage.value,
+  totalPages: Math.ceil(totalItems.value / itemsPerPage.value),
+  totalItems: totalItems.value,
+  itemsPerPage: itemsPerPage.value
+}));
 
 // Methods
 const hasError = ref(false);
 
-const loadData = async () => {
+// Seule la réponse à la dernière demande est affichée.
+let demande = 0;
+
+const loadDocuments = async () => {
+  const numero = ++demande;
   loading.value = true;
   hasError.value = false;
+  try {
+    const { documents, total } = await getDocumentsService({
+      page: currentPage.value,
+      itemsPerPage: itemsPerPage.value,
+      categorie: selectedCategory.value,
+      favori: showFavorites.value,
+      q: searchQuery.value.trim(),
+      tri: sortField.value,
+      ordre: sortOrder.value
+    });
+    if (numero !== demande) return;
+    // Dernier élément de la page supprimé ou retiré des favoris : revenir à la page précédente.
+    if (documents.length === 0 && currentPage.value > 1) {
+      currentPage.value -= 1;
+      return;
+    }
+    documentsList.value = documents;
+    totalItems.value = total;
+  } catch (e) {
+    console.error('Error loading documents:', e);
+    if (numero === demande) hasError.value = true;
+  } finally {
+    if (numero === demande) loading.value = false;
+  }
+};
+
+const loadCounts = async () => {
+  try {
+    const compteurs = await getCompteursDocumentsService();
+    totalDocuments.value = compteurs.total;
+    favoriteCount.value = compteurs.favoris;
+    updateCategoryCounts(categories.value, compteurs.categories);
+  } catch (e) {
+    console.error('Error loading document counts:', e);
+  }
+};
+
+const loadCategories = async () => {
   try {
     const security = useSecurity();
     const activePackages = security.activePackages || [];
     const currentDepartmentId = security.currentDepartment?.id ? String(security.currentDepartment.id) : undefined;
-
-    const [fetchedCategories, fetchedDocs] = await Promise.all([
-      getDocumentCategoriesService({ activePackages, currentDepartmentId }),
-      getDocumentsService()
-    ]);
-    categories.value = fetchedCategories;
-    documentsList.value = fetchedDocs;
-    updateCategoryCounts(categories.value, documentsList.value);
+    categories.value = await getDocumentCategoriesService({ activePackages, currentDepartmentId });
+    await loadCounts();
   } catch (e) {
-    console.error('Error loading documents:', e);
+    console.error('Error loading document categories:', e);
     hasError.value = true;
-  } finally {
-    loading.value = false;
   }
+};
+
+const refresh = () => Promise.all([loadDocuments(), loadCounts()]);
+
+watch([currentPage, selectedCategory, showFavorites, sortField, sortOrder], loadDocuments);
+
+let minuterie: ReturnType<typeof setTimeout>;
+watch(searchQuery, () => {
+  clearTimeout(minuterie);
+  minuterie = setTimeout(() => {
+    if (currentPage.value === 1) loadDocuments();
+    else currentPage.value = 1;
+  }, 300);
+});
+
+const openUploadModal = () => {
+  editedDocument.value = null;
+  showUploadModal.value = true;
+};
+
+const openEditModal = (doc: Document) => {
+  editedDocument.value = doc;
+  showDetailDrawer.value = false;
+  showUploadModal.value = true;
+};
+
+const handleUpdateDocument = async (documentId: string, docData: Parameters<typeof updateDocumentService>[1]) => {
+  try {
+    await updateDocumentService(documentId, docData);
+  } catch {
+    // Erreur affichée par apiCall.
+  }
+  await refresh();
 };
 
 const openDetailDrawer = (doc: Document) => {
@@ -309,7 +298,6 @@ const selectFavorites = () => {
 
 const handleSearch = (query: string) => {
   searchQuery.value = query;
-  currentPage.value = 1;
 };
 
 const handleSort = ({ field, order }: { field: SortField; order: SortOrder }) => {
@@ -332,21 +320,16 @@ const toggleFavorite = async (documentId: string) => {
     try {
       const newStatus = await toggleFavoriteDocumentService(documentId, doc.isFavorite);
       doc.isFavorite = newStatus;
-      toast.add({
-        severity: 'info',
-        summary: 'Favoris',
-        detail: newStatus ? `"${doc.title}" ajouté aux favoris` : `"${doc.title}" retiré des favoris`,
-        life: 2500
-      });
-    } catch (e) {
-      toast.add({ severity: 'error', summary: 'Erreur', detail: 'Échec de la mise à jour des favoris', life: 3000 });
+      await (showFavorites.value ? refresh() : loadCounts());
+    } catch {
+      // Erreur affichée par apiCall.
     }
   }
 };
 
 const handleDownloadDocument = async (doc: Document) => {
   if (!(doc as any).fichierDisponible) {
-    toast.add({ severity: 'warn', summary: 'Aucun fichier', detail: `Aucun fichier n'est joint à « ${doc.title} ».`, life: 4000 });
+    showWarn(`Aucun fichier n'est joint à « ${doc.title} ».`, 'Aucun fichier');
     return;
   }
   try {
@@ -366,8 +349,7 @@ const handleDownloadDocument = async (doc: Document) => {
 const deleteDocument = async (doc: Document) => {
   try {
     await deleteDocumentService(doc.id);
-    documentsList.value = documentsList.value.filter(d => d.id !== doc.id);
-    updateCategoryCounts(categories.value, documentsList.value);
+    await refresh();
     if (selectedDocument.value?.id === doc.id) {
       showDetailDrawer.value = false;
       selectedDocument.value = null;
@@ -377,16 +359,10 @@ const deleteDocument = async (doc: Document) => {
   }
 };
 
-const handleCreateDocument = async (docData: { titre: string; description?: string; categoryId?: string; tags?: string[]; partageInstance?: boolean; visibility: string; fichier: File }) => {
+const handleCreateDocument = async (docData: { titre: string; description?: string; categoryId?: string; departementId?: string; semestres?: number[]; typesPersonnel?: string[]; tags?: string[]; partageInstance?: boolean; visibility: string; fichier: File }) => {
   try {
-    const security = useSecurity();
-    const currentDepartmentId = security.currentDepartment?.id ? String(security.currentDepartment.id) : undefined;
-    const created = await createDocumentService({
-      ...docData,
-      departementId: currentDepartmentId
-    });
-    documentsList.value.unshift(created);
-    updateCategoryCounts(categories.value, documentsList.value);
+    await createDocumentService(docData);
+    await refresh();
   } catch {
     // Erreur affichée par apiCall.
   }
@@ -438,12 +414,13 @@ watch(() => route.query.document, async (id) => {
   try {
     openDetailDrawer(await getDocumentService(id));
   } catch {
-    toast.add({ severity: 'error', summary: 'Document introuvable', detail: 'Il n’existe plus ou ne vous est pas partagé.', life: 5000 });
+    showDanger('Il n’existe plus ou ne vous est pas partagé.', 'Document introuvable');
   }
 }, { immediate: true });
 
 // Lifecycle
 onMounted(() => {
-  loadData();
+  loadDocuments();
+  loadCategories();
 });
 </script>

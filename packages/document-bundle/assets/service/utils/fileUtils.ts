@@ -2,15 +2,15 @@ import type { DocumentType } from '@types';
 
 export const getFileIcon = (type: DocumentType): string => {
   const icons: Record<DocumentType, string> = {
-    pdf: '📄',
-    excel: '📊',
-    word: '📝',
-    powerpoint: '📊',
-    image: '🖼️',
-    video: '🎥',
-    audio: '🎵',
-    text: '📄',
-    archive: '📦'
+    pdf: 'pi pi-file-pdf',
+    excel: 'pi pi-file-excel',
+    word: 'pi pi-file-word',
+    powerpoint: 'pi pi-desktop',
+    image: 'pi pi-image',
+    video: 'pi pi-video',
+    audio: 'pi pi-volume-up',
+    text: 'pi pi-file',
+    archive: 'pi pi-box'
   };
   return icons[type];
 };
@@ -28,6 +28,22 @@ export const getFileIconColor = (type: DocumentType): string => {
     archive: 'text-indigo-500'
   };
   return colors[type];
+};
+
+/** Fond de la tuile d'un fichier, dans la teinte de son type. */
+export const getFileIconFond = (type: DocumentType): string => {
+  const fonds: Record<DocumentType, string> = {
+    pdf: 'bg-red-50 dark:bg-red-950',
+    excel: 'bg-green-50 dark:bg-green-950',
+    word: 'bg-blue-50 dark:bg-blue-950',
+    powerpoint: 'bg-orange-50 dark:bg-orange-950',
+    image: 'bg-purple-50 dark:bg-purple-950',
+    video: 'bg-pink-50 dark:bg-pink-950',
+    audio: 'bg-yellow-50 dark:bg-yellow-950',
+    text: 'bg-gray-100 dark:bg-gray-800',
+    archive: 'bg-indigo-50 dark:bg-indigo-950'
+  };
+  return fonds[type];
 };
 
 export const formatFileSize = (bytes: number): string => {

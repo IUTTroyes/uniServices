@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import type { DocumentType } from '@types';
+import { getFileIcon } from '../../service/utils/fileUtils';
 import { computed } from 'vue';
 
 interface DocumentItem {
@@ -19,15 +21,6 @@ const props = defineProps<{
 
 const items = computed(() => props.data?.items || []);
 
-const getFileIcon = (type: string) => {
-  switch (type?.toLowerCase()) {
-    case 'pdf': return '📕';
-    case 'word': return '📘';
-    case 'excel': return '📗';
-    case 'image': return '🖼️';
-    default: return '📄';
-  }
-};
 </script>
 
 <template>
@@ -38,7 +31,7 @@ const getFileIcon = (type: string) => {
       class="flex items-center justify-between p-2.5 rounded-xl bg-gray-50 dark:bg-slate-800/50 hover:bg-gray-100 dark:hover:bg-slate-800 transition-colors"
     >
       <div class="flex items-center space-x-3 min-w-0">
-        <span class="text-xl flex-shrink-0">{{ getFileIcon(item.type) }}</span>
+        <i :class="[getFileIcon(item.type as DocumentType) ?? 'pi pi-file', 'text-xl flex-shrink-0']" aria-hidden="true" />
         <div class="min-w-0">
           <p class="text-sm font-semibold text-gray-900 dark:text-gray-100 truncate">
             {{ item.title }}

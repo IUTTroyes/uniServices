@@ -18,6 +18,32 @@ Tous les agents IA intervenant sur le frontend doivent suivre scrupuleusement ce
 5. **États vides (Empty States)** : Remplacez les messages bruts "Aucun résultat" par `<EmptyState>`. Utilisez la prop `compact` à l'intérieur des tableaux et des petites cartes.
 6. **Actions verticales de header** : Les actions principales d'une page doivent être regroupées dans le slot `#actions` du `HeaderComponent` via `<ActionButtonVertical>`.
 
+### 1.1. Choix des icônes
+
+Jamais d'emoji comme icône d'interface : leur dessin change d'un système à l'autre et ils ignorent la couleur et le thème.
+
+| Emplacement | Bibliothèque |
+| --- | --- |
+| Boutons et menus PrimeVue, lignes de tableau, tuiles, métadonnées | PrimeIcons (`pi pi-...`) |
+| `HeaderComponent`, `ActionButtonVertical` | Heroicons outline |
+
+Une action garde la même icône partout :
+
+| Action | PrimeIcons | Heroicons |
+| --- | --- | --- |
+| Télécharger, exporter | `pi pi-download` | `ArrowDownTrayIcon` |
+| Ajouter | `pi pi-plus` | `PlusIcon` |
+| Modifier | `pi pi-pencil` | `PencilIcon` |
+| Supprimer | `ButtonDelete` | `ButtonDelete` |
+| Rechercher | `pi pi-search` | `MagnifyingGlassIcon` |
+| Favori | `pi pi-star` / `pi pi-star-fill` | `StarIcon` |
+
+Un bouton sans texte porte un `aria-label` ; une icône décorative porte `aria-hidden="true"`.
+
+```vue
+<Button icon="pi pi-download" text rounded severity="secondary" aria-label="Télécharger" />
+```
+
 ---
 
 ## 2. Bibliothèque des Composants Partagés (`@components`)
@@ -431,6 +457,16 @@ const departementId = ref<number | string | null>(null);
 
 ---
 
+#### `DepartementBadge` — Badge d'un département
+
+Pour afficher (sans le choisir) le département d'une ligne ou d'une fiche : pastille à sa couleur et libellé. Sans département, il affiche `emptyLabel`.
+
+```vue
+<DepartementBadge :departement="data.departement" />
+<DepartementBadge :departement="null" empty-label="Tout l’établissement" />
+```
+
+
 ## 3. Conventions de Tableaux (`DataTable` PrimeVue)
 
 Pour toutes les pages de liste et de gestion :
@@ -484,6 +520,9 @@ Pour toutes les pages de liste et de gestion :
 
 ❌ **Anti-pattern 7** : Dupliquer un `<Select>` PrimeVue avec `getAllDepartementsService()` et des slots `#value` / `#option` maison pour afficher la couleur d'un département.  
 👉 **Règle** : Toujours utiliser `<DepartementSelect />` depuis `@components`.
+
+❌ **Anti-pattern 8** : Afficher un département en texte seul, dans un `Tag` ou avec une pastille codée à la main.  
+👉 **Règle** : Toujours utiliser `<DepartementBadge :departement="..." />` depuis `@components` (§ 2.8).
 
 ---
 

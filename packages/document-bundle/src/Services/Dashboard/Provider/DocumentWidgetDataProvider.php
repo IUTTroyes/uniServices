@@ -46,7 +46,7 @@ class DocumentWidgetDataProvider implements WidgetDataProviderInterface
             'document.stats' => [
                 'totalDocuments' => (int) (clone $documents)->select('COUNT(d.id)')->getQuery()->getSingleScalarResult(),
                 'totalCategories' => (int) $categories->select('COUNT(c.id)')->getQuery()->getSingleScalarResult(),
-                'favoriteCount' => (int) (clone $documents)->select('COUNT(d.id)')->andWhere('d.isFavorite = true')->getQuery()->getSingleScalarResult(),
+                'favoriteCount' => (int) \DocumentBundle\Repository\DocumentFavoriRepository::restreindre((clone $documents)->select('COUNT(d.id)'), $user)->getQuery()->getSingleScalarResult(),
             ],
             default => [],
         };

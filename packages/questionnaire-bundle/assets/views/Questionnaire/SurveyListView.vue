@@ -13,7 +13,7 @@ import {
 import { getQuestionnairesService } from '@/service/questionnaire_service';
 import SurveyActions from '@/components/Questionnaire/SurveyActions.vue';
 import { formatDate } from '@/utils/date';
-import { Card, DepartementSelect, EmptyState, ErrorState, HeaderComponent, Kpi, ListSkeleton, PermissionGuard } from '@components';
+import { Card, DepartementBadge, DepartementSelect, EmptyState, ErrorState, HeaderComponent, Kpi, ListSkeleton, PermissionGuard } from '@components';
 import ActionButtonVertical from '@components/components/ActionButtonVertical.vue';
 const { libelleGlobal } = useEtablissement();
 
@@ -217,28 +217,7 @@ const getSurveyStats = (surveyUuid: string) => {
         <!-- Département / Portée -->
         <Column field="departement" header="Département" :showFilterMenu="false" style="min-width: 12rem">
           <template #body="{ data }">
-            <span
-              v-if="data.departement"
-              class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-sm font-semibold shadow-2xs border"
-              :style="{
-                backgroundColor: data.departement.couleur ? `${data.departement.couleur}15` : '#f0fdf4',
-                color: data.departement.couleur || '#16a34a',
-                borderColor: data.departement.couleur ? `${data.departement.couleur}40` : '#bbf7d0'
-              }"
-            >
-              <span
-                class="w-2 h-2 rounded-full shrink-0"
-                :style="{ backgroundColor: data.departement.couleur || '#16a34a' }"
-              ></span>
-              <span class="truncate max-w-[130px]">{{ data.departement.libelle || `Dpt ${data.departement.id}` }}</span>
-            </span>
-            <span
-              v-else
-              class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-sm font-medium text-slate-700 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 shadow-2xs"
-            >
-              <span class="w-2 h-2 rounded-full bg-slate-400 shrink-0"></span>
-              <span>{{ libelleGlobal }}</span>
-            </span>
+            <DepartementBadge :departement="data.departement" :empty-label="libelleGlobal" />
           </template>
           <template #filter="{ filterModel, filterCallback }">
             <DepartementSelect

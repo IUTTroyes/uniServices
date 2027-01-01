@@ -27,4 +27,23 @@ class DocumentCategoryRepository extends ServiceEntityRepository
             ->getQuery()
             ->getResult();
     }
+
+    /** @return list<int> la catégorie et toutes ses sous-catégories. */
+    public function idsAvecDescendants(int $id): array
+    {
+        $enfants = [];
+        foreach ($this->createQueryBuilder('c')->select('c.id AS id, IDENTITY(c.parent) AS parent')->getQuery()->getArrayResult() as $ligne) {
+            $enfants[(int) $ligne['parent']][] = (int) $ligne['id'];
+        }
+        $ids = [$id];
+        for ($i = 0; $i < \count($ids); ++$i) {
+            foreach ($enfants[$ids[$i]] ?? [] as $enfant) {
+                if (!\in_array($enfant, $ids, true)) {
+                    $ids[] = $enfant;
+                }
+            }
+        }
+
+        return $ids;
+    }
 }

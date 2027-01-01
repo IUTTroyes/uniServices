@@ -193,6 +193,202 @@ final class MultiEtablissementApiTest extends TestCase
         $this->get('/api/document_categories/'.$partage->getId(), $this->a->getId(), 200);
     }
 
+    public function testListeDesDocumentsFiltreePagineeEtComptee(): void
+    {
+        $parent = (new DocumentCategory())->setLibelle('Parent')->setEtablissement($this->a);
+        $enfant = (new DocumentCategory())->setLibelle('Enfant')->setEtablissement($this->a)->setParent($parent);
+        $this->em->persist($parent);
+        $this->em->persist($enfant);
+        foreach ([['Alpha', $parent, false, $this->a], ['Bravo', $enfant, true, $this->a], ['Charlie', null, false, $this->a], ['Ailleurs', null, true, $this->b]] as [$titre, $categorie, $favori, $etablissement]) {
+            $document = (new \DocumentBundle\Entity\Document())->setTitre($titre)->setCategory($categorie)
+                ->setEtablissement($etablissement)->setTags($titre === 'Charlie' ? ['Budget'] : []);
+            $this->em->persist($document);
+            if ($favori) {
+                $this->em->persist(\DocumentBundle\Entity\DocumentFavori::pour($document, $this->user));
+            }
+        }
+        $this->em->flush();
+
+        $titres = fn (string $requete): array => array_column($this->get('/api/documents?'.$requete, $this->a->getId(), 200)['member'], 'titre');
+        self::assertSame(['Alpha', 'Bravo'], $titres('categorie='.$parent->getId().'&order[titre]=asc'));
+        self::assertSame(['Bravo'], $titres('favori=true'));
+        self::assertSame(['Charlie'], $titres('q=budget'));
+        self::assertSame(['Bravo'], $titres('itemsPerPage=1&page=2&order[titre]=asc'));
+        self::assertSame(3, $this->get('/api/documents?itemsPerPage=1', $this->a->getId(), 200)['totalItems']);
+
+        $compteurs = $this->get('/api/documents/compteurs', $this->a->getId(), 200);
+        self::assertSame(3, $compteurs['total']);
+        self::assertSame(1, $compteurs['favoris']);
+        self::assertSame(1, $compteurs['categories'][$parent->getId()]);
+        self::assertSame(1, $compteurs['categories'][$enfant->getId()]);
+    }
+
+    public function testHierarchieDesCategoriesCoherenteAvecLeDepartement(): void
+    {
+        $categorie = fn (string $libelle): DocumentCategory => (new DocumentCategory())->setLibelle($libelle)->setEtablissement($this->a);
+        $parent = $categorie('Parent');
+        $enfant = $categorie('Enfant')->setDepartement($this->departement);
+        $parent->addChild($enfant);
+        $autre = (new StructureDepartement())->setLibelle('Autre')->setActif(true)->setEtablissement($this->a);
+        $processor = $this->processeurDocuments();
+        $refuse = static function (DocumentCategory $c) use ($processor): bool {
+            try {
+                $processor->process($c, new \ApiPlatform\Metadata\Patch());
+                return false;
+            } catch (\Symfony\Component\HttpKernel\Exception\BadRequestHttpException) {
+                return true;
+            }
+        };
+
+        $rattache = $categorie('Rattaché')->setDepartement($this->departement);
+        foreach ([$autre, $parent, $enfant, $rattache] as $entite) {
+            $this->em->persist($entite);
+        }
+        self::assertTrue($refuse($parent->setDepartement($autre)), 'Parent déplacé hors du département de sa sous-catégorie');
+        self::assertTrue($refuse($enfant->setDepartement($autre)->setParent($rattache)), 'Sous-catégorie sous un parent d’un autre département');
+        self::assertTrue($refuse($parent->setDepartement(null)->setParent($parent)), 'Boucle');
+        $parent->setParent(null);
+        $enfant->setParent($parent)->setDepartement($this->departement);
+        self::assertFalse($refuse($parent), 'Parent commun à l’établissement');
+        self::assertFalse($refuse($enfant), 'Sous-catégorie d’un département sous un parent commun');
+    }
+
+    public function testDocumentRangeDansUneCategorieDeSonDepartement(): void
+    {
+        $commune = (new DocumentCategory())->setLibelle('Commune')->setEtablissement($this->a);
+        $locale = (new DocumentCategory())->setLibelle('Locale')->setEtablissement($this->a)->setDepartement($this->departement);
+        $this->em->persist($commune);
+        $this->em->persist($locale);
+        $processor = $this->processeurDocuments();
+        $document = fn (DocumentCategory $c): \DocumentBundle\Entity\Document => (new \DocumentBundle\Entity\Document())
+            ->setTitre('Note')->setEtablissement($this->a)->setCategory($c);
+        $refuse = static function (\DocumentBundle\Entity\Document $d) use ($processor): bool {
+            try {
+                $processor->process($d, new \ApiPlatform\Metadata\Post());
+                return false;
+            } catch (\Symfony\Component\HttpKernel\Exception\BadRequestHttpException) {
+                return true;
+            }
+        };
+
+        self::assertTrue($refuse($document($locale)), 'Catégorie d’un département, document sans ce département');
+        self::assertTrue($refuse($document($commune)->setDepartement($this->departement)), 'Catégorie commune sans gestion documentaire');
+        self::assertFalse($refuse($document($locale)->setDepartement($this->departement)->setVisibility('DEPARTEMENT')));
+        self::assertTrue($refuse($document($locale)->setDepartement($this->departement)->setVisibility('PUBLIC')), 'Document de département visible de tous');
+    }
+
+    public function testDocumentsCiblesSelonLeCompteConnecte(): void
+    {
+        $document = function (string $titre, string $visibilite): \DocumentBundle\Entity\Document {
+            $d = (new \DocumentBundle\Entity\Document())->setTitre($titre)->setVisibility($visibilite)->setEtablissement($this->a)->setPartageInstance(true);
+            $this->em->persist($d);
+            return $d;
+        };
+        $annee = (new \App\Entity\Structure\StructureAnneeUniversitaire())->setLibelle('2026/2027')->setAnnee(2026)->setActif(true);
+        $semestre = (new \App\Entity\Structure\StructureSemestre())->setLibelle('S1');
+        $autreSemestre = (new \App\Entity\Structure\StructureSemestre())->setLibelle('S3');
+        $etudiant = (new \App\Entity\Users\Etudiant())->setUsername('etu-'.bin2hex(random_bytes(3)))->setMailUniv('etu@example.invalid')
+            ->setPrenom('Alice')->setNom('Ciblage')->setRoles([])->setBoursier(false)->setAnneeSortie(0);
+        $scolarite = (new \App\Entity\Etudiant\EtudiantScolarite())->setEtudiant($etudiant)->setDepartement($this->departement)->setAnneeUniversitaire($annee);
+        $scolarite->setActif(true);
+        $etudiant->addScolarite($scolarite);
+        $inscription = (new \App\Entity\Etudiant\EtudiantScolariteSemestre())->setSemestre($semestre);
+        $scolarite->addScolariteSemestre($inscription);
+        foreach ([$annee, $semestre, $autreSemestre, $etudiant, $scolarite, $inscription] as $entite) {
+            $this->em->persist($entite);
+        }
+        $this->user->setStatut(\App\Enum\StatutEnum::MCF);
+        $document('Enseignants', 'PERSONNEL')->setTypesPersonnel(['MCF', 'PU']);
+        $document('Administratifs', 'PERSONNEL')->setTypesPersonnel(['BIATSS']);
+        $document('Personnels du département', 'PERSONNEL')->setDepartement($this->departement);
+        $document('Tous étudiants', 'ETUDIANT');
+        $document('Mon semestre', 'ETUDIANT')->addSemestre($semestre)->setDepartement($this->departement);
+        $document('Autre semestre', 'ETUDIANT')->addSemestre($autreSemestre);
+        $this->em->flush();
+
+        $titres = array_column($this->get('/api/documents?order[titre]=asc', $this->a->getId(), 200)['member'], 'titre');
+        self::assertSame(['Enseignants'], $titres, 'Personnel sans département, statut MCF');
+
+        $security = $this->createStub(\Symfony\Bundle\SecurityBundle\Security::class);
+        $security->method('getUser')->willReturn($etudiant);
+        $vide = static fn (string $classe): object => (new \ReflectionClass($classe))->newInstanceWithoutConstructor();
+        $scope = new \DocumentBundle\Doctrine\DocumentScope($this->service('test.service_container')->get(\App\Organisation\ContexteEtablissement::class), $security, $vide(\App\Security\UserEffectivePermissionService::class));
+        $qb = $this->em->createQueryBuilder()->select('d.titre')->from(\DocumentBundle\Entity\Document::class, 'd')->orderBy('d.titre');
+        $scope->apply($qb, true);
+        self::assertSame(['Mon semestre', 'Tous étudiants'], array_column($qb->getQuery()->getArrayResult(), 'titre'));
+    }
+
+    /** Processeur réel, sans compte connecté : aucun droit de gestion sur l'établissement. */
+    public function testDeposantModifieSonDocumentSansLeDeplacer(): void
+    {
+        $document = function (string $titre): \DocumentBundle\Entity\Document {
+            $d = (new \DocumentBundle\Entity\Document())->setTitre($titre)->setVisibility('PUBLIC')->setEtablissement($this->a);
+            $this->em->persist($d);
+            return $d;
+        };
+        // Visé aux seuls étudiants : le déposant doit tout de même le retrouver.
+        $sien = $document('Le mien')->setVisibility('ETUDIANT')->setDeposePar($this->user);
+        $autre = $document('Celui d’un autre');
+        $this->em->flush();
+
+        $membres = array_column($this->get('/api/documents', $this->a->getId(), 200)['member'], 'modifiable', 'titre');
+        self::assertSame(['Celui d’un autre' => false, 'Le mien' => true], [
+            'Celui d’un autre' => $membres['Celui d’un autre'], 'Le mien' => $membres['Le mien'],
+        ]);
+        $modifier = fn (\DocumentBundle\Entity\Document $d, array $json, int $attendu) => $this->get('/api/documents/'.$d->getId(), $this->a->getId(), $attendu, methode: 'PATCH', json: $json);
+        self::assertSame('Corrigé', $modifier($sien, ['titre' => 'Corrigé'], 200)['titre']);
+        $modifier($sien, ['departement' => '/api/structure_departements/'.$this->departement->getId(), 'visibility' => 'DEPARTEMENT'], 403);
+        $modifier($autre, ['titre' => 'Pris'], 403);
+        $supprimerFichier = fn (\DocumentBundle\Entity\Document $d, int $attendu) => $this->get('/api/documents/'.$d->getId().'/fichier', $this->a->getId(), $attendu, methode: 'DELETE');
+        $supprimerFichier($sien, 204);
+        $supprimerFichier($autre, 403);
+    }
+
+    public function testFavorisPropresAChaqueCompte(): void
+    {
+        $document = function (string $titre, string $visibilite): \DocumentBundle\Entity\Document {
+            $d = (new \DocumentBundle\Entity\Document())->setTitre($titre)->setVisibility($visibilite)->setEtablissement($this->a);
+            $this->em->persist($d);
+            return $d;
+        };
+        $commun = $document('Commun', 'PUBLIC');
+        $cache = $document('Réservé aux étudiants', 'ETUDIANT');
+        $collegue = (new Personnel())->setUsername('collegue-'.bin2hex(random_bytes(3)))->setMailUniv('collegue@example.invalid')->setPrenom('Bob')->setNom('Favori');
+        $this->em->persist($collegue);
+        $this->em->flush();
+        $this->em->persist(\DocumentBundle\Entity\DocumentFavori::pour($commun, $collegue));
+        $this->em->flush();
+
+        $lire = fn (): array => array_column($this->get('/api/documents', $this->a->getId(), 200)['member'], 'isFavorite', 'titre');
+        self::assertFalse($lire()['Commun'], 'Le favori d’un collègue ne me concerne pas');
+        $basculer = fn (\DocumentBundle\Entity\Document $d, string $methode, int $attendu) => $this->get('/api/documents/'.$d->getId().'/favori', $this->a->getId(), $attendu, methode: $methode);
+        $basculer($cache, 'PUT', 403);
+        $basculer($commun, 'PUT', 200);
+        $basculer($commun, 'PUT', 200);
+        self::assertTrue($lire()['Commun']);
+        self::assertSame(['Commun'], array_column($this->get('/api/documents?favori=true', $this->a->getId(), 200)['member'], 'titre'));
+        self::assertSame(1, $this->get('/api/documents/compteurs', $this->a->getId(), 200)['favoris']);
+        $basculer($commun, 'DELETE', 200);
+        self::assertSame([], $this->get('/api/documents?favori=true', $this->a->getId(), 200)['member']);
+    }
+
+    public function testVersionAugmenteAChaqueDepot(): void
+    {
+        $document = new \DocumentBundle\Entity\Document();
+        self::assertNull($document->getVersion());
+        self::assertSame('v1.0', $document->numeroterDepot()->getVersion());
+        self::assertSame('v2.0', $document->numeroterDepot()->getVersion());
+        self::assertSame('v3.0', $document->setVersion('v2.7')->numeroterDepot()->getVersion());
+    }
+
+    private function processeurDocuments(): \DocumentBundle\State\DocumentProcessor
+    {
+        $vide = static fn (string $classe): object => (new \ReflectionClass($classe))->newInstanceWithoutConstructor();
+        $security = $this->createStub(\Symfony\Bundle\SecurityBundle\Security::class);
+
+        return new \DocumentBundle\State\DocumentProcessor($this->em, $vide(\App\Organisation\ContexteEtablissement::class), $security, $vide(\App\Security\UserEffectivePermissionService::class));
+    }
+
     public function testEvenementPersonnelVisibleHorsStructure(): void
     {
         $evenement = (new EdtEvent())->setPersonnel($this->user)->setTypeEvenement(TypeEvenementEdt::Personnel);

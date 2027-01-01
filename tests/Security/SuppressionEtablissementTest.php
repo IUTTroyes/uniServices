@@ -176,7 +176,7 @@ final class SuppressionEtablissementTest extends TestCase
 
         $i['vehicule'] = $this->inserer('parcauto_vehicule', ['achat_centimes' => 0, 'immatriculation' => substr($p, -8), 'libelle' => "$p véhicule", 'site' => 'Troyes', 'energie' => 'essence', 'kilometrage' => 0, 'etablissement_id' => $i['a']]);
         $i['categorieA'] = $this->inserer('document_category', ['libelle' => "$p documents A", 'etablissement_id' => $i['a']]);
-        $document = fn (int $etablissement, ?int $categorie) => $this->inserer('document', ['titre' => $p, 'filename' => "$p.pdf", 'mime_type' => 'application/pdf', 'file_size' => 1, 'type' => 'file', 'is_favorite' => 0, 'visibility' => 'private', 'etablissement_id' => $etablissement, 'category_id' => $categorie]);
+        $document = fn (int $etablissement, ?int $categorie) => $this->inserer('document', ['titre' => $p, 'filename' => "$p.pdf", 'mime_type' => 'application/pdf', 'file_size' => 1, 'type' => 'file', 'visibility' => 'private', 'etablissement_id' => $etablissement, 'category_id' => $categorie]);
         $i['documentA'] = $document($i['a'], $i['categorieA']);
         $i['documentB'] = $document($i['b'], null);
     }
