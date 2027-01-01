@@ -33,7 +33,7 @@ const onglet = ref('etudiants');
 const saisie = ref('');
 const semestre = ref(null);
 const choix = ref({});
-const statut = ref(null);
+const statuts = ref([]);
 const replies = ref(new Set());
 
 const estEtudiant = computed(() => usersStore.isEtudiant);
@@ -46,10 +46,11 @@ const index = computed(() => indexer(donnees.value.groupes));
 const semestresTries = computed(() => [...donnees.value.semestres].sort((a, b) => a.ordre - b.ordre));
 const rangeesGroupes = computed(() => rangees(donnees.value.etudiants, index.value, semestre.value, choix.value));
 
-const statuts = computed(() => [...new Set(donnees.value.personnels.map((p) => p.statut).filter(Boolean))]
+const statutsDisponibles = computed(() => [...new Set(donnees.value.personnels.map((p) => p.statut).filter(Boolean))]
   .map((id) => ({ id, libelle: getStatutText(id) })));
 
-const personnelsFiltres = computed(() => donnees.value.personnels.filter((p) => !statut.value || p.statut === statut.value));
+const personnelsFiltres = computed(() => donnees.value.personnels
+  .filter((p) => !statuts.value.length || statuts.value.includes(p.statut)));
 
 const recherche = computed(() => saisie.value.trim() !== '');
 
@@ -71,6 +72,20 @@ const blocs = computed(() => {
 });
 
 const total = computed(() => new Set(blocs.value.flatMap((bloc) => bloc.personnes.map((p) => `${bloc.type}-${p.id}`))).size);
+
+const pluriel = (nombre, singulier, autre = `${singulier}s`) => `${nombre} ${nombre > 1 ? autre : singulier}`;
+
+const libelleTotal = computed(() => {
+  if (recherche.value) return pluriel(total.value, 'résultat');
+  return onglet.value === 'personnels'
+    ? pluriel(total.value, 'membre du personnel', 'membres du personnel')
+    : pluriel(total.value, 'étudiant');
+});
+
+// En recherche et côté personnel, le titre du bloc dit déjà de qui il s'agit.
+const effectif = (bloc) => (bloc.type === 'etudiant' && !recherche.value
+  ? pluriel(bloc.personnes.length, 'étudiant')
+  : bloc.personnes.length);
 
 // Photos des étudiants : jamais pour un étudiant (règle RGPD), le serveur ne les envoie pas.
 const enVignettes = (type) => type === 'personnel' || !estEtudiant.value;
@@ -129,6 +144,15 @@ watch([semestre, choix], () => {
   if (isLoading.value) return;
   localStorage.setItem(CLE_CHOIX, JSON.stringify({ departement: departementId.value, semestre: semestre.value, choix: choix.value }));
 });
+
+// Retour à l'affichage d'ouverture, sans le dernier choix mémorisé.
+const reinitialiser = () => {
+  localStorage.removeItem(CLE_CHOIX);
+  saisie.value = '';
+  statuts.value = [];
+  replies.value = new Set();
+  choixInitial();
+};
 
 let demande = 0;
 const charger = async () => {
@@ -246,7 +270,8 @@ const actionsExport = computed(() => {
   <div class="flex flex-col gap-4">
     <HeaderComponent icon="pi pi-users" titre="Trombinoscope" description="Les étudiants et le personnel de votre département" />
 
-    <div class="flex flex-col gap-3 rounded-2xl border border-gray-200 bg-white p-3 md:p-4">
+    <!-- Figée en haut de la zone de défilement ; le retrait négatif couvre sa marge intérieure. -->
+    <div class="sticky top-[calc(-1*var(--ui-space-3))] z-20 flex flex-col gap-2 rounded-2xl border border-gray-200 bg-white p-3 shadow-sm md:gap-3 md:p-4">
       <div class="flex flex-col gap-2 sm:flex-row sm:items-center">
         <div role="group" aria-label="Population" class="grid grid-cols-2 rounded-lg bg-gray-100 p-1">
           <button
@@ -260,7 +285,11 @@ const actionsExport = computed(() => {
             {{ o.libelle }}
           </button>
         </div>
-        <InputText v-model="saisie" type="search" class="w-full sm:flex-1" placeholder="Rechercher dans tout le département" aria-label="Rechercher une personne" />
+        <div class="flex items-center gap-2 sm:flex-1">
+          <InputText v-model="saisie" type="search" class="min-w-0 flex-1" placeholder="Rechercher dans tout le département" aria-label="Rechercher une personne" />
+          <!-- Icône seule sur téléphone, pour ne pas ajouter une ligne à la barre figée. -->
+          <Button type="button" icon="pi pi-filter-slash" severity="secondary" text aria-label="Réinitialiser les filtres" title="Réinitialiser les filtres" :disabled="isLoading" @click="reinitialiser" />
+        </div>
         <div v-if="!estEtudiant" class="hidden md:block">
           <Button type="button" icon="pi pi-download" label="Exporter" severity="secondary" outlined aria-haspopup="true" @click="menuExports.toggle($event)" />
           <Menu ref="menuExports" :model="actionsExport" popup />
@@ -279,7 +308,7 @@ const actionsExport = computed(() => {
             @update:model-value="(id) => choisirGroupe(rangee.type, id)"
           />
         </template>
-        <ChoixPuces v-else-if="statuts.length" libelle="Statut" :options="statuts" v-model="statut" />
+        <ChoixPuces v-else-if="statutsDisponibles.length" libelle="Statut" :options="statutsDisponibles" v-model="statuts" multiple />
       </template>
     </div>
 
@@ -293,21 +322,21 @@ const actionsExport = computed(() => {
     />
 
     <template v-else>
-      <p class="text-sm text-gray-600" aria-live="polite">{{ total }} personne{{ total > 1 ? 's' : '' }}</p>
+      <p class="!m-0 text-base font-semibold text-gray-800" aria-live="polite">{{ libelleTotal }}</p>
 
       <section v-for="bloc in blocs" :key="bloc.cle" :aria-label="bloc.titre" class="flex flex-col gap-2">
-        <h2 class="m-0 text-base font-bold">
+        <h2 class="!m-0 !text-base !font-bold">
           <button type="button" class="flex items-center gap-2 cursor-pointer" :aria-expanded="!replies.has(bloc.cle)" @click="basculer(bloc.cle)">
             <i :class="['pi text-xs', replies.has(bloc.cle) ? 'pi-chevron-right' : 'pi-chevron-down']" aria-hidden="true" />
             {{ bloc.titre }}
-            <span class="font-normal text-gray-600">· {{ bloc.personnes.length }}</span>
+            <span class="font-normal text-gray-700">· {{ effectif(bloc) }}</span>
           </button>
         </h2>
 
         <template v-if="!replies.has(bloc.cle)">
           <ul v-if="enVignettes(bloc.type)" class="m-0 grid list-none grid-cols-3 gap-2 p-0 sm:grid-cols-4 md:grid-cols-6 xl:grid-cols-8 2xl:grid-cols-10">
             <li v-for="personne in bloc.personnes" :key="personne.id">
-              <button type="button" class="w-full rounded-xl border border-transparent p-1 text-center cursor-pointer hover:border-primary-400 focus-visible:ring-2 focus-visible:ring-primary-500" @click="ouvrir(bloc, personne)">
+              <button type="button" class="h-full w-full rounded-xl border border-gray-200 bg-white p-2 text-center shadow-sm cursor-pointer hover:border-primary-400 hover:shadow-md focus-visible:ring-2 focus-visible:ring-primary-500" @click="ouvrir(bloc, personne)">
                 <TrombiPhoto :personne="personne" :dossier="bloc.type === 'personnel' ? 'photos_personnels' : 'photos_etudiants'" class="aspect-[4/5] w-full text-xl" />
                 <span class="mt-1 block break-words text-xs leading-tight">{{ personne.prenom }}<br /><span class="font-bold">{{ personne.nom }}</span></span>
               </button>
