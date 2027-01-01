@@ -26,6 +26,8 @@ import {
   getPersonnelsDepartementService, 
   getEtudiantsSemestreService 
 } from '@/service/questionnaire_service';
+import { getSuiviConfirmationsService } from '@/service/confirmation';
+import { getTuteursService } from '@/service/tuteurs';
 import { getDepartementSemestresService } from '@requests';
 import { DialogHeader, FormField, FormSection, ToggleCard } from '../Form';
 import { calculateEstimatedTime, formatEstimatedTime } from '@/utils/survey';
@@ -40,6 +42,7 @@ export interface PublishConfirmPayload {
   recipients: string[];
   openingDate?: string | null;
   closingDate?: string | null;
+  sansConfirmation?: boolean;
 }
 
 interface Emits {
@@ -187,6 +190,21 @@ const kpis = computed(() => [
 // Recipients state & modes
 const rawEmails = ref('');
 const isConfirmed = ref(false);
+
+// Matières non confirmées par le département : publication possible, mais seulement sur choix explicite (tracé).
+const enAttente = ref<any[]>([]);
+const sansConfirmation = ref(false);
+/** Couples tuteur/étudiant importés : invités à la publication, en plus des destinataires choisis ici. */
+const nbTuteurs = ref(0);
+onMounted(async () => {
+  if (!props.survey?.uuid) return;
+  try {
+    const suivi = await getSuiviConfirmationsService(props.survey.uuid);
+    enAttente.value = (suivi?.demandes ?? []).filter((d: any) => !d.confirmeeLe);
+  } catch (error) {
+    // Le serveur refuse de toute façon la publication tant que des matières ne sont pas confirmées.
+  }
+});
 const hasImported = ref(false);
 const importMessage = ref<{ type: 'success' | 'error'; text: string } | null>(null);
 
@@ -481,7 +499,7 @@ function importExistingParticipants() {
 }
 
 function submitPublish() {
-  if (!isConfirmed.value || !!dateError.value || uniqueQuestionsCount.value === 0) return;
+  if (!isConfirmed.value || !!dateError.value || uniqueQuestionsCount.value === 0 || (enAttente.value.length > 0 && !sansConfirmation.value)) return;
 
   const openingIso = openingDate.value ? new Date(openingDate.value).toISOString() : null;
   const closingIso = closingDate.value ? new Date(closingDate.value).toISOString() : null;
@@ -489,11 +507,21 @@ function submitPublish() {
   emit('confirm', {
     recipients: validEmails.value,
     openingDate: openingIso,
-    closingDate: closingIso
+    closingDate: closingIso,
+    sansConfirmation: enAttente.value.length > 0 && sansConfirmation.value
   });
 }
 
 onMounted(async () => {
+  if (props.survey?.uuid) {
+    try {
+      nbTuteurs.value = (await getTuteursService(props.survey.uuid))?.couples?.length ?? 0;
+    } catch (error) {
+      // Le serveur invite de toute façon les couples importés.
+    }
+  }
+  // Enquête aux tuteurs : les étudiants du semestre ne sont pas présélectionnés comme destinataires.
+  if (nbTuteurs.value) return;
   if (configurableSectionsCount.value > 0 || surveyDeptId.value) {
     await selectMode('etudiants');
   }
@@ -784,6 +812,23 @@ onMounted(async () => {
         </div>
       </div>
 
+      <div v-if="nbTuteurs" class="q-callout q-callout-info">
+        <i class="pi pi-briefcase" aria-hidden="true" />
+        <p>{{ nbTuteurs }} couple(s) tuteur/étudiant importé(s) : les tuteurs seront invités à la publication.</p>
+      </div>
+
+      <template v-if="enAttente.length">
+        <div class="q-callout q-callout-warning">
+          <ExclamationTriangleIcon class="w-4 h-4 shrink-0 mt-0.5" />
+          <div>
+            <p class="font-semibold">Matières non confirmées</p>
+            <p class="mt-0.5 opacity-90">{{ enAttente.map((d) => d.semestre).join(', ') }}</p>
+          </div>
+        </div>
+        <ToggleCard v-model="sansConfirmation" control="checkbox" tone="emerald" :icon="ExclamationTriangleIcon"
+          title="Publier sans attendre la confirmation" description="La liste proposée est utilisée et ce choix est enregistré." />
+      </template>
+
       <!-- Confirmation -->
       <ToggleCard
         v-model="isConfirmed"
@@ -800,7 +845,7 @@ onMounted(async () => {
           type="button"
           icon="pi pi-send"
           label="Confirmer et Publier"
-          :disabled="!isConfirmed || !!dateError || uniqueQuestionsCount === 0"
+          :disabled="!isConfirmed || !!dateError || uniqueQuestionsCount === 0 || (enAttente.length > 0 && !sansConfirmation)"
           @click="submitPublish"
         />
       </div>

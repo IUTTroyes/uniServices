@@ -25,6 +25,7 @@ class QuestionnaireReminderController extends AbstractController
         private readonly EntityManagerInterface $em,
         private readonly QuestionnaireResolver $questionnaires,
         private readonly QuestionnaireNotifier $notifier,
+        private readonly \QuestionnaireBundle\Services\Tuteur\TuteurService $tuteurs,
     ) {
     }
 
@@ -52,11 +53,11 @@ class QuestionnaireReminderController extends AbstractController
         $envoyees = 0;
         $echecs = 0;
         $misesAJour = [];
+        $invitations = array_values(array_filter($invitations, static fn (QuestionnaireInvitation $i) => !$i->isSubmitted()));
+        [$tuteurs] = $this->tuteurs->separer($invitations);
+        $envoisTuteurs = $this->tuteurs->envoyer($tuteurs, true, $objet ?: null, $message ?: null);
         foreach ($invitations as $invitation) {
-            if ($invitation->isSubmitted()) {
-                continue;
-            }
-            if (!$this->notifier->relance($invitation, $objet ?: null, $message ?: null)) {
+            if (!($envoisTuteurs[$invitation->getId()] ?? $this->notifier->relance($invitation, $objet ?: null, $message ?: null))) {
                 ++$echecs;
                 continue;
             }

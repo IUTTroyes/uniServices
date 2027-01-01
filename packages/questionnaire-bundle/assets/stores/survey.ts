@@ -105,9 +105,9 @@ export const useSurveyStore = defineStore('survey', () => {
         }
     }
 
-    async function publishSurvey(surveyId: string, recipients: string[]): Promise<any> {
+    async function publishSurvey(surveyId: string, recipients: string[], sansConfirmation = false): Promise<any> {
         // Toast contextuel (nombre d'invitations) affiché par l'écran appelant.
-        const result = await publishQuestionnaireService(surveyId, { recipients }, false);
+        const result = await publishQuestionnaireService(surveyId, { recipients, sansConfirmation }, false);
         if (currentSurvey.value && currentSurvey.value.uuid === surveyId) {
             currentSurvey.value.status = 'published';
             currentSurvey.value.publishedAt = result.publishedAt;

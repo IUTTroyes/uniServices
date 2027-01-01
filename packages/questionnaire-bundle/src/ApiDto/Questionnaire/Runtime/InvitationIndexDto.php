@@ -31,6 +31,10 @@ final class InvitationIndexDto
         public ?int                $estimatedTime = null,
         public ?string             $startText = null,
         public ?string             $endText = null,
+        /** @var array{etudiant: string, tuteur: string, semestre: ?string, departement: ?string, entreprise: ?string}|null enquête tuteur : au sujet de qui répondre */
+        public ?array              $sujet = null,
+        /** @var array{nom: string, email: string, referent: bool}|null personne à contacter en cas de besoin */
+        public ?array              $contact = null,
     )
     {
     }

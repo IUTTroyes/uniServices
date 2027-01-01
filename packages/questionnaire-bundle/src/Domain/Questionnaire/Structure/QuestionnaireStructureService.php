@@ -12,9 +12,12 @@ final class QuestionnaireStructureService
      * Plan des sections réelles, dans l'ordre de l'éditeur : une section normale donne une section ; une section
      * configurable donne une section par élément choisi (matière, ressource…), titrée d'après son patron.
      *
+     * @param (callable(QuestionnaireSection, list<array<string, mixed>>): list<array<string, mixed>>)|null $ajuster
+     *        éléments d'une section répétée après confirmation du département
+     *
      * @return list<array{sectionTemplate: QuestionnaireSection, title: string, repeatItemType: ?string, repeatItemId: ?string, sortOrder: int, enseignementId: ?int, personnelId: ?int}>
      */
-    public function buildPlan(Questionnaire $q): array
+    public function buildPlan(Questionnaire $q, ?callable $ajuster = null): array
     {
         $sections = $q->getSections()->toArray();
         usort($sections, static fn (QuestionnaireSection $a, QuestionnaireSection $b) => $a->getSortOrder() <=> $b->getSortOrder());
@@ -31,7 +34,8 @@ final class QuestionnaireStructureService
             $opts = $st->getOpt();
             $type = (string) ($opts['sourceType'] ?: 'matiere');
             $patron = (string) ($opts['titleTemplate'] ?: 'Évaluation de {element}');
-            foreach ($opts['elements'] ?? [] as $element) {
+            $elements = array_values($opts['elements'] ?? []);
+            foreach ($ajuster === null ? $elements : $ajuster($st, $elements) as $element) {
                 if (!\is_array($element)) {
                     continue;
                 }

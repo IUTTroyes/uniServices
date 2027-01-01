@@ -46,6 +46,7 @@ final class TypeNotificationTest extends TestCase
             new QuestionnaireInvitationEtudiantEmail(), new QuestionnaireInvitationPersonnelEmail(),
             new QuestionnaireRelanceEtudiantEmail(), new QuestionnaireRelancePersonnelEmail(),
             new QuestionnaireCompletedEmail(), new QuestionnaireResultatsEmail(),
+            new \QuestionnaireBundle\Email\QuestionnaireConfirmationDemandeEmail(), new \QuestionnaireBundle\Email\QuestionnaireConfirmationValideeEmail(),
         ];
         $cles = array_map(fn ($e) => $e->getKey(), $emails);
         // Le retour d'un enseignant utilise l'e-mail générique des notifications (pas de gabarit dédié).

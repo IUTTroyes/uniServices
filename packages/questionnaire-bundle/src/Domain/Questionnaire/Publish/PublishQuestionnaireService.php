@@ -9,8 +9,10 @@ use QuestionnaireBundle\Entity\Questionnaires\Questionnaire;
 use App\Entity\Scolarite\ScolEnseignement;
 use App\Entity\Users\Personnel;
 use Doctrine\ORM\EntityManagerInterface;
+use QuestionnaireBundle\Services\Confirmation\ConfirmationService;
 use QuestionnaireBundle\Services\Notification\QuestionnaireNotifier;
 use QuestionnaireBundle\Services\QuestionnaireReglages;
+use QuestionnaireBundle\Services\Tuteur\TuteurService;
 use Symfony\Component\HttpKernel\Exception\ConflictHttpException;
 use Symfony\Component\HttpKernel\Exception\UnprocessableEntityHttpException;
 
@@ -21,13 +23,15 @@ final class PublishQuestionnaireService
         private readonly QuestionnaireStructureService $structureService,
         private readonly QuestionnaireNotifier $notifier,
         private readonly QuestionnaireReglages $reglages,
+        private readonly ConfirmationService $confirmations,
+        private readonly TuteurService $tuteurs,
     ) {}
 
     /**
      * @param list<string> $recipientEmails
      * @return array{sectionsCount:int,invitationsCount:int,emailsCount:int,publishedAt:\DateTimeImmutable}
      */
-    public function publish(Questionnaire $q, array $recipientEmails): array
+    public function publish(Questionnaire $q, array $recipientEmails, bool $sansConfirmation = false, ?Personnel $par = null): array
     {
         if ($q->isEstModele()) {
             throw new ConflictHttpException('Un modèle ne se publie pas : créez un questionnaire à partir de ce modèle.');
@@ -36,8 +40,13 @@ final class PublishQuestionnaireService
             throw new ConflictHttpException('Ce questionnaire est déjà publié.');
         }
 
+        if ($q->estAnonyme() && $this->tuteurs->sujets($q) !== []) {
+            throw new ConflictHttpException('Une enquête aux tuteurs est nominative : désactivez l\'anonymat du questionnaire.');
+        }
+
         // Générer QuestionnaireSectionInstance (structure figée)
-        $plan = $this->structureService->buildPlan($q);
+        // 409 si des matières restent à confirmer, sauf publication forcée (tracée).
+        $plan = $this->structureService->buildPlan($q, $this->confirmations->appliquer($q, $sansConfirmation, $par));
         if ($plan === []) {
             throw new UnprocessableEntityHttpException('Le questionnaire ne contient aucune section à publier.');
         }
@@ -61,7 +70,7 @@ final class PublishQuestionnaireService
             $this->em->persist($psi);
         }
 
-        $invitations = $this->creerInvitations($q, $emails);
+        $invitations = [...$this->creerInvitations($q, $emails), ...$this->tuteurs->creerInvitations($q)];
         $this->em->flush();
         $envoyes = $this->envoyer($invitations);
 
@@ -155,7 +164,8 @@ final class PublishQuestionnaireService
      */
     private function envoyer(array $invitations): int
     {
-        $envoyes = 0;
+        [$tuteurs, $invitations] = $this->tuteurs->separer($invitations);
+        $envoyes = \count(array_filter($this->tuteurs->envoyer($tuteurs)));
         foreach ($invitations as $invitation) {
             if ($this->notifier->invitation($invitation)) {
                 ++$envoyes;

@@ -36,6 +36,27 @@
   structure (sections, questions) figée après publication (409, `State/QuestionnaireStructureProcessor`) ;
   anonymat et seuil figés après publication.
 
+## Confirmation des matières à évaluer (`Services/Confirmation`)
+
+Avant de publier un questionnaire à sections répétées, le gestionnaire peut faire confirmer les enseignements évalués
+(depuis l'éditeur ou la liste : *Matières à confirmer*), avec une échéance. Une demande par semestre.
+
+| Semestre | Confirme | En copie (lecture) |
+|---|---|---|
+| Diplôme avec parcours | Responsable du parcours (rôle sur le diplôme, à défaut responsable du diplôme) | Chef de département, assistants |
+| Sans parcours | Chef de département | Assistants |
+
+- Le chef de département et le super administrateur peuvent toujours confirmer. La confirmation ne donne aucun droit sur le questionnaire.
+- Page *Matières à évaluer* (`/app/questionnaire/qualite/enquetes/matieres`) : liste pré-cochée, intervenants du
+  prévisionnel, enseignements écartés à la confirmation précédente décochés et signalés, ajout possible, commentaire.
+- Notifications et e-mails : `questionnaire.confirmation_demande` (demande, copie et relance) et
+  `questionnaire.confirmation_validee` (référent qualité, à défaut l'auteur).
+- Relance manuelle, ou automatique par `app:questionnaire:send-reminders` à partir de 3 jours avant l'échéance.
+- Publication : dès qu'une demande existe, tant qu'un semestre n'est pas confirmé (ou que des enseignements ont été
+  ajoutés depuis la demande), elle est refusée (409), sauf choix explicite « publier sans attendre » (tracé :
+  `forceeLe`). La sélection confirmée remplace celle des sections. Sans demande, rien ne change.
+- Après publication, la sélection ne change plus.
+
 ## Vous avez dit, nous avons fait (`Controller/QuestionnaireRestitutionController`)
 
 Retour aux répondants d'un questionnaire **clôturé** : jusqu'à 20 points « vous avez dit / nous avons fait », rédigés
@@ -180,3 +201,20 @@ Les e-mails sont capturés par un écouteur `MessageEvent` (`QuestionnaireApiTes
 - Au moins 3 réponses, quel que soit le réglage.
 - Les réponses libres sont triées par ordre alphabétique, pas par ordre d'arrivée.
 - La liste des invitations donne le statut, sans les heures de début ni d'envoi.
+
+## Enquêtes aux tuteurs d'entreprise
+
+Un questionnaire par semestre, toujours **nominatif**. Menu d'un questionnaire → « Tuteurs d'entreprise » : import CSV
+`tuteur_email;tuteur_nom;tuteur_prenom;etudiant_nom;etudiant_prenom;entreprise` (l'entreprise est facultative).
+
+- Une invitation (et des réponses) par couple tuteur/étudiant ; un tuteur reçoit un seul e-mail par questionnaire, avec le
+  lien vers `/app/questionnaire-tuteur/{jeton}` qui liste tous ses étudiants, tous questionnaires confondus (90 jours).
+- Les réponses du même tuteur sur le même questionnaire (donc le même semestre) sont proposées pour l'étudiant suivant,
+  modifiables avant envoi.
+- Brouillon : un nouvel import remplace la liste. Questionnaire ouvert : les nouveaux couples sont ajoutés et invités.
+- La purge des réponses supprime aussi les couples et les liens des tuteurs.
+
+## Pages ouvertes par un lien
+
+Les pages de réponse et de tuteur affichent l'établissement, le pied de page et un lien « Contacter le responsable
+qualité » : le référent qualité du département (configuration des questionnaires), à défaut l'auteur du questionnaire.

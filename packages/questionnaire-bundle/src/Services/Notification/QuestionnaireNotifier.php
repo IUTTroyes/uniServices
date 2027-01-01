@@ -6,6 +6,7 @@ use App\Entity\Users\Etudiant;
 use App\Entity\Users\Personnel;
 use App\Notification\NotificationService;
 use QuestionnaireBundle\Entity\Questionnaires\Questionnaire;
+use QuestionnaireBundle\Entity\Questionnaires\QuestionnaireConfirmation;
 use QuestionnaireBundle\Entity\Questionnaires\QuestionnaireInvitation;
 use QuestionnaireBundle\Enum\TypeNotificationEnum as Type;
 use QuestionnaireBundle\Services\QuestionnaireMailer;
@@ -27,6 +28,10 @@ class QuestionnaireNotifier
     public const URL_RESULTATS = '/app/questionnaire/qualite/enquetes/analytics/';
     /** Restitution web filtrée pour un destinataire des résultats. */
     public const URL_MES_RESULTATS = '/app/questionnaire/qualite/enquetes/resultats/';
+    /** Matières à confirmer (responsable et copies). */
+    public const URL_CONFIRMATION = '/app/questionnaire/qualite/enquetes/matieres/';
+    /** Suivi des confirmations d'un questionnaire (équipe). */
+    public const URL_SUIVI_CONFIRMATIONS = '/app/questionnaire/qualite/enquetes/confirmations/';
 
     public function __construct(
         private readonly NotificationService $notifications,
@@ -121,6 +126,47 @@ class QuestionnaireNotifier
             Type::RETOUR->cle(),
             sprintf('%s a commenté ses résultats « %s » (questionnaire « %s »).', $enseignant->getDisplay(), $section, $q->getTitle()),
             self::URL_RESULTATS.$q->getUuidString(),
+        );
+    }
+
+    /** Demande de confirmation des matières : au responsable, ou en copie pour information. Jamais à son auteur. */
+    public function confirmationDemandee(QuestionnaireConfirmation $c, Personnel $destinataire, bool $copie, bool $relance, ?Personnel $par): void
+    {
+        if ($destinataire->getId() === $par?->getId() && $copie) {
+            return;
+        }
+        $adresse = $destinataire->getMailUniv() ?: $destinataire->getMailPerso();
+
+        $this->notifications->notifier(
+            $destinataire,
+            Type::CONFIRMATION_DEMANDE->cle(),
+            sprintf(
+                '%s%s : matières de %s à évaluer dans « %s », avant le %s.',
+                $relance ? 'Rappel. ' : '',
+                $copie ? 'Pour information' : 'À confirmer',
+                $c->getSemestre()->getLibelle(),
+                $c->getQuestionnaire()->getTitle(),
+                $c->getEcheance()->format('d/m/Y'),
+            ),
+            self::URL_CONFIRMATION.$c->getId(),
+            $adresse ? fn (): bool => $this->mailer->confirmationDemandee($c, $adresse, $destinataire->getDisplay(), $copie, $relance) : null,
+        );
+    }
+
+    /** Semestre confirmé : prévient le référent qualité (ou l'auteur). */
+    public function confirmationValidee(QuestionnaireConfirmation $c, Personnel $destinataire, Personnel $par): void
+    {
+        if ($destinataire->getId() === $par->getId()) {
+            return;
+        }
+        $adresse = $destinataire->getMailUniv() ?: $destinataire->getMailPerso();
+
+        $this->notifications->notifier(
+            $destinataire,
+            Type::CONFIRMATION_VALIDEE->cle(),
+            sprintf('%s a confirmé les matières de %s pour « %s ».', $par->getDisplay(), $c->getSemestre()->getLibelle(), $c->getQuestionnaire()->getTitle()),
+            self::URL_SUIVI_CONFIRMATIONS.$c->getQuestionnaire()->getUuidString(),
+            $adresse ? fn (): bool => $this->mailer->confirmationValidee($c, $adresse, $destinataire->getDisplay(), $par->getDisplay()) : null,
         );
     }
 

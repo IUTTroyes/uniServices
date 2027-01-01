@@ -16,6 +16,7 @@ import { VueDraggableNext as draggable } from 'vue-draggable-next';
 import Slider from 'primevue/slider';
 import { useSurveyStore } from '@/stores/survey';
 import { useResponseStore } from '@/stores/responses';
+import PagePublique from '@/components/Public/PagePublique.vue';
 import type { Survey, Question } from '@/types/survey';
 import { formatDuration } from '@/utils/date';
 import { 
@@ -26,10 +27,17 @@ import {
 } from '@/service/questionnaire_service';
 
 const route = useRoute();
+/** Ouverte par le lien reçu (sans menu) : identité de l'établissement et pied de page. */
+const estPublique = !!route.meta.public;
 const surveyStore = useSurveyStore();
 const responseStore = useResponseStore();
 
 const token = route.params.token as string;
+/** Enquête tuteur : au sujet de quel étudiant on répond, et retour vers la liste de ses étudiants. */
+const sujet = ref<any>(null);
+const contact = ref<any>(null);
+const pageTuteur = typeof route.query.tuteur === 'string' ? route.query.tuteur : null;
+const prerempli = ref(false);
 const loading = ref(true);
 const hasError = ref(false);
 const currentSectionIndex = ref(0);
@@ -434,6 +442,7 @@ async function loadSectionQuestions(index: number) {
   hasError.value = false;
   try {
     const secDetails = await getInvitationSectionService(token, sec.id);
+    prerempli.value = !!secDetails.prerempli;
     const questionsList = Array.isArray(secDetails.questions) ? secDetails.questions : (secDetails.questions?.member || secDetails.questions || []);
     sec.questions = questionsList.map((q: any) => ({
       id: q.questionId,
@@ -454,9 +463,14 @@ async function loadSectionQuestions(index: number) {
       conditionalRules: q.conditionalRules || []
     }));
     
+    // Les sections répétées partagent les mêmes questions : l'écran ne montre que les réponses enregistrées pour
+    // celle-ci, jamais celles de la section précédente (qui seraient alors recopiées à l'enregistrement).
     questionsList.forEach((q: any) => {
+      delete rankingItems.value[q.questionId];
       if (q.answer !== null && q.answer !== undefined) {
         answers.value[q.questionId] = q.answer;
+      } else {
+        delete answers.value[q.questionId];
       }
     });
 
@@ -579,6 +593,8 @@ onMounted(async () => {
   try {
     const inv = await getInvitationService(token);
     if (inv) {
+      sujet.value = inv.sujet ?? null;
+      contact.value = inv.contact ?? null;
       modifiable.value = !!inv.modifiable;
       survey.value = {
         id: token,
@@ -628,11 +644,20 @@ onUnmounted(async () => {
 });
 </script>
 <template>
-  <div class="min-h-screen bg-gray-50 dark:bg-gray-900 py-8">
+  <PagePublique :active="estPublique" :contact="contact" :objet="survey ? `Questionnaire « ${survey.title} »` : ''">
+  <div :class="['py-8', { 'min-h-screen bg-gray-50 dark:bg-gray-900': !estPublique }]">
     <div class="max-w-2xl mx-auto px-4">
       <!-- Survey Header -->
       <div v-if="survey" class="text-center mb-8">
         <HeaderComponent :titre="survey.title" :description="survey.description || 'Merci de prendre quelques minutes pour répondre.'" icon="pi pi-check-square" color="green" :show-back="false" />
+
+        <div v-if="sujet" class="q-callout q-callout-info text-left mb-4" role="note">
+          <i class="pi pi-user" aria-hidden="true" />
+          <div>
+            <p class="font-semibold">Vous répondez au sujet de {{ sujet.etudiant }}</p>
+            <p class="text-sm">{{ [sujet.departement, sujet.semestre, sujet.entreprise].filter(Boolean).join(' · ') }}</p>
+          </div>
+        </div>
 
         <!-- Estimated Response Time -->
         <div v-if="survey.estimatedTime" class="flex items-center justify-center space-x-2 text-sm text-gray-500 dark:text-gray-400 mb-6">
@@ -689,6 +714,10 @@ onUnmounted(async () => {
             <span>Réponses enregistrées</span>
           </div>
         </div>
+        <div v-if="pageTuteur" class="mt-6">
+          <router-link :to="{ name: 'questionnaire_page_tuteur', params: { jeton: pageTuteur } }"
+            class="font-semibold text-primary-600 dark:text-primary-400 hover:underline">Retour à mes étudiants</router-link>
+        </div>
         <div v-if="modifiable" class="mt-6">
           <Button icon="pi pi-pencil" label="Modifier mes réponses" severity="secondary" outlined @click="modifierMesReponses" />
         </div>
@@ -705,6 +734,11 @@ onUnmounted(async () => {
             <p v-if="currentSection.description" class="text-gray-600 dark:text-gray-400">
               {{ currentSection.description }}
             </p>
+          </div>
+
+          <div v-if="prerempli" class="q-callout q-callout-warning text-sm" role="note">
+            <i class="pi pi-copy" aria-hidden="true" />
+            <p>Réponses reprises de votre précédent envoi pour ce semestre : vérifiez-les pour {{ sujet?.etudiant }} avant de continuer.</p>
           </div>
 
           <!-- Questions -->
@@ -964,4 +998,5 @@ onUnmounted(async () => {
       </div>
     </div>
   </div>
+  </PagePublique>
 </template>

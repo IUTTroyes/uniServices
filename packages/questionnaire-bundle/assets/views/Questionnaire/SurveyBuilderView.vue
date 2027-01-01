@@ -253,7 +253,7 @@ function publishSurvey() {
   showPublishModal.value = true;
 }
 
-async function confirmPublish(payload: string[] | { recipients: string[]; openingDate?: string | null; closingDate?: string | null }) {
+async function confirmPublish(payload: string[] | { recipients: string[]; openingDate?: string | null; closingDate?: string | null; sansConfirmation?: boolean }) {
   if (!currentSurvey.value) return;
 
   try {
@@ -268,7 +268,7 @@ async function confirmPublish(payload: string[] | { recipients: string[]; openin
       });
     }
 
-    const result = await surveyStore.publishSurvey(currentSurvey.value.uuid, recipients);
+    const result = await surveyStore.publishSurvey(currentSurvey.value.uuid, recipients, !Array.isArray(payload) && !!payload.sansConfirmation);
     showPublishModal.value = false;
     const invites = result?.invitationsCount ?? 0;
     const envoyes = result?.emailsCount ?? 0;
@@ -385,6 +385,11 @@ onMounted(async () => {
           <Button severity="secondary" @click="showSettings = true" class="w-full text-sm">
             <Cog6ToothIcon class="w-4 h-4" />
             Paramètres du questionnaire
+          </Button>
+          <Button v-if="currentSurvey && currentSurvey.status === 'draft' && !currentSurvey.estModele" severity="secondary" class="w-full text-sm"
+            @click="router.push({ name: 'questionnaire_confirmations', params: { id: currentSurvey.uuid } })">
+            <i class="pi pi-check-square" aria-hidden="true" />
+            Matières à confirmer
           </Button>
           <Button v-if="currentSurvey && currentSurvey.status === 'draft' && !currentSurvey.estModele" @click="publishSurvey" severity="primary"
             class="w-full text-sm">

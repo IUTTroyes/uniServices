@@ -3,8 +3,10 @@
 namespace QuestionnaireBundle\Services;
 
 use App\Service\Email\EmailService;
+use QuestionnaireBundle\Services\Notification\QuestionnaireNotifier;
 use Psr\Log\LoggerInterface;
 use QuestionnaireBundle\Entity\Questionnaires\Questionnaire;
+use QuestionnaireBundle\Entity\Questionnaires\QuestionnaireConfirmation;
 use QuestionnaireBundle\Entity\Questionnaires\QuestionnaireInvitation;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
@@ -91,6 +93,49 @@ class QuestionnaireMailer
             'nb_sections' => \count($sections),
             'anonyme' => $questionnaire->estAnonyme(),
             'lien' => $this->absolu(self::CHEMIN_MES_RESULTATS.$questionnaire->getUuidString()),
+        ]);
+    }
+
+    public function confirmationDemandee(QuestionnaireConfirmation $c, string $destinataire, ?string $nom, bool $copie, bool $relance): bool
+    {
+        return $this->envoyer('questionnaire.confirmation_demande', $destinataire, $c->getQuestionnaire(), [
+            'destinataire_nom' => $nom ?? '',
+            'questionnaire_titre' => (string) $c->getQuestionnaire()->getTitle(),
+            'semestre' => (string) $c->getSemestre()->getLibelle(),
+            'echeance' => $c->getEcheance()->format('d/m/Y'),
+            'copie' => $copie,
+            'relance' => $relance,
+            'lien' => $this->absolu(QuestionnaireNotifier::URL_CONFIRMATION.$c->getId()),
+        ]);
+    }
+
+    public function confirmationValidee(QuestionnaireConfirmation $c, string $destinataire, ?string $nom, string $confirmePar): bool
+    {
+        return $this->envoyer('questionnaire.confirmation_validee', $destinataire, $c->getQuestionnaire(), [
+            'destinataire_nom' => $nom ?? '',
+            'questionnaire_titre' => (string) $c->getQuestionnaire()->getTitle(),
+            'semestre' => (string) $c->getSemestre()->getLibelle(),
+            'confirme_par' => $confirmePar,
+            'nb_retenus' => \count($c->getSelection()),
+            'commentaire' => (string) $c->getCommentaire(),
+            'lien' => $this->absolu(QuestionnaireNotifier::URL_SUIVI_CONFIRMATIONS.$c->getQuestionnaire()->getUuidString()),
+        ]);
+    }
+
+    /** @param non-empty-list<\QuestionnaireBundle\Entity\Questionnaires\QuestionnaireTuteurSujet> $sujets couples d'un même tuteur */
+    public function tuteur(array $sujets, \QuestionnaireBundle\Entity\Questionnaires\QuestionnaireTuteurAcces $acces, bool $relance, ?string $objet = null, ?string $message = null): bool
+    {
+        $q = $sujets[0]->getQuestionnaire();
+
+        return $this->envoyer('questionnaire.tuteur', $sujets[0]->getTuteurEmail(), $q, [
+            'tuteur_nom' => $sujets[0]->getTuteur(),
+            'questionnaire_titre' => (string) $q->getTitle(),
+            'etudiants' => array_map(static fn ($s) => $s->getEtudiant(), $sujets),
+            'date_cloture' => $q->getClosingDate()?->format('d/m/Y') ?? '',
+            'relance' => $relance,
+            'objet' => $objet ?? '',
+            'message' => $message ?? '',
+            'lien' => $this->absolu('/app/questionnaire-tuteur/'.$acces->getJeton()),
         ]);
     }
 

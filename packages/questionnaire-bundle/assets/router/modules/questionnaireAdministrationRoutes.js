@@ -128,6 +128,37 @@ export default [
     }
   },
   {
+    // Sans meta.permission : le serveur limite chacun à ses semestres (responsable, direction, assistants).
+    path: 'qualite/enquetes/matieres',
+    name: 'questionnaire_matieres',
+    component: () => import('@/views/Questionnaire/MatieresListeView.vue'),
+    meta: { breadcrumb: [{ label: 'Dashboard', route: '/' }, { label: 'Matières à évaluer', route: null }] }
+  },
+  {
+    path: 'qualite/enquetes/matieres/:id',
+    name: 'questionnaire_matieres_confirmation',
+    component: () => import('@/views/Questionnaire/MatieresConfirmationView.vue'),
+    meta: { breadcrumb: [{ label: 'Dashboard', route: '/' }, { label: 'Matières à évaluer', route: '/questionnaire/qualite/enquetes/matieres' }, { label: 'Confirmation', route: null }] }
+  },
+  {
+    path: 'qualite/enquetes/confirmations/:id',
+    name: 'questionnaire_confirmations',
+    component: () => import('@/views/Questionnaire/ConfirmationsSuiviView.vue'),
+    meta: {
+      permission: 'canManageQuestionnaires',
+      breadcrumb: [{ label: 'Dashboard', route: '/' }, { label: 'Liste des questionnaires', route: '/questionnaire/qualite/enquetes/liste' }, { label: 'Matières à confirmer', route: null }]
+    }
+  },
+  {
+    path: 'qualite/enquetes/tuteurs/:id',
+    name: 'questionnaire_tuteurs',
+    component: () => import('@/views/Questionnaire/TuteursView.vue'),
+    meta: {
+      permission: 'canManageQuestionnaires',
+      breadcrumb: [{ label: 'Dashboard', route: '/' }, { label: 'Liste des questionnaires', route: '/questionnaire/qualite/enquetes/liste' }, { label: 'Tuteurs d\'entreprise', route: null }]
+    }
+  },
+  {
     path: 'qualite/enquetes/take/:token',
     name: 'questionnaire_take-survey',
     component: SurveyTakeView,
