@@ -67,7 +67,8 @@ class StageSoutenanceController extends AbstractController
         $stageEtudiant = $stageEtudiantId ? $this->em->getRepository(StageEtudiant::class)->find($stageEtudiantId) : null;
         $stagePeriode = $stagePeriodeId ? $this->em->getRepository(StagePeriode::class)->find($stagePeriodeId) : ($stageEtudiant ? $stageEtudiant->getStagePeriode() : null);
 
-        if (!$stagePeriode) {
+        // Pas de planning sur un brouillon.
+        if (!$stagePeriode || $stagePeriode->isBrouillon()) {
             return new JsonResponse(['error' => 'Période de stage non trouvée.'], Response::HTTP_NOT_FOUND);
         }
         $this->denyAccessUnlessGranted(StageVoter::STAGE_PERIODE_MANAGE, $stagePeriode);
@@ -111,7 +112,8 @@ class StageSoutenanceController extends AbstractController
         $stageEtudiant = $stageEtudiantId ? $this->em->getRepository(StageEtudiant::class)->find($stageEtudiantId) : null;
         $stagePeriode = $stagePeriodeId ? $this->em->getRepository(StagePeriode::class)->find($stagePeriodeId) : ($stageEtudiant ? $stageEtudiant->getStagePeriode() : null);
 
-        if (!$stagePeriode) {
+        // Pas de planning sur un brouillon.
+        if (!$stagePeriode || $stagePeriode->isBrouillon()) {
             return new JsonResponse(['error' => 'Période de stage non trouvée.'], Response::HTTP_NOT_FOUND);
         }
         $this->denyAccessUnlessGranted(StageVoter::STAGE_PERIODE_MANAGE, $stagePeriode);
@@ -206,7 +208,8 @@ class StageSoutenanceController extends AbstractController
         }
 
         $periode = $this->em->getRepository(StagePeriode::class)->find($stagePeriodeId);
-        if (!$periode) {
+        // Pas de planning sur un brouillon.
+        if (!$periode || $periode->isBrouillon()) {
             return new JsonResponse(['error' => 'Période de stage non trouvée.'], Response::HTTP_NOT_FOUND);
         }
         $this->denyAccessUnlessGranted(StageVoter::STAGE_PERIODE_MANAGE, $periode);

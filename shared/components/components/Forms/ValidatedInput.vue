@@ -362,6 +362,8 @@ const isRequired = computed(() => {
         <DatePicker
           v-else-if="type === 'date'"
           showIcon
+          iconDisplay="input"
+          fluid
           :showButtonBar="true"
           :input-id="name"
           :name="name"

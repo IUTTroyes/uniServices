@@ -2,7 +2,9 @@
 
 namespace StageBundle\Entity\Stages;
 
+use StageBundle\Service\StageDuree;
 use ApiPlatform\Metadata\ApiFilter;
+use ApiPlatform\Metadata\ApiProperty;
 use ApiPlatform\Metadata\ApiResource;
 use ApiPlatform\Metadata\Delete;
 use ApiPlatform\Metadata\Get;
@@ -20,7 +22,12 @@ use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
+use Symfony\Component\Serializer\Exception\UnexpectedValueException;
 use Symfony\Component\Serializer\Attribute\Groups;
+use Symfony\Component\Validator\Constraints as Assert;
+use Symfony\Component\Validator\Context\ExecutionContextInterface;
+use App\Entity\Users\Personnel;
+use StageBundle\State\StagePeriodeProcessor;
 
 #[ORM\Entity(repositoryClass: StagePeriodeRepository::class)]
 #[ApiFilter(StagePeriodeFilter::class)]
@@ -29,7 +36,7 @@ use Symfony\Component\Serializer\Attribute\Groups;
         new Get(normalizationContext: ['groups' => ['stage_periode:read']]),
         new GetCollection(normalizationContext: ['groups' => ['stage_periode:read']]),
         // Gestion réservée au responsable des stages du département de la période (StageAccess::estGestionnaire)
-        new Post(securityPostDenormalize: "is_granted('CAN_MANAGE_STAGE_PERIODE', object)"),
+        new Post(securityPostDenormalize: "is_granted('CAN_MANAGE_STAGE_PERIODE', object)", processor: StagePeriodeProcessor::class),
         new Patch(security: "is_granted('CAN_MANAGE_STAGE_PERIODE', object)", securityPostDenormalize: "is_granted('CAN_MANAGE_STAGE_PERIODE', object)"),
         new Delete(security: "is_granted('CAN_MANAGE_STAGE_PERIODE', object)"),
     ],
@@ -78,12 +85,24 @@ class StagePeriode
     #[Groups(['stage_periode:read'])]
     private ?int $nbJours = null;
 
-    #[ORM\Column(type: Types::DATE_MUTABLE)]
+    // Dates facultatives tant que la période est un brouillon (cf. verifierEtat).
+    #[ORM\Column(type: Types::DATE_MUTABLE, nullable: true)]
     #[Groups(['stage_periode:read'])]
     private ?\DateTimeInterface $dateDebut = null;
 
-    #[ORM\Column(type: Types::DATE_MUTABLE)]
+    /** Brouillon : visible seulement de son auteur et du responsable principal (StagePeriodeAccessExtension). */
+    #[ORM\Column(type: Types::BOOLEAN, options: ['default' => false])]
     #[Groups(['stage_periode:read'])]
+    private bool $brouillon = false;
+
+    /** Personne qui a créé la période, posée par le serveur (StagePeriodeProcessor). */
+    #[ORM\ManyToOne(targetEntity: Personnel::class)]
+    #[ORM\JoinColumn(onDelete: 'SET NULL')]
+    private ?Personnel $auteur = null;
+
+    #[ORM\Column(type: Types::DATE_MUTABLE, nullable: true)]
+    #[Groups(['stage_periode:read'])]
+    #[Assert\GreaterThan(propertyPath: 'dateDebut', message: 'La date de fin doit être postérieure à la date de début.')]
     private ?\DateTimeInterface $dateFin = null;
 
     #[ORM\ManyToOne(targetEntity: \App\Entity\Users\Personnel::class)]
@@ -111,11 +130,15 @@ class StagePeriode
     /** @var Collection<int, StagePeriodeInterruption> */
     #[ORM\OneToMany(targetEntity: StagePeriodeInterruption::class, mappedBy: 'stagePeriode', cascade: ['persist', 'remove'], orphanRemoval: true)]
     #[Groups(['stage_periode:read'])]
+    #[ApiProperty(readableLink: true, writableLink: true)]
+    #[Assert\Valid]
     private Collection $periodesInterruption;
 
     /** @var Collection<int, StagePeriodeSoutenance> */
     #[ORM\OneToMany(targetEntity: StagePeriodeSoutenance::class, mappedBy: 'stagePeriode', cascade: ['persist', 'remove'], orphanRemoval: true)]
     #[Groups(['stage_periode:read'])]
+    #[ApiProperty(readableLink: true, writableLink: true)]
+    #[Assert\Valid]
     private Collection $periodesSoutenance;
 
     /** @var Collection<int, StageEtudiant> */
@@ -144,9 +167,52 @@ class StagePeriode
     public function getNbJours(): ?int { return $this->nbJours; }
     public function setNbJours(int $v): static { $this->nbJours = $v; return $this; }
     public function getDateDebut(): ?\DateTimeInterface { return $this->dateDebut; }
-    public function setDateDebut(\DateTimeInterface $v): static { $this->dateDebut = $v; return $this; }
+    public function setDateDebut(?\DateTimeInterface $v): static { $this->dateDebut = $v; return $this; }
     public function getDateFin(): ?\DateTimeInterface { return $this->dateFin; }
-    public function setDateFin(\DateTimeInterface $v): static { $this->dateFin = $v; return $this; }
+    public function setDateFin(?\DateTimeInterface $v): static { $this->dateFin = $v; return $this; }
+    // Noms fournis avec la période : l'écran n'a pas à retrouver ces personnes dans l'annuaire d'un département.
+    #[Groups(['stage_periode:read'])]
+    public function getResponsablePrincipalNom(): ?string { return self::nomDe($this->responsablePrincipal); }
+    /** @return list<string> */
+    #[Groups(['stage_periode:read'])]
+    public function getCoResponsablesNoms(): array { return array_values(array_map(self::nomDe(...), $this->coResponsables->toArray())); }
+    private static function nomDe(?Personnel $p): ?string { return $p === null ? null : trim($p->getPrenom().' '.$p->getNom()); }
+
+    public function isBrouillon(): bool { return $this->brouillon; }
+    public function setBrouillon(bool $v): static { $this->brouillon = $v; return $this; }
+    public function getAuteur(): ?Personnel { return $this->auteur; }
+    // Pas de « setAuteur » : le client ne doit pas pouvoir choisir l'auteur.
+    public function definirAuteur(?Personnel $v): static { $this->auteur = $v; return $this; }
+
+    #[Assert\Callback]
+    public function verifierEtat(ExecutionContextInterface $contexte): void
+    {
+        $exiger = static function (string $champ, string $message) use ($contexte): void {
+            $contexte->buildViolation($message)->atPath($champ)->addViolation();
+        };
+        if (!$this->brouillon) {
+            if ($this->dateDebut === null) { $exiger('dateDebut', 'La date de début est obligatoire pour publier la période.'); }
+            if ($this->dateFin === null) { $exiger('dateFin', 'La date de fin est obligatoire pour publier la période.'); }
+            if ($this->dateDebut !== null && $this->dateFin !== null && $this->dateFin >= $this->dateDebut) {
+                $jours = StageDuree::joursOuvres($this->dateDebut, $this->dateFin, $this->periodesInterruption);
+                $tropCourte = StageDuree::alerteMinimum($jours, $this->nbSemaines ?? 0);
+                if ($tropCourte !== null) {
+                    $exiger('nbSemaines', $tropCourte);
+                }
+                // À dates imposées, une période trop longue bloquerait le dépôt de tous les étudiants.
+                $tropLongue = StageDuree::alerteMaximum($jours);
+                if (!$this->datesFlexibles && $tropLongue !== null) {
+                    $exiger('dateFin', $tropLongue.' Raccourcissez la période ou autorisez les dates flexibles.');
+                }
+            }
+
+            return;
+        }
+        // Le semestre donne le département, donc les droits sur le brouillon.
+        if ($this->semestreProgramme === null) { $exiger('semestreProgramme', 'Un brouillon doit avoir un semestre.'); }
+        if (!$this->stageEtudiants->isEmpty()) { $exiger('brouillon', 'Une période qui a déjà des dossiers ne peut pas repasser en brouillon.'); }
+    }
+
     public function getResponsablePrincipal(): ?\App\Entity\Users\Personnel { return $this->responsablePrincipal; }
     public function setResponsablePrincipal(?\App\Entity\Users\Personnel $v): static { $this->responsablePrincipal = $v; return $this; }
     public function getCoResponsables(): Collection { return $this->coResponsables; }
@@ -175,9 +241,43 @@ class StagePeriode
     public function getConsignesFichiers(): ?array { return $this->consignesFichiers; }
     public function setConsignesFichiers(?array $v): static { $this->consignesFichiers = $v; return $this; }
     public function getPeriodesInterruption(): Collection { return $this->periodesInterruption; }
+    /** @param iterable<StagePeriodeInterruption> $lignes remplace la liste ; une ligne d'une autre période est refusée */
+    public function setPeriodesInterruption(iterable $lignes): static
+    {
+        $lignes = [...$lignes];
+        foreach ($lignes as $ligne) {
+            if (!\in_array($ligne->getStagePeriode(), [null, $this], true)) {
+                throw new UnexpectedValueException('Cette ligne appartient à une autre période.');
+            }
+        }
+        foreach ($this->periodesInterruption->toArray() as $existante) {
+            // La ligne garde sa période : l'orphelin est supprimé, et son année reste connue à l'écriture.
+            if (!\in_array($existante, $lignes, true)) { $this->periodesInterruption->removeElement($existante); }
+        }
+        foreach ($lignes as $ligne) { $this->addPeriodeInterruption($ligne); }
+
+        return $this;
+    }
     public function addPeriodeInterruption(StagePeriodeInterruption $v): static { if (!$this->periodesInterruption->contains($v)) { $this->periodesInterruption->add($v); $v->setStagePeriode($this); } return $this; }
     public function removePeriodeInterruption(StagePeriodeInterruption $v): static { if ($this->periodesInterruption->removeElement($v) && $v->getStagePeriode() === $this) { $v->setStagePeriode(null); } return $this; }
     public function getPeriodesSoutenance(): Collection { return $this->periodesSoutenance; }
+    /** @param iterable<StagePeriodeSoutenance> $lignes remplace la liste ; une ligne d'une autre période est refusée */
+    public function setPeriodesSoutenance(iterable $lignes): static
+    {
+        $lignes = [...$lignes];
+        foreach ($lignes as $ligne) {
+            if (!\in_array($ligne->getStagePeriode(), [null, $this], true)) {
+                throw new UnexpectedValueException('Cette ligne appartient à une autre période.');
+            }
+        }
+        foreach ($this->periodesSoutenance->toArray() as $existante) {
+            // La ligne garde sa période : l'orphelin est supprimé, et son année reste connue à l'écriture.
+            if (!\in_array($existante, $lignes, true)) { $this->periodesSoutenance->removeElement($existante); }
+        }
+        foreach ($lignes as $ligne) { $this->addPeriodeSoutenance($ligne); }
+
+        return $this;
+    }
     public function addPeriodeSoutenance(StagePeriodeSoutenance $v): static { if (!$this->periodesSoutenance->contains($v)) { $this->periodesSoutenance->add($v); $v->setStagePeriode($this); } return $this; }
     public function removePeriodeSoutenance(StagePeriodeSoutenance $v): static { if ($this->periodesSoutenance->removeElement($v) && $v->getStagePeriode() === $this) { $v->setStagePeriode(null); } return $this; }
     public function getStageEtudiants(): Collection { return $this->stageEtudiants; }

@@ -34,11 +34,14 @@ import ActionButtonVertical from './components/ActionButtonVertical.vue'
 // Form validation components
 import FormValidator from './components/Forms/FormValidator.vue';
 import ValidatedInput from './components/Forms/ValidatedInput.vue';
+import DateRangeInput from './components/Forms/DateRangeInput.vue';
 import AddressAutocomplete from './components/Forms/AddressAutocomplete.vue';
 import { validationRules, validateField } from './utils/formValidation';
+import { dateRangeError, dateToIso, isoToDate } from './utils/dateRange';
 
 import ConfigOptionItem from './components/Configuration/ConfigOptionItem.vue';
 import DepartementSelect from './components/Structure/DepartementSelect.vue';
+import PersonnelSelect from './components/Structure/PersonnelSelect.vue';
 import DepartementBadge from './components/Structure/DepartementBadge.vue';
 
 export {
@@ -79,6 +82,10 @@ export {
   // Form validation exports
   FormValidator,
   ValidatedInput,
+  DateRangeInput,
+  dateRangeError,
+  dateToIso,
+  isoToDate,
   AddressAutocomplete,
   validationRules,
   validateField,
@@ -91,5 +98,6 @@ export {
   ActionButtonVertical,
   ConfigOptionItem,
   DepartementSelect,
+  PersonnelSelect,
   DepartementBadge
 };

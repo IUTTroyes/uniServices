@@ -18,10 +18,7 @@ use StageBundle\Entity\Stages\StageEtudiant;
  */
 class StageReglesLegales
 {
-    public const HEURES_JOUR = 7;
-    public const JOURS_GRATIFICATION = 44;
     public const TAUX_PAR_DEFAUT = 4.35;
-    public const JOURS_MAX = 132;
     public const HEURES_HEBDO_MAX = 48;
 
     public function __construct(private readonly EtablissementRepository $etablissements, private readonly ?\App\Service\Etablissement\EtablissementSettingsService $settings = null)
@@ -58,25 +55,23 @@ class StageReglesLegales
         }
 
         $jours = $this->joursDePresence($stage);
-        if ($jours > self::JOURS_MAX) {
-            $erreurs[] = ['champ' => 'dureeJoursStage', 'message' => sprintf(
-                'Un stage ne peut pas dépasser 6 mois (%d jours, soit %d heures de présence) par année d\'enseignement : %d jours prévus.',
-                self::JOURS_MAX, self::JOURS_MAX * self::HEURES_JOUR, $jours
-            )];
+        $tropLong = StageDuree::alerteMaximum($jours);
+        if ($tropLong !== null) {
+            $erreurs[] = ['champ' => 'dureeJoursStage', 'message' => $tropLong];
         }
 
-        if ($jours > self::JOURS_GRATIFICATION) {
+        if ($jours > StageDuree::JOURS_GRATIFICATION) {
             $minimum = $this->tauxHoraireMinimal($stage);
             $montant = $stage->getGratificationMontant() ?? 0.0;
             $requis = match ($stage->getGratificationPeriode()) {
                 'M' => $minimum * $hebdo * 52 / 12,
-                'J' => $minimum * self::HEURES_JOUR,
+                'J' => $minimum * StageDuree::HEURES_JOUR,
                 default => $minimum,
             };
             if (!$stage->isGratification() || $montant + 0.001 < $requis) {
                 $erreurs[] = ['champ' => 'gratificationMontant', 'message' => sprintf(
                     'Au-delà de 2 mois de stage (%d jours de présence), la gratification est obligatoire : au moins %s € par %s (%d jours prévus).',
-                    self::JOURS_GRATIFICATION,
+                    StageDuree::JOURS_GRATIFICATION,
                     number_format($requis, 2, ',', ' '),
                     match ($stage->getGratificationPeriode()) { 'M' => 'mois', 'J' => 'jour', default => 'heure' },
                     $jours
@@ -87,28 +82,16 @@ class StageReglesLegales
         return $erreurs;
     }
 
-    /** Jours de présence déclarés, ou à défaut estimés d'après les dates (jours ouvrés). */
+    /** Jours de présence d'après les dates ; à défaut de dates, ceux enregistrés (reprise de l'ancien intranet). */
     public function joursDePresence(StageEtudiant $stage): int
     {
-        if ($stage->getDureeJoursStage() > 0) {
-            return $stage->getDureeJoursStage();
-        }
-        $debut = $stage->getDateDebutStage();
-        $fin = $stage->getDateFinStage();
-        if ($debut === null || $fin === null || $fin < $debut) {
-            return 0;
-        }
-        $jours = 0;
-        $courant = \DateTimeImmutable::createFromInterface($debut)->setTime(0, 0);
-        $dernier = \DateTimeImmutable::createFromInterface($fin)->setTime(0, 0);
-        while ($courant <= $dernier) {
-            if ((int) $courant->format('N') <= 5) {
-                ++$jours;
-            }
-            $courant = $courant->modify('+1 day');
-        }
+        return $this->joursOuvres($stage) ?: $stage->getDureeJoursStage();
+    }
 
-        return $jours;
+    /** Jours de présence entre les dates du stage, interruptions de la période déduites. */
+    public function joursOuvres(StageEtudiant $stage): int
+    {
+        return StageDuree::joursOuvres($stage->getDateDebutStage(), $stage->getDateFinStage(), $stage->getStagePeriode()?->getPeriodesInterruption() ?? []);
     }
 
     /** Taux horaire minimal de gratification de l'établissement du dossier (réglage « stage.gratification_minimale »). */

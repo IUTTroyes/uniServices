@@ -21,6 +21,7 @@ use StageBundle\Service\StageReglesLegales;
 use ApiPlatform\Validator\Exception\ValidationException;
 use Symfony\Component\HttpKernel\Exception\UnprocessableEntityHttpException;
 use StageBundle\State\StageEtudiantProcessor;
+use StageBundle\Tests\DossierComplet;
 use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
@@ -68,8 +69,8 @@ class StageEtudiantProcessorTest extends TestCase
 
     private function stage(Etudiant $etudiant, EtatStageEnum $etat, ?Personnel $tuteur = null): StageEtudiant
     {
-        return (new StageEtudiant())->setEtudiant($etudiant)->setEtatStage($etat)->setTuteurUniversitaire($tuteur)
-            ->setStagePeriode((new StagePeriode())->setLibelle('P'));
+        return DossierComplet::remplir((new StageEtudiant())->setEtudiant($etudiant)->setEtatStage($etat)->setTuteurUniversitaire($tuteur)
+            ->setStagePeriode((new StagePeriode())->setLibelle('P')));
     }
 
     private function periodeDuDepartement(): StagePeriode
@@ -202,6 +203,22 @@ class StageEtudiantProcessorTest extends TestCase
         }
     }
 
+    public function testLEtudiantNEnvoiePasUnDossierIncompletMaisGardeSonBrouillon(): void
+    {
+        $etu = new Etudiant();
+        $avant = $this->stage($etu, EtatStageEnum::AUTORISE)->setActivites(null);
+        $this->patch($this->processor($etu), clone $avant, $avant, ['sujetStage' => 'Sujet']);
+        self::assertSame(1, $this->persistances);
+
+        try {
+            $this->patch($this->processor($etu), (clone $avant)->setEtatStage(EtatStageEnum::DEPOSE), $avant, ['etatStage' => 'ETAT_STAGE_DEPOSE']);
+            self::fail('Le dépôt aurait dû être refusé.');
+        } catch (ValidationException $e) {
+            self::assertSame('activites', $e->getConstraintViolationList()->get(0)->getPropertyPath());
+            self::assertSame(1, $this->persistances);
+        }
+    }
+
     public function testLeMotifDeRefusDisparaitAuRedepot(): void
     {
         $etu = new Etudiant();
@@ -221,20 +238,12 @@ class StageEtudiantProcessorTest extends TestCase
         $this->patch($this->processor($etu), clone $avant, $avant, ['motifRefus' => 'rien']);
     }
 
-    public function testCreationParLEtudiant(): void
+    public function testLEtudiantNeCreePasSonDossier(): void
     {
         $etu = new Etudiant();
-        $annee = new \App\Entity\Structure\StructureAnnee();
-        $semestre = (new \App\Entity\Structure\StructureSemestre())->setAnnee($annee);
-        $scolarite = new \App\Entity\Etudiant\EtudiantScolarite();
-        $scolarite->setActif(true);
-        $scolarite->addScolariteSemestre((new \App\Entity\Etudiant\EtudiantScolariteSemestre())->setSemestre($semestre));
-        $etu->addScolarite($scolarite);
-        $stage = $this->stage($etu, EtatStageEnum::DEPOSE);
-        $stage->getStagePeriode()->setSemestreProgramme($semestre);
         $request = new Request(content: json_encode(['etatStage' => 'ETAT_STAGE_DEPOSE', 'etudiant' => '/api/etudiants/1']));
 
-        $this->processor($etu)->process($stage, new Post(), [], ['request' => $request]);
-        self::assertSame(1, $this->persistances);
+        $this->expectException(AccessDeniedHttpException::class);
+        $this->processor($etu)->process($this->stage($etu, EtatStageEnum::DEPOSE), new Post(), [], ['request' => $request]);
     }
 }

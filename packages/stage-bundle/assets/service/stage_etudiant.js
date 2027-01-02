@@ -63,6 +63,10 @@ const createStageEtudiantService = async (data, showToast = true) => {
     }
 };
 
+/** Rappel à un étudiant qui n'a pas encore de demande de convention pour la période. */
+const rappelRechercheStageService = async (periodeId, etudiantId, showToast = true) =>
+    appel('rappelRechercheStageService', api.post, [`/api/stage_periodes/${periodeId}/rappel-recherche`, { etudiant: etudiantId }], 'Rappel envoyé (e-mail selon les préférences de l\'étudiant)', 'Le rappel n\'a pas pu être envoyé', showToast);
+
 // ---------- Rapport de stage (fichier PDF stocké côté serveur) ----------
 
 /** URL de téléchargement du rapport (à utiliser dans un lien : le navigateur envoie le cookie de session). */
@@ -88,6 +92,7 @@ const retirerRapportStageService = async (id, showToast = true) =>
     appel('retirerRapportStageService', api.delete, [rapportStageUrl(id)], 'Rapport retiré', 'Erreur lors du retrait du rapport', showToast);
 
 export {
+    rappelRechercheStageService,
     rapportStageUrl,
     deposerRapportStageService,
     retirerRapportStageService,

@@ -76,6 +76,7 @@ class EtudiantListeProvider implements ProviderInterface
                 'id' => $etudiant->getId(),
                 'prenom' => $etudiant->getPrenom(),
                 'nom' => $etudiant->getNom(),
+                'username' => $etudiant->getUsername(),
                 'mailUniv' => $etudiant->getMailUniv(),
                 'numEtudiant' => $etudiant->getNumEtudiant(),
                 'photoName' => $etudiant->getPhotoName(),

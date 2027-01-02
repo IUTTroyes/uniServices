@@ -1,14 +1,19 @@
 <script setup>
 import { updateEtudiantService } from '@requests/user_services/etudiantService';
 import { messageErreurApi } from '@/utils/erreurApi';
-import { ref, onMounted, computed, watch } from 'vue';
-import { useRouter, useRoute } from 'vue-router';
+import { idDepuisRelation } from '@/utils/stage';
+import { ref, onMounted, onBeforeUnmount, computed, watch, nextTick } from 'vue';
+import { useRouter, useRoute, onBeforeRouteLeave } from 'vue-router';
+import { useConfirmation } from '@composables/useConfirmation';
 import { useToast } from 'primevue/usetoast';
+import Button from 'primevue/button';
+import Tag from 'primevue/tag';
 import { getStagePeriodesService } from '../../service/stage_service';
 import { getStageEtudiantsService, createStageEtudiantService, updateStageEtudiantService } from '../../service/stage_etudiant';
 import { useUsersStore } from '@stores';
 import { useTauxGratification } from '../../composables/useTauxGratification';
-import { HeaderComponent, ErrorState, ListSkeleton, ValidatedInput, validationRules } from '@components';
+import { useDureeStage } from '../../composables/useDureeStage';
+import { HeaderComponent, EmptyState, ErrorState, ListSkeleton, ValidatedInput, validationRules } from '@components';
 import { FormSection, ToggleCard } from '../../components/Form';
 import {
   UserIcon,
@@ -21,6 +26,7 @@ import {
 const router = useRouter();
 const route = useRoute();
 const toast = useToast();
+const { confirmer } = useConfirmation();
 const userStore = useUsersStore();
 
 const currentStep = ref(1);
@@ -41,10 +47,11 @@ const handleValidation = (fieldName, result) => {
 const phoneRegex = /^(?:(?:\+|00)33|0)\s*[1-9](?:[\s.-]*\d{2}){4}$/;
 const emailRegex = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
 
-// Détection en direct des champs bloquants pour l'étape courante
-const currentStepBlockers = computed(() => {
+// Éléments à compléter avant l'envoi, pour une étape. Ils ne bloquent pas la navigation : la saisie reste en brouillon.
+// Le serveur refait le contrôle au dépôt (StageCompletude).
+const manquesEtape = (etape) => {
   const blockers = [];
-  if (currentStep.value === 1) {
+  if (etape === 1) {
     if (!form.value.stagePeriodeIri) {
       blockers.push({ field: 'stagePeriodeIri', label: 'Période de stage', message: 'Sélectionnez une période' });
     }
@@ -58,7 +65,7 @@ const currentStepBlockers = computed(() => {
     } else if (!emailRegex.test(form.value.emailPerso.trim())) {
       blockers.push({ field: 'emailPerso', label: 'E-mail personnel', message: 'Format d\'e-mail invalide (ex: etudiant@gmail.com)' });
     }
-  } else if (currentStep.value === 2) {
+  } else if (etape === 2) {
     if (!form.value.companyName?.trim()) {
       blockers.push({ field: 'companyName', label: 'Raison sociale', message: 'Nom de l\'entreprise requis' });
     }
@@ -68,9 +75,7 @@ const currentStepBlockers = computed(() => {
     } else if (!/^[0-9]{14}$/.test(cleanSiret)) {
       blockers.push({ field: 'companySiret', label: 'Numéro SIRET', message: 'Le SIRET doit comporter exactement 14 chiffres' });
     }
-    if (!form.value.companyPhone?.trim()) {
-      blockers.push({ field: 'companyPhone', label: 'Téléphone standard', message: 'Téléphone standard requis' });
-    } else if (!phoneRegex.test(form.value.companyPhone.trim())) {
+    if (form.value.companyPhone?.trim() && !phoneRegex.test(form.value.companyPhone.trim())) {
       blockers.push({ field: 'companyPhone', label: 'Téléphone standard', message: 'Format de téléphone invalide' });
     }
     const addr = form.value.companyAddress;
@@ -132,7 +137,7 @@ const currentStepBlockers = computed(() => {
         blockers.push({ field: 'supervisorPhone', label: 'Téléphone maître de stage', message: 'Format de téléphone invalide' });
       }
     }
-  } else if (currentStep.value === 3) {
+  } else if (etape === 3) {
     if (!form.value.startDate) {
       blockers.push({ field: 'startDate', label: 'Date de début', message: 'Date de début de stage requise' });
     }
@@ -160,12 +165,12 @@ const currentStepBlockers = computed(() => {
     }
   }
   return blockers;
-});
+};
 
-// L'étape a des erreurs / champs manquants s'il reste des éléments bloquants
-const stepHasErrors = computed(() => {
-  return currentStepBlockers.value.length > 0;
-});
+const currentStepBlockers = computed(() => manquesEtape(currentStep.value));
+const bilan = computed(() => steps.slice(0, totalSteps - 1).map(step => ({ ...step, manques: manquesEtape(step.id) })));
+const nbManques = computed(() => bilan.value.reduce((total, rubrique) => total + rubrique.manques.length, 0));
+const etapeComplete = (etape) => etape < totalSteps && manquesEtape(etape).length === 0;
 
 // ─── Form state ─────────────────────────────────────────────────────────────
 const form = ref({
@@ -190,7 +195,7 @@ const form = ref({
   },
 
   // Représentant légal (signe la convention)
-  signatoryCivilite: 'M',
+  signatoryCivilite: '',
   signatoryPrenom: '',
   signatoryNom: '',
   signatoryTitle: '',
@@ -199,7 +204,7 @@ const form = ref({
 
   // Maître de stage (encadrant en entreprise) — peut être identique au signataire
   tuteurSameAsSignatory: false,
-  supervisorCivilite: 'M',
+  supervisorCivilite: '',
   supervisorPrenom: '',
   supervisorNom: '',
   supervisorFunction: '',
@@ -302,7 +307,18 @@ onMounted(async () => {
         return !pDeptId || pDeptId === studentDeptId;
       });
     }
-    stagePeriodes.value = periods;
+    // Charger les déclarations de stage existantes pour l'étudiant
+    const stagesParams = {};
+    if (userStore.userId) {
+      stagesParams.etudiant = `/api/etudiants/${userStore.userId}`;
+    }
+    const studentStages = await getStageEtudiantsService(stagesParams, false);
+    allStudentStages.value = Array.isArray(studentStages) ? studentStages : [];
+    // Seules les périodes dont le responsable a ouvert la saisie sont proposées.
+    const ouvertes = new Set(allStudentStages.value
+      .filter(s => !['ETAT_STAGE_INCOMPLET', 'ETAT_STAGE_DISPENSE'].includes(s.etatStage))
+      .map(s => idDepuisRelation(s.stagePeriode)));
+    stagePeriodes.value = periods.filter(p => ouvertes.has(p.id));
     if (route.query.periodId) {
       const exists = stagePeriodes.value.find(p => p.id == route.query.periodId);
       if (exists) {
@@ -311,14 +327,10 @@ onMounted(async () => {
     } else if (stagePeriodes.value.length === 1) {
       form.value.stagePeriodeIri = `/api/stage_periodes/${stagePeriodes.value[0].id}`;
     }
-    // Charger les déclarations de stage existantes pour l'étudiant
-    const stagesParams = {};
-    if (userStore.userId) {
-      stagesParams.etudiant = `/api/etudiants/${userStore.userId}`;
-    }
-    const studentStages = await getStageEtudiantsService(stagesParams, false);
-    allStudentStages.value = Array.isArray(studentStages) ? studentStages : [];
     populateFromExistingStage();
+    // Après les préremplissages automatiques (dates, gratification minimale).
+    await nextTick();
+    reference.value = instantane();
   } catch (error) {
     console.error('Erreur de chargement:', error);
     hasError.value = true;
@@ -415,6 +427,13 @@ const formatDateForApi = (val) => {
   return `${year}-${month}-${day}`;
 };
 
+// Durée calculée par le serveur, comme pour le responsable.
+const { bilan: duree } = useDureeStage(() => ({
+  debut: formatDateForApi(form.value.startDate),
+  fin: formatDateForApi(form.value.endDate),
+  periode: selectedPeriod.value?.id
+}));
+
 // Pré-remplir les dates depuis la période choisie (et verrouiller si non flexibles)
 watch(selectedPeriod, (period) => {
   if (period) {
@@ -460,26 +479,137 @@ const supervisorDisplay = computed(() => {
   return `${form.value.supervisorCivilite} ${form.value.supervisorPrenom} ${form.value.supervisorNom}`.trim() || '-';
 });
 
-// ─── Navigation ──────────────────────────────────────────────────────────────
-const nextStep = () => {
-  if (currentStepBlockers.value.length > 0) {
-    const first = currentStepBlockers.value[0];
-    toast.add({
-      severity: 'warn',
-      summary: 'Champ requis manquant',
-      detail: `${first.label} : ${first.message}`,
-      life: 3500
-    });
-    return;
-  }
+// ─── Brouillon ───────────────────────────────────────────────────────────────
+const dossierCourant = computed(() => allStudentStages.value.find(s => s.id === existingStageId.value));
+// Une demande déjà envoyée n'a pas de brouillon : toute modification enregistrée la renverrait en validation.
+const brouillonPossible = computed(() => ['ETAT_STAGE_AUTORISE', 'ETAT_STAGE_REFUS'].includes(dossierCourant.value?.etatStage));
+const isSavingDraft = ref(false);
+const draftSavedAt = ref(null);
+// Saisie de référence (dernier chargement ou enregistrement) : permet de savoir s'il reste des modifications.
+const instantane = () => JSON.stringify([construireDossier(), form.value.phone, form.value.emailPerso]);
+const reference = ref(null);
+const modifie = () => reference.value !== null && instantane() !== reference.value;
 
-  if (currentStep.value < totalSteps) {
-    if (currentStep.value === 2) syncTuteurFromSignatory();
-    currentStep.value++;
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  }
+// Les enregistrements se suivent : deux envois simultanés créeraient deux entreprises.
+let fileBrouillon = Promise.resolve();
+
+const saveDraft = (annonce = false) => {
+  // Sans modification, seul le bouton « Enregistrer » renvoie la saisie.
+  if (!brouillonPossible.value || (!annonce && !modifie())) return fileBrouillon;
+  const saisie = instantane();
+  const id = existingStageId.value;
+  const payload = construireDossier();
+  const profil = {};
+  if (phoneRegex.test(form.value.phone?.trim() || '')) profil.tel1 = form.value.phone.trim();
+  if (emailRegex.test(form.value.emailPerso?.trim() || '')) profil.mailPerso = form.value.emailPerso.trim();
+
+  fileBrouillon = fileBrouillon.then(async () => {
+    isSavingDraft.value = true;
+    try {
+      if (Object.keys(profil).length) {
+        await updateEtudiantService(userStore.userId, profil, '', false);
+      }
+      const enregistre = await updateStageEtudiantService(id, payload, false);
+      allStudentStages.value = allStudentStages.value.map(s => (s.id === id && enregistre ? enregistre : s));
+      draftSavedAt.value = new Date();
+      reference.value = saisie;
+      if (annonce) {
+        toast.add({ severity: 'success', summary: 'Brouillon enregistré', detail: 'Vous pourrez le reprendre plus tard. Il n\'est pas envoyé au responsable.', life: 4000 });
+      }
+    } catch (error) {
+      console.error('Erreur lors de l\'enregistrement du brouillon:', error);
+      toast.add({ severity: 'warn', summary: 'Brouillon non enregistré', detail: messageErreurApi(error, 'Vos saisies restent à l\'écran : réessayez.'), life: 6000 });
+    } finally {
+      isSavingDraft.value = false;
+    }
+  });
+  return fileBrouillon;
 };
-const prevStep = () => { if (currentStep.value > 1) currentStep.value--; };
+
+// Sortie de la page : le brouillon est enregistré d'office. On ne demande rien, sauf si l'enregistrement est
+// impossible (échec, ou demande déjà envoyée) : les modifications seraient perdues.
+onBeforeRouteLeave(async () => {
+  if (!modifie()) return true;
+  await saveDraft();
+  if (!modifie()) return true;
+  return confirmer({
+    titre: 'Modifications non enregistrées',
+    message: brouillonPossible.value
+      ? 'Le brouillon n\'a pas pu être enregistré. Quitter la page et perdre vos modifications ?'
+      : 'Votre demande a déjà été envoyée : sans nouveau dépôt, vos modifications seront perdues. Quitter la page ?',
+    libelle: 'Quitter',
+    libelleRefus: 'Rester',
+    danger: true,
+  });
+});
+// Fermeture de l'onglet ou rechargement : seul l'avertissement du navigateur est possible.
+const avertirFermeture = (event) => {
+  if (!modifie()) return;
+  event.preventDefault();
+  event.returnValue = '';
+};
+window.addEventListener('beforeunload', avertirFermeture);
+onBeforeUnmount(() => window.removeEventListener('beforeunload', avertirFermeture));
+
+// ─── Navigation ──────────────────────────────────────────────────────────────
+const allerA = (etape) => {
+  if (currentStep.value === 2) syncTuteurFromSignatory();
+  saveDraft();
+  currentStep.value = etape;
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+};
+const nextStep = () => { if (currentStep.value < totalSteps) allerA(currentStep.value + 1); };
+const prevStep = () => { if (currentStep.value > 1) allerA(currentStep.value - 1); };
+
+// Valeurs saisies au format de l'API. Un brouillon n'envoie que ce qui est renseigné.
+const construireDossier = () => {
+  const f = form.value;
+  const contact = (prefixe, fonction) => ({
+    civilite:  f[`${prefixe}Civilite`],
+    prenom:    f[`${prefixe}Prenom`].slice(0, 50),
+    nom:       f[`${prefixe}Nom`].slice(0, 50),
+    fonction,
+    telephone: f[`${prefixe}Phone`].slice(0, 25),
+    email:     f[`${prefixe}Email`],
+  });
+  const responsable = contact('signatory', f.signatoryTitle);
+  const tuteur = f.tuteurSameAsSignatory ? { ...responsable } : contact('supervisor', f.supervisorFunction);
+  const saisi = (valeurs) => valeurs.some(v => (v || '').trim() !== '');
+
+  const dossier = {
+    sujetStage:           f.subject,
+    activites:            f.activities,
+    amenagementStage:     f.amenagementStage,
+    dateDebutStage:       formatDateForApi(f.startDate),
+    dateFinStage:         formatDateForApi(f.endDate),
+    assuranceCompagnie:   f.insuranceCompany || null,
+    assuranceNumero:      f.insurancePolicyNumber || null,
+  };
+  if (Number(f.weeklyHours) > 0) dossier.dureeHebdomadaire = Number(f.weeklyHours);
+  if (Number(f.salaryAmount) > 0) {
+    Object.assign(dossier, { gratification: true, gratificationMontant: Number(f.salaryAmount), gratificationPeriode: 'H' });
+  }
+  if (saisi([f.companyName, f.companySiret, f.companyAddress?.adresse, ...Object.values(responsable)])) {
+    dossier.entreprise = {
+      raisonSociale: f.companyName,
+      siret:         f.companySiret.replace(/\s+/g, '').slice(0, 30),
+      responsable,
+    };
+    if (f.companyAddress?.adresse?.trim()) {
+      dossier.entreprise.adresse = {
+        adresse:     f.companyAddress.adresse,
+        complement1: f.companyAddress.complement1 || '',
+        complement2: f.companyAddress.complement2 || '',
+        ville:       f.companyAddress.ville,
+        codePostal:  f.companyAddress.codePostal,
+        pays:        f.companyAddress.pays || 'France',
+      };
+    }
+  }
+  if (saisi(Object.values(tuteur))) dossier.tuteur = tuteur;
+
+  return dossier;
+};
 
 // ─── Soumission ──────────────────────────────────────────────────────────────
 const isSubmitting = ref(false);
@@ -487,73 +617,14 @@ const isSubmitting = ref(false);
 const submitRequest = async () => {
   isSubmitting.value = true;
   try {
-    // 1. Mise à jour du profil étudiant
+    await fileBrouillon;
     await updateEtudiantService(userStore.userId, { tel1: form.value.phone, mailPerso: form.value.emailPerso }, '', false);
 
-    // 2. Résolution du maître de stage
-    const tuteur = form.value.tuteurSameAsSignatory
-      ? {
-          civilite:  form.value.signatoryCivilite,
-          prenom:    form.value.signatoryPrenom,
-          nom:       form.value.signatoryNom,
-          fonction:  form.value.signatoryTitle,
-          telephone: form.value.signatoryPhone,
-          email:     form.value.signatoryEmail,
-        }
-      : {
-          civilite:  form.value.supervisorCivilite,
-          prenom:    form.value.supervisorPrenom,
-          nom:       form.value.supervisorNom,
-          fonction:  form.value.supervisorFunction,
-          telephone: form.value.supervisorPhone,
-          email:     form.value.supervisorEmail,
-        };
-
-    // 3. Calcul durée approx.
-    const calcDureeJours = () => {
-      if (!form.value.startDate || !form.value.endDate) return 0;
-      const diffMs = new Date(form.value.endDate) - new Date(form.value.startDate);
-      return Math.max(0, Math.round(diffMs / (1000 * 60 * 60 * 24)));
-    };
-
-    // 4. Payload StageEtudiant
     const payload = {
-      stagePeriode:          form.value.stagePeriodeIri,
-      etudiant:              `/api/etudiants/${userStore.userId}`,
-      sujetStage:            form.value.subject,
-      activites:             form.value.activities,
-      amenagementStage:      form.value.amenagementStage,
-      dateDebutStage:        formatDateForApi(form.value.startDate),
-      dateFinStage:          formatDateForApi(form.value.endDate),
-      dureeHebdomadaire:     Number(form.value.weeklyHours),
-      dureeJoursStage:       calcDureeJours(),
-      gratification:         Number(form.value.salaryAmount) > 0,
-      gratificationMontant:  Number(form.value.salaryAmount),
-      gratificationPeriode:  'H',
-      assuranceCompagnie:    form.value.insuranceCompany       || null,
-      assuranceNumero:       form.value.insurancePolicyNumber  || null,
-      etatStage:             'ETAT_STAGE_DEPOSE',
-      entreprise: {
-        raisonSociale: form.value.companyName,
-        siret:         form.value.companySiret,
-        adresse: {
-          adresse:     form.value.companyAddress.adresse,
-          complement1: form.value.companyAddress.complement1 || '',
-          complement2: form.value.companyAddress.complement2 || '',
-          ville:       form.value.companyAddress.ville,
-          codePostal:  form.value.companyAddress.codePostal,
-          pays:        form.value.companyAddress.pays || 'France',
-        },
-        responsable: {
-          civilite:  form.value.signatoryCivilite,
-          prenom:    form.value.signatoryPrenom,
-          nom:       form.value.signatoryNom,
-          fonction:  form.value.signatoryTitle,
-          telephone: form.value.signatoryPhone,
-          email:     form.value.signatoryEmail,
-        }
-      },
-      tuteur,
+      ...construireDossier(),
+      stagePeriode: form.value.stagePeriodeIri,
+      etudiant:     `/api/etudiants/${userStore.userId}`,
+      etatStage:    'ETAT_STAGE_DEPOSE',
     };
 
     if (existingStageId.value) {
@@ -561,6 +632,7 @@ const submitRequest = async () => {
     } else {
       await createStageEtudiantService(payload, false);
     }
+    reference.value = instantane();
 
     toast.add({
       severity: 'success',
@@ -592,6 +664,8 @@ const submitRequest = async () => {
 
     <ListSkeleton v-if="loading" />
     <ErrorState v-else-if="hasError" compact message="Impossible de charger les données de la demande de convention." />
+    <EmptyState v-else-if="!stagePeriodes.length" title="Saisie fermée" icon="pi pi-lock"
+      description="Échangez d'abord avec votre responsable de stage : il ouvrira la saisie de votre convention." />
 
     <template v-else>
 
@@ -604,7 +678,7 @@ const submitRequest = async () => {
           'flex flex-col items-center text-center p-3 rounded-2xl border transition-all duration-300',
           currentStep === step.id
             ? 'bg-teal-50/70 dark:bg-teal-950/30 border-teal-200 dark:border-teal-800 text-teal-800 dark:text-teal-300 shadow-2xs'
-            : currentStep > step.id
+            : etapeComplete(step.id)
             ? 'bg-slate-50 dark:bg-slate-800/40 border-slate-200 dark:border-slate-700 text-emerald-600 dark:text-emerald-400'
             : 'bg-white dark:bg-slate-800/20 border-slate-200 dark:border-slate-800 text-slate-400 dark:text-slate-600'
         ]"
@@ -614,12 +688,12 @@ const submitRequest = async () => {
             'w-9 h-9 rounded-xl flex items-center justify-center font-bold text-xs border mb-1.5 transition-all shadow-2xs',
             currentStep === step.id
               ? 'border-teal-600 bg-teal-600 text-white'
-              : currentStep > step.id
+              : etapeComplete(step.id)
               ? 'border-emerald-500 bg-emerald-500 text-white'
               : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-400'
           ]"
         >
-          <i v-if="currentStep > step.id" class="pi pi-check text-xs"></i>
+          <i v-if="currentStep !== step.id && etapeComplete(step.id)" class="pi pi-check text-xs" aria-hidden="true"></i>
           <span v-else>{{ step.id }}</span>
         </div>
         <span class="text-[11px] font-bold tracking-tight">{{ step.label }}</span>
@@ -712,7 +786,7 @@ const submitRequest = async () => {
           :icon="BuildingOffice2Icon"
           tone="teal"
           title="Identification de l'entreprise"
-          description="Tous les champs sont obligatoires. Coordonnées et adresse de la structure qui vous accueille pour votre stage."
+          description="Coordonnées et adresse de la structure qui vous accueille. Tout est nécessaire pour envoyer la demande, sauf le téléphone standard."
         >
           <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
             <ValidatedInput
@@ -738,10 +812,10 @@ const submitRequest = async () => {
             <ValidatedInput
               v-model="form.companyPhone"
               name="companyPhone"
-              label="Téléphone standard"
+              label="Téléphone standard (facultatif)"
               placeholder="Ex: 01 02 03 04 05"
               type="text"
-              :rules="[validationRules.required, validationRules.phone]"
+              :rules="[validationRules.phone]"
               :validate-on-input="true"
               @validation="res => handleValidation('companyPhone', res)"
               class="md:col-span-2"
@@ -766,7 +840,7 @@ const submitRequest = async () => {
           :icon="UserIcon"
           tone="indigo"
           title="Représentant légal (signataire de la convention)"
-          description="Tous les champs sont obligatoires. Personne habilitée à signer les conventions au nom de l'entreprise (Directeur, DRH...)."
+          description="Personne habilitée à signer les conventions au nom de l'entreprise (Directeur, DRH...)."
         >
           <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
             <ValidatedInput
@@ -837,7 +911,7 @@ const submitRequest = async () => {
           :icon="UserIcon"
           tone="purple"
           title="Maître de stage (encadrant en entreprise)"
-          description="Tous les champs sont obligatoires. Votre responsable opérationnel au quotidien au sein de l'entreprise."
+          description="Votre responsable opérationnel au quotidien au sein de l'entreprise."
         >
           <!-- Toggle "même personne" avec ToggleCard -->
           <ToggleCard
@@ -1009,6 +1083,9 @@ const submitRequest = async () => {
               :validate-on-input="true"
               @validation="res => handleValidation('endDate', res)"
             />
+            <p v-if="duree" class="md:col-span-2 text-xs" :class="duree.alerteMaximum ? 'text-red-600' : 'text-slate-500'" role="status">
+              {{ duree.alerteMaximum || `${duree.jours} jours de présence` }}<template v-if="duree.gratificationObligatoire && !duree.alerteMaximum"> : gratification obligatoire.</template>
+            </p>
             <ValidatedInput
               v-model="form.weeklyHours"
               name="weeklyHours"
@@ -1072,9 +1149,24 @@ const submitRequest = async () => {
         <FormSection
           :icon="ClipboardDocumentCheckIcon"
           tone="emerald"
-          title="Récapitulatif et validation"
-          description="Vérifiez l'ensemble des informations avant d'envoyer votre demande pour signature."
+          title="Bilan et relecture"
+          description="Complétez ce qui manque, relisez, puis envoyez votre demande au responsable."
         >
+          <ul class="grid grid-cols-1 md:grid-cols-3 gap-3 mb-4">
+            <li v-for="rubrique in bilan" :key="rubrique.id" class="border border-slate-200 dark:border-slate-700 rounded-2xl p-4 space-y-2 text-xs">
+              <div class="flex items-center justify-between gap-2">
+                <span class="font-bold">{{ rubrique.label }}</span>
+                <Tag :value="rubrique.manques.length ? `${rubrique.manques.length} à compléter` : 'Complet'"
+                  :severity="rubrique.manques.length ? 'warn' : 'success'" />
+              </div>
+              <ul v-if="rubrique.manques.length" class="list-disc pl-4 text-slate-600 dark:text-slate-300">
+                <li v-for="manque in rubrique.manques" :key="manque.field">{{ manque.label }}</li>
+              </ul>
+              <Button :label="rubrique.manques.length ? 'Compléter' : 'Modifier'" icon="pi pi-pencil" text size="small"
+                :aria-label="`${rubrique.manques.length ? 'Compléter' : 'Modifier'} : ${rubrique.label}`" @click="allerA(rubrique.id)" />
+            </li>
+          </ul>
+
           <div class="bg-slate-50/70 dark:bg-slate-900/40 border border-slate-200 dark:border-slate-700/80 rounded-2xl p-5 space-y-4">
             <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
               <!-- Période & contact -->
@@ -1171,7 +1263,7 @@ const submitRequest = async () => {
             <ExclamationTriangleIcon class="w-5 h-5 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
             <div>
               <span class="font-bold text-amber-900 dark:text-amber-200">
-                Informations requises pour débloquer le bouton Suivant :
+                À compléter avant l'envoi (vous pouvez continuer) :
               </span>
               <div class="flex flex-wrap gap-1.5 mt-1.5">
                 <span
@@ -1197,7 +1289,7 @@ const submitRequest = async () => {
           class="bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800/60 rounded-2xl px-4 py-2.5 flex items-center gap-2.5 text-xs font-semibold text-emerald-800 dark:text-emerald-300"
         >
           <i class="pi pi-check-circle text-emerald-600 dark:text-emerald-400 text-base shrink-0"></i>
-          <span>Toutes les informations requises pour cette étape sont complètes. Vous pouvez passer à l'étape suivante.</span>
+          <span>Toutes les informations de cette étape sont complètes.</span>
         </div>
       </div>
 
@@ -1213,14 +1305,17 @@ const submitRequest = async () => {
         </button>
         <div v-else></div>
 
-        <div class="flex items-center gap-2">
+        <div class="flex flex-wrap items-center justify-end gap-2">
+          <span v-if="draftSavedAt" class="text-xs text-muted-color" role="status">
+            Brouillon enregistré à {{ draftSavedAt.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) }}
+          </span>
+          <Button v-if="brouillonPossible" label="Enregistrer le brouillon" icon="pi pi-save" severity="secondary" outlined size="small"
+            :loading="isSavingDraft" @click="saveDraft(true)" />
           <button
             v-if="currentStep < totalSteps"
             type="button"
             @click="nextStep"
-            :disabled="stepHasErrors"
-            class="text-xs font-bold px-5 py-2.5 rounded-xl bg-teal-600 hover:bg-teal-700 disabled:opacity-50 disabled:cursor-not-allowed text-white transition-all flex items-center gap-2 cursor-pointer shadow-xs"
-            :title="stepHasErrors ? 'Complétez les champs requis ci-dessus pour continuer' : 'Passer à l\'étape suivante'"
+            class="text-xs font-bold px-5 py-2.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white transition-all flex items-center gap-2 cursor-pointer shadow-xs"
           >
             <span>Suivant</span>
             <i class="pi pi-arrow-right text-[10px]"></i>
@@ -1228,7 +1323,8 @@ const submitRequest = async () => {
           <button
             v-else
             @click="submitRequest"
-            :disabled="isSubmitting || stepHasErrors"
+            :disabled="isSubmitting || nbManques > 0"
+            :title="nbManques > 0 ? 'Complétez les éléments du bilan pour envoyer' : undefined"
             class="text-xs font-bold px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 disabled:cursor-not-allowed text-white transition-all flex items-center gap-2 cursor-pointer shadow-xs"
           >
             <i class="pi pi-check" aria-hidden="true"></i>

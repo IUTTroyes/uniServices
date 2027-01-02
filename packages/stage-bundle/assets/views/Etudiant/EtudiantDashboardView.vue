@@ -1,5 +1,5 @@
 <script setup>
-import { dateFr } from '@/utils/stage';
+import { aUneDemande, dateFr } from '@/utils/stage';
 import { ref, computed, watch, onMounted } from 'vue';
 import { useRouter } from 'vue-router';
 import { useToast } from 'primevue/usetoast';
@@ -368,17 +368,9 @@ const fetchDashboardData = async () => {
           ? p.coResponsables.map(c => `${c.prenom || ''} ${c.nom || ''}`.trim())
           : [];
 
-        // Check if student's current semester is in semestresSaisie
-        const studentSemId = firstSem?.id;
-        const semSaisieIds = (p.semestresSaisie || []).map(s => typeof s === 'object' ? s.id : (typeof s === 'string' && s.includes('/') ? parseInt(s.split('/').pop()) : s)).filter(Boolean);
-        const progSemId = p.semestreProgramme?.id || (typeof p.semestreProgramme === 'string' && p.semestreProgramme.includes('/') ? parseInt(p.semestreProgramme.split('/').pop()) : p.semestreProgramme);
-
-        let inputAuth = true;
-        if (semSaisieIds.length > 0) {
-          inputAuth = studentSemId ? (semSaisieIds.includes(studentSemId) || progSemId === studentSemId) : true;
-        } else if (progSemId && studentSemId) {
-          inputAuth = (progSemId === studentSemId);
-        }
+        // Fermée par défaut : le responsable ouvre la saisie après un échange avec l'étudiant.
+        const dispense = matchedStage?.etatStage === 'ETAT_STAGE_DISPENSE';
+        const inputAuth = !!matchedStage && !dispense && matchedStage.etatStage !== 'ETAT_STAGE_INCOMPLET';
 
         const periodObj = {
           id: p.id,
@@ -402,8 +394,10 @@ const fetchDashboardData = async () => {
           inputAuthorized: inputAuth,
           documents: p.consignesFichiers || [],
           offers: gedOffers || [],
-          hasStage: !!matchedStage && matchedStage.etatStage !== 'ETAT_STAGE_AUTORISE' && matchedStage.etatStage !== 'ETAT_STAGE_INCOMPLET',
-          stage: matchedStage && matchedStage.etatStage !== 'ETAT_STAGE_AUTORISE' && matchedStage.etatStage !== 'ETAT_STAGE_INCOMPLET'
+          dispense,
+          motifDispense: matchedStage?.motifDispense || '',
+          hasStage: aUneDemande(matchedStage?.etatStage),
+          stage: aUneDemande(matchedStage?.etatStage)
             ? mapStudentStageData(matchedStage, respName)
             : null
         };
@@ -484,12 +478,13 @@ const summaryKpis = computed(() => {
   const periods = currentPeriods.value;
   const total = periods.length;
   const withStage = periods.filter(p => p.hasStage).length;
+  const dispensed = periods.filter(p => p.dispense).length;
   const reportsUploaded = periods.filter(p => p.hasStage && p.stage?.reportUploaded).length;
   
   return {
     totalPeriods: total,
     stagesCount: withStage,
-    searchCount: total - withStage,
+    searchCount: total - withStage - dispensed,
     reportsCount: reportsUploaded
   };
 });
@@ -1089,14 +1084,25 @@ const openOfferModal = (offer) => {
 
                     <!-- État d'autorisation de la saisie & Bouton d'action -->
                     <div class="pt-2">
+                      <!-- Étudiant dispensé : rien à saisir -->
+                      <div v-if="period.dispense" class="bg-slate-50 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-700 rounded-2xl p-5 flex items-start gap-3">
+                        <i class="pi pi-verified text-emerald-600 mt-0.5" />
+                        <div>
+                          <h4 class="text-xs font-extrabold text-slate-800 dark:text-slate-100">Vous êtes dispensé(e) de ce stage</h4>
+                          <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
+                            Aucune démarche n'est attendue.<template v-if="period.motifDispense"> Motif : {{ period.motifDispense }}</template>
+                          </p>
+                        </div>
+                      </div>
+
                       <!-- Si la saisie est AUTORISÉE -->
-                      <div v-if="period.inputAuthorized" class="bg-emerald-50/70 dark:bg-emerald-950/20 border border-emerald-200 dark:border-emerald-900/50 rounded-2xl p-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+                      <div v-else-if="period.inputAuthorized" class="bg-emerald-50/70 dark:bg-emerald-950/20 border border-emerald-200 dark:border-emerald-900/50 rounded-2xl p-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
                         <div class="flex items-start gap-3">
                           <LockOpenIcon class="w-6 h-6 text-emerald-600 shrink-0 mt-0.5" />
                           <div>
                             <h4 class="text-xs font-extrabold text-emerald-900 dark:text-emerald-300">Saisie des informations de convention autorisée</h4>
                             <p class="text-[11px] text-emerald-700 dark:text-emerald-400 mt-0.5 leading-relaxed">
-                              Votre responsable pédagogique a ouvert la période de saisie. Vous pouvez dès maintenant créer votre demande de convention et renseigner les détails de votre entreprise d'accueil.
+                              Votre responsable de stage a ouvert votre saisie. Vous pouvez dès maintenant créer votre demande de convention et renseigner les détails de votre entreprise d'accueil.
                             </p>
                           </div>
                         </div>
@@ -1115,9 +1121,9 @@ const openOfferModal = (offer) => {
                         <div class="flex items-start gap-3">
                           <LockClosedIcon class="w-6 h-6 text-amber-600 shrink-0 mt-0.5" />
                           <div>
-                            <h4 class="text-xs font-extrabold text-amber-900 dark:text-amber-300">En attente de l'ouverture des saisies par le responsable</h4>
+                            <h4 class="text-xs font-extrabold text-amber-900 dark:text-amber-300">Saisie fermée : échangez d'abord avec votre responsable</h4>
                             <p class="text-[11px] text-amber-700 dark:text-amber-400 mt-0.5 leading-relaxed">
-                              La saisie des conventions n'a pas encore été déverrouillée par le responsable pédagogique pour cette période. Vous pouvez télécharger le document type ci-dessus pour préparer vos informations en attendant.
+                              Présentez votre projet à votre responsable de stage : la saisie de votre convention sera ouverte après cet échange. Vous pouvez préparer vos informations avec le document type ci-dessus.
                             </p>
                           </div>
                         </div>
@@ -1127,7 +1133,7 @@ const openOfferModal = (offer) => {
                           class="px-4 py-2.5 bg-slate-200 dark:bg-slate-700 text-slate-400 dark:text-slate-500 font-bold text-xs rounded-xl cursor-not-allowed flex items-center gap-2 shrink-0 self-end sm:self-auto"
                         >
                           <LockClosedIcon class="w-4 h-4" />
-                          <span>Saisie verrouillée par l'administration</span>
+                          <span>Saisie fermée</span>
                         </button>
                       </div>
                     </div>

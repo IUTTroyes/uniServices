@@ -1,5 +1,5 @@
 <script setup>
-import { aUneDemande, dateFr, etatDepuisStatut, statutConvention } from '@/utils/stage';
+import { aUneDemande, dateFr, etatDepuisStatut, statutConvention, etatBrouillon } from '@/utils/stage';
 import { messageErreurApi } from '@/utils/erreurApi';
 import { ref, computed, onMounted, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
@@ -131,27 +131,32 @@ const mapStageEtudiantToVue = (se) => {
     activities: se.activites || '',
     supervisor: supervisorName,
     salary: salaryStr,
+    gratificationMontant: se.gratificationMontant ?? null,
+    gratificationPeriode: se.gratificationPeriode || 'H',
     conventionStatus: conventionStatus,
+    brouillon: etatBrouillon(se),
     tutor: academicTutorName,
     tutorIri: tutUniv['@id'] || '',
-    inputAuthorized: se.etatStage !== 'ETAT_STAGE_INCOMPLET',
+    inputAuthorized: !['ETAT_STAGE_INCOMPLET', 'ETAT_STAGE_DISPENSE'].includes(se.etatStage),
+    dispense: se.etatStage === 'ETAT_STAGE_DISPENSE',
+    motifDispense: se.motifDispense || '',
     reportUploaded: !!se.reportUploaded,
     reportName: se.reportName || '',
 
     studentPhone: etu.tel1 || '',
-    studentEmail: etu.mailPerso || etu.mailUniv || '',
+    studentEmail: etu.mailPerso || '',
     insuranceCompany: se.assuranceCompagnie || '',
     insurancePolicyNumber: se.assuranceNumero || '',
     companyPhone: resp.telephone || '',
     companyAddress: ent.adresse || { adresse: '', complement1: '', complement2: '', ville: '', codePostal: '', pays: 'France' },
-    signatoryCivilite: resp.civilite || 'M',
+    signatoryCivilite: resp.civilite || '',
     signatoryPrenom: resp.prenom || '',
     signatoryNom: resp.nom || '',
     signatoryTitle: resp.fonction || '',
     signatoryEmail: resp.email || '',
     signatoryPhone: resp.telephone || '',
     tuteurSameAsSignatory: isSame,
-    supervisorCivilite: tut.civilite || 'M',
+    supervisorCivilite: tut.civilite || '',
     supervisorPrenom: tut.prenom || '',
     supervisorNom: tut.nom || '',
     supervisorFunction: tut.fonction || '',
@@ -302,41 +307,22 @@ const loadPersonnelsForDepartment = async (deptId) => {
   }
 };
 
-const teachers = computed(() => {
-  return dbPersonnels.value.map(p => {
-    const civ = p.civilite || 'M.';
-    return {
-      id: p.id,
-      iri: p['@id'],
-      prenom: p.prenom || '',
-      nom: p.nom || '',
-      civilite: civ,
-      fullName: `${civ} ${p.prenom} ${p.nom}`.trim(),
-      shortName: `${p.prenom} ${p.nom}`.trim(),
-      email: p.mailUniv || ''
-    };
-  }).sort((a, b) => a.shortName.localeCompare(b.shortName, 'fr'));
-});
-
-// Helper: Dates string parsing & formatting
-const parseDates = (datesStr) => {
-  const parts = datesStr.split(/\s+au\s+/i);
-  let dateDebut = null;
-  let dateFin = null;
-
-  if (parts.length === 2) {
-    const parseFR = (str) => {
-      const p = str.trim().split('/');
-      if (p.length === 3) {
-        return `${p[2]}-${p[1]}-${p[0]}`; // YYYY-MM-DD
-      }
-      return str;
-    };
-    dateDebut = parseFR(parts[0]);
-    dateFin = parseFR(parts[1]);
-  }
-  return { dateDebut, dateFin };
+const versEnseignant = (p) => {
+  const civ = p.civilite || 'M.';
+  return {
+    id: p.id,
+    iri: p['@id'],
+    prenom: p.prenom || '',
+    nom: p.nom || '',
+    civilite: civ,
+    fullName: `${civ} ${p.prenom} ${p.nom}`.trim(),
+    shortName: `${p.prenom} ${p.nom}`.trim(),
+    email: p.mailUniv || ''
+  };
 };
+const parNom = (a, b) => a.shortName.localeCompare(b.shortName, 'fr');
+
+const teachers = computed(() => dbPersonnels.value.map(versEnseignant).sort(parNom));
 
 const getSemestreIdFromIriOrObj = (sem) => {
   if (!sem) return null;
@@ -444,15 +430,18 @@ const mapPeriodToVue = (backendPeriod) => {
     departementId: deptId,
     departementLibelle: deptLibelle,
     departementCouleur: deptCouleur,
-    dates: datesStr,
+    dates: datesStr || 'Dates à définir',
+    brouillon: backendPeriod.brouillon ?? false,
+    dateDebut: backendPeriod.dateDebut?.substring(0, 10) || '',
+    dateFin: backendPeriod.dateFin?.substring(0, 10) || '',
     minWeeks: backendPeriod.nbSemaines || 16,
     studentCount: backendPeriod.studentCount || 0,
     active: backendPeriod.actif ?? true,
     anneeUniv: anneeUnivLibelle || backendPeriod.anneeUniversitaire?.libelle || '',
     anneeUniversitaireIri: backendPeriod.anneeUniversitaire ? (backendPeriod.anneeUniversitaire['@id'] || (anneeUnivId ? `/api/structure_annee_universitaires/${anneeUnivId}` : '')) : '',
-    responsablePrincipal: mainRespName,
+    responsablePrincipal: backendPeriod.responsablePrincipalNom || mainRespName,
     responsablePrincipalIri: mainRespIri,
-    coResponsables: coRespsNames,
+    coResponsables: backendPeriod.coResponsablesNoms ?? coRespsNames,
     coResponsablesIris: coRespsIris,
     datesFlexibles: backendPeriod.datesFlexibles || false,
     commentaireLibre: backendPeriod.commentaireLibre || '',
@@ -477,14 +466,13 @@ const mapPeriodToVue = (backendPeriod) => {
 };
 
 const formatPeriodPayload = (formValue) => {
-  const { dateDebut, dateFin } = parseDates(formValue.dates);
-
   const payload = {
     libelle: formValue.name,
     nbSemaines: parseInt(formValue.minWeeks) || 16,
     nbJours: (parseInt(formValue.minWeeks) || 16) * 5,
-    dateDebut: dateDebut ? new Date(dateDebut).toISOString() : new Date().toISOString(),
-    dateFin: dateFin ? new Date(dateFin).toISOString() : new Date().toISOString(),
+    brouillon: formValue.brouillon || false,
+    dateDebut: formValue.dateDebut ? new Date(formValue.dateDebut).toISOString() : null,
+    dateFin: formValue.dateFin ? new Date(formValue.dateFin).toISOString() : null,
     datesFlexibles: formValue.datesFlexibles || false,
     commentaireLibre: formValue.commentaireLibre || '',
     competencesVisees: formValue.competencesVisees || '',
@@ -505,7 +493,7 @@ const formatPeriodPayload = (formValue) => {
   if (formValue.responsablePrincipalIri) {
     payload.responsablePrincipal = formValue.responsablePrincipalIri;
   }
-  if (formValue.coResponsablesIris && formValue.coResponsablesIris.length > 0) {
+  if (formValue.coResponsablesIris) {
     payload.coResponsables = formValue.coResponsablesIris;
   }
 
@@ -619,7 +607,6 @@ const periodStudents = computed(() => {
       result.push({
         ...existing,
         studentName: existing.studentName || `${etu.prenom} ${etu.nom}`.trim(),
-        studentEmail: existing.studentEmail || etu.mailUniv,
       });
       stageMapByEtudiantId.delete(etu.id);
     } else {
@@ -639,11 +626,13 @@ const periodStudents = computed(() => {
         conventionStatus: 'Aucune',
         tutor: 'Non affecté',
         tutorIri: '',
-        inputAuthorized: true,
+        inputAuthorized: false,
+        dispense: false,
+        motifDispense: '',
         reportUploaded: false,
         reportName: '',
         studentPhone: '',
-        studentEmail: etu.mailUniv || '',
+        studentEmail: '',
         insuranceCompany: '',
         insurancePolicyNumber: '',
         companyPhone: '',
@@ -694,7 +683,8 @@ const getPeriodName = (periodId) => {
 const kpis = computed(() => {
   const list = periodStudents.value;
   const total = list.length;
-  const placed = list.filter(s => s.hasStage).length;
+  const dispensed = list.filter(s => s.dispense).length;
+  const placed = list.filter(s => s.hasStage).length + dispensed;
   const pending = list.filter(s => s.conventionStatus === 'En attente').length;
   const reports = list.filter(s => s.reportUploaded).length;
   const rate = total > 0 ? Math.round((placed / total) * 100) : 0;
@@ -702,6 +692,7 @@ const kpis = computed(() => {
   return {
     total,
     placed,
+    dispensed,
     pending,
     reports,
     rate
@@ -714,7 +705,8 @@ const departementStudents = computed(() => students.value.filter(s => periodIds.
 const globalKpis = computed(() => {
   const totalEnrolled = Object.values(semesterStudentsMap.value).flat().length;
   const list = departementStudents.value;
-  const placed = list.filter(s => s.hasStage).length;
+  const dispensed = list.filter(s => s.dispense).length;
+  const placed = list.filter(s => s.hasStage).length + dispensed;
   const pending = list.filter(s => s.conventionStatus === 'En attente').length;
   const reports = list.filter(s => s.reportUploaded).length;
   const total = Math.max(totalEnrolled, list.length);
@@ -723,6 +715,7 @@ const globalKpis = computed(() => {
   return {
     total,
     placed,
+    dispensed,
     pending,
     reports,
     rate
@@ -749,15 +742,31 @@ const editingPeriod = computed(() => {
   return periods.value.find(p => p.id === editingPeriodId.value) || null;
 });
 
+// Semestres proposés dans le formulaire : ceux du département de la période modifiée,
+// ou, à la création, du département sélectionné dans le layout.
+const formSemestres = ref([]);
+const loadFormSemestres = async (departementId) => {
+  formSemestres.value = [];
+  if (!departementId) return;
+  try {
+    formSemestres.value = (await getSemestresService({ departement: departementId, limit: 100 })) || [];
+  } catch (error) {
+    console.error('Erreur lors du chargement des semestres du département:', error);
+    toast.add({ severity: 'error', summary: 'Erreur', detail: 'Impossible de charger les semestres du département.', life: 3000 });
+  }
+};
+
 const openCreatePeriodDialog = () => {
   isEditing.value = false;
   editingPeriodId.value = null;
+  loadFormSemestres(userStore.departementDefaut?.id);
   showCreatePeriodDialog.value = true;
 };
 
 const openEditPeriodDialog = (p) => {
   isEditing.value = true;
   editingPeriodId.value = p.id;
+  loadFormSemestres(p.departementId);
   showCreatePeriodDialog.value = true;
 };
 
@@ -770,10 +779,13 @@ const handleUpdateStudent = async ({ id, changes }) => {
   try {
     // 1. If student personal details are changed, update Etudiant entity first
     if (student.studentId && (changes.studentPhone !== undefined || changes.studentEmail !== undefined)) {
-      await updateEtudiantService(student.studentId, {
-        tel1: changes.studentPhone,
-        mailPerso: changes.studentEmail
-      }, '', false);
+      // Les coordonnées vides ne sont pas envoyées : elles effaceraient celles du profil.
+      const coordonnees = {};
+      if (changes.studentPhone) coordonnees.tel1 = changes.studentPhone;
+      if (changes.studentEmail) coordonnees.mailPerso = changes.studentEmail;
+      if (Object.keys(coordonnees).length) {
+        await updateEtudiantService(student.studentId, coordonnees, '', false);
+      }
     }
 
     // 2. Prepare payload for StageEtudiant patch / post
@@ -790,6 +802,10 @@ const handleUpdateStudent = async ({ id, changes }) => {
     // Motif communiqué à l'étudiant en cas de refus
     if (changes.motifRefus !== undefined) {
       patchPayload.motifRefus = changes.motifRefus;
+    }
+
+    if (changes.motifDispense !== undefined) {
+      patchPayload.motifDispense = changes.motifDispense || null;
     }
 
     // Map input authorization toggling
@@ -843,8 +859,8 @@ const handleUpdateStudent = async ({ id, changes }) => {
         patchPayload.dateFinStage = changes.endDate ? new Date(changes.endDate).toISOString() : null;
       }
 
-      if (changes.weeklyHours !== undefined) patchPayload.dureeHebdomadaire = parseFloat(changes.weeklyHours);
-      if (changes.salaryAmount !== undefined) {
+      if (Number(changes.weeklyHours) > 0) patchPayload.dureeHebdomadaire = parseFloat(changes.weeklyHours);
+      if (changes.salaryAmount !== undefined && changes.salaryAmount !== null && changes.salaryAmount !== '') {
         patchPayload.gratification = parseFloat(changes.salaryAmount) > 0;
         patchPayload.gratificationMontant = parseFloat(changes.salaryAmount);
       }
@@ -852,11 +868,13 @@ const handleUpdateStudent = async ({ id, changes }) => {
       if (changes.insurancePolicyNumber !== undefined) patchPayload.assuranceNumero = changes.insurancePolicyNumber;
 
       // Nested Entreprise write
-      if (changes.companyName !== undefined || changes.companySiret !== undefined || changes.companyAddress !== undefined || changes.signatoryNom !== undefined) {
+      const saisi = (...valeurs) => valeurs.some(v => (v || '').trim() !== '');
+      const signataireSaisi = saisi(changes.signatoryPrenom, changes.signatoryNom, changes.signatoryTitle, changes.signatoryEmail, changes.signatoryPhone);
+      if (signataireSaisi || saisi(changes.companyName, changes.companySiret, changes.companyAddress?.adresse)) {
         patchPayload.entreprise = {
           raisonSociale: changes.companyName || '',
           siret: changes.companySiret || '',
-          adresse: changes.companyAddress ? {
+          adresse: changes.companyAddress?.adresse ? {
             adresse: changes.companyAddress.adresse || '',
             complement1: changes.companyAddress.complement1 || '',
             complement2: changes.companyAddress.complement2 || '',
@@ -864,8 +882,8 @@ const handleUpdateStudent = async ({ id, changes }) => {
             codePostal: changes.companyAddress.codePostal || '',
             pays: changes.companyAddress.pays || 'France'
           } : null,
-          responsable: changes.signatoryNom ? {
-            civilite: changes.signatoryCivilite || 'M',
+          responsable: signataireSaisi ? {
+            civilite: changes.signatoryCivilite || '',
             prenom: changes.signatoryPrenom || '',
             nom: changes.signatoryNom || '',
             fonction: changes.signatoryTitle || '',
@@ -876,9 +894,9 @@ const handleUpdateStudent = async ({ id, changes }) => {
       }
 
       // Nested Contact (tuteur/supervisor) write
-      if (changes.supervisorNom !== undefined) {
+      if (saisi(changes.supervisorPrenom, changes.supervisorNom, changes.supervisorFunction, changes.supervisorEmail, changes.supervisorPhone)) {
         patchPayload.tuteur = {
-          civilite: changes.supervisorCivilite || 'M',
+          civilite: changes.supervisorCivilite || '',
           prenom: changes.supervisorPrenom || '',
           nom: changes.supervisorNom || '',
           fonction: changes.supervisorFunction || '',
@@ -934,8 +952,8 @@ const savePeriod = async (formValue) => {
         allPeriods.value[index] = mapPeriodToVue(updated);
         toast.add({
           severity: 'success',
-          summary: 'Période mise à jour',
-          detail: `La période "${formValue.name}" a été modifiée avec succès.`,
+          summary: formValue.brouillon ? 'Brouillon enregistré' : 'Période mise à jour',
+          detail: `La période "${formValue.name}" a été enregistrée.`,
           life: 3000
         });
       }
@@ -953,8 +971,10 @@ const savePeriod = async (formValue) => {
         }
         toast.add({
           severity: 'success',
-          summary: 'Période Créée',
-          detail: 'La nouvelle période universitaire a été ajoutée.',
+          summary: formValue.brouillon ? 'Brouillon enregistré' : 'Période créée',
+          detail: formValue.brouillon
+            ? 'Vous et le responsable principal êtes les seuls à voir ce brouillon.'
+            : 'La nouvelle période universitaire a été ajoutée.',
           life: 3000
         });
       }
@@ -1033,7 +1053,7 @@ const confirmDeletePeriod = async (p) => {
         <!-- KPIs Globaux -->
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           <Kpi :value="globalKpis.total" label="Total Étudiants" :icon="UsersIcon" color="indigo" />
-          <Kpi :value="globalKpis.placed" label="Étudiants Placés" :icon="CheckCircleIcon" color="green" />
+          <Kpi :value="globalKpis.placed" :description="globalKpis.dispensed ? `dont ${globalKpis.dispensed} dispensé(s)` : ''" label="Étudiants Placés" :icon="CheckCircleIcon" color="green" />
           <Kpi :value="globalKpis.rate + '%'" label="Taux de Placement" :icon="ChartBarIcon" color="purple" />
           <Kpi :value="globalKpis.pending" label="Conventions à Valider" :icon="ClockIcon" color="yellow" />
         </div>
@@ -1134,7 +1154,7 @@ const confirmDeletePeriod = async (p) => {
           <PeriodInfoTab v-if="activeTab === 'info'" class="animate-fade-in"
             :period="periods.find(p => p.id === selectedPeriodId) || {}" @edit="openEditPeriodDialog" />
 
-          <StatsTab v-if="activeTab === 'stats'" class="animate-fade-in" :kpis="kpis"
+          <StatsTab v-if="activeTab === 'stats'" class="animate-fade-in" :kpis="kpis" :students="periodStudents"
             :active-period-name="activePeriodName" />
         </div>
       </div>
@@ -1142,6 +1162,8 @@ const confirmDeletePeriod = async (p) => {
 
     <!-- Period Form Dialog -->
     <PeriodFormDialog v-model:visible="showCreatePeriodDialog" :period="editingPeriod" :db-annee-univs="dbAnneeUnivs"
-      :db-semestres="dbSemestres" :teachers="teachers" @save="savePeriod" />
+      :db-semestres="formSemestres" :departement-id="editingPeriod?.departementId ?? userStore.departementDefaut?.id ?? null"
+      :responsable-par-defaut="userStore.user?.['@id'] || ''"
+      @save="savePeriod" />
   </div>
 </template>

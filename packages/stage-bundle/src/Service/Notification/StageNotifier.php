@@ -7,6 +7,7 @@ use App\Entity\Users\Personnel;
 use App\Notification\NotificationService;
 use StageBundle\Entity\Stages\StageAvenant;
 use StageBundle\Entity\Stages\StageEtudiant;
+use StageBundle\Entity\Stages\StagePeriode;
 use StageBundle\Entity\Stages\StageSoutenance;
 use StageBundle\Enum\EtatStageEnum;
 use StageBundle\Enum\TypeNotificationEnum as Type;
@@ -221,6 +222,16 @@ class StageNotifier
                 : sprintf('Votre stage est terminé et votre rapport n\'est pas encore déposé (%s).', $stage->getStagePeriode()?->getLibelle() ?? 'stage'),
             self::URL_ETUDIANT
         );
+    }
+
+    /** Rappel à la demande d'un responsable ; faux si la notification n'a pas pu être enregistrée. */
+    public function rappelRecherche(Etudiant $etudiant, StagePeriode $periode, bool $saisieOuverte): bool
+    {
+        $texte = $saisieOuverte
+            ? sprintf('Pensez à saisir votre demande de convention de stage (%s).', $periode->getLibelle())
+            : sprintf('Où en est votre recherche de stage (%s) ? Faites le point avec votre responsable de stage.', $periode->getLibelle());
+
+        return $this->notifications->notifier($etudiant, Type::RAPPEL_RECHERCHE->cle(), $texte, self::URL_ETUDIANT) !== null;
     }
 
     /** @return list<Personnel> responsables (principal + co-responsables) de la période, sans l'auteur, sans doublon */

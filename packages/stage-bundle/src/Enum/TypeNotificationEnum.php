@@ -30,6 +30,8 @@ enum TypeNotificationEnum: string
     case RELANCE_DEMANDES = 'relance_demandes';
     case RELANCE_CONVENTION = 'relance_convention';
     case RELANCE_RAPPORT = 'relance_rapport';
+    /** Rappel envoyé à la demande par un responsable. */
+    case RAPPEL_RECHERCHE = 'rappel_recherche';
 
     /** Nom du package tel qu'il figure dans les packages activés (cf. UserPackageResolver). */
     public const SOURCE = 'stage';
@@ -58,6 +60,7 @@ enum TypeNotificationEnum: string
             self::RELANCE_DEMANDES => 'Rappel des demandes de convention en attente',
             self::RELANCE_CONVENTION => 'Rappel : ma convention n\'est pas revenue signée',
             self::RELANCE_RAPPORT => 'Rappel : mon rapport de stage n\'est pas déposé',
+            self::RAPPEL_RECHERCHE => 'Mon responsable me relance sur ma recherche de stage',
         };
     }
 
@@ -79,6 +82,7 @@ enum TypeNotificationEnum: string
             self::EVALUATION_ENTREPRISE_RECUE => 'L\'évaluation du stagiaire par son tuteur en entreprise est disponible.',
             self::RELANCE_DEMANDES => 'Rappel hebdomadaire des demandes déposées depuis plusieurs jours et toujours pas traitées.',
             self::RELANCE_CONVENTION => 'Rappel hebdomadaire tant que la convention envoyée pour signature n\'est pas revenue.',
+            self::RAPPEL_RECHERCHE => 'Le responsable des stages vous envoie un rappel tant que vous n\'avez pas de demande de convention.',
             self::RELANCE_RAPPORT => 'Rappel à l\'approche de la soutenance (ou après la fin du stage) si le rapport manque.',
         };
     }
@@ -95,7 +99,7 @@ enum TypeNotificationEnum: string
             self::TUTEUR_AFFECTE => 'Suivi de stagiaires',
             self::RAPPORT_DEPOSE => 'Rapports de stage déposés',
             self::EVALUATION_ENTREPRISE_RECUE => 'Évaluations des entreprises',
-            self::RELANCE_DEMANDES, self::RELANCE_CONVENTION, self::RELANCE_RAPPORT => 'Rappels',
+            self::RELANCE_DEMANDES, self::RELANCE_CONVENTION, self::RELANCE_RAPPORT, self::RAPPEL_RECHERCHE => 'Rappels',
         };
     }
 
@@ -126,7 +130,7 @@ enum TypeNotificationEnum: string
         return match ($this) {
             self::CONVENTION_REFUSEE, self::CONVENTION_A_SIGNER => [ModeNotificationEnum::IMMEDIAT, ModeNotificationEnum::RESUME],
             // Un rappel périodique n'a pas de sens dans un résumé.
-            self::RELANCE_DEMANDES, self::RELANCE_CONVENTION, self::RELANCE_RAPPORT => [ModeNotificationEnum::IMMEDIAT, ModeNotificationEnum::AUCUN],
+            self::RELANCE_DEMANDES, self::RELANCE_CONVENTION, self::RELANCE_RAPPORT, self::RAPPEL_RECHERCHE => [ModeNotificationEnum::IMMEDIAT, ModeNotificationEnum::AUCUN],
             default => ModeNotificationEnum::cases(),
         };
     }

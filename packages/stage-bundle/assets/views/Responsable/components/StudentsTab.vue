@@ -1,13 +1,18 @@
 <script setup>
 import Tag from 'primevue/tag';
+import Button from 'primevue/button';
+import Dialog from 'primevue/dialog';
 import { useConfirmation } from '@composables/useConfirmation';
 import { dateFr, tagStatut } from '@/utils/stage';
+import { rappelRechercheStageService } from '../../../service/stage_etudiant';
 import { useTauxGratification } from '../../../composables/useTauxGratification';
 import EvaluationEntreprisePanel from '@/components/EvaluationEntreprisePanel.vue';
 import { ref, computed } from 'vue';
 import { useToast } from 'primevue/usetoast';
 import AutoComplete from 'primevue/autocomplete';
-import { ButtonDelete, Kpi, Card, EmptyState, ValidatedInput, validationRules } from '@components';
+import { ButtonDelete, Kpi, Card, EmptyState, ValidatedInput, DateRangeInput, validationRules } from '@components';
+import { useDureeStage } from '../../../composables/useDureeStage';
+import { erreursConvention, reglesConvention } from '../../../utils/controlesConvention';
 import {
   ArrowDownTrayIcon,
   ChartBarIcon,
@@ -108,67 +113,10 @@ const searchTutors = (event) => {
   }
 };
 
-const dialogTutorSuggestions = ref([]);
-const searchDialogTutors = (event) => {
-  const query = (event.query || '').trim().toLowerCase();
-  if (!query) {
-    dialogTutorSuggestions.value = [...props.teachers];
-  } else {
-    dialogTutorSuggestions.value = props.teachers.filter(t =>
-      (t.fullName && t.fullName.toLowerCase().includes(query)) ||
-      (t.shortName && t.shortName.toLowerCase().includes(query)) ||
-      (t.nom && t.nom.toLowerCase().includes(query)) ||
-      (t.prenom && t.prenom.toLowerCase().includes(query)) ||
-      (t.email && t.email.toLowerCase().includes(query))
-    );
-  }
-};
-
-const getSelectedTutorName = () => {
-  if (typeof tutorSelect.value === 'object' && tutorSelect.value !== null) {
-    return tutorSelect.value.fullName || tutorSelect.value.shortName || '';
-  }
-  return tutorSelect.value || '';
-};
+const optionsTuteurs = computed(() => props.teachers.map(t => ({ label: t.fullName, value: t.iri })));
+const getSelectedTutorName = () => props.teachers.find(t => t.iri === tutorSelect.value)?.fullName || '';
 
 const { taux: tauxMinimal } = useTauxGratification(() => props.selectedPeriodId);
-
-// local form state for proofreading & editing
-const parseSupervisor = (supervisorStr) => {
-  if (!supervisorStr || supervisorStr === '-') {
-    return { civilite: 'M', prenom: 'Robert', nom: 'LEGRAND', function: 'Tuteur en entreprise' };
-  }
-  const clean = supervisorStr.replace(/^(M\.|Mme\.|Mme|M)\s+/i, '').trim();
-  const parts = clean.split(/\s+/);
-  const civilite = supervisorStr.match(/Mme/i) ? 'Mme' : 'M';
-  const prenom = parts[0] || 'Jean';
-  const nom = parts.slice(1).join(' ') || 'DUPONT';
-  return { civilite, prenom, nom, function: 'Tuteur en entreprise' };
-};
-
-const parseSalary = (salaryStr) => {
-  if (!salaryStr || salaryStr === '-') return tauxMinimal.value;
-  const match = salaryStr.match(/(\d+([.,]\d+)?)/);
-  return match ? parseFloat(match[1].replace(',', '.')) : tauxMinimal.value;
-};
-
-const parseDatesToStartEnd = (datesStr) => {
-  if (!datesStr || datesStr === '-') {
-    return { start: '2026-03-02', end: '2026-06-26' };
-  }
-  const parts = datesStr.split(/\s+au\s+/i);
-  if (parts.length === 2) {
-    const parseFR = (str) => {
-      const p = str.trim().split('/');
-      if (p.length === 3) {
-        return `${p[2]}-${p[1]}-${p[0]}`; // YYYY-MM-DD
-      }
-      return str;
-    };
-    return { start: parseFR(parts[0]), end: parseFR(parts[1]) };
-  }
-  return { start: '2026-03-02', end: '2026-06-26' };
-};
 
 // local form state for proofreading & editing
 const editForm = ref({
@@ -187,14 +135,14 @@ const editForm = ref({
     codePostal: '',
     pays: 'France'
   },
-  signatoryCivilite: 'M',
+  signatoryCivilite: '',
   signatoryPrenom: '',
   signatoryNom: '',
   signatoryTitle: '',
   signatoryEmail: '',
   signatoryPhone: '',
   tuteurSameAsSignatory: false,
-  supervisorCivilite: 'M',
+  supervisorCivilite: '',
   supervisorPrenom: '',
   supervisorNom: '',
   supervisorFunction: '',
@@ -212,67 +160,68 @@ const editForm = ref({
 const openReviewRequest = (student) => {
   selectedRequest.value = student;
   const foundTeacher = props.teachers.find(t => t.fullName === student.tutor || t.shortName === student.tutor);
-  tutorSelect.value = foundTeacher || (student.tutor && student.tutor !== 'Non affecté' ? student.tutor : '');
+  tutorSelect.value = foundTeacher?.iri ?? null;
+  rejetChoisi.value = false;
+  controle.value = null;
   rejectReason.value = '';
 
-  const supInfo = parseSupervisor(student.supervisor);
-  const datesInfo = parseDatesToStartEnd(student.dates);
-  const salaryVal = parseSalary(student.salary);
-
-  let addrObj = {
-    adresse: '15 Rue de la Paix',
-    complement1: '',
-    complement2: '',
-    ville: 'Paris',
-    codePostal: '75002',
-    pays: 'France'
-  };
-  if (student.companyAddress) {
-    if (typeof student.companyAddress === 'object') {
-      addrObj = { ...addrObj, ...student.companyAddress };
-    } else {
-      addrObj.adresse = student.companyAddress;
-    }
-  } else if (student.company && student.company !== '-') {
-    addrObj.adresse = '15 Rue de la Paix';
-  }
-
-  // Populate local form state for editing
+  // Seules les données du dossier sont reprises : un champ vide le reste, sinon il serait enregistré tel quel.
   editForm.value = {
-    studentPhone: student.studentPhone || '06 12 34 56 78',
-    studentEmail: student.studentEmail || `${student.studentName.toLowerCase().replace(/\s+/g, '.')}@univ-troyes.fr`,
-    insuranceCompany: student.insuranceCompany || 'MAIF',
-    insurancePolicyNumber: student.insurancePolicyNumber || '9876543-A',
-    companyName: (student.company !== '-' ? student.company : '') || '',
-    companySiret: student.siret || '12345678900010',
-    companyPhone: student.companyPhone || '01 44 55 66 77',
-    companyAddress: addrObj,
-    signatoryCivilite: student.signatoryCivilite || 'M',
-    signatoryPrenom: student.signatoryPrenom || 'Sylvie',
-    signatoryNom: student.signatoryNom || 'MARTIN',
-    signatoryTitle: student.signatoryTitle || 'Directrice RH',
-    signatoryEmail: student.signatoryEmail || 's.martin@entreprise.com',
-    signatoryPhone: student.signatoryPhone || '01 44 55 66 88',
+    studentPhone: student.studentPhone || '',
+    studentEmail: student.studentEmail || '',
+    insuranceCompany: student.insuranceCompany || '',
+    insurancePolicyNumber: student.insurancePolicyNumber || '',
+    companyPhone: student.companyPhone || '',
+    signatoryCivilite: student.signatoryCivilite || '',
+    signatoryPrenom: student.signatoryPrenom || '',
+    signatoryNom: student.signatoryNom || '',
+    signatoryTitle: student.signatoryTitle || '',
+    signatoryEmail: student.signatoryEmail || '',
+    signatoryPhone: student.signatoryPhone || '',
+    supervisorCivilite: student.supervisorCivilite || '',
+    supervisorPrenom: student.supervisorPrenom || '',
+    supervisorNom: student.supervisorNom || '',
+    supervisorFunction: student.supervisorFunction || '',
+    supervisorEmail: student.supervisorEmail || '',
+    supervisorPhone: student.supervisorPhone || '',
+    startDate: student.startDate || '',
+    endDate: student.endDate || '',
+    activities: student.activities || '',
+    amenagementStage: student.amenagementStage || '',
+    companyName: student.company && student.company !== '-' ? student.company : '',
+    companySiret: student.siret || '',
+    companyAddress: { adresse: '', complement1: '', complement2: '', ville: '', codePostal: '', pays: 'France', ...student.companyAddress },
     tuteurSameAsSignatory: student.tuteurSameAsSignatory ?? false,
-    supervisorCivilite: student.supervisorCivilite || supInfo.civilite,
-    supervisorPrenom: student.supervisorPrenom || supInfo.prenom,
-    supervisorNom: student.supervisorNom || supInfo.nom,
-    supervisorFunction: student.supervisorFunction || supInfo.function,
-    supervisorEmail: student.supervisorEmail || 'tuteur.entreprise@domain.com',
-    supervisorPhone: student.supervisorPhone || '06 99 88 77 66',
-    startDate: student.startDate || datesInfo.start,
-    endDate: student.endDate || datesInfo.end,
     weeklyHours: student.weeklyHours || 35,
-    salaryAmount: student.salaryAmount || salaryVal,
-    subject: (student.subject !== '-' ? student.subject : '') || '',
-    activities: student.activities || 'Développement d\'applications au sein de l\'équipe technique.',
-    amenagementStage: student.amenagementStage || ''
+    salaryAmount: student.salaryAmount || null,
+    subject: student.subject && student.subject !== '-' ? student.subject : ''
   };
 
   showReviewDialog.value = true;
 };
 
+// Contrôles : le format à l'enregistrement, et en plus les champs obligatoires à la validation.
+const regles = computed(() => reglesConvention(tauxMinimal.value));
+const controle = ref(null); // null, 'format' ou 'complet' : ce qui a été demandé en dernier
+const erreurs = computed(() => (controle.value
+  ? erreursConvention(editForm.value, tauxMinimal.value, controle.value === 'complet')
+  : []));
+
+const controler = (niveau) => {
+  controle.value = niveau;
+  if (!erreurs.value.length) return true;
+  toast.add({ severity: 'warn', summary: 'Champs à corriger', detail: erreurs.value.map(e => e.libelle).join(', '), life: 6000 });
+  return false;
+};
+
+const { bilan: duree } = useDureeStage(() => ({
+  debut: editForm.value.startDate,
+  fin: editForm.value.endDate,
+  periode: props.selectedPeriodId
+}));
+
 const saveEdits = (silent = false) => {
+  if (!silent && !controler('format')) return;
   if (editForm.value.tuteurSameAsSignatory) {
     editForm.value.supervisorCivilite = editForm.value.signatoryCivilite;
     editForm.value.supervisorPrenom = editForm.value.signatoryPrenom;
@@ -341,11 +290,12 @@ const saveEdits = (silent = false) => {
 };
 
 const approveRequest = () => {
+  if (!controler('complet')) return;
   // Save edits first
   saveEdits(true);
 
   const assignedTutorName = getSelectedTutorName() || 'Non affecté';
-  const assignedTutorIri = typeof tutorSelect.value === 'object' && tutorSelect.value ? tutorSelect.value.iri : undefined;
+  const assignedTutorIri = tutorSelect.value || undefined;
 
   emit('update-student', {
     id: selectedRequest.value.id,
@@ -369,6 +319,12 @@ const approveRequest = () => {
     life: 4000
   });
   showReviewDialog.value = false;
+};
+
+const rejetChoisi = ref(false);
+const choisirRejet = () => {
+  rejectReason.value = '';
+  rejetChoisi.value = true;
 };
 
 const rejectRequest = () => {
@@ -560,13 +516,42 @@ const assignTutorDirectly = (student, newTutor) => {
   });
 };
 
-const contactStudent = (studentName) => {
-  toast.add({
-    severity: 'info',
-    summary: 'Rappel envoyé',
-    detail: `Un e-mail de rappel de recherche de stage a été envoyé à ${studentName}.`,
-    life: 3500
+const etudiantADispenser = ref(null);
+const motifDispense = ref('');
+
+const ouvrirDispense = (student) => {
+  etudiantADispenser.value = student;
+  motifDispense.value = '';
+};
+
+const validerDispense = () => {
+  emit('update-student', {
+    id: etudiantADispenser.value.id,
+    changes: { conventionStatus: 'Dispensé', motifDispense: motifDispense.value.trim() }
   });
+  etudiantADispenser.value = null;
+};
+
+const annulerDispense = async (student) => {
+  if (await confirmer({
+    message: `Annuler la dispense de ${student.studentName} ? Sa saisie restera fermée jusqu'à ce que vous l'ouvriez.`,
+    titre: 'Annuler la dispense', libelle: 'Annuler la dispense'
+  })) {
+    emit('update-student', { id: student.id, changes: { conventionStatus: 'Aucune', inputAuthorized: false } });
+  }
+};
+
+const rappelsEnCours = ref(new Set());
+const contactStudent = async (student) => {
+  if (rappelsEnCours.value.has(student.studentId)) return;
+  rappelsEnCours.value.add(student.studentId);
+  try {
+    await rappelRechercheStageService(student.periodId, student.studentId);
+  } catch {
+    // Le service a déjà affiché l'erreur.
+  } finally {
+    rappelsEnCours.value.delete(student.studentId);
+  }
 };
 
 const toggleInputAuthorization = (student) => {
@@ -882,6 +867,12 @@ const finalizeSignature = (student) => {
                 {{ slotProps.data.company }}
               </span>
             </div>
+            <div v-else-if="slotProps.data.dispense" class="space-y-1">
+              <Tag value="Dispensé" severity="secondary" />
+              <span v-if="slotProps.data.motifDispense" class="text-[10px] text-slate-500 dark:text-slate-400 block truncate max-w-[140px]">
+                {{ slotProps.data.motifDispense }}
+              </span>
+            </div>
             <div v-else class="space-y-1">
               <span
                 class="bg-rose-100 dark:bg-rose-950/20 text-rose-800 dark:text-rose-400 px-2 py-0.5 rounded font-bold text-[9px] uppercase tracking-wider inline-block">
@@ -915,10 +906,17 @@ const finalizeSignature = (student) => {
                 <i :class="['pi text-[8px]', slotProps.data.inputAuthorized ? 'pi-lock-open text-emerald-500' : 'pi-lock text-slate-400']"></i>
                 <span>{{ slotProps.data.inputAuthorized ? 'Saisie ouverte' : 'Saisie bloquée' }}</span>
               </button>
+              <details v-if="slotProps.data.brouillon?.manques.length" class="mt-1 text-xs text-muted-color max-w-[220px]">
+                <summary class="cursor-pointer">{{ slotProps.data.brouillon.libelle }}</summary>
+                <ul class="list-disc pl-4 mt-1">
+                  <li v-for="manque in slotProps.data.brouillon.manques" :key="manque">{{ manque }}</li>
+                </ul>
+              </details>
+              <span v-else-if="slotProps.data.brouillon" class="block mt-1 text-xs text-muted-color">{{ slotProps.data.brouillon.libelle }}</span>
             </div>
           </template>
           <template #filter="{ filterModel, filterCallback }">
-            <Select v-model="filterModel.value" @change="filterCallback()" :options="['En attente', 'Validée', 'En cours de signature', 'Signée', 'Rejetée']" placeholder="Tous" :showClear="true"
+            <Select v-model="filterModel.value" @change="filterCallback()" :options="['En attente', 'Validée', 'En cours de signature', 'Signée', 'Rejetée', 'Dispensé']" placeholder="Tous" :showClear="true"
               class="w-full text-xs border border-gray-300 dark:border-gray-700 rounded focus:ring-1 focus:ring-primary-500 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100" />
           </template>
         </Column>
@@ -953,7 +951,7 @@ const finalizeSignature = (student) => {
                 </template>
               </AutoComplete>
             </div>
-            <span v-else class="text-[10px] text-slate-400 italic">Sans stage</span>
+            <span v-else class="text-[10px] text-slate-400 italic">{{ slotProps.data.dispense ? 'Dispensé' : 'Sans stage' }}</span>
           </template>
           <template #filter="{ filterModel, filterCallback }">
             <InputText v-model="filterModel.value" type="text" @input="filterCallback()" aria-label="Filtrer par tuteur universitaire" placeholder="Filtrer..."
@@ -1013,12 +1011,25 @@ const finalizeSignature = (student) => {
               </button>
             </div>
 
+            <button v-else-if="slotProps.data.dispense" @click="annulerDispense(slotProps.data)"
+              class="text-[10px] font-bold px-3 py-1.5 bg-slate-50 dark:bg-slate-700 hover:bg-slate-100 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-600 rounded-lg flex items-center gap-1.5 ml-auto cursor-pointer">
+              <i class="pi pi-undo text-[8px]"></i>
+              <span>Annuler la dispense</span>
+            </button>
+
             <!-- Case D: Student has no placement, send reminder -->
-            <button v-else-if="!slotProps.data.hasStage" @click="contactStudent(slotProps.data.studentName)"
+            <div v-else-if="!slotProps.data.hasStage" class="flex items-center gap-1.5 justify-end">
+              <button v-if="!slotProps.data.inputAuthorized" @click="ouvrirDispense(slotProps.data)"
+                aria-label="Dispenser de stage" v-tooltip.top="'Dispenser de stage'"
+                class="p-1.5 bg-slate-50 dark:bg-slate-700 hover:bg-slate-100 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-600 rounded-lg flex items-center cursor-pointer">
+                <i class="pi pi-verified text-[10px]"></i>
+              </button>
+              <button @click="contactStudent(slotProps.data)" :disabled="rappelsEnCours.has(slotProps.data.studentId)"
               class="text-[10px] font-bold px-3 py-1.5 bg-slate-50 dark:bg-slate-700 hover:bg-slate-100 dark:hover:bg-slate-600/60 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-600 rounded-lg transition-all flex items-center gap-1.5 ml-auto cursor-pointer">
               <i class="pi pi-envelope text-[8px]"></i>
-              <span>Contacter</span>
-            </button>
+              <span>Envoyer un rappel</span>
+              </button>
+            </div>
 
             <!-- Case E: Convention already signed / rejected, show detailed sheet -->
             <div v-else class="flex items-center gap-1.5 ml-auto">
@@ -1083,10 +1094,10 @@ const finalizeSignature = (student) => {
             >
               <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div class="flex flex-col gap-1">
-                  <ValidatedInput v-model="editForm.studentPhone" name="edition-student-phone" label="Téléphone personnel" compact />
+                  <ValidatedInput v-model="editForm.studentPhone" name="edition-student-phone" label="Téléphone personnel" :rules="regles['studentPhone']" compact />
                 </div>
                 <div class="flex flex-col gap-1">
-                  <ValidatedInput v-model="editForm.studentEmail" name="edition-student-email" label="E-mail personnel (de secours)" type="email" :rules="[validationRules.email]" compact />
+                  <ValidatedInput v-model="editForm.studentEmail" name="edition-student-email" label="E-mail personnel (de secours)" type="email" :rules="regles['studentEmail']" compact />
                 </div>
                 <div class="flex flex-col gap-1">
                   <ValidatedInput v-model="editForm.insuranceCompany" name="edition-insurance-company" label="Organisme de sécurité sociale" compact />
@@ -1105,22 +1116,22 @@ const finalizeSignature = (student) => {
             >
               <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div class="flex flex-col gap-1">
-                  <ValidatedInput v-model="editForm.companyName" name="edition-company-name" label="Raison Sociale" compact />
+                  <ValidatedInput v-model="editForm.companyName" name="edition-company-name" label="Raison Sociale" :rules="regles['companyName']" compact />
                 </div>
                 <div class="flex flex-col gap-1">
-                  <ValidatedInput v-model="editForm.companySiret" name="edition-company-siret" label="Numéro SIRET" compact />
+                  <ValidatedInput v-model="editForm.companySiret" name="edition-company-siret" label="Numéro SIRET" :rules="regles['companySiret']" compact />
                 </div>
                 <div class="flex flex-col gap-1 md:col-span-2">
-                  <ValidatedInput v-model="editForm.companyPhone" name="edition-company-phone" label="Téléphone standard entreprise" compact />
+                  <ValidatedInput v-model="editForm.companyPhone" name="edition-company-phone" label="Téléphone standard entreprise" :rules="regles['companyPhone']" compact />
                 </div>
 
                 <!-- Adresse de l'entreprise -->
                 <div class="md:col-span-2 grid grid-cols-1 md:grid-cols-3 gap-3 bg-white dark:bg-slate-800 p-3 rounded-xl border border-slate-200 dark:border-slate-700/80 shadow-2xs">
                   <div class="flex flex-col gap-1 md:col-span-3">
-                    <ValidatedInput v-model="editForm.companyAddress.adresse" name="edition-adresse" label="Adresse (Rue, Avenue...)" compact />
+                    <ValidatedInput v-model="editForm.companyAddress.adresse" name="edition-adresse" label="Adresse (Rue, Avenue...)" :rules="regles['companyAddress.adresse']" compact />
                   </div>
                   <div class="flex flex-col gap-1">
-                    <ValidatedInput v-model="editForm.companyAddress.codePostal" name="edition-code-postal" label="Code Postal" compact />
+                    <ValidatedInput v-model="editForm.companyAddress.codePostal" name="edition-code-postal" label="Code Postal" :rules="regles['companyAddress.codePostal']" compact />
                   </div>
                   <div class="flex flex-col gap-1">
                     <ValidatedInput v-model="editForm.companyAddress.ville" name="edition-ville" label="Ville" compact />
@@ -1140,22 +1151,22 @@ const finalizeSignature = (student) => {
             >
               <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
                 <div class="flex flex-col gap-1">
-                  <ValidatedInput v-model="editForm.signatoryCivilite" name="edition-signatory-civilite" label="Civilité" type="select" :options="[{ label: 'Monsieur (M.)', value: 'M' }, { label: 'Madame (Mme)', value: 'Mme' }]" compact />
+                  <ValidatedInput v-model="editForm.signatoryCivilite" name="edition-signatory-civilite" label="Civilité" type="select" :options="[{ label: 'Monsieur (M.)', value: 'M' }, { label: 'Madame (Mme)', value: 'Mme' }]" :rules="regles['signatoryCivilite']" compact />
                 </div>
                 <div class="flex flex-col gap-1">
-                  <ValidatedInput v-model="editForm.signatoryPrenom" name="edition-signatory-prenom" label="Prénom" compact />
+                  <ValidatedInput v-model="editForm.signatoryPrenom" name="edition-signatory-prenom" label="Prénom" :rules="regles['signatoryPrenom']" compact />
                 </div>
                 <div class="flex flex-col gap-1">
-                  <ValidatedInput v-model="editForm.signatoryNom" name="edition-signatory-nom" label="Nom" compact />
+                  <ValidatedInput v-model="editForm.signatoryNom" name="edition-signatory-nom" label="Nom" :rules="regles['signatoryNom']" compact />
                 </div>
                 <div class="flex flex-col gap-1 md:col-span-3">
-                  <ValidatedInput v-model="editForm.signatoryTitle" name="edition-signatory-title" label="Fonction / Titre" compact />
+                  <ValidatedInput v-model="editForm.signatoryTitle" name="edition-signatory-title" label="Fonction / Titre" :rules="regles['signatoryTitle']" compact />
                 </div>
                 <div class="flex flex-col gap-1 md:col-span-2">
-                  <ValidatedInput v-model="editForm.signatoryEmail" name="edition-signatory-email" label="E-mail direct" type="email" :rules="[validationRules.email]" compact />
+                  <ValidatedInput v-model="editForm.signatoryEmail" name="edition-signatory-email" label="E-mail direct" type="email" :rules="regles['signatoryEmail']" compact />
                 </div>
                 <div class="flex flex-col gap-1">
-                  <ValidatedInput v-model="editForm.signatoryPhone" name="edition-signatory-phone" label="Téléphone direct" compact />
+                  <ValidatedInput v-model="editForm.signatoryPhone" name="edition-signatory-phone" label="Téléphone direct" :rules="regles['signatoryPhone']" compact />
                 </div>
               </div>
             </FormSection>
@@ -1178,22 +1189,22 @@ const finalizeSignature = (student) => {
               <!-- Champs du tuteur, visibles si différent -->
               <div v-if="!editForm.tuteurSameAsSignatory" class="grid grid-cols-1 md:grid-cols-3 gap-4">
                 <div class="flex flex-col gap-1">
-                  <ValidatedInput v-model="editForm.supervisorCivilite" name="edition-supervisor-civilite" label="Civilité" type="select" :options="[{ label: 'Monsieur (M.)', value: 'M' }, { label: 'Madame (Mme)', value: 'Mme' }]" compact />
+                  <ValidatedInput v-model="editForm.supervisorCivilite" name="edition-supervisor-civilite" label="Civilité" type="select" :options="[{ label: 'Monsieur (M.)', value: 'M' }, { label: 'Madame (Mme)', value: 'Mme' }]" :rules="regles['supervisorCivilite']" compact />
                 </div>
                 <div class="flex flex-col gap-1">
-                  <ValidatedInput v-model="editForm.supervisorPrenom" name="edition-supervisor-prenom" label="Prénom" compact />
+                  <ValidatedInput v-model="editForm.supervisorPrenom" name="edition-supervisor-prenom" label="Prénom" :rules="regles['supervisorPrenom']" compact />
                 </div>
                 <div class="flex flex-col gap-1">
-                  <ValidatedInput v-model="editForm.supervisorNom" name="edition-supervisor-nom" label="Nom" compact />
+                  <ValidatedInput v-model="editForm.supervisorNom" name="edition-supervisor-nom" label="Nom" :rules="regles['supervisorNom']" compact />
                 </div>
                 <div class="flex flex-col gap-1 md:col-span-3">
-                  <ValidatedInput v-model="editForm.supervisorFunction" name="edition-supervisor-function" label="Fonction" compact />
+                  <ValidatedInput v-model="editForm.supervisorFunction" name="edition-supervisor-function" label="Fonction" :rules="regles['supervisorFunction']" compact />
                 </div>
                 <div class="flex flex-col gap-1 md:col-span-2">
-                  <ValidatedInput v-model="editForm.supervisorEmail" name="edition-supervisor-email" label="E-mail" type="email" :rules="[validationRules.email]" compact />
+                  <ValidatedInput v-model="editForm.supervisorEmail" name="edition-supervisor-email" label="E-mail" type="email" :rules="regles['supervisorEmail']" compact />
                 </div>
                 <div class="flex flex-col gap-1">
-                  <ValidatedInput v-model="editForm.supervisorPhone" name="edition-supervisor-phone" label="Téléphone" compact />
+                  <ValidatedInput v-model="editForm.supervisorPhone" name="edition-supervisor-phone" label="Téléphone" :rules="regles['supervisorPhone']" compact />
                 </div>
               </div>
               <div v-else class="q-callout q-callout-info">
@@ -1209,50 +1220,26 @@ const finalizeSignature = (student) => {
               title="5. Modalités & Mission"
             >
               <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div class="flex flex-col gap-1">
-                  <ValidatedInput v-model="editForm.startDate" name="edition-start-date" label="Date de début" type="native-date" compact />
+                <div class="flex flex-col gap-1 md:col-span-2">
+                  <DateRangeInput v-model:start="editForm.startDate" v-model:end="editForm.endDate" name="edition-dates" start-label="Date de début" end-label="Date de fin" compact />
+                  <p v-if="duree" class="text-xs" :class="duree.alerteMaximum ? 'text-red-600 dark:text-red-400' : 'text-slate-500'" role="status">
+                    {{ duree.alerteMaximum || `${duree.jours} jours de présence${duree.gratificationObligatoire ? ' : gratification obligatoire' : ''}` }}
+                  </p>
                 </div>
                 <div class="flex flex-col gap-1">
-                  <ValidatedInput v-model="editForm.endDate" name="edition-end-date" label="Date de fin" type="native-date" compact />
+                  <ValidatedInput v-model="editForm.weeklyHours" name="edition-weekly-hours" label="Volume horaire hebdomadaire" type="number" :rules="regles['weeklyHours']" compact />
                 </div>
                 <div class="flex flex-col gap-1">
-                  <ValidatedInput v-model="editForm.weeklyHours" name="edition-weekly-hours" label="Volume horaire hebdomadaire" type="number" compact />
-                </div>
-                <div class="flex flex-col gap-1">
-                  <ValidatedInput v-model="editForm.salaryAmount" name="edition-salary-amount" label="Gratification horaire nette (€/h)" type="number" :minfractiondigits="0" :maxfractiondigits="2" compact />
+                  <ValidatedInput v-model="editForm.salaryAmount" name="edition-salary-amount" label="Gratification horaire nette (€/h)" type="number" :minfractiondigits="0" :maxfractiondigits="2" :rules="regles['salaryAmount']" compact />
                 </div>
                 <div class="flex flex-col gap-1 md:col-span-2">
-                  <!-- Exception ValidatedInput : AutoComplete à liste déroulante et slots personnalisés (option, vide). -->
-                  <label class="q-label">Tuteur Universitaire (IUT)</label>
-                  <AutoComplete
-                    v-model="tutorSelect"
-                    :suggestions="dialogTutorSuggestions"
-                    @complete="searchDialogTutors"
-                    optionLabel="fullName"
-                    placeholder="Taper un nom ou choisir un tuteur..."
-                    dropdown
-                    class="w-full text-xs"
-                    inputClass="q-input q-input-sm w-full"
-                    scrollHeight="220px"
-                    appendTo="body"
-                    :showClear="true"
-                  >
-                    <template #option="{ option }">
-                      <div class="flex items-center justify-between py-0.5">
-                        <span class="font-medium text-xs">{{ option.fullName }}</span>
-                        <span v-if="option.email" class="text-[10px] text-slate-400 ml-2">{{ option.email }}</span>
-                      </div>
-                    </template>
-                    <template #empty>
-                      <EmptyState compact title="Aucun enseignant trouvé" />
-                    </template>
-                  </AutoComplete>
+                  <ValidatedInput v-model="tutorSelect" name="edition-tuteur-universitaire" label="Tuteur universitaire (IUT)" type="select" :options="optionsTuteurs" placeholder="Choisir un enseignant" filter show-clear compact />
                 </div>
                 <div class="flex flex-col gap-1 md:col-span-2">
-                  <ValidatedInput v-model="editForm.subject" name="edition-subject" label="Sujet du stage / Mission principale" compact />
+                  <ValidatedInput v-model="editForm.subject" name="edition-subject" label="Sujet du stage / Mission principale" :rules="regles['subject']" compact />
                 </div>
                 <div class="flex flex-col gap-1 md:col-span-2">
-                  <ValidatedInput v-model="editForm.activities" name="edition-activities" label="Détail des activités confiées" type="textarea" :rows="3" compact />
+                  <ValidatedInput v-model="editForm.activities" name="edition-activities" label="Détail des activités confiées" type="textarea" :rows="3" :rules="regles['activities']" compact />
                 </div>
                 <div class="flex flex-col gap-1 md:col-span-2">
                   <ValidatedInput v-model="editForm.amenagementStage" name="edition-amenagement-stage" label="Aménagements éventuels (ex: Télétravail...)" compact />
@@ -1261,11 +1248,17 @@ const finalizeSignature = (student) => {
             </FormSection>
           </div>
 
+          <div v-if="erreurs.length" class="q-callout q-callout-warning" role="alert">
+            <div>
+              <p class="font-semibold">Champs à corriger</p>
+              <ul class="list-disc pl-4">
+                <li v-for="erreur in erreurs" :key="erreur.champ">{{ erreur.libelle }} : {{ erreur.message }}</li>
+              </ul>
+            </div>
+          </div>
+
           <div class="flex justify-end gap-2 pt-2">
-            <button @click="saveEdits(false)" class="px-4 py-2 bg-slate-900 dark:bg-slate-950 hover:bg-slate-800 text-white font-bold rounded-xl text-xs flex items-center gap-1.5 transition-all shadow-xs cursor-pointer">
-              <i class="pi pi-save"></i>
-              <span>Enregistrer les corrections</span>
-            </button>
+            <Button label="Enregistrer les corrections" icon="pi pi-save" severity="secondary" size="small" @click="saveEdits(false)" />
           </div>
         </div>
 
@@ -1310,66 +1303,76 @@ const finalizeSignature = (student) => {
 
       <!-- Footing buttons -->
       <template #footer>
-        <div class="border-t border-slate-200 dark:border-slate-700/80 pt-4 flex flex-wrap items-center justify-between gap-3 w-full">
-          <!-- Left side: Reset / Delete (Danger Zone) -->
-          <div v-if="selectedRequest && selectedRequest.hasStage" class="flex gap-2">
-            <button @click="resetStudentSubmission" class="px-3.5 py-2 border border-amber-200 dark:border-amber-900/40 hover:bg-amber-50 dark:hover:bg-amber-950/20 text-amber-700 dark:text-amber-400 font-bold rounded-xl text-[11px] transition-all flex items-center gap-1.5 cursor-pointer">
-              <i class="pi pi-refresh"></i>
-              <span>Réinitialiser la saisie</span>
-            </button>
-            <ButtonDelete label="Supprimer la demande" tooltip="Supprimer la demande"
-              :message="`Supprimer définitivement la demande de convention de ${selectedRequest.studentName} ? Cela effacera ses données et bloquera son droit de saisie.`"
-              @confirm-delete="deleteStudentSubmission" />
+        <div class="w-full flex flex-col gap-3">
+          <div v-if="rejetChoisi && selectedRequest?.conventionStatus === 'En attente'" class="w-full">
+            <ValidatedInput v-model="rejectReason" name="motif-rejet" label="Motif du rejet (transmis à l'étudiant)" type="textarea" :rows="5" placeholder="Indiquez ce que l'étudiant doit corriger." :rules="[validationRules.required]" compact />
           </div>
-          <div v-else></div>
-
-          <!-- Right side: Validate / Reject / Generate PDF / Close -->
-          <div class="flex items-center gap-2 ml-auto">
-            <!-- If validated, show Generate PDF button -->
-            <button v-if="selectedRequest && selectedRequest.hasStage && selectedRequest.conventionStatus === 'Validée'" @click="generatePDF" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl text-xs flex items-center gap-1.5 transition-all cursor-pointer shadow-xs">
-              <i class="pi pi-file-pdf"></i>
-              <span>Générer la convention PDF</span>
-            </button>
-
-            <!-- If in signature or signed, show View PDF button -->
-            <button v-if="selectedRequest && selectedRequest.hasStage && ['En cours de signature', 'Signée'].includes(selectedRequest.conventionStatus)" @click="openConventionPdf(selectedRequest)" class="px-3.5 py-2 bg-slate-100 hover:bg-slate-200 dark:bg-slate-700 dark:hover:bg-slate-600 text-slate-700 dark:text-slate-200 font-bold rounded-xl text-xs flex items-center gap-1.5 transition-all cursor-pointer shadow-xs">
-              <i class="pi pi-file-pdf text-red-500"></i>
-              <span>Télécharger la convention PDF</span>
-            </button>
-
-            <!-- If in signature, show Finalize signature button -->
-            <button v-if="selectedRequest && selectedRequest.hasStage && selectedRequest.conventionStatus === 'En cours de signature'" @click="finalizeSignature(selectedRequest); showReviewDialog = false" class="px-4 py-2 bg-teal-600 hover:bg-teal-700 text-white font-bold rounded-xl text-xs flex items-center gap-1.5 transition-all cursor-pointer shadow-xs">
-              <i class="pi pi-check-square"></i>
-              <span>Finaliser la signature</span>
-            </button>
-
-            <!-- Validate / Reject (Only if status is En attente) -->
-            <div v-if="selectedRequest && selectedRequest.hasStage && selectedRequest.conventionStatus === 'En attente'" class="flex items-center gap-2">
-              <button @click="showReviewDialog = false" class="px-4 py-2 bg-slate-100 hover:bg-slate-200 dark:bg-slate-700 dark:hover:bg-slate-600 text-slate-700 dark:text-slate-300 font-bold rounded-xl text-xs transition-all cursor-pointer">
-                Annuler
+          <div class="border-t border-slate-200 dark:border-slate-700/80 pt-4 flex flex-wrap items-center justify-between gap-3 w-full">
+            <!-- Left side: Reset / Delete (Danger Zone) -->
+            <div v-if="selectedRequest && selectedRequest.hasStage" class="flex gap-2">
+              <button @click="resetStudentSubmission" class="px-3.5 py-2 border border-amber-200 dark:border-amber-900/40 hover:bg-amber-50 dark:hover:bg-amber-950/20 text-amber-700 dark:text-amber-400 font-bold rounded-xl text-[11px] transition-all flex items-center gap-1.5 cursor-pointer">
+                <i class="pi pi-refresh"></i>
+                <span>Réinitialiser la saisie</span>
               </button>
-
-              <!-- Rejection input context -->
-              <div class="flex items-center gap-2 border-l border-slate-200 dark:border-slate-700 pl-3">
-                <ValidatedInput v-model="rejectReason" name="motif-rejet" placeholder="Motif de rejet..." input-class="w-[140px]" :input-attrs="{ 'aria-label': 'Motif de rejet' }" compact />
-                <button @click="rejectRequest" class="px-3.5 py-2 bg-rose-600 hover:bg-rose-700 text-white font-bold rounded-xl text-xs transition-all flex items-center gap-1 cursor-pointer shadow-xs">
-                  <i class="pi pi-times"></i>
-                  <span>Rejeter</span>
-                </button>
+              <ButtonDelete label="Supprimer la demande" tooltip="Supprimer la demande"
+                :message="`Supprimer définitivement la demande de convention de ${selectedRequest.studentName} ? Cela effacera ses données et bloquera son droit de saisie.`"
+                @confirm-delete="deleteStudentSubmission" />
+            </div>
+            <div v-else></div>
+  
+            <!-- Right side: Validate / Reject / Generate PDF / Close -->
+            <div class="flex items-center gap-2 ml-auto">
+              <!-- If validated, show Generate PDF button -->
+              <button v-if="selectedRequest && selectedRequest.hasStage && selectedRequest.conventionStatus === 'Validée'" @click="generatePDF" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl text-xs flex items-center gap-1.5 transition-all cursor-pointer shadow-xs">
+                <i class="pi pi-file-pdf"></i>
+                <span>Générer la convention PDF</span>
+              </button>
+  
+              <!-- If in signature or signed, show View PDF button -->
+              <button v-if="selectedRequest && selectedRequest.hasStage && ['En cours de signature', 'Signée'].includes(selectedRequest.conventionStatus)" @click="openConventionPdf(selectedRequest)" class="px-3.5 py-2 bg-slate-100 hover:bg-slate-200 dark:bg-slate-700 dark:hover:bg-slate-600 text-slate-700 dark:text-slate-200 font-bold rounded-xl text-xs flex items-center gap-1.5 transition-all cursor-pointer shadow-xs">
+                <i class="pi pi-file-pdf text-red-500"></i>
+                <span>Télécharger la convention PDF</span>
+              </button>
+  
+              <!-- If in signature, show Finalize signature button -->
+              <button v-if="selectedRequest && selectedRequest.hasStage && selectedRequest.conventionStatus === 'En cours de signature'" @click="finalizeSignature(selectedRequest); showReviewDialog = false" class="px-4 py-2 bg-teal-600 hover:bg-teal-700 text-white font-bold rounded-xl text-xs flex items-center gap-1.5 transition-all cursor-pointer shadow-xs">
+                <i class="pi pi-check-square"></i>
+                <span>Finaliser la signature</span>
+              </button>
+  
+              <!-- Validate / Reject (Only if status is En attente) -->
+              <div v-if="selectedRequest && selectedRequest.hasStage && selectedRequest.conventionStatus === 'En attente'" class="flex items-center gap-2">
+                <template v-if="rejetChoisi">
+                  <Button label="Annuler le rejet" severity="secondary" size="small" text @click="rejetChoisi = false" />
+                  <Button label="Confirmer le rejet" icon="pi pi-times" severity="danger" size="small" :disabled="!rejectReason.trim()" @click="rejectRequest" />
+                </template>
+                <template v-else>
+                  <Button label="Annuler" severity="secondary" size="small" text @click="showReviewDialog = false" />
+                  <Button label="Rejeter" icon="pi pi-times" severity="danger" size="small" outlined @click="choisirRejet" />
+                  <Button label="Valider la convention" icon="pi pi-check" severity="success" size="small" @click="approveRequest" />
+                </template>
               </div>
-
-              <button @click="approveRequest" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl text-xs flex items-center gap-1.5 transition-all cursor-pointer shadow-xs">
-                <i class="pi pi-check"></i>
-                <span>Valider la convention</span>
+  
+              <!-- Standard Close Button -->
+              <button v-else @click="showReviewDialog = false" class="px-4 py-2 bg-slate-100 hover:bg-slate-200 dark:bg-slate-700 dark:hover:bg-slate-600 text-slate-700 dark:text-slate-300 font-bold rounded-xl text-xs transition-all cursor-pointer">
+                Fermer
               </button>
             </div>
-
-            <!-- Standard Close Button -->
-            <button v-else @click="showReviewDialog = false" class="px-4 py-2 bg-slate-100 hover:bg-slate-200 dark:bg-slate-700 dark:hover:bg-slate-600 text-slate-700 dark:text-slate-300 font-bold rounded-xl text-xs transition-all cursor-pointer">
-              Fermer
-            </button>
           </div>
         </div>
+      </template>
+    </Dialog>
+
+    <Dialog :visible="!!etudiantADispenser" modal header="Dispenser de stage" :style="{ width: '90vw', maxWidth: '480px' }"
+      @update:visible="etudiantADispenser = null">
+      <p class="text-sm mb-3">
+        Le stage de {{ etudiantADispenser?.studentName }} sera considéré comme fait : plus rien ne sera attendu de sa part.
+      </p>
+      <ValidatedInput v-model="motifDispense" name="motif-dispense" label="Motif" placeholder="Ex : semestre à l'étranger"
+        :input-attrs="{ maxlength: 255 }" />
+      <template #footer>
+        <Button label="Annuler" severity="secondary" text @click="etudiantADispenser = null" />
+        <Button label="Dispenser" icon="pi pi-verified" @click="validerDispense" />
       </template>
     </Dialog>
   </div>

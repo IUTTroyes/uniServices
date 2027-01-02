@@ -367,6 +367,13 @@ const deptSelectCode = computed(() => {
           Composants
         </div>
         <div class="card-body p-2 flex flex-col gap-1">
+          <router-link
+            to="/configuration/styleguide/composants"
+            class="w-full text-left px-4 py-2.5 rounded-xl text-sm font-semibold flex items-center gap-2 border border-primary-500/30 text-primary-600 dark:text-primary-400 hover:bg-slate-100 dark:hover:bg-slate-700/50"
+          >
+            <i class="pi pi-box text-sm" />
+            Composants métier
+          </router-link>
           <button
             @click="activeComponent = 'header'"
             :class="['w-full text-left px-4 py-2.5 rounded-xl text-sm font-semibold transition-all duration-200 flex items-center gap-2',

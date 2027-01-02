@@ -6,6 +6,7 @@ use StageBundle\Entity\Stages\StageContact;
 use StageBundle\Entity\Stages\StageEntreprise;
 use StageBundle\Entity\Stages\StageEtudiant;
 use StageBundle\Enum\EtatStageEnum;
+use StageBundle\Tests\DossierComplet;
 
 /** Droits et règles sur /api/stage_etudiants. */
 class StageEtudiantApiTest extends StageApiTestCase
@@ -78,7 +79,7 @@ class StageEtudiantApiTest extends StageApiTestCase
     {
         $dept = $this->departement();
         $alice = $this->etudiant();
-        $dossier = $this->dossier($this->periode($dept), $alice);
+        $dossier = DossierComplet::remplir($this->dossier($this->periode($dept), $alice));
         $this->enregistrer();
         $url = '/api/stage_etudiants/'.$dossier->getId();
 
@@ -90,31 +91,79 @@ class StageEtudiantApiTest extends StageApiTestCase
         self::assertNotNull($this->json($depot)['dateDepotFormulaire']);
     }
 
-    public function testLEtudiantCreeSaDemandeDirectementDeposee(): void
+    public function testUnBrouillonResteIncompletJusquALEnvoi(): void
+    {
+        $dept = $this->departement();
+        $alice = $this->etudiant();
+        $gestionnaire = $this->personnel($dept, ['ROLE_STAGE_MANAGER']);
+        $dossier = $this->dossier($this->periode($dept), $alice);
+        $this->enregistrer();
+        $url = '/api/stage_etudiants/'.$dossier->getId();
+
+        $brouillon = $this->requete('PATCH', $url, $alice, ['sujetStage' => 'Développement web']);
+        self::assertSame(200, $brouillon->getStatusCode(), (string) $brouillon->getContent());
+        self::assertSame(EtatStageEnum::AUTORISE->value, $this->json($brouillon)['etatStage']);
+
+        $vu = $this->json($this->requete('GET', $url, $gestionnaire));
+        self::assertTrue($vu['saisieCommencee']);
+        self::assertContains('entreprise.raisonSociale', array_column($vu['elementsManquants'], 'champ'));
+
+        $depot = $this->requete('PATCH', $url, $alice, ['etatStage' => EtatStageEnum::DEPOSE->value]);
+        self::assertSame(422, $depot->getStatusCode(), (string) $depot->getContent());
+    }
+
+    public function testLaSaisieEstFermeeTantQueLeResponsableNeLaPasOuverte(): void
     {
         $alice = $this->etudiant();
-        $periode = $this->periode($this->departement());
+        $departement = $this->departement();
+        $periode = $this->periode($departement);
         $this->inscrire($alice, $periode);
+        $ferme = $this->dossier($this->periode($departement), $alice, EtatStageEnum::INCOMPLET);
         $this->enregistrer();
-        $demande = fn (EtatStageEnum $etat) => [
-            'stagePeriode' => '/api/stage_periodes/'.$periode->getId(),
-            'etudiant' => '/api/etudiants/'.$alice->getId(),
-            'dateDebutStage' => '2027-04-05', 'dateFinStage' => '2027-05-28', 'dureeHebdomadaire' => 35,
-            'etatStage' => $etat->value,
-        ];
-        $creer = fn (EtatStageEnum $etat) => $this->requete('POST', '/api/stage_etudiants', $alice, $demande($etat), [], 'application/ld+json');
 
-        self::assertSame(403, $creer(EtatStageEnum::VALIDE)->getStatusCode());
+        foreach ([EtatStageEnum::AUTORISE, EtatStageEnum::DEPOSE] as $etat) {
+            $creation = $this->requete('POST', '/api/stage_etudiants', $alice, [
+                'stagePeriode' => '/api/stage_periodes/'.$periode->getId(),
+                'etudiant' => '/api/etudiants/'.$alice->getId(),
+                'etatStage' => $etat->value,
+            ], [], 'application/ld+json');
+            self::assertSame(403, $creation->getStatusCode(), (string) $creation->getContent());
+        }
+        $depot = $this->requete('PATCH', '/api/stage_etudiants/'.$ferme->getId(), $alice, ['etatStage' => EtatStageEnum::DEPOSE->value]);
+        self::assertContains($depot->getStatusCode(), [403, 422], (string) $depot->getContent());
+    }
 
-        $depot = $creer(EtatStageEnum::DEPOSE);
-        self::assertSame(201, $depot->getStatusCode(), (string) $depot->getContent());
-        self::assertNotNull($this->json($depot)['dateDepotFormulaire']);
+    public function testUneDispenseSeDecideParLeResponsableEtFermeLeDossier(): void
+    {
+        $alice = $this->etudiant();
+        $departement = $this->departement();
+        $responsable = $this->personnel($departement, ['ROLE_STAGE_MANAGER']);
+        $dossier = $this->dossier($this->periode($departement), $alice, EtatStageEnum::INCOMPLET);
+        $ouvert = $this->dossier($this->periode($departement), $alice, EtatStageEnum::AUTORISE);
+        $this->enregistrer();
+        $url = '/api/stage_etudiants/'.$dossier->getId();
+        $dispense = ['etatStage' => EtatStageEnum::DISPENSE->value, 'motifDispense' => 'Semestre à l’étranger'];
+
+        self::assertSame(403, $this->requete('PATCH', $url, $alice, $dispense)->getStatusCode());
+
+        $refus = $this->requete('PATCH', '/api/stage_etudiants/'.$ouvert->getId(), $responsable, $dispense);
+        self::assertSame(422, $refus->getStatusCode(), (string) $refus->getContent());
+
+        $reponse = $this->requete('PATCH', $url, $responsable, $dispense);
+        self::assertSame(200, $reponse->getStatusCode(), (string) $reponse->getContent());
+        self::assertSame('Semestre à l’étranger', $this->json($reponse)['motifDispense']);
+
+        self::assertSame(403, $this->requete('PATCH', $url, $alice, ['etatStage' => EtatStageEnum::DEPOSE->value])->getStatusCode());
+
+        $annulation = $this->requete('PATCH', $url, $responsable, ['etatStage' => EtatStageEnum::INCOMPLET->value]);
+        self::assertSame(200, $annulation->getStatusCode(), (string) $annulation->getContent());
+        self::assertNull($this->json($annulation)['motifDispense'] ?? null);
     }
 
     public function testLesReglesLegalesBloquentUnDepotSansGratification(): void
     {
         $alice = $this->etudiant();
-        $dossier = $this->dossier($this->periode($this->departement()), $alice)
+        $dossier = DossierComplet::remplir($this->dossier($this->periode($this->departement()), $alice))
             ->setDateFinStage(new \DateTime('2027-06-25')); // 60 jours ouvrés : gratification obligatoire
         $this->enregistrer();
 
@@ -128,7 +177,7 @@ class StageEtudiantApiTest extends StageApiTestCase
     {
         foreach ([EtatStageEnum::VALIDE, EtatStageEnum::CONVENTION_IMPRIMEE, EtatStageEnum::CONVENTION_ENVOYEE] as $etat) {
             $alice = $this->etudiant();
-            $dossier = $this->dossier($this->periode($this->departement()), $alice, $etat);
+            $dossier = DossierComplet::remplir($this->dossier($this->periode($this->departement()), $alice, $etat));
             $this->enregistrer();
 
             $reponse = $this->requete('PATCH', '/api/stage_etudiants/'.$dossier->getId(), $alice, ['sujetStage' => 'Nouveau sujet']);

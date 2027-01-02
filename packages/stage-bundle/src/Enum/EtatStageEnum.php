@@ -22,6 +22,8 @@ enum EtatStageEnum: string
     case CONVENTION_IMPRIMEE = 'ETAT_STAGE_CONVENTION_IMPRIMEE';
     case CONVENTION_ENVOYEE = 'ETAT_STAGE_CONVENTION_ENVOYEE';
     case CONVENTION_RECUE = 'ETAT_STAGE_CONVENTION_RECUE';
+    /** Étudiant dispensé (stage à l'étranger…) : considéré comme fait, plus rien n'est attendu. */
+    case DISPENSE = 'ETAT_STAGE_DISPENSE';
 
     public function getLibelle(): string
     {
@@ -34,6 +36,7 @@ enum EtatStageEnum: string
             self::CONVENTION_IMPRIMEE => 'Convention éditée',
             self::CONVENTION_ENVOYEE => 'En cours de signature',
             self::CONVENTION_RECUE => 'Signée',
+            self::DISPENSE => 'Dispensé',
         };
     }
 
@@ -43,7 +46,8 @@ enum EtatStageEnum: string
         $reinitialisation = [self::AUTORISE, self::INCOMPLET];
 
         return match ($this) {
-            self::INCOMPLET => [self::AUTORISE],
+            // On ne dispense qu'un dossier fermé : saisie bloquée, ou demande supprimée.
+            self::INCOMPLET => [self::AUTORISE, self::DISPENSE],
             self::AUTORISE => [self::DEPOSE, self::INCOMPLET],
             self::DEPOSE => [self::VALIDE, self::REFUS, ...$reinitialisation],
             self::REFUS => [self::DEPOSE, ...$reinitialisation],
@@ -51,6 +55,7 @@ enum EtatStageEnum: string
             self::CONVENTION_IMPRIMEE => [self::CONVENTION_ENVOYEE, self::VALIDE, self::DEPOSE, ...$reinitialisation],
             self::CONVENTION_ENVOYEE => [self::CONVENTION_RECUE, self::CONVENTION_IMPRIMEE, self::VALIDE, self::DEPOSE, ...$reinitialisation],
             self::CONVENTION_RECUE => [self::CONVENTION_ENVOYEE],
+            self::DISPENSE => $reinitialisation,
         };
     }
 

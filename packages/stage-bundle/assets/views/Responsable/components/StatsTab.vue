@@ -1,6 +1,7 @@
 <script setup>
 import { computed } from 'vue';
-import { Card } from '@components';
+import { Card, EmptyState } from '@components';
+import { statsGratification } from '@/utils/stage';
 import { useTauxGratification } from '../../../composables/useTauxGratification';
 import { ChartPieIcon, CurrencyEuroIcon } from '@heroicons/vue/24/outline';
 
@@ -9,6 +10,10 @@ const props = defineProps({
     type: Object,
     required: true
   },
+  students: {
+    type: Array,
+    default: () => []
+  },
   activePeriodName: {
     type: String,
     required: true
@@ -16,7 +21,22 @@ const props = defineProps({
 });
 
 const { taux } = useTauxGratification();
-const tauxAffiche = computed(() => taux.value.toFixed(2));
+const gratification = computed(() => statsGratification(props.students));
+const barres = computed(() => {
+  if (!gratification.value) return [];
+  const { maximum, moyenne } = gratification.value;
+  const echelle = Math.max(maximum, taux.value);
+  const barre = (libelle, montant, texte, fond) => ({
+    libelle, texte, fond,
+    montant: `${montant.toFixed(2)} €/h`,
+    largeur: `${echelle > 0 ? (montant / echelle) * 100 : 0}%`
+  });
+  return [
+    barre('Gratification maximale enregistrée', maximum, 'text-violet-600', 'bg-violet-600'),
+    barre('Gratification moyenne', moyenne, 'text-violet-500', 'bg-violet-500'),
+    barre('Minimum légal obligatoire', taux.value, 'text-slate-400', 'bg-slate-400')
+  ];
+});
 </script>
 
 <template>
@@ -26,7 +46,7 @@ const tauxAffiche = computed(() => taux.value.toFixed(2));
       <!-- Placement rates Card -->
       <Card
         title="Taux d'insertion des étudiants"
-        :subtitle="'Proportion d\'étudiants ayant validé leur convention à ce jour. Période : ' + activePeriodName"
+        :subtitle="'Étudiants ayant déposé une demande (quel qu\'en soit le statut) ou dispensés. Période : ' + activePeriodName"
         :icon="ChartPieIcon"
         iconClass="text-violet-600 dark:text-violet-400"
         iconBgClass="bg-violet-50 dark:bg-violet-950/20 border-violet-100 dark:border-violet-900/30"
@@ -52,7 +72,7 @@ const tauxAffiche = computed(() => taux.value.toFixed(2));
             <div class="flex items-center justify-between">
               <span class="flex items-center gap-2">
                 <span class="w-2.5 h-2.5 rounded bg-violet-600"></span>
-                <span class="text-slate-500">Conventions signées / Placées</span>
+                <span class="text-slate-500">Placés ou dispensés</span>
               </span>
               <span class="font-bold text-slate-800 dark:text-slate-100">{{ kpis.placed }} étudiants</span>
             </div>
@@ -70,45 +90,32 @@ const tauxAffiche = computed(() => taux.value.toFixed(2));
       <!-- Average compensation salary stats -->
       <Card
         title="Statistiques financières de la période"
-        subtitle="Moyennes de gratification horaire négociées par les étudiants."
+        subtitle="Gratifications horaires indiquées dans les demandes de la période."
         :icon="CurrencyEuroIcon"
         iconClass="text-amber-600 dark:text-amber-400"
         iconBgClass="bg-amber-50 dark:bg-amber-950/20 border-amber-100 dark:border-amber-900/30"
         bodyClass="flex flex-col justify-between h-full"
       >
-        <div class="space-y-4 py-2">
-          <div>
-            <div class="flex justify-between text-xs mb-1 font-bold">
-              <span class="text-slate-600 dark:text-slate-300">Gratification maximale enregistrée</span>
-              <span class="text-violet-600">6.80 €/h</span>
-            </div>
-            <div class="w-full bg-slate-100 dark:bg-slate-700 h-2 rounded-full overflow-hidden">
-              <div class="bg-violet-600 h-full rounded-full" style="width: 100%"></div>
-            </div>
-          </div>
-          <div>
-            <div class="flex justify-between text-xs mb-1 font-bold">
-              <span class="text-slate-600 dark:text-slate-300">Gratification moyenne</span>
-              <span class="text-violet-500">4.95 €/h</span>
-            </div>
-            <div class="w-full bg-slate-100 dark:bg-slate-700 h-2 rounded-full overflow-hidden">
-              <div class="bg-violet-500 h-full rounded-full" style="width: 72.8%"></div>
-            </div>
-          </div>
-          <div>
-            <div class="flex justify-between text-xs mb-1 font-bold">
-              <span class="text-slate-600 dark:text-slate-300">Minimum légal obligatoire</span>
-              <span class="text-slate-400">{{ tauxAffiche }} €/h</span>
-            </div>
-            <div class="w-full bg-slate-100 dark:bg-slate-700 h-2 rounded-full overflow-hidden">
-              <div class="bg-slate-400 h-full rounded-full" style="width: 63.9%"></div>
-            </div>
-          </div>
-        </div>
+        <EmptyState v-if="!gratification" compact title="Aucune gratification saisie"
+          description="Les montants apparaîtront avec les demandes de convention." />
 
-        <div class="text-[10px] text-slate-400 dark:text-slate-500 pt-4 border-t border-slate-100 dark:border-slate-700/50 mt-6">
-          * Indicateurs de gratification calculés sur la base des contrats saisis.
-        </div>
+        <template v-else>
+          <div class="space-y-4 py-2">
+            <div v-for="b in barres" :key="b.libelle">
+              <div class="flex justify-between text-xs mb-1 font-bold">
+                <span class="text-slate-600 dark:text-slate-300">{{ b.libelle }}</span>
+                <span :class="b.texte">{{ b.montant }}</span>
+              </div>
+              <div class="w-full bg-slate-100 dark:bg-slate-700 h-2 rounded-full overflow-hidden">
+                <div :class="['h-full rounded-full', b.fond]" :style="{ width: b.largeur }"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="text-[10px] text-slate-400 dark:text-slate-500 pt-4 border-t border-slate-100 dark:border-slate-700/50 mt-6">
+            * Calculées sur {{ gratification.nombre }} demande(s), refus exclus.
+          </div>
+        </template>
       </Card>
 
     </div>
