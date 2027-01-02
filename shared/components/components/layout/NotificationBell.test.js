@@ -43,14 +43,14 @@ describe('NotificationBell', () => {
   it('affiche la pastille de non-lues', async () => {
     const m = await monter();
     expect(m.avertissements).toEqual([]);
-    expect(document.body.textContent).toContain('2');
-    expect(document.body.querySelector('[aria-label="2 notification(s) non lue(s)"]')).not.toBeNull();
+    expect(document.body.querySelector('[data-test="pastille-notifications"]').textContent.trim()).toBe('2');
+    expect(document.body.querySelector('button[aria-label="Notifications : 2 non lue(s)"]')).not.toBeNull();
     m.app.unmount();
   });
 
   it('ouvre le panneau, ouvre une notification interne et la marque lue', async () => {
     const m = await monter();
-    document.body.querySelector('button[aria-label="Notifications"]').click();
+    document.body.querySelector('button[aria-label^="Notifications"]').click();
     await attendre();
     expect(document.body.textContent).toContain('Alice a commenté votre trace');
     expect(document.body.textContent).toContain('(×3)');
@@ -64,7 +64,7 @@ describe('NotificationBell', () => {
 
   it('n\'ouvre jamais une adresse externe', async () => {
     const m = await monter();
-    document.body.querySelector('button[aria-label="Notifications"]').click();
+    document.body.querySelector('button[aria-label^="Notifications"]').click();
     await attendre();
     [...document.body.querySelectorAll('li button')].find((b) => b.textContent.includes('Convention')).click();
     await attendre();
@@ -74,7 +74,7 @@ describe('NotificationBell', () => {
 
   it('propose de tout marquer comme lu et mène aux préférences', async () => {
     const m = await monter();
-    document.body.querySelector('button[aria-label="Notifications"]').click();
+    document.body.querySelector('button[aria-label^="Notifications"]').click();
     await attendre();
     [...document.body.querySelectorAll('button')].find((b) => b.textContent.includes('Tout marquer')).click();
     await attendre();
