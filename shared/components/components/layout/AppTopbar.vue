@@ -12,6 +12,7 @@ import noImage from "@images/photos_etudiants/noimage.png";
 import { PermissionGuard } from "@components";
 import ApplicationBadge from '../Application/ApplicationBadge.vue';
 import NotificationBell from './NotificationBell.vue';
+import { useNotificationStore } from '@stores/notificationStore';
 import RechercheGlobale from '../Recherche/RechercheGlobale.vue';
 import DepartementSelect from './DepartementSelect.vue';
 import EtablissementSelect from './EtablissementSelect.vue';
@@ -79,6 +80,8 @@ const selectedRoles = computed({
 
 const unreadMessagesCount = ref(0);
 const messagerieInstallee = estInstalle('message');
+const notificationStore = useNotificationStore();
+const enAttente = computed(() => notificationStore.nonLues > 0 || unreadMessagesCount.value > 0);
 
 const fetchUnreadMessages = async () => {
   if (!userStore.user || !messagerieInstallee) return;
@@ -232,9 +235,13 @@ const showRolesMenu = computed(() => userStore.isPersonnel && userStore.rolesAct
         <i class="pi pi-search" aria-hidden="true"></i>
       </button>
 
-      <button ref="boutonMenu" class="layout-topbar-menu-button layout-topbar-action" type="button" aria-label="Autres actions"
+      <button ref="boutonMenu" class="layout-topbar-menu-button layout-topbar-action relative" type="button"
+        :aria-label="enAttente ? 'Autres actions (éléments non lus)' : 'Autres actions'"
         aria-controls="topbar_menu" :aria-expanded="menuOuvert" @click="menuOuvert = !menuOuvert">
         <i class="pi pi-ellipsis-v" aria-hidden="true"></i>
+        <!-- Petit écran : la cloche et la messagerie sont repliées dans ce menu. -->
+        <b v-if="enAttente" data-test="pastille-menu" aria-hidden="true"
+          class="absolute top-1 right-1 h-2.5 w-2.5 rounded-full bg-red-500 pointer-events-none"></b>
       </button>
 
       <!-- Sur petit écran, le menu reste fermé tant qu'il n'est pas demandé. -->
@@ -290,15 +297,17 @@ const showRolesMenu = computed(() => userStore.isPersonnel && userStore.rolesAct
             type="button"
             class="layout-topbar-action relative"
             @click="goToMessages"
-            aria-label="Messagerie interne"
+            :aria-label="unreadMessagesCount > 0 ? `Messagerie interne : ${unreadMessagesCount} non lu(s)` : 'Messagerie interne'"
           >
             <i class="pi pi-inbox"></i>
-            <span
+            <!-- <b> et non <span> : la barre du haut masque les <span> de ses boutons. -->
+            <b
               v-if="unreadMessagesCount > 0"
+              aria-hidden="true"
               class="absolute -top-1 -right-1 bg-red-500 text-white text-[10px] font-bold rounded-full h-4 min-w-4 px-1 flex items-center justify-center pointer-events-none"
             >
               {{ unreadMessagesCount > 99 ? '99+' : unreadMessagesCount }}
-            </span>
+            </b>
             <span>Messages</span>
           </button>
           <EtablissementSelect v-if="userStore.userType === 'personnels'" />

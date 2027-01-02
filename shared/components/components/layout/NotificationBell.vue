@@ -1,5 +1,5 @@
 <script setup>
-import { onBeforeUnmount, onMounted, ref } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import Popover from 'primevue/popover';
 import Button from 'primevue/button';
@@ -17,6 +17,9 @@ const router = useRouter();
 const store = useNotificationStore();
 const panneau = ref(null);
 let minuteur = null;
+
+// Le libellé du bouton remplace son contenu pour les lecteurs d'écran : il doit porter le nombre.
+const libelle = computed(() => (store.nonLues > 0 ? `Notifications : ${store.nonLues} non lue(s)` : 'Notifications'));
 
 const rafraichir = () => { if (document.visibilityState === 'visible') store.compter(); };
 
@@ -49,15 +52,17 @@ const preferences = () => {
 </script>
 
 <template>
-  <button type="button" class="layout-topbar-action relative" aria-label="Notifications" aria-haspopup="true" @click="basculer">
+  <button type="button" class="layout-topbar-action relative" :aria-label="libelle" aria-haspopup="true" @click="basculer">
     <i class="pi pi-bell"></i>
-    <span
+    <!-- <b> et non <span> : la barre du haut masque les <span> de ses boutons. -->
+    <b
       v-if="store.nonLues > 0"
+      data-test="pastille-notifications"
       class="absolute -top-1 -right-1 bg-red-500 text-white text-[10px] font-bold rounded-full h-4 min-w-4 px-1 flex items-center justify-center pointer-events-none"
-      :aria-label="`${store.nonLues} notification(s) non lue(s)`"
+      aria-hidden="true"
     >
       {{ store.nonLues > 99 ? '99+' : store.nonLues }}
-    </span>
+    </b>
     <span>Notifications</span>
   </button>
 
