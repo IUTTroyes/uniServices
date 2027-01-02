@@ -285,7 +285,7 @@ const fetchDashboardData = async () => {
 
         let scOrdre = null;
         const sem = scol.scolariteSemestre?.[0]?.semestre;
-        const leg = scol.scolariteSemestre?.[0]?.legacyContext;
+        const leg = scol.scolariteSemestre?.[0]?.contexteRepris ?? scol.scolariteSemestre?.[0]?.legacyContext;
 
         if (sem?.ordreAnnee) {
           scOrdre = sem.ordreAnnee;

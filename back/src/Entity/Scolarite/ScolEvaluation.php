@@ -2,6 +2,7 @@
 
 namespace App\Entity\Scolarite;
 
+use ApiPlatform\Metadata\ApiProperty;
 use ApiPlatform\Metadata\ApiResource;
 use ApiPlatform\Metadata\Get;
 use ApiPlatform\Metadata\GetCollection;
@@ -126,6 +127,8 @@ class ScolEvaluation
     /**
      * @var Collection<int, EtudiantNote>
      */
+    // Relation et agrégat sérialisés avec l'évaluation : les filtres de collection des notes ne s'y appliquent pas.
+    #[ApiProperty(security: "object === null or is_granted('CAN_VIEW_EVAL_NOTES', object)")]
     #[ORM\OneToMany(targetEntity: EtudiantNote::class, mappedBy: 'evaluation')]
     #[Groups(['evaluation:detail', 'evaluation:write'])]
     private Collection $notes;
@@ -138,6 +141,7 @@ class ScolEvaluation
     #[Groups(['evaluation:detail', 'evaluation:write', 'evaluation:init'])]
     private ?EtatEvaluationEnum $etat = EtatEvaluationEnum::ETAT_NON_INITIALISEE;
 
+    #[ApiProperty(security: "object === null or is_granted('CAN_VIEW_EVAL_NOTES', object)")]
     #[ORM\Column(type: Types::JSON, nullable: true)]
     #[Groups(['evaluation:detail'])]
     private ?array $stats = ['moyenne' => 0, 'mediane' => 0, 'min' => 0, 'max' => 0];

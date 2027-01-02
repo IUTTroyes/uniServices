@@ -38,15 +38,15 @@ class ListingEtudiantExportService
      */
     public function getGroupesForExport(int $semestreId, ?int $groupeId = null, ?string $type = null): array
     {
-        if ($groupeId !== null) {
-            $groupe = $this->groupeRepository->find($groupeId);
-            return $groupe ? [$groupe] : [];
-        }
-
         $qb = $this->groupeRepository->createQueryBuilder('g')
             ->join('g.semestres', 's')
             ->where('s.id = :semestreId')
             ->setParameter('semestreId', $semestreId);
+
+        // Le droit est contrôlé sur le semestre : un groupe demandé par identifiant doit lui appartenir.
+        if ($groupeId !== null) {
+            return $qb->andWhere('g.id = :groupeId')->setParameter('groupeId', $groupeId)->getQuery()->getResult();
+        }
 
         if ($type !== null && $type !== '' && $type !== 'ALL') {
             $enumType = TypeGroupeEnum::tryFrom($type);
