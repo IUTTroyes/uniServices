@@ -47,6 +47,11 @@ class StructurePn
     #[Groups(['pn:detail', 'maquette:detail'])]
     private int $anneePublication;
 
+    /** Identifiant du parcours dans ORéOF pour cette année (ORéOF duplique les parcours chaque année). */
+    #[ORM\Column(nullable: true)]
+    #[Groups(['pn:detail', 'maquette:detail'])]
+    private ?int $cleOreof = null;
+
     #[ORM\ManyToOne(inversedBy: 'pns')]
     #[Groups(['pn:detail', 'stage_periode:read', 'semestre:detail', 'annee:detail', 'maquette:detail', 'pn:light'])]
     private ?StructureDiplome $diplome = null;
@@ -85,6 +90,18 @@ class StructurePn
     public function setLibelle(string $libelle): static
     {
         $this->libelle = $libelle;
+
+        return $this;
+    }
+
+    public function getCleOreof(): ?int
+    {
+        return $this->cleOreof;
+    }
+
+    public function setCleOreof(?int $cleOreof): static
+    {
+        $this->cleOreof = $cleOreof;
 
         return $this;
     }
