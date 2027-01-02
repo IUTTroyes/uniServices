@@ -1,5 +1,28 @@
 # Changelog
 
+## [0.19.0](https://github.com/IUTTroyes/uniServices/compare/v0.18.0...v0.19.0) (2027-01-02)
+
+
+### ✨ Fonctionnalités
+
+* **document:** catégories, ciblage, modification et favoris personnels ([#349](https://github.com/IUTTroyes/uniServices/issues/349)) ([cebc7fc](https://github.com/IUTTroyes/uniServices/commit/cebc7fca8b6c85b33c363f6590df90134da725c0))
+* paginer la messagerie, afficher le HTML et différer les copies e-mail ([#354](https://github.com/IUTTroyes/uniServices/issues/354)) ([1523b95](https://github.com/IUTTroyes/uniServices/commit/1523b95ed9d339e8ef6c276032db92bc06bc69e8))
+* **questionnaire:** confirmation des matières et enquêtes aux tuteurs d'entreprise ([#350](https://github.com/IUTTroyes/uniServices/issues/350)) ([9ff56ba](https://github.com/IUTTroyes/uniServices/commit/9ff56bad295eadb3169bdc84aca7a58748fb3f64)), closes [#205](https://github.com/IUTTroyes/uniServices/issues/205)
+* **stage:** régler le taux de gratification et suivre la charge des tuteurs ([#356](https://github.com/IUTTroyes/uniServices/issues/356)) ([65b0890](https://github.com/IUTTroyes/uniServices/commit/65b089028b7bae9e123b35496df0325e7e9ddfc9))
+* suivi des demandes d'achat, budgets et corrections du circuit Finance ([#353](https://github.com/IUTTroyes/uniServices/issues/353)) ([beb4b43](https://github.com/IUTTroyes/uniServices/commit/beb4b43cda592bd2b2ae517edc0f50525a219cba))
+
+
+### 🐛 Corrections
+
+* **document:** compléter la reprise V3, retirer les réglages sans effet et cadrer les widgets ([#352](https://github.com/IUTTroyes/uniServices/issues/352)) ([7c4f8b0](https://github.com/IUTTroyes/uniServices/commit/7c4f8b073491fcbc43e08d0f763a8f942a1eab09))
+* **document:** limiter la liste et les compteurs au département sélectionné ([#351](https://github.com/IUTTroyes/uniServices/issues/351)) ([e117de5](https://github.com/IUTTroyes/uniServices/commit/e117de5993edcd705dcd847c0eb2436e39562ec9))
+* **front:** aligner les deux colonnes du pied de page ([#348](https://github.com/IUTTroyes/uniServices/issues/348)) ([e648525](https://github.com/IUTTroyes/uniServices/commit/e648525d6c3d4ab65d7a0781083c8602c5d6e95e))
+* **front:** empêcher le contenu de recouvrir le pied de page ([#346](https://github.com/IUTTroyes/uniServices/issues/346)) ([9be9feb](https://github.com/IUTTroyes/uniServices/commit/9be9feb76e73dc498caf5d5c6eb107a7d74a0d5c))
+* **intranet:** ne plus ouvrir les PN depuis « événements et actualités » ([#344](https://github.com/IUTTroyes/uniServices/issues/344)) ([061357c](https://github.com/IUTTroyes/uniServices/commit/061357c91a9afe4a300db2ac4aeed54374fd81dd))
+* **questionnaire:** ne plus recopier les réponses d'une section répétée dans la suivante ([9ff56ba](https://github.com/IUTTroyes/uniServices/commit/9ff56bad295eadb3169bdc84aca7a58748fb3f64))
+* **questionnaire:** ouvrir la confirmation aux chefs et assistants et corriger les parcours répondant ([#355](https://github.com/IUTTroyes/uniServices/issues/355)) ([d91c873](https://github.com/IUTTroyes/uniServices/commit/d91c873e55a31fe5308cd462c8ffd477ab7eaad9))
+* **shell:** rendre visibles les pastilles de notifications et de messages ([#357](https://github.com/IUTTroyes/uniServices/issues/357)) ([202d4b9](https://github.com/IUTTroyes/uniServices/commit/202d4b9fd126c9989b98ec9d16c0883a1d1499dd))
+
 ## [0.18.0](https://github.com/IUTTroyes/uniServices/compare/v0.17.0...v0.18.0) (2027-01-01)
 
 
