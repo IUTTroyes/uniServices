@@ -54,9 +54,11 @@
         "jsdom": "^29.1.1",
         "luxon": "^3.7.2",
         "marked": "^18.4.5",
+        "papaparse": "^5.7.2",
         "postcss": "^8.5.35",
         "prettier": "^3.10.3",
         "primeicons": "^7.0.0",
+        "read-excel-file": "^9.3.35",
         "rimraf": "^6.1.7",
         "tailwindcss": "^4.3.5",
         "tailwindcss-primeui": "^0.6.1",
@@ -66,7 +68,6 @@
         "vue-cal": "5.0.1-rc.46",
         "vue-chartjs": "^5.3.7",
         "vue-draggable-next": "^2.3.0",
-        "xlsx": "^0.18.5",
         "yup": "^1.7.1"
     },
     "packageManager": "pnpm@12.31.0+sha512.90cdfee8c65ef9820815252693b0ca14d16bb15283fb5729d82b37dc33c46f69a0dc2539c0cca8a7f737a5a1e20a351d630611ce0809504f824daa7e36f4b9d0"
