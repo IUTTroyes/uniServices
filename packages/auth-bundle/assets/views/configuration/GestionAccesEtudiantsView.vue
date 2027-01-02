@@ -207,13 +207,13 @@ const onApplicationsSaved = async () => {
   await loadEtudiants();
 };
 
-const copyEmail = (email) => {
-  if (!email) return;
-  navigator.clipboard.writeText(email);
+const copier = (valeur, summary) => {
+  if (!valeur) return;
+  navigator.clipboard.writeText(valeur);
   toast.add({
     severity: 'info',
-    summary: 'Email copié',
-    detail: email,
+    summary,
+    detail: valeur,
     life: 2500,
   });
 };
@@ -361,19 +361,35 @@ const copyEmail = (email) => {
           </template>
         </Column>
 
-        <!-- Email -->
-        <Column header="Email universitaire" style="min-width: 15rem">
+        <!-- Email et login -->
+        <Column header="Email universitaire / Login" style="min-width: 15rem">
           <template #body="{ data }">
-            <div
-              v-if="data.etudiant?.mailUniv"
-              class="inline-flex items-center gap-1.5 text-xs text-surface-700 dark:text-surface-300 hover:text-primary cursor-pointer transition-colors"
-              title="Cliquer pour copier l'email"
-              @click="copyEmail(data.etudiant.mailUniv)"
-            >
-              <span>{{ data.etudiant.mailUniv }}</span>
-              <i class="pi pi-copy text-[11px] text-muted-color" />
+            <div class="flex flex-col items-start gap-1">
+              <button
+                v-if="data.etudiant?.mailUniv"
+                type="button"
+                class="inline-flex items-center gap-1.5 text-left text-xs text-surface-700 dark:text-surface-300 hover:text-primary cursor-pointer transition-colors"
+                title="Copier l'email"
+                :aria-label="`Copier l'email ${data.etudiant.mailUniv}`"
+                @click="copier(data.etudiant.mailUniv, 'Email copié')"
+              >
+                <span>{{ data.etudiant.mailUniv }}</span>
+                <i class="pi pi-copy text-[11px] text-muted-color" aria-hidden="true" />
+              </button>
+              <span v-else class="text-xs text-muted-color">-</span>
+              <button
+                v-if="data.etudiant?.username"
+                type="button"
+                class="inline-flex items-center gap-1.5 text-left text-xs text-surface-700 dark:text-surface-300 hover:text-primary cursor-pointer transition-colors"
+                :class="'font-mono'"
+                title="Copier le login"
+                :aria-label="`Copier le login ${data.etudiant.username}`"
+                @click="copier(data.etudiant.username, 'Login copié')"
+              >
+                <span>{{ data.etudiant.username }}</span>
+                <i class="pi pi-copy text-[11px] text-muted-color" aria-hidden="true" />
+              </button>
             </div>
-            <span v-else class="text-xs text-muted-color">-</span>
           </template>
         </Column>
 

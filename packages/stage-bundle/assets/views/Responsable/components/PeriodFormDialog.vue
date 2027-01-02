@@ -3,7 +3,8 @@ import { ref, watch, computed } from 'vue';
 import { useToast } from 'primevue/usetoast';
 import Dialog from 'primevue/dialog';
 import Button from 'primevue/button';
-import { ValidatedInput, validationRules } from '@components';
+import { DateRangeInput, PersonnelSelect, ValidatedInput, dateRangeError, dateToIso, isoToDate, validationRules } from '@components';
+import { useDureeStage } from '../../../composables/useDureeStage';
 import {
   BriefcaseIcon,
   CalendarIcon,
@@ -31,14 +32,20 @@ const props = defineProps({
     type: Array,
     default: () => []
   },
+  // IRI proposée comme responsable principal à la création : la personne qui saisit.
+  responsableParDefaut: {
+    type: String,
+    default: ''
+  },
   dbSemestres: {
     type: Array,
     default: () => []
   },
-  teachers: {
-    type: Array,
-    default: () => []
-  }
+  // Département dont on propose les personnels.
+  departementId: {
+    type: Number,
+    default: null
+  },
 });
 
 const emit = defineEmits(['update:visible', 'save']);
@@ -61,7 +68,8 @@ watch(
           type: props.period.type,
           level: props.period.level,
           semestreProgrammeIri: props.period.semestreProgrammeIri || '',
-          dates: props.period.dates,
+          dateDebut: props.period.dateDebut,
+          dateFin: props.period.dateFin,
           minWeeks: props.period.minWeeks,
           anneeUniversitaireIri: props.period.anneeUniversitaireIri,
           responsablePrincipalIri: props.period.responsablePrincipalIri,
@@ -86,10 +94,11 @@ watch(
           type: 'Stage',
           level: 'BUT 3',
           semestreProgrammeIri: '',
-          dates: '',
+          dateDebut: '',
+          dateFin: '',
           minWeeks: 16,
           anneeUniversitaireIri: activeYearIri,
-          responsablePrincipalIri: '',
+          responsablePrincipalIri: props.responsableParDefaut,
           coResponsablesIris: [],
           datesFlexibles: false,
           commentaireLibre: '',
@@ -109,7 +118,6 @@ watch(
 );
 
 // Map lists for ValidatedInput type="select" options
-const coResponsableOptions = computed(() => (props.teachers || []).map(t => ({ label: (t.fullName || t).split(' ').slice(1).join(' '), value: t.iri || t })));
 const anneeOptions = computed(() => {
   return props.dbAnneeUnivs.map(a => ({
     label: a.libelle,
@@ -121,13 +129,6 @@ const semestreOptions = computed(() => {
   return props.dbSemestres.map(s => ({
     label: s.libelle,
     value: s['@id']
-  }));
-});
-
-const teacherOptions = computed(() => {
-  return props.teachers.map(t => ({
-    label: t.fullName || t,
-    value: t.iri || t
   }));
 });
 
@@ -165,13 +166,58 @@ const handleValidation = (fieldName, result) => {
   formErrors.value[fieldName] = result.isValid ? null : result.errorMessage;
 };
 
-const handleSave = () => {
+const interruptionsSaisies = computed(() => (localForm.value.interruptions || [])
+  .map(i => ({ start: i.dateDebut, end: i.dateFin })));
+// Calcul du serveur, le même que pour les dossiers étudiants.
+const { bilan } = useDureeStage(() => ({
+  debut: localForm.value.dateDebut,
+  fin: localForm.value.dateFin,
+  semaines: Number(localForm.value.minWeeks) || 0,
+  interruptions: interruptionsSaisies.value.filter(i => i.start && i.end).map(i => `${i.start}_${i.end}`)
+}));
+const manqueDeDuree = computed(() => bilan.value?.alerteMinimum ?? null);
+const depassement = computed(() => (localForm.value.datesFlexibles ? null : bilan.value?.alerteMaximum ?? null));
+
+// Première incohérence de dates du formulaire, onglets non affichés compris.
+const erreurDesDates = (brouillon) => {
+  const { dateDebut, dateFin, interruptions = [], soutenances = [] } = localForm.value;
+  const periode = dateRangeError({ start: dateDebut, end: dateFin, required: !brouillon });
+  if (periode) return `Période : ${periode}`;
+  for (const [index, item] of interruptions.entries()) {
+    const erreur = dateRangeError({ start: item.dateDebut, end: item.dateFin, required: true, allowSameDay: true, min: dateDebut, max: dateFin });
+    if (erreur) return `Interruption ${index + 1} : ${erreur}`;
+  }
+  for (const [index, item] of soutenances.entries()) {
+    const erreur = dateRangeError({ start: item.dateDebut, end: item.dateFin, required: true, allowSameDay: true });
+    if (erreur) return `Soutenance ${index + 1} : ${erreur}`;
+    if (!item.dateRenduRapport) return `Soutenance ${index + 1} : la date de rendu du rapport est obligatoire.`;
+  }
+  // Un brouillon peut encore être incomplet : la durée n'est exigée qu'à la publication.
+  if (!brouillon && manqueDeDuree.value) return manqueDeDuree.value;
+  if (!brouillon && depassement.value) return depassement.value;
+  return null;
+};
+
+// Un brouillon ne demande que le nom et le semestre ; une période publiée ne redevient pas brouillon.
+const peutEtreBrouillon = computed(() => !props.period || props.period.brouillon);
+
+const handleSave = (brouillon = false) => {
   // Simple validation to match existing logic
-  if (!localForm.value.name?.trim() || !localForm.value.dates?.trim()) {
+  const { name, dateDebut, dateFin, semestreProgrammeIri } = localForm.value;
+  if (brouillon && (!name?.trim() || !semestreProgrammeIri)) {
+    toast.add({ severity: 'warn', summary: 'Champs manquants', detail: 'Un brouillon demande au moins un nom et un semestre.', life: 3000 });
+    return;
+  }
+  if (!brouillon && (!name?.trim() || !dateDebut || !dateFin)) {
     toast.add({ severity: 'warn', summary: 'Champs manquants', detail: 'Veuillez remplir le nom et les dates.', life: 3000 });
     return;
   }
-  emit('save', localForm.value);
+  const erreur = erreurDesDates(brouillon);
+  if (erreur) {
+    toast.add({ severity: 'warn', summary: 'Dates à corriger', detail: erreur, life: 5000 });
+    return;
+  }
+  emit('save', { ...localForm.value, brouillon });
 };
 
 const closeDialog = () => {
@@ -290,15 +336,17 @@ const closeDialog = () => {
           </div>
 
           <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <ValidatedInput
-              v-model="localForm.dates"
-              name="dates"
-              label="Dates de la période"
-              type="text"
-              placeholder="Ex: 02/03/2026 au 26/06/2026"
-              :rules="validationRules.required"
-              @validation="res => handleValidation('dates', res)"
-            />
+            <div class="flex flex-col gap-1">
+              <DateRangeInput
+                v-model:start="localForm.dateDebut"
+                v-model:end="localForm.dateFin"
+                name="periode"
+                start-label="Début de la période"
+                end-label="Fin de la période"
+                required
+              />
+              <p v-if="manqueDeDuree || depassement" class="text-xs text-amber-600" role="status">{{ manqueDeDuree || depassement }}</p>
+            </div>
 
             <div class="pt-6">
               <ValidatedInput
@@ -312,27 +360,26 @@ const closeDialog = () => {
           </div>
 
           <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <ValidatedInput
-              v-model="localForm.responsablePrincipalIri"
-              name="responsablePrincipalIri"
-              label="Responsable Principal"
-              type="select"
-              placeholder="-- Sélectionner le créateur --"
-              :options="teacherOptions"
-            />
+            <div class="flex flex-col gap-1">
+              <label class="q-label" for="periode-responsable">Responsable principal</label>
+              <PersonnelSelect
+                v-model="localForm.responsablePrincipalIri"
+                input-id="periode-responsable"
+                :departement="departementId"
+                inclure-moi
+                show-clear
+              />
+            </div>
 
-            <div>
-              <p class="q-label">Co-responsables</p>
-              <div class="p-2.5 border border-slate-200 dark:border-slate-700/80 rounded-xl bg-slate-50/70 dark:bg-slate-900/40 max-h-[120px] overflow-y-auto w-full">
-                <ValidatedInput
-                  v-model="localForm.coResponsablesIris"
-                  name="co-responsables"
-                  type="checkbox-group"
-                  :options="coResponsableOptions"
-                  :input-attrs="{ 'aria-label': 'Co-responsables' }"
-                  compact
-                />
-              </div>
+            <div class="flex flex-col gap-1">
+              <label class="q-label" for="periode-co-responsables">Co-responsables</label>
+              <PersonnelSelect
+                v-model="localForm.coResponsablesIris"
+                input-id="periode-co-responsables"
+                :departement="departementId"
+                inclure-moi
+                multiple
+              />
             </div>
           </div>
         </div>
@@ -357,18 +404,29 @@ const closeDialog = () => {
               />
             </div>
 
+            <p v-if="manqueDeDuree" role="alert" class="text-xs text-amber-600 dark:text-amber-400">
+              {{ manqueDeDuree }}
+            </p>
+
             <div class="space-y-3" v-if="localForm.interruptions?.length > 0">
               <div
                 v-for="(item, idx) in localForm.interruptions"
                 :key="idx"
                 class="flex flex-wrap items-center gap-3 bg-white dark:bg-slate-800 p-3 border border-slate-200 dark:border-slate-700/80 rounded-xl shadow-2xs"
               >
-                <div class="flex flex-col gap-1 w-[130px]">
-                  <ValidatedInput v-model="item.dateDebut" :name="`interruption-dateDebut-${idx}`" label="Date début" type="native-date" compact />
-                </div>
-                <div class="flex flex-col gap-1 w-[130px]">
-                  <ValidatedInput v-model="item.dateFin" :name="`interruption-dateFin-${idx}`" label="Date fin" type="native-date" compact />
-                </div>
+                <DateRangeInput
+                  v-model:start="item.dateDebut"
+                  v-model:end="item.dateFin"
+                  :name="`interruption-${idx}`"
+                  start-label="Date début"
+                  end-label="Date fin"
+                  :min="localForm.dateDebut"
+                  :max="localForm.dateFin"
+                  required
+                  allow-same-day
+                  compact
+                  class="w-full sm:w-[320px]"
+                />
                 <div class="flex flex-col gap-1 flex-1 min-w-[200px]">
                   <ValidatedInput v-model="item.motif" :name="`interruption-motif-${idx}`" label="Motif" placeholder="Ex: Vacances de Noël, etc." compact />
                 </div>
@@ -416,14 +474,28 @@ const closeDialog = () => {
                 :key="idx"
                 class="grid grid-cols-1 md:grid-cols-4 gap-3 bg-white dark:bg-slate-800 p-4 border border-slate-200 dark:border-slate-700/80 rounded-xl shadow-2xs"
               >
-                <div class="flex flex-col gap-1">
-                  <ValidatedInput v-model="item.dateDebut" :name="`soutenance-dateDebut-${idx}`" label="Début soutenances" type="native-date" compact />
-                </div>
-                <div class="flex flex-col gap-1">
-                  <ValidatedInput v-model="item.dateFin" :name="`soutenance-dateFin-${idx}`" label="Fin soutenances" type="native-date" compact />
-                </div>
+                <DateRangeInput
+                  v-model:start="item.dateDebut"
+                  v-model:end="item.dateFin"
+                  :name="`soutenance-${idx}`"
+                  start-label="Début soutenances"
+                  end-label="Fin soutenances"
+                  required
+                  allow-same-day
+                  compact
+                  class="md:col-span-2"
+                />
                 <div class="flex flex-col gap-1 md:col-span-2">
-                  <ValidatedInput v-model="item.dateRenduRapport" :name="`soutenance-dateRenduRapport-${idx}`" label="Rendu du rapport" type="native-date" compact />
+                  <ValidatedInput
+                    :model-value="isoToDate(item.dateRenduRapport)"
+                    :name="`soutenance-dateRenduRapport-${idx}`"
+                    label="Rendu du rapport"
+                    type="date"
+                    placeholder="jj/mm/aaaa"
+                    :rules="validationRules.required"
+                    compact
+                    @update:model-value="date => item.dateRenduRapport = dateToIso(date)"
+                  />
                 </div>
                 <div class="flex flex-col gap-1 md:col-span-4">
                   <ValidatedInput v-model="item.modalites" :name="`soutenance-modalites-${idx}`" label="Modalités d'évaluation (Texte)" type="textarea" :rows="2" placeholder="Ex: Modalités de présentation, jury..." compact />
@@ -558,10 +630,18 @@ const closeDialog = () => {
           @click="closeDialog"
         />
         <Button
-          :label="period ? 'Enregistrer les modifications' : 'Créer la période'"
+          v-if="peutEtreBrouillon"
+          :label="period ? 'Enregistrer le brouillon' : 'Enregistrer en brouillon'"
+          icon="pi pi-file-edit"
+          severity="secondary"
+          outlined
+          @click="handleSave(true)"
+        />
+        <Button
+          :label="!period ? 'Créer la période' : period.brouillon ? 'Publier la période' : 'Enregistrer les modifications'"
           :icon="period ? 'pi pi-check' : 'pi pi-plus'"
           severity="primary"
-          @click="handleSave"
+          @click="handleSave(false)"
         />
       </div>
     </template>

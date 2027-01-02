@@ -20,6 +20,7 @@ Le package utilise le système commun (`docs/NOTIFICATIONS_SYSTEM.md`) : cloche 
 | `stage.jury_soutenance` | tuteur universitaire + assesseur | idem | immédiat |
 | `stage.rapport_depose` | tuteur universitaire | dépôt du rapport (`POST /api/stage_etudiants/{id}/rapport`) | résumé |
 | `stage.evaluation_entreprise_recue` | tuteur universitaire | le tuteur en entreprise rend son évaluation | résumé |
+| `stage.rappel_recherche` | étudiant sans demande | bouton « Envoyer un rappel » du responsable (`POST /api/stage_periodes/{id}/rappel-recherche`) | immédiat ou jamais |
 | `stage.relance_demandes` | responsables de la période | `stage:relances` : demandes déposées depuis plus de 7 jours | immédiat ou jamais |
 | `stage.relance_convention` | étudiant | `stage:relances` : convention envoyée depuis plus de 14 jours | immédiat ou jamais |
 | `stage.relance_rapport` | étudiant | `stage:relances` : soutenance dans 7 jours ou stage terminé, sans rapport | immédiat ou jamais |

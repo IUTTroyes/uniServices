@@ -103,6 +103,10 @@ Le composant utilise le service `addressService` qui fournit accès aux APIs de 
 
 Pour plus de détails, consultez [ADDRESS_AUTOCOMPLETE.md](./ADDRESS_AUTOCOMPLETE.md).
 
+### DateRangeInput
+
+Saisie d'un début et d'une fin avec contrôle de cohérence : voir la section 2.9 de `docs/STYLEGUIDE_AI_AGENTS.md`.
+
 ## Règles de Validation
 
 Le système inclut plusieurs règles de validation prédéfinies dans le fichier `utils/formValidation.js` :

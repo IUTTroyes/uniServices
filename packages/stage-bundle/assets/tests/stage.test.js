@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { dateFr, statutConvention, etatDepuisStatut, aUneDemande, nomContact, adresseLigne, idDepuisRelation, tagStatut, STATUT_PAR_ETAT } from '../utils/stage.js';
+import { dateFr, statutConvention, etatDepuisStatut, aUneDemande, nomContact, adresseLigne, idDepuisRelation, tagStatut, STATUT_PAR_ETAT, statsGratification, etatBrouillon } from '../utils/stage.js';
 import { messageErreurApi } from '../utils/erreurApi.js';
 
 describe('utils/stage', () => {
@@ -63,5 +63,36 @@ describe('utils/erreurApi', () => {
     expect(messageErreurApi({ response: { data: { error: 'Refusé' } } }, 'défaut')).toBe('Refusé');
     expect(messageErreurApi({ response: { data: { detail: 'Interdit' } } }, 'défaut')).toBe('Interdit');
     expect(messageErreurApi(new Error('réseau'), 'défaut')).toBe('défaut');
+  });
+});
+
+describe('statsGratification', () => {
+  const ligne = (gratificationMontant, autres = {}) => ({ hasStage: true, conventionStatus: 'Validée', gratificationMontant, ...autres });
+
+  it('calcule le maximum et la moyenne des demandes', () => {
+    expect(statsGratification([ligne(4.5), ligne(5.5)])).toEqual({ nombre: 2, maximum: 5.5, moyenne: 5 });
+  });
+
+  it('écarte les refus, les montants nuls ou non horaires et les étudiants sans demande', () => {
+    expect(statsGratification([
+      ligne(9, { conventionStatus: 'Rejetée' }), ligne(0), ligne(600, { gratificationPeriode: 'M' }), ligne(8, { hasStage: false })
+    ])).toBeNull();
+  });
+});
+
+describe('etatBrouillon', () => {
+  const dossier = { etatStage: 'ETAT_STAGE_AUTORISE', saisieCommencee: true, elementsManquants: [{ libelle: 'Sujet du stage' }] };
+
+  it('compte les éléments manquants d’un brouillon commencé', () => {
+    expect(etatBrouillon(dossier)).toEqual({ libelle: 'Brouillon : 1 élément manquant', manques: ['Sujet du stage'] });
+    expect(etatBrouillon({ ...dossier, elementsManquants: [] }).libelle).toBe('Brouillon complet, non envoyé');
+  });
+
+  it('signale une saisie ouverte non commencée', () => {
+    expect(etatBrouillon({ ...dossier, saisieCommencee: false })).toEqual({ libelle: 'Pas encore commencé', manques: [] });
+  });
+
+  it('ignore un dossier déjà envoyé', () => {
+    expect(etatBrouillon({ ...dossier, etatStage: 'ETAT_STAGE_DEPOSE' })).toBeNull();
   });
 });

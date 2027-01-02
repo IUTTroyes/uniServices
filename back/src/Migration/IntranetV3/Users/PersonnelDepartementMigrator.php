@@ -2,6 +2,7 @@
 
 namespace App\Migration\IntranetV3\Users;
 
+use App\Entity\Personnel\PersonnelEtablissement;
 use App\Entity\Structure\StructureDepartement;
 use App\Entity\Structure\StructureDepartementPersonnel;
 use App\Entity\Users\Personnel;
@@ -114,6 +115,15 @@ final class PersonnelDepartementMigrator extends AbstractMigrator
                     ->setPermissions(array_keys($permissions))
                     // false si defaut = false, true si defaut = true
                     ->setAffectation((bool) $row['defaut']);
+
+                // Une affectation de département suppose le rattachement à son établissement : sans lui,
+                // le personnel n'est proposé nulle part. Couvre aussi les comptes importés auparavant.
+                $etablissement = $departement->getEtablissement();
+                if (null !== $etablissement && !$personnel->appartientAEtablissement($etablissement)) {
+                    $rattachement = (new PersonnelEtablissement())->setEtablissement($etablissement);
+                    $personnel->addEtablissementPersonnel($rattachement);
+                    $this->entityManager->persist($rattachement);
+                }
 
                 if ($isNew) {
                     $this->entityManager->persist($entity);

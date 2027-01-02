@@ -2,6 +2,7 @@
 
 namespace StageBundle\Entity\Stages;
 
+use StageBundle\Service\StageCompletude;
 use ApiPlatform\Metadata\ApiResource;
 use ApiPlatform\Metadata\Get;
 use ApiPlatform\Metadata\GetCollection;
@@ -23,6 +24,7 @@ use Doctrine\Common\Collections\Collection;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
 use Symfony\Component\Serializer\Attribute\Groups;
+use Symfony\Component\Validator\Context\ExecutionContextInterface;
 use Symfony\Component\Validator\Constraints as Assert;
 
 use ApiPlatform\Metadata\ApiFilter;
@@ -112,6 +114,12 @@ class StageEtudiant implements TimestampableInterface
     #[Groups(['stage_etudiant:read', 'stage_etudiant:write'])]
     private ?string $motifRefus = null;
 
+    /** Raison de la dispense (stage à l'étranger…), effacée si la dispense est annulée. */
+    #[ORM\Column(type: Types::STRING, length: 255, nullable: true)]
+    #[Assert\Length(max: 255)]
+    #[Groups(['stage_etudiant:read', 'stage_etudiant:write'])]
+    private ?string $motifDispense = null;
+
     #[ORM\Column(type: Types::DATE_MUTABLE, nullable: true)]
     #[Groups(['stage_entreprise_administration', 'stage_entreprise', 'stage_periode_gestion', 'stage_etudiant:read', 'stage_etudiant:write'])]
     private ?\DateTimeInterface $dateDebutStage = null;
@@ -161,7 +169,8 @@ class StageEtudiant implements TimestampableInterface
         type: 'integer',
         message: 'La valeur {{ value }} doit être entière et positive.',
     )]
-    #[Groups(['stage_etudiant:read', 'stage_etudiant:write'])]
+    // Calculé par le serveur d'après les dates (StageEtudiantProcessor).
+    #[Groups(['stage_etudiant:read'])]
     private int $dureeJoursStage = 0;
 
     #[ORM\ManyToOne(targetEntity: Personnel::class)]
@@ -254,6 +263,33 @@ class StageEtudiant implements TimestampableInterface
     public function getId(): ?int
     {
         return $this->id;
+    }
+
+    /** Brouillon commencé mais pas encore envoyé (affiché au responsable). */
+    #[Groups(['stage_etudiant:read'])]
+    public function isSaisieCommencee(): bool
+    {
+        return StageCompletude::saisieCommencee($this);
+    }
+
+    /**
+     * Ce qu'il reste à renseigner avant l'envoi ; vide une fois la demande déposée.
+     *
+     * @return list<array{etape: int, champ: string, libelle: string}>
+     */
+    #[Groups(['stage_etudiant:read'])]
+    public function getElementsManquants(): array
+    {
+        return \in_array($this->etatStage, [EtatStageEnum::AUTORISE, EtatStageEnum::REFUS], true) ? StageCompletude::manques($this) : [];
+    }
+
+    #[Assert\Callback]
+    public function verifierPeriodePubliee(ExecutionContextInterface $contexte): void
+    {
+        if ($this->id === null && $this->stagePeriode?->isBrouillon()) {
+            $contexte->buildViolation('Cette période est encore un brouillon : publiez-la avant d’y ajouter un dossier.')
+                ->atPath('stagePeriode')->addViolation();
+        }
     }
 
     public function getStagePeriode(): ?StagePeriode
@@ -372,6 +408,19 @@ class StageEtudiant implements TimestampableInterface
     public function setEtatStage(EtatStageEnum $etatStage): self
     {
         $this->etatStage = $etatStage;
+
+        return $this;
+    }
+
+    public function getMotifDispense(): ?string
+    {
+        return $this->motifDispense;
+    }
+
+    public function setMotifDispense(?string $motifDispense): self
+    {
+        $motifDispense = $motifDispense !== null ? trim($motifDispense) : null;
+        $this->motifDispense = $motifDispense !== '' ? $motifDispense : null;
 
         return $this;
     }

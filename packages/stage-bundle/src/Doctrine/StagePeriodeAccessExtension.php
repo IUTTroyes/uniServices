@@ -25,6 +25,7 @@ use Symfony\Component\HttpFoundation\RequestStack;
  *  - personnel : les périodes des départements où il a un droit sur les stages, et celles où il est tuteur ;
  *    en liste, le département sélectionné restreint encore (sauf filtre « departement » explicite) ;
  *  - super administrateur : tout.
+ * Dans tous les cas, un brouillon n'est lu que par son auteur et son responsable principal.
  */
 final readonly class StagePeriodeAccessExtension implements QueryCollectionExtensionInterface, QueryItemExtensionInterface
 {
@@ -48,6 +49,20 @@ final readonly class StagePeriodeAccessExtension implements QueryCollectionExten
         $this->restreindre($queryBuilder, $queryNameGenerator, $resourceClass, false);
     }
 
+    private function masquerBrouillons(QueryBuilder $qb, QueryNameGeneratorInterface $noms, bool $parametrage, mixed $user): void
+    {
+        $racine = $qb->getRootAliases()[0];
+        $periode = $parametrage ? sprintf('IDENTITY(%s.stagePeriode)', $racine) : $racine.'.id';
+        $p = $noms->generateJoinAlias('publiee');
+        $condition = sprintf('%s.brouillon = false', $p);
+        if ($user instanceof Personnel) {
+            $moi = $noms->generateParameterName('auteur');
+            $condition .= sprintf(' OR %1$s.auteur = :%2$s OR %1$s.responsablePrincipal = :%2$s', $p, $moi);
+            $qb->setParameter($moi, $user);
+        }
+        $qb->andWhere(sprintf('%s IN (SELECT %s.id FROM %s %s WHERE %s)', $periode, $p, StagePeriode::class, $p, $condition));
+    }
+
     private function restreindre(QueryBuilder $qb, QueryNameGeneratorInterface $noms, string $resourceClass, bool $liste): void
     {
         $parametrage = \in_array($resourceClass, self::PARAMETRAGE, true);
@@ -55,6 +70,7 @@ final readonly class StagePeriodeAccessExtension implements QueryCollectionExten
             return;
         }
         $user = $this->security->getUser();
+        $this->masquerBrouillons($qb, $noms, $parametrage, $user);
         if ($user instanceof Personnel && $this->permissions->isSuperAdmin($user)) {
             return;
         }

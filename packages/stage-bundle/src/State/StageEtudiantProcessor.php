@@ -7,9 +7,9 @@ use ApiPlatform\State\ProcessorInterface;
 use App\Entity\Users\Etudiant;
 use App\Entity\Users\Personnel;
 use StageBundle\Entity\Stages\StageEtudiant;
-use StageBundle\Entity\Stages\StagePeriode;
 use StageBundle\Enum\EtatStageEnum;
 use StageBundle\Security\StageAccess;
+use StageBundle\Service\StageCompletude;
 use StageBundle\Service\Notification\StageNotifier;
 use StageBundle\Service\StageEntrepriseResolver;
 use Symfony\Bundle\SecurityBundle\Security;
@@ -36,11 +36,11 @@ final class StageEtudiantProcessor implements ProcessorInterface
      * Champs réservés au service des stages : un étudiant ne peut pas les écrire.
      * (Les dates de traitement et le rapport ne sont écrits par aucun client : ils ne sont pas dans le groupe d'écriture.)
      */
-    private const INTERDITS_ETUDIANT = ['tuteurUniversitaire', 'evaluationNote', 'evaluationCommentaire', 'suiviRencontres', 'motifRefus'];
+    private const INTERDITS_ETUDIANT = ['tuteurUniversitaire', 'evaluationNote', 'evaluationCommentaire', 'suiviRencontres', 'motifRefus', 'motifDispense'];
     /** Seuls champs qu'un tuteur universitaire (sans autre responsabilité) peut écrire. */
     private const AUTORISES_TUTEUR = ['suiviRencontres', 'evaluationNote', 'evaluationCommentaire'];
     /** États dans lesquels l'étudiant ne peut plus toucher à son dossier : saisie fermée, convention signée. */
-    private const VERROUILLES_ETUDIANT = [EtatStageEnum::INCOMPLET, EtatStageEnum::CONVENTION_RECUE];
+    private const VERROUILLES_ETUDIANT = [EtatStageEnum::INCOMPLET, EtatStageEnum::CONVENTION_RECUE, EtatStageEnum::DISPENSE];
     /** États validés : une modification de l'étudiant renvoie la demande en validation. */
     private const A_REVALIDER = [EtatStageEnum::VALIDE, EtatStageEnum::CONVENTION_IMPRIMEE, EtatStageEnum::CONVENTION_ENVOYEE];
 
@@ -75,6 +75,11 @@ final class StageEtudiantProcessor implements ProcessorInterface
             $data->setDateValidation(null);
         }
 
+        // La durée de présence se déduit des dates : le client ne la fournit pas.
+        if ($data->getDateDebutStage() !== null && $data->getDateFinStage() !== null) {
+            $data->setDureeJoursStage($this->regles->joursOuvres($data));
+        }
+
         $this->controlerTransition($data, $etatAvant, $auteur);
 
         $this->entreprises->resoudre($data, $avant?->getEntreprise(), $avant?->getTuteur(), $this->access->peutGerer($auteur, $avant ?? $data));
@@ -98,9 +103,22 @@ final class StageEtudiantProcessor implements ProcessorInterface
             $stage->setMotifRefus(null);
         }
 
+        // Un étudiant dispensé n'a pas de tuteur ; le motif ne vaut que tant qu'il l'est.
+        if ($etat === EtatStageEnum::DISPENSE) {
+            $stage->setTuteurUniversitaire(null);
+        } else {
+            $stage->setMotifDispense(null);
+        }
+
         // Règles légales : au dépôt (et à chaque nouvelle version de l'étudiant) et à la validation.
         if (\in_array($etat, [EtatStageEnum::DEPOSE, EtatStageEnum::VALIDE], true) && ($etat !== $etatAvant || $auteur instanceof Etudiant)) {
             $erreurs = $this->regles->verifier($stage);
+            // Un étudiant n'envoie qu'un dossier complet ; tant qu'il ne l'est pas, il reste à l'état de brouillon.
+            if ($etat === EtatStageEnum::DEPOSE && $auteur instanceof Etudiant) {
+                foreach (StageCompletude::manques($stage) as ['champ' => $champ, 'libelle' => $libelle]) {
+                    $erreurs[] = ['champ' => $champ, 'message' => sprintf('À renseigner : %s.', $libelle)];
+                }
+            }
             if ($erreurs !== []) {
                 $violations = new ConstraintViolationList();
                 foreach ($erreurs as ['champ' => $champ, 'message' => $message]) {
@@ -147,16 +165,16 @@ final class StageEtudiantProcessor implements ProcessorInterface
                     ? 'Votre convention est signée : contactez le service des stages pour toute modification (avenant).'
                     : 'La saisie de votre demande de convention n\'est pas ouverte.');
             }
-            if ($avant === null && !self::periodeDeSonAnnee($auteur, $stage->getStagePeriode())) {
-                throw new AccessDeniedHttpException('Cette période ne correspond pas à votre semestre.');
+            // La saisie est fermée par défaut : c'est le responsable qui ouvre le dossier, après un échange avec l'étudiant.
+            if ($avant === null) {
+                throw new AccessDeniedHttpException('La saisie de votre demande de convention n\'est pas ouverte : échangez avec votre responsable de stage.');
             }
             $interdits = array_values(array_intersect($cles, self::INTERDITS_ETUDIANT));
             if ($interdits !== []) {
                 throw new AccessDeniedHttpException(sprintf('Champs réservés au service des stages : %s.', implode(', ', $interdits)));
             }
             $etat = $stage->getEtatStage();
-            $etatsPermis = $avant === null ? [EtatStageEnum::AUTORISE, EtatStageEnum::DEPOSE] : [$avant->getEtatStage(), EtatStageEnum::DEPOSE];
-            if (!\in_array($etat, $etatsPermis, true)) {
+            if (!\in_array($etat, [$avant->getEtatStage(), EtatStageEnum::DEPOSE], true)) {
                 throw new AccessDeniedHttpException('Un étudiant peut seulement déposer sa demande de convention.');
             }
 
@@ -173,27 +191,6 @@ final class StageEtudiantProcessor implements ProcessorInterface
         }
 
         throw new AccessDeniedHttpException('Vous ne pouvez pas modifier ce dossier de stage.');
-    }
-
-    /** La période vise une année de formation d'un des semestres de la scolarité en cours. */
-    private static function periodeDeSonAnnee(Etudiant $etudiant, ?StagePeriode $periode): bool
-    {
-        $annee = $periode?->getSemestreProgramme()?->getAnnee();
-        if ($annee === null) {
-            return false;
-        }
-        foreach ($etudiant->getScolarites() as $scolarite) {
-            if (!$scolarite->isActif()) {
-                continue;
-            }
-            foreach ($scolarite->getScolariteSemestre() as $inscription) {
-                if ($inscription->getSemestre()?->getAnnee() === $annee) {
-                    return true;
-                }
-            }
-        }
-
-        return false;
     }
 
     /** @return list<string> */

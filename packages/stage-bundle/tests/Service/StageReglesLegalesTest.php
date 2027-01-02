@@ -63,6 +63,14 @@ class StageReglesLegalesTest extends TestCase
         self::assertSame(['dureeJoursStage'], $this->champs($stage));
     }
 
+    public function testLaDureeSeCompteEnJoursOuvresEtNonCalendaires(): void
+    {
+        // 148 jours calendaires, 106 jours ouvrés : sous les 132 jours, même avec une valeur enregistrée fausse.
+        $stage = $this->stage('2027-01-01', '2027-05-28', 147)->setGratification(true)->setGratificationMontant(5.0);
+        self::assertSame([], $this->champs($stage));
+        self::assertSame(106, $this->regles()->joursDePresence($stage));
+    }
+
     public function testDatesIncoherentesEtHorsPeriode(): void
     {
         self::assertSame(['dateFinStage'], $this->champs($this->stage('2027-05-01', '2027-04-01')));

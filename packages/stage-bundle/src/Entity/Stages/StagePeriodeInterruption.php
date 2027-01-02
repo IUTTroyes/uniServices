@@ -12,6 +12,7 @@ use StageBundle\Repository\Stages\StagePeriodeInterruptionRepository;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
 use Symfony\Component\Serializer\Attribute\Groups;
+use Symfony\Component\Validator\Constraints as Assert;
 
 #[ORM\Entity(repositoryClass: StagePeriodeInterruptionRepository::class)]
 #[ApiResource(
@@ -37,14 +38,18 @@ class StagePeriodeInterruption
 
     #[ORM\Column(type: Types::DATE_MUTABLE)]
     #[Groups(['stage_periode:read'])]
+    #[Assert\NotNull]
     private ?\DateTimeInterface $dateDebut = null;
 
     #[ORM\Column(type: Types::DATE_MUTABLE)]
     #[Groups(['stage_periode:read'])]
+    #[Assert\GreaterThanOrEqual(propertyPath: 'dateDebut', message: 'La date de fin ne peut pas précéder la date de début.')]
+    #[Assert\NotNull]
     private ?\DateTimeInterface $dateFin = null;
 
     #[ORM\Column(length: 255)]
     #[Groups(['stage_periode:read'])]
+    #[Assert\NotNull]
     private ?string $motif = null;
 
     public function getId(): ?int

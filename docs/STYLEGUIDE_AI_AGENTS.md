@@ -467,6 +467,46 @@ Pour afficher (sans le choisir) le département d'une ligne ou d'une fiche : pas
 ```
 
 
+### 2.9. `DateRangeInput` — Plage de dates début / fin
+
+Deux champs date liés, à utiliser pour toute saisie d'un début et d'une fin (ne pas poser deux `ValidatedInput` indépendants). Les valeurs sont des chaînes `AAAA-MM-JJ`.
+
+```vue
+<DateRangeInput v-model:start="form.dateDebut" v-model:end="form.dateFin" name="periode" required />
+```
+
+| Propriété | Défaut | Rôle |
+| --- | --- | --- |
+| `name` | — (requis) | Préfixe des identifiants des deux champs. |
+| `startLabel`, `endLabel` | « Date de début », « Date de fin » | Libellés. |
+| `required` | `false` | Les deux dates sont obligatoires. |
+| `allowSameDay` | `false` | Autorise une plage d'un seul jour ; sinon la fin doit suivre le début. |
+| `min`, `max` | `''` | Bornes de la plage (`AAAA-MM-JJ`). |
+| `compact` | `false` | Champs resserrés pour une ligne de liste. |
+
+Le composant affiche les incohérences et émet `validation` (`{ isValid, errorMessage }`). À l'envoi d'un formulaire, revérifier avec `dateRangeError({ start, end, ... })` de `@components`, qui couvre aussi les onglets non affichés. Le serveur doit porter le même contrôle (`Assert\GreaterThan` sur la date de fin).
+
+### 2.10. `PersonnelSelect` — Choix d'un ou plusieurs personnels
+
+Ne pas refaire un `Select` de personnel à la main. Le composant (PrimeVue `Select` ou `MultiSelect`) charge la liste, affiche « Prénom NOM » sans civilité et garde le nom d'une personne déjà choisie hors du périmètre.
+
+```vue
+<PersonnelSelect v-model="form.responsable" input-id="responsable" inclure-moi show-clear />
+<PersonnelSelect v-model="form.intervenants" multiple perimetre="tous" categorie="enseignant" />
+```
+
+| Propriété | Défaut | Rôle |
+| --- | --- | --- |
+| `modelValue` | `null` | IRI ou identifiant (`optionValue`) ; tableau avec `multiple`. |
+| `perimetre` | `'departement'` | `'departement'`, ou `'tous'` : l'établissement, dans la limite des droits du serveur. |
+| `departement` | `null` | Département visé ; à défaut celui du bandeau. Sans département, la liste est vide. |
+| `categorie` | `'tous'` | `'enseignant'` ou `'biatss'`. |
+| `inclureMoi` | `false` | Propose la personne connectée même hors du périmètre. |
+| `personnels` | `null` | Liste fournie par le parent, sans chargement. |
+| `showClear`, `filter`, `disabled`, `invalid`, `inputId`, `placeholder`, `ariaLabel` | — | Comportements PrimeVue. |
+
+Démonstration : `/app/auth/configuration/styleguide/composants`, page des composants métier (ceux qui simplifient la saisie plus qu'ils ne décorent).
+
 ## 3. Conventions de Tableaux (`DataTable` PrimeVue)
 
 Pour toutes les pages de liste et de gestion :

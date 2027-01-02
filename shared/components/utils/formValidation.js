@@ -43,6 +43,8 @@ export const validationRules = {
   required: {
     validate: value => {
       if (Array.isArray(value)) return value.length > 0;
+      // Une date n'a pas de clés : elle ne doit pas être jugée vide.
+      if (value instanceof Date) return !Number.isNaN(value.getTime());
       if (value && typeof value === 'object') return Object.keys(value).length > 0;
       return value !== null && value !== undefined && value !== '';
     },

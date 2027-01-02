@@ -50,6 +50,13 @@ const emit = defineEmits(['create', 'edit', 'delete', 'select']);
           <!-- Type, Diplome, Semestre and Date tags -->
           <div class="flex flex-wrap gap-2 mb-4">
             <Tag
+              v-if="p.brouillon"
+              value="Brouillon"
+              severity="danger"
+              icon="pi pi-eye-slash"
+              class="text-[9px] font-extrabold uppercase font-sans px-2.5 py-0.5 rounded"
+            />
+            <Tag
               :value="p.type"
               severity="info"
               class="text-[9px] font-extrabold uppercase font-sans px-2.5 py-0.5 rounded"

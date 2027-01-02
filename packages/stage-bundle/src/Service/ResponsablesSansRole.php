@@ -22,6 +22,8 @@ class ResponsablesSansRole
         $periodes = $this->em->getRepository(StagePeriode::class)->createQueryBuilder('p')
             ->leftJoin('p.anneeUniversitaire', 'a')
             ->where('a.actif = true OR p.dateFin >= :aujourdhui')
+            // Un brouillon n'est connu que de son auteur et de son responsable principal.
+            ->andWhere('p.brouillon = false')
             ->setParameter('aujourdhui', new \DateTime('today'))
             ->orderBy('p.libelle', 'ASC')
             ->getQuery()->getResult();
